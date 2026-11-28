@@ -67,3 +67,12 @@ export function loadPrices(fetchFn: typeof fetch = fetch): Promise<Prices> {
     });
   return loading;
 }
+
+// ponytail: fixed rate, the cost is already an estimate; fetch a live rate if precision ever matters.
+export const USD_TO_BRL = 5.4;
+
+/** An AI cost for display: reais in Portuguese (converted at a fixed rate), dollars in English. */
+export const formatCost = (usd: number, lang: 'pt' | 'en'): string =>
+  lang === 'pt'
+    ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumSignificantDigits: 2 }).format(usd * USD_TO_BRL)
+    : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 2 }).format(usd);

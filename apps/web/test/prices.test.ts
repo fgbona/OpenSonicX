@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answerCost, parsePrices, priceOf } from '../lib/prices.ts';
+import { answerCost, formatCost, parsePrices, priceOf, USD_TO_BRL } from '../lib/prices.ts';
 
 const CATALOG = {
   data: [
@@ -32,4 +32,9 @@ test("Anthropic's dated model ids (claude-haiku-4-5-20251001) find the catalog's
   const prices = parsePrices({ data: [{ id: 'anthropic/claude-haiku-4.5', pricing: { prompt: '0.000001', completion: '0.000005' } }] });
   assert.deepEqual(priceOf(prices, 'claude-haiku-4-5-20251001'), { input: 0.000001, output: 0.000005 });
   assert.equal(priceOf(prices, 'claude-haiku-4-6-20251001'), null);
+});
+
+test('formatCost shows reais in Portuguese and dollars in English', () => {
+  assert.equal(formatCost(0.05, 'pt').replace(/\s/g, ' '), `R$ ${(0.05 * USD_TO_BRL).toLocaleString('pt-BR', { maximumSignificantDigits: 2 })}`);
+  assert.match(formatCost(0.05, 'en'), /^\$0\.05$/);
 });

@@ -25,7 +25,7 @@ import { converseGemini, GEMINI_MODELS, testGeminiKey } from '@/lib/gemini';
 import { converseGroq, GROQ_MODEL, testGroqKey } from '@/lib/groq';
 import { converseWith, PAID, paidById, paidName } from '@/lib/providers';
 import { moveInOrder, orderRoute, rotated } from '@/lib/route-order';
-import { answerCost, loadPrices, priceOf, type Usage } from '@/lib/prices';
+import { answerCost, formatCost, loadPrices, priceOf, type Usage } from '@/lib/prices';
 import { recordSpend, spentToday } from '@/lib/spend';
 import type { MessageKey } from '@/lib/i18n';
 import { Changes, DIFF_KEY } from './PresetFiles';
@@ -242,7 +242,7 @@ export function AssistantPanel({ agent, hint = 'assistant.hint', privacy = 'assi
   }, [messages, working]);
 
   /** US dollars to two significant digits: US$ 0,0031. */
-  const money = (usd: number) => new Intl.NumberFormat(lang === 'pt' ? 'pt-BR' : 'en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 2 }).format(usd);
+  const money = (usd: number) => formatCost(usd, lang);
   const time = (d: Date) => d.toLocaleTimeString(lang === 'pt' ? 'pt-BR' : 'en', { hour: '2-digit', minute: '2-digit' });
   const label = (d: Difference) => (d.what === 'param' ? d.name : t(DIFF_KEY[d.what]));
   const hasKey = Object.keys(keys).length > 0 || paid.length > 0;

@@ -12,6 +12,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
   red inside a glowing red frame with a slowly breathing LED (still with reduced motion), so the
   tone assistant stands out, and it sits after Controls (after Clones & IRs on the
   Pocket Master) instead of first.
+- Assistant (Portuguese): the cost of a paid AI answer and the day's running total are now shown
+  in reais, converted from the dollar estimate at a fixed rate and marked "(valor aproximado)",
+  instead of in dollars. English keeps dollars.
 
 ## [1.3.0] - 2026-11-28
 
