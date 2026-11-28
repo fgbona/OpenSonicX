@@ -15,6 +15,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Assistant (Portuguese): the cost of a paid AI answer and the day's running total are now shown
   in reais, converted from the dollar estimate at a fixed rate and marked "(valor aproximado)",
   instead of in dollars. English keeps dollars.
+- Matribox assistant: the output choice now reads "With cab simulation" / "Without cab simulation"
+  ("Com simulação de cab" / "Sem simulação de cab") instead of naming the gear it plugs into.
 
 ## [1.3.0] - 2026-11-28
 
