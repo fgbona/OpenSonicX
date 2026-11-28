@@ -8,6 +8,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Workstation UI: the amp faceplate's "Based on" line is set in the condensed label face, bold,
+  uppercase and tracked out, instead of a cursive script, which read as dated. One web font fewer.
 - Workstation UI: the dock's Assistant tab is now just "AI" ("IA" in Portuguese), lit in the stage
   red inside a glowing red frame with a slowly breathing LED (still with reduced motion), so the
   tone assistant stands out, and it sits after Controls (after Clones & IRs on the
