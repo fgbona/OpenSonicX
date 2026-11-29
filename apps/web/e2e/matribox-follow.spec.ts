@@ -124,10 +124,11 @@ test('the expression pedal moves: a burst of its notices makes the editor read t
 test('the tempo tapped on the unit shows in the editor (mb-47: 04 00 05 01 + u32 BPM, 50 → 63 → 142)', async ({ page, unit }) => {
   await connectMatribox(page);
   await openDock(page, 'Controls');
+  await settled(unit); // reads from connecting are answered, so none lands after a tap with the old tempo
   const bpm = page.getByRole('spinbutton', { name: 'BPM' });
   await expect(bpm).not.toHaveValue('142');
   for (const tapped of [50, 63, 142]) {
-    await fromUnit(page, replyFrames(wrapMbMessage(1, 0x10, [0x04, 0x00, 0x05, 0x01, tapped, 0, 0, 0]))[0] as Uint8Array);
+    await fromUnit(page, unit.tapTempo(tapped)); // the unit keeps the tapped tempo: the editor's flush reads see it too
     await expect(bpm).toHaveValue(String(tapped));
   }
 });

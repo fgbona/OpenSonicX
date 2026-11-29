@@ -342,6 +342,12 @@ export class FakeMatribox {
     return replyFrames(wrapMbMessage(1, 0x10, data))[0] as Uint8Array;
   }
 
+  /** Tempo tapped on the unit: the preset keeps it (u16 at section 5 + 738, as the editor's reads see it) and the notice frame it sends is returned. */
+  tapTempo(bpm: number): Uint8Array {
+    this.#edit = patched(this.#edit, BODY_AT[5] + 738, [bpm & 0xff, bpm >> 8]);
+    return replyFrames(wrapMbMessage(1, 0x10, [0x04, 0x00, 0x05, 0x01, ...le32(bpm)]))[0] as Uint8Array;
+  }
+
   /** A global setting changed on the unit (`<index> <id> 00 00` + i32): applied, and the notice frame it sends returned. */
   onUnitGlobal(setting: MbGlobalSetting, value: number): Uint8Array {
     const { id, index } = MB_GLOBALS[setting];
