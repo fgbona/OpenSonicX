@@ -50,8 +50,8 @@ test('mbCatalog merges units: by module and label, a model key wins, none withou
 });
 
 test('units.json: every entry matches a built-in parameter', () => {
-  // The delay Time's ms is only implied by its range, not stated by the manual: left without a unit.
-  assert.ok(param('DLY', 'Time').length > 0 && param('DLY', 'Time').every((p) => p.unit === undefined));
+  // The delay Time is in ms (20..4000, and a synced one is a division: sync.ts).
+  assert.ok(param('DLY', 'Time').length > 0 && param('DLY', 'Time').every((p) => p.unit === 'ms'));
   assert.ok(param('MOD', 'Detune').length > 0 && param('FREQ', 'Low Pitch').length > 0);
   assert.ok(param('MOD', 'Detune').every((p) => p.unit === 'cents'));
   assert.ok(param('FREQ', 'Low Pitch').every((p) => p.unit === 'st'));

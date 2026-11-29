@@ -250,10 +250,13 @@ export function useMatribox(port: MidiPort | null) {
         pending.current.delete(key);
         if (!latest) return;
         const block = stateRef.current.unit?.preset.chain.find((b) => b.slot === latest.slot);
-        await unit.write(mbSetParam(latest.slot, block ? modelOf(MB_CATALOG, block) : null, latest.id, latest.value));
+        const model = block ? modelOf(MB_CATALOG, block) : null;
+        await unit.write(mbSetParam(latest.slot, model, latest.id, latest.value));
+        // A sync switch makes the unit reset the value it controls (1/4 on, the default off): show the unit's own.
+        if (model?.params.some((p) => p.syncId === latest.id)) await reloadLoaded(unit);
       });
     },
-    [run],
+    [run, reloadLoaded],
   );
 
   const setOn = useCallback(

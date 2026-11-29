@@ -5,6 +5,8 @@
  */
 import {
   mbCheckChainLength,
+  mbApplyParam,
+  mbApplyParams,
   mbCheckParam as checkParam,
   mbFindModel,
   mbFindModule as findModule,
@@ -62,10 +64,27 @@ export interface ParamWrite {
 }
 
 /** Every parameter of `model` in `slot`: the given values (checked), the catalog default for the rest. */
-export function modelValues(model: MbModel, slot: number, given: Readonly<Record<string, number>> = {}): readonly ParamWrite[] {
-  const values = new Map(Object.entries(given).map(([name, value]) => [checkParam(model, name, value).id, value]));
-  return model.params.map((p) => ({ slot, model, id: p.id, value: values.get(p.id) ?? p.defaultValue }));
+export function modelValues(model: MbModel, slot: number, given: Readonly<Record<string, number | string>> = {}): readonly ParamWrite[] {
+  const defaults = Array.from({ length: 15 }, (_, id) => model.params.find((p) => p.id === id)?.defaultValue ?? 0);
+  const values = mbApplyParams(
+    model,
+    defaults,
+    Object.entries(given).map(([name, value]) => ({ name, value })),
+  );
+  return switchesFirst(
+    model.params.map((p) => ({ slot, model, id: p.id, value: values[p.id] ?? p.defaultValue })),
+    model,
+  );
 }
+
+/** A sync switch goes before the value it controls: the unit resets that value (1/4 on, the default off) when the switch turns. */
+export function switchesFirst(writes: readonly ParamWrite[], model: MbModel): readonly ParamWrite[] {
+  const isSwitch = (w: ParamWrite) => model.params.some((p) => p.syncId === w.id);
+  return [...writes].sort((a, b) => Number(isSwitch(b)) - Number(isSwitch(a)));
+}
+
+/** One parameter set on a block's current values (a division name or index while Sync is on, never ms): the new value, and what the unit then holds of the other values. */
+export const setValue = mbApplyParam;
 
 /** "Gain 70, Tone 0" for a model's parameter writes. */
 export function describeValues(model: MbModel, writes: readonly ParamWrite[]): string {
@@ -76,7 +95,7 @@ export interface ToneBlock {
   readonly module: string;
   readonly model: string;
   readonly on?: boolean;
-  readonly params?: Readonly<Record<string, number>>;
+  readonly params?: Readonly<Record<string, number | string>>;
 }
 
 export interface PlannedBlock {
@@ -85,7 +104,7 @@ export interface PlannedBlock {
   readonly on: boolean;
   readonly model: MbModel;
   /** The values asked for, by parameter name (checked); the rest take the model's default. */
-  readonly params: Readonly<Record<string, number>>;
+  readonly params: Readonly<Record<string, number | string>>;
 }
 
 export interface TonePlan {

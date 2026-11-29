@@ -29,6 +29,8 @@
 import { readFileSync } from 'node:fs';
 import {
   expand,
+  MB_CATALOG,
+  mbSyncToggleValues,
   fromHex,
   joinMbPages,
   MB_GLOBALS,
@@ -547,7 +549,14 @@ export class FakeMatribox {
         ?.models.find((m) => m.fxid === chain.fxids[slot])
         ?.params.map((p) => p.id);
       const id = ids ? (ids[order] ?? 0) : order;
+      const was = this.#value(slot, id);
       edit(5, 4 + slot * 60 + id * 4, data.subarray(12, 16));
+      // Firmware rule (matribox-studio): turning a sync switch sets the value it controls to 1/4 (index 4) on, the catalog default off.
+      const now = new DataView(data.buffer, data.byteOffset + 12, 4).getFloat32(0, true);
+      if (was >= 0.5 !== now >= 0.5) {
+        const model = (this.catalog ?? MB_CATALOG).modules.find((m) => m.index === chain.types[slot])?.models.find((m) => m.fxid === chain.fxids[slot]);
+        for (const w of model ? mbSyncToggleValues(model, id, now >= 0.5) : []) edit(5, 4 + slot * 60 + w.id * 4, new Uint8Array(new Float32Array([w.value]).buffer));
+      }
       return Uint8Array.from([...data.subarray(0, 8), id, 0, 0, 0, ...data.subarray(12, 16)]);
     }
     if (head === '02000501') return edit(5, 724 + u32(data, 4), [u32(data, 8)]);
@@ -577,6 +586,12 @@ export class FakeMatribox {
       return;
     }
     throw new Error(`fake Matribox: unknown write ${head}`);
+  }
+
+  /** The stored float32 of parameter `id` in storage `slot`. */
+  #value(slot: number, id: number): number {
+    const at = BODY_AT[5] + 4 + slot * 60 + id * 4;
+    return new DataView(this.#edit.buffer, this.#edit.byteOffset + at, 4).getFloat32(0, true);
   }
 
   #save(index: number, name: Uint8Array): void {
