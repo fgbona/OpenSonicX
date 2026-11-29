@@ -1,5 +1,7 @@
 /** Search and link-preview metadata shared by the layout, robots.txt, sitemap.xml and the manifest. */
 
+import { siteEn } from './siteMessages.ts';
+
 export const SITE_NAME = 'OpenSonicX';
 export const SITE_TITLE = 'OpenSonicX: Sonicake Pocket Master & Matribox II Pro editor';
 export const SITE_DESCRIPTION = 'Free, open-source editor for the Sonicake Pocket Master and Matribox II Pro, on web and desktop, over USB or Bluetooth, with an AI that builds your tone.';
@@ -18,6 +20,12 @@ export const SITE_KEYWORDS = [
   'Web MIDI',
   'open source',
 ];
+
+/** The project page (app/about): a page of the static export, so GitHub Pages serves it at <base path>/about. */
+export const ABOUT_PATH = '/about';
+
+/** Its search and link-preview text, in English (the HTML is static; the page itself follows the visitor's language). */
+export const aboutMetadata = () => ({ title: siteEn['site.title'], description: siteEn['site.description'] });
 
 /** The site origin (the Pages workflow sets SITE_URL), or undefined in local builds. */
 export const siteOrigin = (): string | undefined => process.env.SITE_URL?.replace(/\/+$/, '') || undefined;

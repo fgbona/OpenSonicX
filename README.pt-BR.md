@@ -2,6 +2,8 @@
 
 [English](README.md) · **Português**
 
+**[Página do projeto](https://fgbona.github.io/OpenSonicX/about)** (abre no idioma do seu navegador)
+
 Editor livre e de código aberto para pedaleiras Sonicake: no navegador, como app desktop e como
 servidor MCP, para um assistente de IA montar na pedaleira o timbre que você descrever.
 
@@ -9,6 +11,8 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
   com cadeia de sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM,
   controles e backups ([docs/matribox.md](docs/matribox.md), em inglês).
 - **Sonicake Pocket Master**: editor completo, por USB MIDI ou Bluetooth.
+- **Em breve:** Sonicake Smart Box, Matribox e Matribox II. O suporte está planejado para depois
+  que a Matribox II Pro estiver concluída.
 
 Sem driver e sem botão Conectar: abra a página no Chrome, Edge ou Opera e ligue a pedaleira; o
 editor reconhece qual pedaleira é e carrega os presets dela.
@@ -104,7 +108,8 @@ bateria.
 - **Global e EQ:** as opções gerais da unidade e o EQ global, desenhado como um gráfico de resposta
   em frequência com um nó arrastável por banda.
 
-Salvar num slot é sempre uma confirmação explícita, com backup antes. *Exportar preset* baixa o
+*Salvar…* abre pronto para escolher o slot, o papel no banco e o nome, diz qual preset vai ser
+substituído e guarda antes uma cópia desse slot no navegador (oferecida para baixar se o salvamento falhar). *Exportar preset* baixa o
 preset carregado como um `.prst` que o app da própria Sonicake abre, e *Importar preset…* grava um
 `.prst` num slot que você escolhe, depois de uma confirmação e de um backup desse slot. O catálogo
 de modelos vem embutido (um mapa funcional nosso dos modelos da unidade, com nomes e descrições

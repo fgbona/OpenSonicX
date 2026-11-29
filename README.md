@@ -2,6 +2,8 @@
 
 **English** · [Português](README.pt-BR.md)
 
+**[Project page](https://fgbona.github.io/OpenSonicX/about)** (opens in your browser's language)
+
 Free, open-source editor for Sonicake guitar pedals, in the browser, as a desktop app, and as an
 MCP server so an AI assistant can build the tone you describe on the pedal.
 
@@ -9,6 +11,8 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
   knobs, 240 presets, a tone assistant, your own NAM clones, controls and backups
   ([docs/matribox.md](docs/matribox.md)).
 - **Sonicake Pocket Master**: full editor over USB MIDI or Bluetooth.
+- **Coming soon:** Sonicake Smart Box, Matribox and Matribox II. Support is planned once the
+  Matribox II Pro is finished.
 
 No driver and no Connect button: open the page in Chrome, Edge or Opera and plug the pedal in;
 the editor recognises which pedal it is and loads its presets.
@@ -102,7 +106,8 @@ and the drum machine.
 - **Global & EQ:** the device-wide options and the global EQ, drawn as a frequency-response graph
   with a draggable node per band.
 
-Save to a slot is always an explicit confirmation with a backup first. *Export preset* downloads
+*Save…* opens ready to pick the slot, its bank role and the name, says which preset it replaces,
+and keeps a copy of that slot in the browser first (offered as a download if the save fails). *Export preset* downloads
 the loaded preset as a `.prst` that Sonicake's own app opens, and *Import preset…* stores a `.prst`
 in a slot you choose, after a confirmation and a backup of that slot. The model catalog is built in
 (our own functional map of the unit's models, with short names and descriptions in English and
