@@ -116,17 +116,12 @@ reverse proxy that terminates HTTPS.
 
 ## README images
 
-The screenshots and the tube animation in `docs/media` come from the dev-only
-`/preview` page (a stored preset, no pedal). After a visual change, with
-`npm run dev` running, Google Chrome installed and ffmpeg on your PATH:
+The screenshots in `docs/media` come from an on-demand e2e spec with simulated pedals (no
+hardware). After a visual change, from `apps/web`:
 
 ```sh
-node scripts/readme-media.mjs http://localhost:3000/preview
+README_SHOTS=../../docs/media npx playwright test e2e/readme-shots.spec.ts
 ```
-
-The tone assistant's still and GIF come from an on-demand test with a simulated pedal and
-Gemini: `cd apps/web && MEDIA=1 npx playwright test e2e/media-assistant.spec.ts` (Google
-Chrome and ffmpeg needed).
 
 ## Commits and pull requests
 

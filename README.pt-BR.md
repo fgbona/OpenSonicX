@@ -16,7 +16,7 @@ editor reconhece qual pedaleira é e carrega os presets dela.
 [última versão](https://github.com/fgbona/OpenSonicX/releases/latest) para macOS, Windows e Linux
 ([detalhes](#app-desktop)).
 
-![O editor: a cadeia de sinal do preset, e o bloco AMP desenhado como o amplificador que ele modela](docs/media/editor.jpg)
+![O editor da Matribox II Pro: a cadeia de sinal, os knobs do bloco selecionado e a lista de presets](docs/media/matribox.jpg)
 
 Não oficial: sem vínculo com a Sonicake nem endosso dela. Nomes de produtos são marcas dos seus
 donos, usados só para descrever o equipamento modelado.
@@ -35,26 +35,7 @@ a sua própria chave de IA gratuita (Groq ou Google Gemini) ou uma paga (OpenRou
 xAI Grok, DeepSeek, Mistral, Cerebras), chamada direto do editor; salvar continua passando pela
 janela de Salvar que você confirma.
 
-![O assistente de timbre transformando "Black Album rhythm tone" num preset de Mesa Dual Rectifier](docs/media/assistant.gif)
-
-## O amplificador que você escolheu, na tela
-
-O bloco AMP se veste como o equipamento em que o modelo se baseia (só materiais e cores, sem
-logos), e a válvula de potência fica acesa enquanto o bloco está ligado: ela esquenta quando você
-liga o bloco ou troca de modelo, e brilha mais com mais ganho.
-
-![A válvula esquentando quando o bloco AMP é ligado](docs/media/tube.gif)
-
-| | |
-|---|---|
-| ![Tweed](docs/media/amp-twd-deluxe.jpg) | ![Britânico vintage](docs/media/amp-voks-30tb.jpg) |
-| ![Painel dourado escovado](docs/media/amp-brit-800.jpg) | ![Chapa xadrez](docs/media/amp-calif-dualm.jpg) |
-| ![Cromado](docs/media/amp-sol-100-ld.jpg) | ![Grafite com luz azul](docs/media/amp-eng-power.jpg) |
-| ![Nogueira](docs/media/amp-bog-xt.jpg) | ![Preto e vermelho](docs/media/amp-halen-51.jpg) |
-
-Todo menu mostra o nome que a pedaleira usa ao lado do que ele é, agrupado por estilo:
-
-![O menu de modelos de amp: os nomes da pedaleira e o equipamento que modelam, em duas colunas alinhadas](docs/media/menu.jpg)
+![A aba IA do editor, onde o assistente de timbre monta o timbre na pedaleira](docs/media/matribox-ai.jpg)
 
 ## O que ele faz hoje
 

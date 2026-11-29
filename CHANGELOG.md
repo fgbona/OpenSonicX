@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- README rewritten for the current features (workstation UI, the Matribox II Pro editor, the AI tab,
+  Clones & IRs, Controls, the desktop app and the MCP server) and its screenshots refreshed from
+  the simulated pedals (`e2e/readme-shots.spec.ts`). The old amp gallery, tube animation and
+  assistant GIF, and their generator scripts, are gone. README.pt-BR.md points at the new images.
+
 ## [1.4.1] - 2026-11-29
 
 ### Changed

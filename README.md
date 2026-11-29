@@ -3,11 +3,12 @@
 **English** · [Português](README.pt-BR.md)
 
 Free, open-source editor for Sonicake guitar pedals, in the browser, as a desktop app, and as an
-MCP server so an AI assistant builds the tone you describe on the pedal.
+MCP server so an AI assistant can build the tone you describe on the pedal.
 
+- **Sonicake Matribox II Pro** (experimental): the full workstation editor, with a signal chain,
+  knobs, 240 presets, a tone assistant, your own NAM clones, controls and backups
+  ([docs/matribox.md](docs/matribox.md)).
 - **Sonicake Pocket Master**: full editor over USB MIDI or Bluetooth.
-- **Sonicake Matribox II Pro** (experimental): presets, chain, models and parameters, live edits
-  and save ([docs/matribox.md](docs/matribox.md)).
 
 No driver and no Connect button: open the page in Chrome, Edge or Opera and plug the pedal in;
 the editor recognises which pedal it is and loads its presets.
@@ -16,128 +17,127 @@ the editor recognises which pedal it is and loads its presets.
 with every release) · **Download the app:** [latest release](https://github.com/fgbona/OpenSonicX/releases/latest)
 for macOS, Windows and Linux ([details](#desktop-app)).
 
-![The editor: the preset's signal chain, and the AMP block drawn as the amplifier it models](docs/media/editor.jpg)
+![The Matribox II Pro in the workstation editor: preset list, signal chain and the selected block's knobs](docs/media/matribox.jpg)
 
 Unofficial: not affiliated with or endorsed by Sonicake. Product names are
 trademarks of their owners, used only to describe the modeled gear.
 
-> **Status: 1.0.** The Pocket Master editor is stable: reading, live editing and saving are
+> **Status: 1.x.** The Pocket Master editor is stable: reading, live editing and saving are
 > checked on a real pedal, on a computer and on an Android tablet (USB and Bluetooth). Every save
 > backs up the slot it overwrites, unless you opt out for that save. The Matribox II Pro is
-> **experimental**: every write is checked on one unit so far.
+> **experimental**: every write is checked on one unit so far. The screenshots here are taken
+> against simulated pedals.
 
-## Describe a tone, get it on the pedal
+## The workstation
 
-Type what you want to hear, "Black Album rhythm tone" or "warmer, less gain", and the tone
-assistant picks the models and sets the knobs, live, listing what changed. It runs on your
-own free AI key (Groq or Google Gemini) or a paid one (OpenRouter, Claude, OpenAI, xAI
-Grok, DeepSeek, Mistral, Cerebras), called straight from the editor; saving still goes through the
-Save dialog you confirm.
+The editor works like a multi-effects workstation (HX Edit, Axe-Edit): one fixed screen, dark
+"stage" theme by default (a light theme is one button away), and the pedal stays the source of
+truth. Design notes: [docs/design/workstation-ui.md](docs/design/workstation-ui.md).
 
-![The tone assistant turning "Black Album rhythm tone" into a Mesa Dual Rectifier preset](docs/media/assistant.gif)
+- **Preset display and bank list.** The loaded preset shows on an OLED-style display with a sync
+  chip: in sync with the pedal, edited and not stored in its slot, or being read or sent. Amber
+  dots mark the edited preset in the list, each edited block and each edited knob. Banks show
+  CLEAN / RHY / LEAD by position, as a hint only (a preset is renamed only by the save dialog's
+  role buttons).
+- **Signal chain.** A pedalboard of blocks coloured by category, each with a gear drawing, an LED
+  bypass switch and a lit cable. Add, remove, move (drag a tile, or the arrows on touch screens)
+  and change the model of a block; every change goes live to the pedal's edit buffer, and Undo and
+  Redo (Cmd/Ctrl+Z) step through them.
+- **Knobs.** Drag vertically (Shift for fine), scroll the wheel, use the arrow keys, click the
+  value (or press Enter) to type a number, double-click to reset. Values are clamped to the model's
+  range. AMP blocks are dressed like the gear their model is based on (colours and materials only,
+  no logos).
+- **Footswitches A-D** sit under the chain and can be clicked like a press.
+- **Layout.** From 1280 px up the page does not scroll: only the bank list, the block panel and the
+  open dock tab do. Below that, and on a phone, the same parts stack.
 
-## The amp you picked, on screen
+## The dock (Matribox II Pro)
 
-The AMP block dresses like the gear its model is based on (materials and
-colours only, no logos), and its power tube is lit while the block is on:
-it warms up when you switch it on or change model, and glows hotter with more
-gain.
+A tabbed dock at the bottom holds the rest of the editor.
 
-![The tube warming up when the AMP block is switched on](docs/media/tube.gif)
+### AI: describe a tone, get it on the pedal
 
-| | |
-|---|---|
-| ![Tweed](docs/media/amp-twd-deluxe.jpg) | ![British vintage](docs/media/amp-voks-30tb.jpg) |
-| ![Brushed-gold panel](docs/media/amp-brit-800.jpg) | ![Diamond plate](docs/media/amp-calif-dualm.jpg) |
-| ![Chrome](docs/media/amp-sol-100-ld.jpg) | ![Graphite with a blue light](docs/media/amp-eng-power.jpg) |
-| ![Walnut](docs/media/amp-bog-xt.jpg) | ![Black and red](docs/media/amp-halen-51.jpg) |
+Type what you want to hear ("Black Album rhythm tone", "warmer, less gain") and the assistant
+picks the models by the real gear they are based on, sets the knobs live and lists what changed.
+Saving still goes through the Save dialog you confirm.
 
-Every menu shows the pedal's own name next to what it is, grouped by style:
+![The AI tab of the dock](docs/media/matribox-ai.jpg)
 
-![The amp model menu: the pedal's names and the gear they model, in two aligned columns](docs/media/menu.jpg)
+- It runs on your own free AI key (Groq or Google Gemini) or a paid one (OpenRouter, Claude,
+  OpenAI, xAI Grok, DeepSeek, Mistral, Cerebras), called straight from the editor: no server of
+  ours, keys stay on your device (or only for the session). The panel walks you through creating
+  free keys that cannot charge you; for paid ones it shows an estimate of each answer's cost.
+- It **prefers your clones**: it reads the names of your filled CLONE slots and uses one in place
+  of the built-in amp when its name matches the amp the reference calls for.
+- You choose whether it builds with or without cab simulation (headphones, PA or interface, or an
+  amp's FX return).
 
-## What it does today
+### Clones & IRs
 
-- Finds the plugged-in pedal by itself, like the official app: on load (the browser asks for MIDI
-  access the first time only), when it is plugged in later, and again after it is unplugged or
-  power-cycled, without a reload. With both pedals plugged in, the Pocket Master is opened first;
-  an open connection is kept until its pedal is unplugged, then the other one is opened.
-  Bluetooth (Pocket Master) has its own button: the browser needs that click.
-- Reads the edit buffer and shows the signal chain with every parameter.
-- Live edit (always on once connected): parameters, block on/off, model per block and
-  chain order, sent to the pedal's edit buffer as you move the controls.
-  Nothing is saved to a slot.
-- Undo and redo (⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Y) step through your edits; Revert reloads the
-  preset from its slot, like switching presets on the pedal, so knob turns made on the unit
-  are undone too.
-- Saves to a user slot (P01..P50), backing up the slot it overwrites
-  first (you can skip that per save). Copies a stored preset over another slot.
-- Backups: back up one preset or all 50 to a file, restore one or all of them, download,
-  import and delete backups, from the Backups panel. Slots are read without loading them.
+Turn a NAM capture (`.nam`) into a CLONE slot (10 slots) by choosing a `.nam` (or a ready `.clo`): the
+conversion runs in the browser and asks for confirmation before anything is sent. Search
+[TONE3000](https://www.tone3000.com) from the tab (sign in with a code you approve on the site),
+pick a capture and load it into a CLONE slot. IR results can be browsed there but not uploaded to
+the Matribox yet. User IRs are listed and renamed in the same tab.
+
+![The Clones & IRs tab](docs/media/matribox-clones.jpg)
+
+The site needs a TONE3000 publishable key at build time: `NEXT_PUBLIC_TONE3000_CLIENT_ID` (in
+`apps/web/.env.local` for `npm run dev`; the `TONE3000_CLIENT_ID` repository variable for the
+release image).
+
+### Controls
+
+What each footswitch does and which blocks each CTRL switches, the three quick knobs, the
+expression pedal entries (block, parameter, min and max), plus tuner, tap tempo and BPM, looper
+and the drum machine.
+
+![The Controls tab](docs/media/matribox-controls.jpg)
+
+### Backups, Global & EQ
+
+- **Backups:** *Back up all presets* downloads all 240 presets in one file; *Restore all…* puts
+  them back (explicit confirmation, and by default all 240 are backed up first). Every save backs
+  up the slot it overwrites first.
+- **Global & EQ:** the device-wide options and the global EQ, drawn as a frequency-response graph
+  with a draggable node per band.
+
+Save to a slot is always an explicit confirmation with a backup first. *Export preset* downloads
+the loaded preset as a `.prst` that Sonicake's own app opens, and *Import preset…* stores a `.prst`
+in a slot you choose, after a confirmation and a backup of that slot. The model catalog is built in
+(our own functional map of the unit's models, with short names and descriptions in English and
+Portuguese, and the real gear each is based on). The editor also follows what you do on the unit
+itself (preset change, block on/off, knobs 1-3) without a read.
+
+On a phone the same editor stacks into one column:
+
+![The Matribox editor on a phone](docs/media/matribox-phone.jpg)
+
+## The Pocket Master
+
+The Pocket Master gets the same workstation look: the preset list (Factory and User), the chain,
+the selected block's knobs and a dock with the AI assistant, Clones & IRs, Library, Backups and
+Global & EQ.
+
+![The Pocket Master in the workstation editor](docs/media/pocket-master.jpg)
+
+- Finds the plugged-in pedal by itself: on load (the browser asks for MIDI access the first time
+  only), when plugged in later, and again after it is unplugged or power-cycled. With both pedals
+  plugged in, the Pocket Master is opened first. Bluetooth has its own button: the browser needs
+  that click.
+- Reads the edit buffer and live-edits parameters, block on/off, models and chain order. Revert
+  reloads the preset from its slot.
+- Saves to a user slot (P01..P50), backing up the slot it overwrites first (you can skip that per
+  save). Copies a stored preset over another slot.
+- Backups: one preset or all 50 to a file, restore, download, import and delete backups.
 - Exports and imports presets as files: our `.json` files and the `.prst` files Sonicake's own
-  app exports. Before loading, it lists what changes against the loaded preset. Presets you
-  like can be kept in a library in the browser or app.
-- Turns the pedal's tuner on and off.
-- Lists all 100 presets with a filter and loads one, asking first when the
-  current one has unsaved changes.
-- Loads a NAM capture (`.nam`) into a captured-profile slot, converting it
-  in the browser, and a WAV into a user IR slot; renames and deletes them.
-- Searches [TONE3000](https://www.tone3000.com) and installs a capture or IR
-  on the pedal in one go (sign in with a code you approve on the site). The
-  site needs a TONE3000 publishable key at build time:
-  `NEXT_PUBLIC_TONE3000_CLIENT_ID` (in `apps/web/.env.local` for
-  `npm run dev`; the `TONE3000_CLIENT_ID` repository variable for the
-  release image).
-- A tone assistant: describe a sound ("Black Album rhythm tone", "warmer, less gain", "save
-  it on P45") and it builds it on the pedal, live, listing what changed. It runs on your own
-  free AI key, Groq (about 1,000 requests a day) or Google Gemini, or both with automatic
-  switching when one runs out; or a paid key (OpenRouter, Claude, OpenAI, xAI Grok, DeepSeek,
-  Mistral, Cerebras), in the order you choose, with the cost of each answer. Called straight
-  from the editor (no server of ours); keys stay on your device, or only for the session if
-  you prefer. Saving still goes through the Save dialog you confirm. The panel walks you
-  through creating free keys that can never charge you, and counts the free requests left
-  today.
-- Comments on captured-profile and IR slots (kept in this browser or app),
-  shown next to their names in the menus.
-- *Global options* (gear button): input and USB/Bluetooth levels, boot
-  protection, backlight.
-- A SysEx log (hidden by default; *Show the SysEx log* at the bottom of the page)
-  with every message sent and received, in hex, with a label.
-- **Matribox II Pro (experimental):** the editor recognises it by its MIDI port and shows its own
-  editor: the 240 presets (1A..60D) with a filter, the loaded preset's chain with each model and
-  the gear it is based on, live on/off, parameters (within each model's range) and models, add,
-  move and remove blocks, and Save to a slot with an explicit confirmation and a backup of the
-  slot first (kept in the browser, downloadable). *Back up all presets* downloads all 240 presets
-  in one file and *Restore all…* puts them back from one (explicit confirmation; by default all
-  240 are backed up and downloaded first, so it can be undone). *Export preset* downloads the
-  loaded preset (unsaved edits included) as a `.prst` that Sonicake's own app opens, and
-  *Import preset…* stores a `.prst` (or a backup of one slot) in the slot you choose, after an
-  explicit confirmation and a backup of that slot: the unit stores an imported preset at once. The model catalog is
-  built in (in the web app, the PWA, the desktop app and the MCP server): nothing to install or
-  load. It is our own functional map of the unit's models (ids, categories, parameter ranges)
-  with our own short model names and descriptions in English and Portuguese, and each model
-  shows the real gear it is based on ("Based on …").
-  It looks like the Pocket Master's editor: the chain as pedal tiles (each module in its own
-  colour, an LED that switches it, arrows to move it, a last tile to add a block). The tiles
-  wrap in a snake, each row read left to right with a cable bending from the end of one row to
-  the start of the next, so a full chain of 12 blocks fits on two rows on a desktop and no
-  sideways scrolling is needed. Drag a tile to a new place with the mouse (one move to the unit,
-  Undo covers it; touch screens keep the arrows). One panel shows the selected block with its
-  model menu (only that module's models, grouped by type, with the real gear beside each; *Add*
-  asks for the block type first, then the model) and its parameters as knobs, switches and
-  small selectors, and AMP blocks dressed like the amp their model is based on (Marshall gold panel, Fender tweed or blackface, Mesa diamond plate…; materials and
-  colours only, no logos). On a phone, Export preset, Import preset… and Read fold under a ⋯
-  menu so the header stays on one row.
-  It follows what you do on the unit itself: loading another preset, switching a block on or
-  off, turning knob 1/2 (a parameter) or knob 3 (patch volume) shows in the editor without a
-  read.
-  The patch volume, which blocks footswitches A-D toggle, the expression-pedal entries (block,
-  parameter, min, max) and a tuner / tap tempo / BPM row are there too (checked on one unit so far;
-  tuner and tempo go as the manual's MIDI Control Changes).
-  Undo and Redo cover the chain edits (blocks, models, parameters, on/off). The **tone assistant** works on the Matribox too,
-  with the same free keys: it picks models by the real gear they are based on (from the built-in
-  catalog), builds the whole chain or adjusts it, shows what changed, and saving still
-  goes through the Save dialog for you to confirm.
+  app exports, listing what changes before loading. Presets you like can be kept in a library in
+  the browser or app.
+- The same tone assistant, a tuner switch, 100 presets with a filter.
+- Loads a NAM capture (`.nam`) into a captured-profile slot, a WAV into a user IR slot, and
+  searches and installs from TONE3000 in one go; comments on those slots stay in the browser.
+- Global options (gear button): input and USB/Bluetooth levels, boot protection, backlight.
+- A SysEx log (hidden by default) with every message sent and received.
 
 ## What works where
 
@@ -349,8 +349,12 @@ Tools: `get_preset`, `list_presets`, `list_models`, `edit_preset`,
   `matribox_load_ir` (experimental, checked on one unit so far) loads a WAV from
   `~/.pocket-master-editor/irs` into user IR slot 1..20, converted the way the official editor does
   it and rebuilt byte for byte from its uploads; `confirm` repeats `IR<slot>` and an occupied slot
-  is only overwritten with `replace: true`. Loading your own captures is not available yet. See
-  [docs/matribox.md](docs/matribox.md).
+  is only overwritten with `replace: true`. `matribox_upload_clone` (experimental) writes a NAM capture
+  (found with `search_tone3000`, or a `.nam` in `~/.pocket-master-editor/nams`) to a CLONE slot,
+  converted and checked first; `confirm` repeats `CLONE<slot>` and an occupied slot is only
+  overwritten with `replace: true`. Also `matribox_set_drums`, `matribox_assign_ctrl`,
+  `matribox_assign_quick_knob`, `matribox_set_footswitch_function` and `matribox_rename_ir`.
+  See [docs/matribox.md](docs/matribox.md).
 
 ## Protocol
 
