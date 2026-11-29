@@ -19,6 +19,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Matribox User IRs: renaming an IR now gives the name field a whole row; it was squeezed into the
+  slot's narrow cell (about 20 px), so the current name could not be seen or edited.
 - The Matribox II Pro editor now follows the expression pedal: once it stops moving, the loaded
   preset is read again, so a parameter it drives (e.g. Volume) shows its real value instead of the
   stored one.

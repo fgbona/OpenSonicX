@@ -52,6 +52,8 @@ test('a user IR is renamed in place, checked in the names the unit reads back', 
   const irs = await openPanel(page, 'User IRs');
   await irs.getByRole('button', { name: 'Rename IR 3', exact: true }).click();
   const field = irs.getByRole('textbox', { name: 'New name for IR 3' });
+  // The field gets the row, wide enough for a 16-character name (it was squeezed inside its grid cell).
+  expect((await field.boundingBox())?.width ?? 0).toBeGreaterThan(150);
   await field.fill('   '); // blank: not a name
   await expect(irs.getByText('1 to 16 characters')).toBeVisible();
   await expect(irs.getByRole('button', { name: 'Rename', exact: true })).toBeDisabled();
