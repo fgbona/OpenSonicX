@@ -106,7 +106,8 @@ bateria.
 - **Global e EQ:** as opções gerais da unidade e o EQ global, desenhado como um gráfico de resposta
   em frequência com um nó arrastável por banda.
 
-Salvar num slot é sempre uma confirmação explícita, com backup antes. *Exportar preset* baixa o
+*Salvar…* abre pronto para escolher o slot, o papel no banco e o nome, diz qual preset vai ser
+substituído e guarda antes uma cópia desse slot no navegador (oferecida para baixar se o salvamento falhar). *Exportar preset* baixa o
 preset carregado como um `.prst` que o app da própria Sonicake abre, e *Importar preset…* grava um
 `.prst` num slot que você escolhe, depois de uma confirmação e de um backup desse slot. O catálogo
 de modelos vem embutido (um mapa funcional nosso dos modelos da unidade, com nomes e descrições

@@ -104,7 +104,8 @@ and the drum machine.
 - **Global & EQ:** the device-wide options and the global EQ, drawn as a frequency-response graph
   with a draggable node per band.
 
-Save to a slot is always an explicit confirmation with a backup first. *Export preset* downloads
+*Save…* opens ready to pick the slot, its bank role and the name, says which preset it replaces,
+and keeps a copy of that slot in the browser first (offered as a download if the save fails). *Export preset* downloads
 the loaded preset as a `.prst` that Sonicake's own app opens, and *Import preset…* stores a `.prst`
 in a slot you choose, after a confirmation and a backup of that slot. The model catalog is built in
 (our own functional map of the unit's models, with short names and descriptions in English and
