@@ -77,7 +77,7 @@ export interface MatriboxState {
 const INITIAL: MatriboxState = { unit: null, busy: null, error: null, edited: false, backups: [], storageWarning: false, progress: null, globals: null, overload: null, drum: null };
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** How long the expression pedal rests before the loaded preset is read again (it sends a notice about every 50 ms while moving). */
-const EXPRESSION_REST_MS = 400;
+const EXPRESSION_REST_MS = 200;
 
 /** The drum machine's state; null (logged) when the unit does not answer, so the editor still opens. */
 async function readDrum(link: MatriboxLink): Promise<MbDrumState | null> {
