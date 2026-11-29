@@ -11,6 +11,8 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
   com cadeia de sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM,
   controles e backups ([docs/matribox.md](docs/matribox.md), em inglês).
 - **Sonicake Pocket Master**: editor completo, por USB MIDI ou Bluetooth.
+- **Em breve:** Sonicake Smart Box, Matribox e Matribox II. O suporte está planejado para depois
+  que a Matribox II Pro estiver concluída.
 
 Sem driver e sem botão Conectar: abra a página no Chrome, Edge ou Opera e ligue a pedaleira; o
 editor reconhece qual pedaleira é e carrega os presets dela.

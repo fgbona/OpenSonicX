@@ -11,6 +11,8 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
   knobs, 240 presets, a tone assistant, your own NAM clones, controls and backups
   ([docs/matribox.md](docs/matribox.md)).
 - **Sonicake Pocket Master**: full editor over USB MIDI or Bluetooth.
+- **Coming soon:** Sonicake Smart Box, Matribox and Matribox II. Support is planned once the
+  Matribox II Pro is finished.
 
 No driver and no Connect button: open the page in Chrome, Edge or Opera and plug the pedal in;
 the editor recognises which pedal it is and loads its presets.

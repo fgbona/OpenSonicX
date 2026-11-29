@@ -109,6 +109,9 @@
 .site-status::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
 .site-status-ok { color: var(--ws-green); }
 .site-status-exp { color: var(--ws-amber); }
+.site-status-soon { color: var(--label-2); }
+.site-status-soon::before { box-shadow: none; }
+.site-pedal-soon { border-style: dashed; }
 
 /* Command lines: a readout with a copy button */
 .site-get { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
