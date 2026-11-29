@@ -5,9 +5,10 @@
 Editor livre e de código aberto para pedaleiras Sonicake: no navegador, como app desktop e como
 servidor MCP, para um assistente de IA montar na pedaleira o timbre que você descrever.
 
+- **Sonicake Matribox II Pro** (experimental): o editor completo no estilo estação de trabalho,
+  com cadeia de sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM,
+  controles e backups ([docs/matribox.md](docs/matribox.md), em inglês).
 - **Sonicake Pocket Master**: editor completo, por USB MIDI ou Bluetooth.
-- **Sonicake Matribox II Pro** (experimental): presets, cadeia, modelos e parâmetros, edição ao
-  vivo e salvar ([docs/matribox.md](docs/matribox.md), em inglês).
 
 Sem driver e sem botão Conectar: abra a página no Chrome, Edge ou Opera e ligue a pedaleira; o
 editor reconhece qual pedaleira é e carrega os presets dela.
@@ -16,115 +17,131 @@ editor reconhece qual pedaleira é e carrega os presets dela.
 [última versão](https://github.com/fgbona/OpenSonicX/releases/latest) para macOS, Windows e Linux
 ([detalhes](#app-desktop)).
 
-![O editor da Matribox II Pro: a cadeia de sinal, os knobs do bloco selecionado e a lista de presets](docs/media/matribox.jpg)
+![A Matribox II Pro no editor estilo estação de trabalho: lista de presets, cadeia de sinal e os knobs do bloco selecionado](docs/media/matribox.jpg)
 
 Não oficial: sem vínculo com a Sonicake nem endosso dela. Nomes de produtos são marcas dos seus
 donos, usados só para descrever o equipamento modelado.
 
-> **Status: 1.0.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
+> **Status: 1.x.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
 > conferidos numa pedaleira real, no computador e num tablet Android (USB e Bluetooth). Todo
 > salvamento faz backup do slot que vai sobrescrever, a menos que você dispense isso naquele
 > salvamento. A Matribox II Pro é **experimental**: cada escrita foi conferida em uma unidade até
-> agora.
+> agora. As capturas de tela daqui foram feitas com pedaleiras simuladas.
 
-## Descreva um timbre e ele vai para a pedaleira
+## A estação de trabalho
 
-Escreva o que quer ouvir, "timbre de base do Black Album" ou "mais quente, menos ganho", e o
-assistente de timbre escolhe os modelos e ajusta os knobs, ao vivo, listando o que mudou. Ele usa
-a sua própria chave de IA gratuita (Groq ou Google Gemini) ou uma paga (OpenRouter, Claude, OpenAI,
-xAI Grok, DeepSeek, Mistral, Cerebras), chamada direto do editor; salvar continua passando pela
-janela de Salvar que você confirma.
+O editor funciona como uma estação de trabalho de multi-efeitos (HX Edit, Axe-Edit): uma tela fixa,
+tema escuro "de palco" por padrão (o tema claro está a um botão de distância), e a pedaleira
+continua sendo a fonte da verdade. Notas de design (em inglês):
+[docs/design/workstation-ui.md](docs/design/workstation-ui.md).
 
-![A aba IA do editor, onde o assistente de timbre monta o timbre na pedaleira](docs/media/matribox-ai.jpg)
+- **Display do preset e lista de bancos.** O preset carregado aparece num display estilo OLED com um
+  indicador de sincronia: sincronizado com a pedaleira, editado e não salvo no slot, ou sendo lido
+  ou enviado. Pontos âmbar marcam o preset editado na lista, cada bloco editado e cada knob
+  editado. Os bancos mostram CLEAN / RHY / LEAD pela posição, só como dica (um preset só é
+  renomeado pelos botões de função da janela de salvar).
+- **Cadeia de sinal.** Uma pedalboard de blocos coloridos por categoria, cada um com o desenho do
+  equipamento, um interruptor de bypass com LED e um cabo aceso. Adicione, remova, mova (arraste um
+  bloco, ou use as setas em telas de toque) e troque o modelo de um bloco; toda mudança vai ao vivo
+  para o buffer de edição da pedaleira, e Desfazer e Refazer (Cmd/Ctrl+Z) percorrem as mudanças.
+- **Knobs.** Arraste na vertical (Shift para ajuste fino), use a roda do mouse ou as setas do
+  teclado, clique no valor (ou aperte Enter) para digitar um número, dê dois cliques para voltar ao
+  padrão. Os valores respeitam a faixa do modelo. Os blocos AMP se vestem como o equipamento em que
+  o modelo se baseia (só cores e materiais, sem logos).
+- **Footswitches A-D** ficam sob a cadeia e podem ser clicados como um toque.
+- **Layout.** A partir de 1280 px a página não rola: só a lista de bancos, o painel do bloco e a aba
+  aberta do dock rolam. Abaixo disso, e no celular, as mesmas partes se empilham.
 
-## O que ele faz hoje
+## O dock (Matribox II Pro)
 
-- Encontra sozinho a pedaleira ligada, como o app oficial: ao abrir (o navegador pede acesso ao
-  MIDI só na primeira vez), quando ela é ligada depois, e de novo depois de desligada ou de uma
-  queda de energia, sem recarregar a página. Com as duas pedaleiras ligadas, a Pocket Master abre
-  primeiro; a conexão aberta é mantida até a pedaleira dela ser desligada, e então a outra é
-  aberta. O Bluetooth (Pocket Master) tem o próprio botão: o navegador exige esse clique.
-- Lê o edit buffer e mostra a cadeia de sinal com todos os parâmetros.
-- Edição ao vivo (sempre ligada depois de conectar): parâmetros, liga/desliga de bloco, modelo de
-  cada bloco e ordem da cadeia, enviados ao edit buffer da pedaleira enquanto você mexe nos
-  controles. Nada é salvo num slot.
-- Desfazer e refazer (⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Y) percorrem as suas edições; Reverter recarrega o
-  preset do slot, como trocar de preset na pedaleira, então giros de knob feitos na própria
-  unidade também são desfeitos.
+Um dock com abas, embaixo, guarda o resto do editor.
+
+### IA: descreva um timbre e ele vai para a pedaleira
+
+Escreva o que quer ouvir ("timbre de base do Black Album", "mais quente, menos ganho") e o
+assistente escolhe os modelos pelo equipamento real em que se baseiam, ajusta os knobs ao vivo e
+lista o que mudou. Salvar continua passando pela janela de Salvar que você confirma.
+
+![A aba IA: um pedido, a resposta do assistente e o que mudou na cadeia acima](docs/media/matribox-ai.jpg)
+
+- Ele usa a sua própria chave de IA gratuita (Groq ou Google Gemini) ou uma paga (OpenRouter,
+  Claude, OpenAI, xAI Grok, DeepSeek, Mistral, Cerebras), chamada direto do editor: sem servidor
+  nosso, e as chaves ficam no seu dispositivo (ou só durante a sessão). O painel ensina a criar
+  chaves gratuitas que não podem cobrar nada; nas pagas, mostra uma estimativa do custo de cada
+  resposta.
+- Ele **prefere os seus clones**: lê os nomes dos seus slots CLONE preenchidos e usa um no lugar do
+  amp embutido quando o nome combina com o amp que a referência pede.
+- Você escolhe se ele monta com ou sem simulação de cab (fone, PA ou interface, ou o retorno de FX
+  de um amp).
+
+### Clones e IRs
+
+Transforme uma captura NAM (`.nam`) num slot CLONE (são 10) escolhendo um `.nam` (ou um `.clo` já
+pronto): a conversão roda no navegador e pede confirmação antes de enviar qualquer coisa. Busque no
+[TONE3000](https://www.tone3000.com) pela própria aba (entre com um código que você aprova no
+site), escolha uma captura e carregue num slot CLONE. Os resultados de IR podem ser consultados ali,
+mas ainda não vão para a Matribox. As IRs do usuário são listadas e renomeadas na mesma aba.
+
+![A aba Clones e IRs](docs/media/matribox-clones.jpg)
+
+O site precisa de uma chave publicável do TONE3000 na hora do build:
+`NEXT_PUBLIC_TONE3000_CLIENT_ID` (em `apps/web/.env.local` para `npm run dev`; a variável de
+repositório `TONE3000_CLIENT_ID` para a imagem de release).
+
+### Controles
+
+O que cada footswitch faz e quais blocos cada CTRL liga, os três quick knobs, as entradas do pedal
+de expressão (bloco, parâmetro, mínimo e máximo), além de afinador, tap tempo e BPM, looper e a
+bateria.
+
+![A aba Controles](docs/media/matribox-controls.jpg)
+
+### Backups, Global e EQ
+
+- **Backups:** *Backup de todos os presets* baixa os 240 presets num arquivo; *Restaurar todos…*
+  os grava de volta (com confirmação explícita, e por padrão os 240 são salvos antes). Todo
+  salvamento faz antes o backup do slot que vai sobrescrever.
+- **Global e EQ:** as opções gerais da unidade e o EQ global, desenhado como um gráfico de resposta
+  em frequência com um nó arrastável por banda.
+
+Salvar num slot é sempre uma confirmação explícita, com backup antes. *Exportar preset* baixa o
+preset carregado como um `.prst` que o app da própria Sonicake abre, e *Importar preset…* grava um
+`.prst` num slot que você escolhe, depois de uma confirmação e de um backup desse slot. O catálogo
+de modelos vem embutido (um mapa funcional nosso dos modelos da unidade, com nomes e descrições
+curtos em inglês e português, e o equipamento real em que cada um se baseia). O editor também
+acompanha o que você faz na própria unidade (troca de preset, bloco ligado/desligado, knobs 1-3)
+sem precisar ler.
+
+No celular, o mesmo editor se empilha numa coluna só:
+
+![O editor da Matribox no celular](docs/media/matribox-phone.jpg)
+
+## A Pocket Master
+
+A Pocket Master tem o mesmo visual de estação de trabalho: a lista de presets (Factory e User), a
+cadeia, os knobs do bloco selecionado e um dock com o assistente de IA, Clones e IRs, Biblioteca,
+Backups e Global e EQ.
+
+![A Pocket Master no editor estilo estação de trabalho](docs/media/pocket-master.jpg)
+
+- Encontra sozinho a pedaleira ligada: ao carregar (o navegador pede acesso ao MIDI só na primeira
+  vez), quando ela é ligada depois, e de novo depois de desligada ou reiniciada. Com as duas
+  pedaleiras ligadas, a Pocket Master é aberta primeiro. O Bluetooth tem botão próprio: o
+  navegador exige esse clique.
+- Lê o buffer de edição e edita ao vivo parâmetros, bloco ligado/desligado, modelos e ordem da
+  cadeia. Reverter recarrega o preset do slot dele.
 - Salva num slot de usuário (P01..P50), fazendo antes o backup do slot que vai sobrescrever (dá
-  para dispensar em cada salvamento). Copia um preset guardado para outro slot.
-- Backups: faz backup de um preset ou dos 50 num arquivo, restaura um ou todos, baixa, importa e
-  apaga backups, no painel Backups. Os slots são lidos sem carregá-los.
-- Exporta e importa presets como arquivos: os nossos `.json` e os `.prst` que o próprio app da
-  Sonicake exporta. Antes de carregar, lista o que muda em relação ao preset carregado. Os presets
-  de que você gosta podem ficar numa biblioteca no navegador ou no app.
-- Liga e desliga o afinador da pedaleira.
-- Lista os 100 presets com filtro e carrega um, perguntando antes quando o atual tem alterações
-  não salvas.
-- Carrega uma captura NAM (`.nam`) num slot de perfil capturado, convertendo no navegador, e um
-  WAV num slot de IR de usuário; renomeia e apaga esses slots.
-- Busca no [TONE3000](https://www.tone3000.com) e instala uma captura ou IR na pedaleira de uma vez
-  (o login é com um código que você aprova no site). O site precisa de uma chave publicável do
-  TONE3000 na hora do build: `NEXT_PUBLIC_TONE3000_CLIENT_ID` (em `apps/web/.env.local` para
-  `npm run dev`; a variável de repositório `TONE3000_CLIENT_ID` para a imagem de release).
-- Um assistente de timbre: descreva um som ("timbre de base do Black Album", "mais quente, menos
-  ganho", "salve no P45") e ele monta na pedaleira, ao vivo, listando o que mudou. Ele usa a sua
-  própria chave de IA gratuita, Groq (cerca de 1.000 pedidos por dia) ou Google Gemini, ou as
-  duas com troca automática quando uma acaba; ou uma chave paga (OpenRouter, Claude, OpenAI, xAI
-  Grok, DeepSeek, Mistral, Cerebras), na ordem que você escolher, com o custo de cada resposta.
-  Chamado direto do editor (nenhum servidor nosso); as chaves ficam no seu aparelho, ou só durante
-  a sessão se preferir. Salvar continua passando pela janela de Salvar que você confirma. O painel
-  ensina a criar chaves gratuitas que nunca geram cobrança e conta quantos pedidos gratuitos
-  restam no dia.
-- Comentários nos slots de perfil capturado e de IR (guardados neste navegador ou app), mostrados
-  ao lado dos nomes nos menus.
-- *Opções globais* (botão de engrenagem): níveis de entrada e de USB/Bluetooth, proteção na
-  inicialização, luz de fundo.
-- Um log de SysEx (escondido por padrão; *Mostrar o log de SysEx* no fim da página) com cada
-  mensagem enviada e recebida, em hexadecimal, com uma descrição.
-- **Matribox II Pro (experimental):** o editor a reconhece pela porta MIDI e mostra um editor
-  próprio: os 240 presets (1A..60D) com filtro, a cadeia do preset carregado com cada modelo e o
-  equipamento em que ele se baseia, liga/desliga ao vivo, parâmetros (dentro da faixa de cada
-  modelo) e modelos, adicionar, mover e remover blocos, e Salvar num slot com confirmação
-  explícita e backup do slot antes (guardado no navegador, para baixar). *Backup de todos os
-  presets* baixa os 240 presets num arquivo só e *Restaurar todos…* os devolve a partir de um
-  (confirmação explícita; por padrão os 240 são salvos e baixados antes, para poder desfazer).
-  *Exportar preset* baixa o preset carregado (com as edições não salvas) como um `.prst` que o
-  app da própria Sonicake abre, e *Importar preset…* grava um `.prst` (ou o backup de um slot) no
-  slot que você escolher, depois de uma confirmação explícita e do backup desse slot: a unidade
-  grava um preset importado na hora. O catálogo de modelos
-  vem embutido (no app web, no PWA, no app desktop e no servidor MCP): nada para instalar ou
-  carregar. É o nosso próprio mapa funcional dos modelos da unidade (ids, categorias, faixas dos
-  parâmetros), com nomes curtos e descrições nossas em português e inglês, e cada modelo mostra
-  o equipamento real em que se baseia ("Baseado em …").
-  A aparência é a do editor da Pocket Master: a cadeia como blocos de pedal (cada módulo na sua
-  cor, um LED que o liga e desliga, setas para movê-lo, um último bloco para adicionar). Os
-  blocos quebram em linhas, em zigue-zague: cada linha se lê da esquerda para a direita e um cabo
-  desce do fim de uma linha para o começo da próxima, então uma cadeia cheia (12 blocos) cabe em
-  duas linhas no computador, sem rolar para o lado. Arraste um bloco com o mouse para mudá-lo de
-  lugar (um movimento enviado à unidade; o Desfazer cobre; na tela de toque ficam as setas). Um
-  painel mostra o bloco selecionado, com o menu de modelos (só os modelos daquele módulo,
-  agrupados por tipo, com o equipamento real ao lado; *Adicionar* pede primeiro o tipo de bloco,
-  depois o modelo) e os parâmetros como knobs, chaves e seletores pequenos. Os blocos AMP são
-  vestidos como o amplificador em que o modelo se baseia (painel dourado
-  Marshall, tweed ou blackface Fender, chapa xadrez Mesa…; só materiais e cores, sem logotipos).
-  No celular, Exportar preset, Importar preset… e Ler ficam num menu ⋯, e o cabeçalho cabe numa
-  linha só.
-  O editor acompanha o que você faz na própria unidade: trocar de preset, ligar ou desligar um
-  bloco, girar o knob 1/2 (um parâmetro) ou o knob 3 (volume do patch) aparece no editor sem
-  precisar ler de novo.
-  Uma **biblioteca de timbres**, como a da Pocket Master: *Guardar timbre* salva a cadeia carregada
-  neste navegador, com nome e anotações; *Carregar* manda um timbre guardado de volta ao preset
-  carregado, num único passo de Desfazer (nunca grava um slot); e a biblioteca inteira se exporta
-  e se importa num arquivo JSON. O assistente de timbre também guarda e carrega.
-  O volume do patch, quais blocos os footswitches A-D ligam e desligam, as entradas do pedal de
-  expressão (bloco, parâmetro, mínimo, máximo) e uma linha de afinador / tap tempo / BPM também
-  estão lá (conferidos em uma unidade até agora; afinador e andamento vão como os MIDI Control
-  Changes do manual).
-  Desfazer e refazer cobrem as edições da cadeia (blocos, modelos, parâmetros, liga/desliga). O **assistente de timbre** também
-  funciona na Matribox, com as mesmas chaves gratuitas: ele escolhe os modelos pelo equipamento
-  real em que se baseiam (do catálogo embutido), monta a cadeia inteira ou ajusta, mostra
-  o que mudou, e salvar continua passando pela janela de Salvar que você confirma.
+  para dispensar a cada salvamento). Copia um preset guardado para outro slot.
+- Backups: um preset ou todos os 50 num arquivo, restaurar, baixar, importar e apagar backups.
+- Exporta e importa presets como arquivos: nossos `.json` e os `.prst` que o app da própria Sonicake
+  exporta, listando o que muda antes de carregar. Os presets de que você gosta podem ficar numa
+  biblioteca no navegador ou no app.
+- O mesmo assistente de timbre, um interruptor do afinador, 100 presets com filtro.
+- Carrega uma captura NAM (`.nam`) num slot de perfil capturado, um WAV num slot de IR do usuário, e
+  busca e instala do TONE3000 de uma vez; os comentários desses slots ficam no navegador.
+- Opções globais (botão de engrenagem): níveis de entrada e de USB/Bluetooth, proteção de boot,
+  luz de fundo.
+- Um log de SysEx (escondido por padrão) com toda mensagem enviada e recebida.
 
 ## O que funciona onde
 
@@ -132,7 +149,7 @@ janela de Salvar que você confirma.
   (parâmetros, liga/desliga, modelos, adicionar, remover, mover), salvar num slot, importar e
   exportar preset inteiro, backups, e volume do patch, footswitches e pedal de expressão. **Ainda
   não conferido na unidade:** acompanhar mudanças feitas na unidade (troca de preset, bloco
-  ligado/desligado, knobs), o *Guardar* e o *Carregar* da biblioteca de timbres, e o
+  ligado/desligado, knobs), e o
   zigue-zague com um preset longo (está coberto por testes numa unidade simulada). Trate como experimental.
 
 - **Firmware da pedaleira:** testado na **V1.3.3**. O editor lê a versão da pedaleira (aparece em
@@ -329,8 +346,12 @@ Ferramentas: `get_preset`, `list_presets`, `list_models`, `edit_preset`, `select
   `matribox_load_ir` (experimental, conferido em uma
   unidade até agora) carrega um WAV de `~/.pocket-master-editor/irs` no slot de IR do usuário
   1..20, convertido como o editor oficial faz e refeito byte a byte a partir dos envios dele;
-  `confirm` repete `IR<slot>` e um slot ocupado só é sobrescrito com `replace: true`. Carregar
-  capturas suas ainda não está disponível. Veja [docs/matribox.md](docs/matribox.md).
+  `confirm` repete `IR<slot>` e um slot ocupado só é sobrescrito com `replace: true`. `matribox_upload_clone`
+  (experimental) grava uma captura NAM (achada com `search_tone3000`, ou um `.nam` em
+  `~/.pocket-master-editor/nams`) num slot CLONE, convertida e conferida antes; `confirm` repete
+  `CLONE<slot>` e um slot ocupado só é sobrescrito com `replace: true`. Também existem
+  `matribox_set_drums`, `matribox_assign_ctrl`, `matribox_assign_quick_knob`,
+  `matribox_set_footswitch_function` e `matribox_rename_ir`. Veja [docs/matribox.md](docs/matribox.md).
 
 ## Protocolo
 

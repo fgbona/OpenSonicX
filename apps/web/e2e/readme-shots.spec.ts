@@ -2,8 +2,8 @@
  * The README's screenshots (docs/media), only when README_SHOTS names a folder:
  * `README_SHOTS=/tmp/shots npx playwright test e2e/readme-shots.spec.ts`. Simulated pedals only.
  */
-import type { Page } from '@playwright/test';
-import { blockPanel, connectMatribox, test } from './matribox-fixtures.ts';
+import type { Page, Route } from '@playwright/test';
+import { blockPanel, connectMatribox, expectChain, MODELS, test } from './matribox-fixtures.ts';
 import { connect, test as pmTest } from './fixtures.ts';
 
 const dir = process.env.README_SHOTS;
@@ -21,13 +21,58 @@ test('README: the Matribox workstation', async ({ page }) => {
   await page.getByText('Edited · not stored in 17C').waitFor();
   await page.screenshot(jpg(`${dir}/matribox.jpg`));
   for (const [tab, file] of [
-    ['AI', 'ai'],
     ['Clones & IRs', 'clones'],
     ['Controls', 'controls'],
   ] as const) {
     await page.getByRole('tab', { name: tab }).click();
     await page.screenshot(jpg(`${dir}/matribox-${file}.jpg`));
   }
+});
+
+test('README: the Matribox AI tab with a conversation', async ({ page }) => {
+  test.skip(!dir, 'README_SHOTS not set');
+  await dark(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Groq is simulated: a made-up key, and every call is answered here, nothing leaves the machine.
+  const call = {
+    role: 'assistant',
+    content: null,
+    tool_calls: [
+      {
+        id: 'g1',
+        type: 'function',
+        function: {
+          name: 'build_tone',
+          arguments: JSON.stringify({
+            blocks: [
+              { module: 'DRV', model: MODELS.od.name, params: [{ name: 'Gain', value: 35 }] },
+              { module: 'AMP', model: MODELS.amp.name, params: [{ name: 'Gain', value: 60 }] },
+              { module: 'CAB', model: MODELS.cab.name },
+              { module: 'RVB', model: MODELS.hall.name },
+            ],
+          }),
+        },
+      },
+    ],
+  };
+  const answer = `A crunchy rhythm tone: ${MODELS.od.name} as a light boost, ${MODELS.amp.name} pushed to a medium-high gain, ${MODELS.cab.name} and a touch of ${MODELS.hall.name}.`;
+  const replies = [call, { role: 'assistant', content: answer }];
+  await page.route('https://api.groq.com/**', async (route: Route) => {
+    if (route.request().url().endsWith('/models')) return route.fulfill({ json: { data: [] } });
+    return route.fulfill({ json: { choices: [{ message: replies.shift() ?? { role: 'assistant', content: '(done)' } }] } });
+  });
+  await connectMatribox(page);
+  await page.getByRole('tab', { name: 'AI' }).click();
+  const panel = page.getByRole('region', { name: 'Tone assistant' });
+  const setup = panel.getByRole('region', { name: 'Groq key' });
+  await setup.getByLabel('Groq API key').fill('fake-groq-key-e2e-0000');
+  await setup.getByRole('button', { name: 'Save key' }).click();
+  await panel.getByRole('textbox', { name: 'Message to the tone assistant' }).fill('A crunchy Marshall rhythm tone');
+  await panel.getByRole('button', { name: 'Send' }).click();
+  await panel.getByText(answer).waitFor();
+  await expectChain(page, 'DRV → AMP → CAB → RVB');
+  await panel.getByText('A crunchy Marshall rhythm tone').first().scrollIntoViewIfNeeded();
+  await page.screenshot(jpg(`${dir}/matribox-ai.jpg`));
 });
 
 test('README: the Matribox on a phone', async ({ page }) => {
