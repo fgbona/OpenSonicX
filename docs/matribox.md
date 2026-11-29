@@ -1003,6 +1003,40 @@ next one starts.
    unverified); waiting for the owner's check.
 4. **MCP tools:** describe a tone, the assistant builds it on the unit (`matribox_build_tone`).
 
+## Tempo sync
+
+With a sync switch on, the value it controls is no longer ms (or a rate): it holds a tempo-division
+index 0..10. Verified on the owner's unit (2026-11-29, Warm Analog): Sync on, the unit's screen showed
+"1/4T" while the editor read Time = 6; tap tempo changes the echo timing but neither the stored Time
+nor the unit's delay screen, so the editor never rewrites it on a tempo change, only the ms it shows.
+
+| index | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| division | 1/1 | 1/2 | 1/2D | 1/2T | 1/4 | 1/4D | 1/4T | 1/8 | 1/8D | 1/8T | 1/16 |
+| beats | 4 | 2 | 3 | 4/3 | 1 | 1.5 | 2/3 | 0.5 | 0.75 | 1/3 | 0.25 |
+
+(The table is verified on the owner's unit for index 6, Warm Analog; the rest follows the sources.)
+
+- The value is the stored float rounded and clamped to 0..10. `beat_ms = floor(60000 / bpm)` (a tempo
+  outside 40..300 counts as 120), `time_ms = beat_ms * beats` (rounded for display). At 120 BPM 1/4 is
+  500 ms, at 300 BPM 200 ms, and 1/8D at 300 BPM 150 ms.
+- Turning the switch on makes the unit store 4 (1/4); turning it off restores the catalog default
+  (500 ms for a delay Time): the ms it held is lost. The editor mirrors this and then reads the preset again.
+- A control is synced when its switch's value is >= 0.5. It applies to every DLY except Slapback, to the
+  Rate of the MOD chorus, flanger, vibrato, phaser and tremolo models, WAH Auto Filter and FREQ Filter (a
+  rate shows the division name only: no Hz claim).
+- `models.json` carries `syncId`, the id of the switch, per controlling parameter. `alg_data.json`'s
+  per-control `Sync` field is the switch's position in the widget list, not its id; the generator
+  resolves it before sorting by id (one model, Lo-Fi Echo, counts by id in the source, and is resolved by it).
+- Core: `MB_SYNC_DIVISIONS`, `mbSyncMs`, `mbIsSynced`, `mbSyncToggleValues` (sync.ts) and
+  `mbFormatValue(value, param, { bpm })` ("1/4 · 200 ms" for a time, "1/4" for a rate). The tone assistant
+  and the MCP tools read and write a synced value as a division name ("1/4", "1/8D") or index, never ms
+  (`mbCheckParamValue`, edit.ts).
+
+Sources: zxmarcos/matribox-studio (MIT: `sdk/matribox_module.h`, `docs/firmware/effect-library.md`,
+`matribox/usb/qmepreset.py`, `matribox/editor/editor_json.py`) and zxmarcos/waveod (MIT:
+`src/model/param_format.c`); see THIRD_PARTY_NOTICES.md.
+
 ## The model catalog
 
 The models and their parameters (16 modules, 267 models) are built in, in the web app, the PWA,
@@ -1048,7 +1082,8 @@ Schema of `models.json` (version 1):
               "id": 0,               // parameter slot (index of the preset's 15 values)
               "label": "Gain",       // generic control name
               "min": 0, "max": 100, "step": 1, "default": 50,
-              "options": ["Off", "On"]   // only for a switch or a list, one label per step
+              "options": ["Off", "On"],  // only for a switch or a list, one label per step
+              "syncId": 3                // only for a value a tempo-sync switch re-purposes: the switch's id
             }
           ]
         }

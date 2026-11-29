@@ -1,4 +1,7 @@
 {
+  "DLY:Time": "ms",
+  "DLY:Time A": "ms",
+  "DLY:Time B": "ms",
   "DLY:Time R%": "%",
   "FREQ:Low Pitch": "st",
   "FREQ:Hi Pitch": "st",

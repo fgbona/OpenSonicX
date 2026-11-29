@@ -28,7 +28,8 @@
  *                 "id": 0,               // parameter slot (index of the preset's 15 values)
  *                 "label": "Gain",       // generic control name
  *                 "min": 0, "max": 100, "step": 1, "default": 50,
- *                 "options": ["Off", "On"]   // only for a switch or a list, one label per step
+ *                 "options": ["Off", "On"],  // only for a switch or a list, one label per step
+ *                 "syncId": 3                // only for a value a tempo-sync switch re-purposes: the switch's id
  *               }
  *             ]
  *           }
@@ -53,7 +54,7 @@ const OUT = join(DIR, 'models.json');
 const TEXT = join(DIR, 'model-text.json');
 
 /** The only keys models.json may hold: anything else from the source (texts, names, notes) is refused. */
-export const ALLOWED_KEYS = ['version', 'modules', 'module', 'index', 'models', 'fxid', 'type', 'basedOn', 'params', 'id', 'label', 'min', 'max', 'step', 'default', 'options'];
+export const ALLOWED_KEYS = ['version', 'modules', 'module', 'index', 'models', 'fxid', 'type', 'basedOn', 'params', 'id', 'label', 'min', 'max', 'step', 'default', 'options', 'syncId'];
 /** The registered and trademark signs. */
 export const TRADEMARK_SIGNS = /[\u00ae\u2122]/g;
 /** Origins that are not real gear: the source's own algorithms, IR files and another maker's products. */
@@ -116,20 +117,38 @@ function options(widget, min, max, step) {
   return labels.length === Math.round((max - min) / step) + 1 && labels.every(Boolean) ? labels : undefined;
 }
 
-function param(widget, path) {
+const SYNC_NAME = /sync/i;
+
+/**
+ * The id of the sync switch a control hands over to ("Sync" in the source is the switch's POSITION
+ * in the widget list, not its id; the two differ when ids skip a number). One model in the source
+ * (Lo-Fi Echo) counts by id instead: when the position does not land on a sync switch, the widget
+ * whose id equals it does.
+ */
+function syncId(widget, widgets, path) {
+  if (widget.Sync === undefined || widget.Sync === null || Number(widget.Sync) < 0) return undefined;
+  const at = integer(widget.Sync, `${path}.Sync`);
+  const hit = [widgets[at], widgets.find((w) => Number(w.ID) === at)].find((w) => w && w.widgetType === 1 && SYNC_NAME.test(String(w.name)));
+  if (!hit) fail(`${path}.Sync (${at}) is not a sync switch`);
+  return integer(hit.ID, `${path}.Sync.ID`);
+}
+
+function param(widget, path, widgets) {
   const [min, max, step, def] = [number(widget.min, `${path}.min`), number(widget.max, `${path}.max`), number(widget.step, `${path}.step`), number(widget.defaultValue, `${path}.defaultValue`)];
   if (step <= 0) fail(`${path}.step must be greater than 0`);
   if (min > max || def < min || def > max) fail(`${path} is out of range (min ${min}, max ${max}, default ${def})`);
   const label = clean(widget.name);
   if (!label) fail(`${path} has no control name`);
   const opts = options(widget, min, max, step);
-  return { id: integer(widget.ID, `${path}.ID`), label, min, max, step, default: def, ...(opts ? { options: opts } : {}) };
+  const sync = syncId(widget, widgets, path);
+  return { id: integer(widget.ID, `${path}.ID`), label, min, max, step, default: def, ...(opts ? { options: opts } : {}), ...(sync === undefined ? {} : { syncId: sync }) };
 }
 
 /** `own` is our text for the model (model-text.json): its `gear`, when set, wins over the source's origin. */
 function model(alg, path, own) {
   const basedOn = own?.gear ? clean(own.gear) : gear(alg.origin);
-  const params = (alg.widget ?? []).map((w, i) => param(w, `${path}.widget[${i}]`)).sort((a, b) => a.id - b.id);
+  const widgets = alg.widget ?? [];
+  const params = widgets.map((w, i) => param(w, `${path}.widget[${i}]`, widgets)).sort((a, b) => a.id - b.id);
   return {
     fxid: integer(alg.fxid, `${path}.fxid`),
     index: integer(alg.index, `${path}.index`),

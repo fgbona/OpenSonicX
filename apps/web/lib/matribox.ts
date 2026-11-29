@@ -7,7 +7,9 @@
  */
 import {
   checkMbPresetName,
+  MB_CATALOG,
   mbPresetLabel,
+  mbSyncToggleValues,
   mbReadCloneNames,
   mbReadCurrentPresetNumber,
   mbReadIrNames,
@@ -126,7 +128,18 @@ export async function saveToSlot(link: MatriboxLink, index: number, name: string
 
 /** The preset with one value of a storage slot changed (a live edit, shown before the unit confirms it). */
 export function withParam(preset: MbPreset, slot: number, id: number, value: number): MbPreset {
-  return { ...preset, chain: preset.chain.map((b) => (b.slot === slot ? { ...b, values: b.values.map((v, i) => (i === id ? value : v)) } : b)) };
+  return { ...preset, chain: preset.chain.map((b) => (b.slot === slot ? { ...b, values: valuesWith(b, id, value) } : b)) };
+}
+
+/**
+ * A block's values with one changed. Turning a sync switch also does what the unit does to the value
+ * it controls (sets 1/4 on, the default off: the ms it held is lost), so the knob shows the unit's value.
+ */
+function valuesWith(block: MbPreset['chain'][number], id: number, value: number): number[] {
+  const model = MB_CATALOG.modules.find((m) => m.index === block.moduleIndex)?.models.find((m) => m.fxid === block.fxid);
+  const flipped = (block.values[id] ?? 0) >= 0.5 !== value >= 0.5;
+  const reset = model && flipped ? mbSyncToggleValues(model, id, value >= 0.5) : [];
+  return block.values.map((v, i) => (i === id ? value : (reset.find((r) => r.id === i)?.value ?? v)));
 }
 
 export function withBlockOn(preset: MbPreset, slot: number, on: boolean): MbPreset {

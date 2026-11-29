@@ -43,6 +43,9 @@ import {
   parseMbIrNames,
   parseMbPreset,
   parseMbPresetNames,
+  mbCheckParamValue,
+  mbIsSynced,
+  mbSyncName,
   resolveMbPreset,
   type MbCatalog,
   type MbModel,
@@ -56,7 +59,22 @@ import { MATRIBOX_DEVICE, readMatriboxBackup, readMatriboxBackupAll, readMatribo
 import { prepareMatriboxIr, uploadMatriboxIr, type MatriboxIrOptions } from './matribox-ir.ts';
 import { prepareMatriboxClone, uploadMatriboxClone, type CloneConverter, type MatriboxCloneOptions } from './matribox-clone.ts';
 import type { MatriboxConnection } from './devices.ts';
-import { checkParam, describeValues, EXPERIMENTAL, findBlock, findModel, findModule, gear, knownModel, modelTitle, modelValues, planTone, type ParamWrite, type ToneBlock } from './matribox-edit.ts';
+import {
+  describeValues,
+  setValue,
+  switchesFirst,
+  EXPERIMENTAL,
+  findBlock,
+  findModel,
+  findModule,
+  gear,
+  knownModel,
+  modelTitle,
+  modelValues,
+  planTone,
+  type ParamWrite,
+  type ToneBlock,
+} from './matribox-edit.ts';
 
 /** Reads of the slot after a save before giving up, and the pause between them. */
 const SAVE_CHECKS = 3;
@@ -76,18 +94,33 @@ function slotName(block: MbResolvedBlock, irNames: readonly string[], cloneNames
   return names?.[block.fxid & 0xff]?.trim();
 }
 
+/** The block's values by widget id (what a parameter's sync switch is looked up in). */
+const valuesById = (block: MbResolvedBlock) => block.params.reduce<number[]>((v, p) => Object.assign(v, { [p.id]: p.value }), []);
+
 function formatBlock(block: MbResolvedBlock, irNames: readonly string[], cloneNames: readonly string[]): string {
   const head = `${block.position}. ${block.module}  ${block.on ? 'on ' : 'off'}`;
   if (!block.model) return `${head}  unknown model (fxid 0x${block.fxid.toString(16).padStart(8, '0')})`;
   const user = slotName(block, irNames, cloneNames);
   const model = `${block.model.name}${user ? ` "${user}"` : ''}${gear(block.model) ? ` (based on ${gear(block.model)})` : ''}`;
-  const params = block.params.map((p) => `${p.name} ${round(p.value)} [${round(p.min)}..${round(p.max)}]`).join(', ');
+  const params = block.params
+    .map((p) => {
+      const spec = block.model?.params.find((m) => m.id === p.id);
+      return spec && mbIsSynced(spec, valuesById(block))
+        ? `${p.name} ${mbSyncName(p.value)} (tempo division, index ${round(p.value)})`
+        : `${p.name} ${round(p.value)} [${round(p.min)}..${round(p.max)}]`;
+    })
+    .join(', ');
   return `${head}  ${model}${params ? `: ${params}` : ''}`;
 }
 
 function formatModel(model: MbModel): string {
   const about = [gear(model) ? `based on ${gear(model)}.` : '', firstSentence(model.description.en)].filter(Boolean).join(' ');
-  const params = model.params.map((p) => `${p.name} ${round(p.min)}..${round(p.max)}`).join(', ');
+  const params = model.params
+    .map(
+      (p) =>
+        `${p.name} ${round(p.min)}..${round(p.max)}${p.syncId === undefined ? '' : ` (a tempo division, 1/4, 1/8D..., while ${model.params.find((q) => q.id === p.syncId)?.name ?? 'Sync'} is on)`}`,
+    )
+    .join(', ');
   return `- ${model.name}${about ? `: ${about}` : ''}${params ? `\n    params: ${params}` : ''}`;
 }
 
@@ -237,15 +270,19 @@ export class MatriboxSession {
   }
 
   /** One parameter of a block of the loaded preset, by name, within the catalog's range. */
-  setParam(options: { block: string; parameter: string; value: number }): Promise<string> {
+  setParam(options: { block: string; parameter: string; value: number | string }): Promise<string> {
     return this.#use(async (unit) => {
       const { preset } = await this.#loaded(unit);
       const block = findBlock(preset, options.block);
       const model = knownModel(block);
-      const param = checkParam(model, options.parameter, options.value);
-      await unit.write(mbSetParam(block.slot, model, param.id, options.value));
+      // A division name or index while Sync is on, never ms; turning Sync on or off also moves the value it controls.
+      const values = valuesById(block);
+      const { param, value } = mbCheckParamValue(model, options.parameter, options.value, values);
+      await unit.write(mbSetParam(block.slot, model, param.id, value));
       const before = block.params.find((p) => p.id === param.id)?.value;
-      return experimental([`${block.module} ${model.name}: ${param.name} ${before === undefined ? '' : `${round(before)} → `}${round(options.value)}`]);
+      const after = setValue(model, values, options.parameter, options.value);
+      const shown = mbIsSynced(param, after) ? `${mbSyncName(value)} (index ${round(value)})` : round(value);
+      return experimental([`${block.module} ${model.name}: ${param.name} ${before === undefined ? '' : `${round(before)} → `}${shown}`]);
     });
   }
 
@@ -356,7 +393,8 @@ export class MatriboxSession {
   /** The values a block of the loaded preset holds, for the parameters its model names (none for an unknown model). */
   #valuesOf(catalog: MbCatalog, block: MbPreset['chain'][number], slot: number): readonly ParamWrite[] {
     const model = catalog.modules.find((m) => m.index === block.moduleIndex)?.models.find((m) => m.fxid === block.fxid);
-    return (model?.params ?? []).map((p) => ({ slot, model: model ?? null, id: p.id, value: block.values[p.id] ?? p.defaultValue }));
+    const writes = (model?.params ?? []).map((p) => ({ slot, model: model ?? null, id: p.id, value: block.values[p.id] ?? p.defaultValue }));
+    return model ? switchesFirst(writes, model) : writes;
   }
 
   /** Removes every block from the end, adds `blocks` in order, then writes each one's values and on/off by its new slot. */

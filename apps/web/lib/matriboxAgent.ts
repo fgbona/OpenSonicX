@@ -66,20 +66,20 @@ const kind = (k: string): JsonSchema => ({ type: 'string', const: k });
 const BLOCK: JsonSchema = { type: 'string', description: 'Block of the loaded preset: its 1-based chain position ("2"), or its module name ("DRV") when the chain has only one' };
 const MODULE: JsonSchema = { type: 'string', description: 'Module name: DYN, FREQ, WAH, DRV, AMP, CAB, IR, EQ, MOD, DLY, RVB, CLONE, FXLOOP, FXSND, FXRTN or VOL' };
 const MODEL: JsonSchema = { type: 'string', description: 'Model name of that module, as the catalog lists it' };
+const VALUE: JsonSchema = {
+  type: ['number', 'string'],
+  description:
+    'A number in the range; for a delay Time or a Rate whose Sync is on, a tempo division name ("1/4", "1/8D", "1/4T") or its index 0..10 (never ms). Turn Sync on first, or in the same list.',
+};
 const PARAMS: JsonSchema = {
   type: 'array',
   description: "Values within the ranges list_models gives; parameters not given take the model's default",
-  items: object({ name: { type: 'string', description: 'Parameter name, e.g. "Gain"' }, value: { type: 'number' } }, ['name', 'value']),
+  items: object({ name: { type: 'string', description: 'Parameter name, e.g. "Gain"' }, value: VALUE }, ['name', 'value']),
 };
 const TONE_BLOCK = object({ module: MODULE, model: MODEL, on: { type: 'boolean', description: 'Default true' }, params: PARAMS }, ['module', 'model']);
 const CHANGE: JsonSchema = {
   oneOf: [
-    object({ kind: kind('parameter'), block: BLOCK, parameter: { type: 'string', description: "Parameter name of the block's model" }, value: { type: 'number' } }, [
-      'kind',
-      'block',
-      'parameter',
-      'value',
-    ]),
+    object({ kind: kind('parameter'), block: BLOCK, parameter: { type: 'string', description: "Parameter name of the block's model" }, value: VALUE }, ['kind', 'block', 'parameter', 'value']),
     object({ kind: kind('block'), block: BLOCK, on: { type: 'boolean' } }, ['kind', 'block', 'on']),
     object({ kind: kind('model'), block: BLOCK, model: MODEL }, ['kind', 'block', 'model']),
     object({ kind: kind('add'), module: MODULE, model: MODEL, position: { type: 'integer', description: '1-based chain position; default: the end' }, on: { type: 'boolean' }, params: PARAMS }, [
@@ -233,7 +233,7 @@ const INSTRUCTIONS = [
   'Work out the gear used on the reference (pedals, amp, cabinet, effects) and pick the models whose origin, the real gear they are based on, matches it: the first message lists every model with its origin. Then build the whole chain with one build_tone, in signal order, with sensible values; call list_models first for the modules whose parameters you set, or leave them at their defaults.',
   'When the person will play the tone live, or names footswitches, the expression pedal or the knobs, set them with set_controls after the chain (e.g. EXP 1 mode B on the wah position, footswitch B toggling the delay, quick knob 1 on the drive gain) and say which does what.',
   'The unit\'s DSP is limited: past it the Matribox shows "System overloaded" and switches every block off. Keep chains lean (usually 5 to 9 blocks, at most 2 CAB/IR/CLONE).',
-  'For adjustments ("warmer", "less gain") use edit_preset. Values must be within the ranges given. Say what you did in the same terms as the values.',
+  'For adjustments ("warmer", "less gain") use edit_preset. Values must be within the ranges given. With Sync on, a delay Time is a tempo division (1/4, 1/8D, 1/4T...), never ms; turning Sync on makes it 1/4 and off restores the default ms. Say what you did in the same terms as the values.',
   'Do not ask for details the person did not give: make reasonable choices, say briefly what you chose and why, naming the real gear, and invite them to ask for adjustments by ear.',
   'The editor shows every change live, and the person can undo. Nothing is stored until save_preset, which opens the editor\'s Save dialog for the person to confirm; propose it only when the person asks to save (e.g. "on 12A"). Never say a tone is saved unless save_preset answered that the person saved it.',
   'The person\'s own captures (NAM captures of real amps and pedals in the CLONE slots, listed in the first message by their names) usually sound fuller and more real than the built-in AMP models: when a capture\'s name matches the amp or drive the reference calls for, or its close family, use that CLONE model in place of the AMP model and say so; never use a capture of different gear just because it is there. After a capture put a CAB/IR only when the sound needs a cabinet (see how the person plays) and the name does not say it holds the speaker ("full rig", "cab"); a capture already boosted ("TS", "808", "boosted" in the name) needs no boost before it, otherwise keep the drive or boost the reference uses. For amps played cranked (Plexi, JCM800, AC30), get the drive from the amp gain and the boost, not from cuts.',

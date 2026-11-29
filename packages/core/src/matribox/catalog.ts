@@ -19,6 +19,11 @@ export interface MbParam {
   readonly options?: readonly string[];
   /** The unit of the value ("ms", "Hz", "st", "cents", "%"); absent when the unit is not certain. */
   readonly unit?: string;
+  /**
+   * The id of the sync switch (a parameter of the same model) that re-purposes this value: with it
+   * on, the value is a tempo-division index (sync.ts), not ms or a rate. Absent when none.
+   */
+  readonly syncId?: number;
 }
 
 /** A text in each language of the UI. */
@@ -68,6 +73,7 @@ export interface MbMap {
         readonly step: number;
         readonly default: number;
         readonly options?: readonly string[];
+        readonly syncId?: number;
       }[];
     }[];
   }[];
@@ -105,6 +111,7 @@ export function mbCatalog(map: MbMap, text: MbTextMap, units: MbUnits = {}): MbC
           step: p.step,
           ...(p.options ? { options: Object.freeze([...p.options]) } : {}),
           ...(unit ? { unit } : {}),
+          ...(p.syncId === undefined ? {} : { syncId: p.syncId }),
         });
       });
       return Object.freeze({

@@ -4,6 +4,7 @@
  * and check a value against its range. Pure: nothing here talks to the unit.
  */
 import type { MbCatalog, MbModel, MbModule, MbParam } from './catalog.ts';
+import { mbIsSynced, mbSyncFind, mbSyncToggleValues, MB_SYNC_DIVISIONS } from './sync.ts';
 import { MB_SLOTS } from './write.ts';
 
 /** Names match whatever their case and outer spaces. */
@@ -40,4 +41,52 @@ export function mbCheckParam(model: MbModel, name: string, value: number): MbPar
 /** A chain holds 1..MB_SLOTS blocks. */
 export function mbCheckChainLength(length: number): void {
   if (length < 1 || length > MB_SLOTS) throw new Error(`A Matribox chain holds at least 1 and at most ${MB_SLOTS} blocks, got ${length}`);
+}
+
+/**
+ * The value to write for `name`, given as a number or, for a value a sync switch can re-purpose, a
+ * division name ("1/4"). `values` are the block's 15 values by id: when given and the parameter is
+ * synced, only a division (name or index 0..10) is accepted, never ms; a division name needs the
+ * sync switch on. Without `values` the value is checked against the catalog range as before.
+ */
+export function mbCheckParamValue(model: MbModel, name: string, value: number | string, values?: ArrayLike<number>): { readonly param: MbParam; readonly value: number } {
+  const param = mbFindParam(model, name);
+  const synced = values !== undefined && mbIsSynced(param, values);
+  const switchName = model.params.find((p) => p.id === param.syncId)?.name ?? 'Sync';
+  const last = MB_SYNC_DIVISIONS.length - 1;
+  if (typeof value === 'string') {
+    const division = param.syncId === undefined ? undefined : mbSyncFind(value);
+    if (division !== undefined) {
+      if (values !== undefined && !synced) throw new Error(`${param.name} is a time in ms while ${switchName} is off: turn ${switchName} on first to give a division (${value})`);
+      return { param, value: division };
+    }
+    const n = value.trim() === '' ? Number.NaN : Number(value);
+    return { param: mbCheckParam(model, name, n), value: n };
+  }
+  if (synced) {
+    if (!Number.isInteger(value) || value < 0 || value > last)
+      throw new Error(`${param.name} is a tempo division while ${switchName} is on: give its name (${MB_SYNC_DIVISIONS.map((d) => d.name).join(', ')}) or its index 0..${last}, got ${value}`);
+    return { param, value };
+  }
+  return { param: mbCheckParam(model, name, value), value };
+}
+
+const withValue = (values: readonly number[], id: number, value: number) => Array.from({ length: Math.max(values.length, id + 1) }, (_, i) => (i === id ? value : (values[i] as number)));
+
+/**
+ * The block's values after `name` is set to `value` (checked as mbCheckParamValue does): a new array.
+ * Turning a sync switch also sets what the unit sets for the value it controls (1/4 on, the default off).
+ */
+export function mbApplyParam(model: MbModel, values: readonly number[], name: string, value: number | string): readonly number[] {
+  const checked = mbCheckParamValue(model, name, value, values);
+  const set = withValue(values, checked.param.id, checked.value);
+  const was = (values[checked.param.id] ?? 0) >= 0.5;
+  const now = checked.value >= 0.5;
+  return was === now ? set : mbSyncToggleValues(model, checked.param.id, now).reduce((acc, w) => withValue(acc, w.id, w.value), set);
+}
+
+/** The block's values with `given` set in order, but a value a sync switch controls after the switch (a division needs it on). */
+export function mbApplyParams(model: MbModel, values: readonly number[], given: readonly { readonly name: string; readonly value: number | string }[]): readonly number[] {
+  const controlled = (name: string) => model.params.find((p) => mbSameName(p.name, name))?.syncId !== undefined;
+  return [...given.filter((g) => !controlled(g.name)), ...given.filter((g) => controlled(g.name))].reduce((acc, g) => mbApplyParam(model, acc, g.name, g.value), values);
 }
