@@ -17,7 +17,6 @@ import { slotRole } from '@/lib/workstation/banks';
 import type { CloneSource } from '@/lib/cloneSource';
 import { MatriboxAssistant } from './MatriboxAssistant';
 import { MatriboxBackupAll } from './MatriboxBackupAll';
-import { MatriboxBackups } from './MatriboxBackups';
 import { MatriboxBlockPanel } from './MatriboxBlockPanel';
 import { MatriboxChain } from './MatriboxChain';
 import { type CloneProposal, MatriboxClones } from './MatriboxClones';
@@ -254,7 +253,6 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                   content: (
                     <>
                       <MatriboxBackupAll mb={mb} loaded={mbPresetLabel(unit.current)} />
-                      {mb.backups.length > 0 && <MatriboxBackups backups={mb.backups} />}
                       {footer}
                     </>
                   ),
@@ -268,7 +266,6 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
             />
           </>
         )}
-        {!unit && mb.backups.length > 0 && <MatriboxBackups backups={mb.backups} />}
         {!unit && footer}
       </main>
     </div>

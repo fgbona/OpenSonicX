@@ -93,7 +93,6 @@ test('an edit marks the preset and the block as not stored; saving brings them b
 
   await page.getByRole('button', { name: 'Save…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Save to the Matribox' });
-  await dialog.getByRole('checkbox', { name: /Replace 17C/ }).check();
   await dialog.getByRole('button', { name: 'Save to 17C' }).click();
   await expect(dialog.getByText(/Saved to 17C/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Done' }).click();

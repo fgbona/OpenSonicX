@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Matribox save dialog: no more "Replace …" checkbox to tick before saving. The dialog opens ready
+  to pick the slot, the bank role and the name, and states which preset the save replaces.
+
+### Removed
+
+- Matribox Backups tab: the list of "Matribox backups" (the slots a save overwrote) is gone; the tab
+  keeps "Back up all presets". The slot is still kept in the browser before a save, and a failed
+  save still offers that copy as a download.
+
 ## [1.4.1] - 2026-11-29
 
 ### Changed

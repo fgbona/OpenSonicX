@@ -140,7 +140,6 @@ test('the assistant only proposes a save: the person confirms it in the Save dia
   const dialog = page.getByRole('dialog', { name: 'Save to the Matribox' });
   await expect(dialog.getByRole('textbox', { name: 'Name' })).toHaveValue('Purple Haze');
   expect(unit.stored(5) ? parseMbPreset(unit.stored(5)!).name : '').not.toBe('Purple Haze');
-  await dialog.getByRole('checkbox', { name: /Replace 2B/ }).check();
   await dialog.getByRole('button', { name: 'Save to 2B' }).click();
   await expect(dialog.getByText('Saved to 2B “Purple Haze”.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Done' }).click();
