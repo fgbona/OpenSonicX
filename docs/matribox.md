@@ -687,6 +687,15 @@ MCP server's `matribox_upload_clone` (a file in `~/.pocket-master-editor/nams`, 
 TONE3000 tone; confirm `CLONE<slot>`, an occupied slot only with `replace: true`). All
 experimental: no upload of ours has been checked on the unit yet.
 
+**User IR from the TONE3000 search.** In the Clones & IRs tab, the TONE3000 search (signed in; when
+the site has a key but the person is signed out, the panel shows a sign-in button instead) lists IR
+tones with "Load into IR slot": pick the model when there are several, the WAV is downloaded and
+checked with `mbIrUploadData` (44.1/48 kHz WAV), then a dialog asks for the slot (default: first
+empty, current names shown) and the name (the title as printable ASCII, 16 characters). An occupied
+slot needs an "I understand" checkbox. `mbUploadIr()` sends the upload (the name travels in the
+upload itself, no rename), checks the ack status and the names read back. Experimental like the MCP
+`matribox_load_ir`.
+
 ### The official NAM -> `.clo` conversion (research, 2026-11-24)
 
 **The capture is reproducible.** A small C harness (not committed) that `dlopen`s the installed

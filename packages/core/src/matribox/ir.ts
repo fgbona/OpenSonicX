@@ -108,3 +108,39 @@ export async function mbWriteIrName(link: MatriboxLink, slot: number, name: stri
   if (names[slot]?.trim() !== name.trim()) throw new Error(`User IR ${slot + 1} shows "${names[slot]?.trim() ?? ''}" after the rename, not "${name.trim()}"`);
   return names;
 }
+
+/** The default name an unused user IR slot (0-based) shows. */
+export const mbDefaultIrName = (slot: number): string => `User IR ${slot + 1}`;
+
+/** An empty slot keeps the unit's default name (or none); the unit cannot say more, so anything else counts as occupied. */
+export const isEmptyMbIr = (slot: number, name: string | null | undefined): boolean => (name ?? '').trim() === '' || (name ?? '').trim() === mbDefaultIrName(slot);
+
+/** The first empty user IR slot (0-based), else the first. */
+export function firstEmptyMbIr(names: readonly (string | null | undefined)[]): number {
+  const empty = Array.from({ length: MB_IR_SLOTS }, (_, i) => i).find((i) => isEmptyMbIr(i, names[i]));
+  return empty ?? 0;
+}
+
+/** A tone's title as an IR name: printable ASCII only, whitespace collapsed, at most 16 characters (the rule of checkMbIrName). */
+export const mbIrNameFromTitle = (title: string): string =>
+  title
+    .replace(/[^\x20-\x7e]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, NAME_MAX)
+    .trim();
+
+/**
+ * Writes `wav` into user IR `slot` (0-based) under `name`: converts it (rate, format and name are checked
+ * before anything is sent), checks the unit's acknowledgement and the names read back. Overwriting cannot be
+ * undone (the unit cannot send an IR back): callers confirm first. Resolves with the names the unit lists.
+ */
+export async function mbUploadIr(link: MatriboxLink, slot: number, wav: Uint8Array, name: string): Promise<readonly string[]> {
+  const frames = mbIrUpload(slot, name, wav);
+  const ack = await link.upload(frames);
+  const status = ack.length >= 8 ? new DataView(ack.buffer, ack.byteOffset, ack.byteLength).getUint32(4, true) : -1;
+  if (status !== 1) throw new Error(`Matribox II PRO did not store the IR in User IR ${slot + 1} (status ${status})`);
+  const names = parseMbIrNames(await link.read(mbReadIrNames()));
+  if (names[slot]?.trim() !== name.trim()) throw new Error(`User IR ${slot + 1} shows "${names[slot]?.trim() ?? ''}" after the upload, not "${name.trim()}"`);
+  return names;
+}

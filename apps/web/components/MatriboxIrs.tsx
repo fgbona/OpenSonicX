@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { checkMbIrName, MB_IR_SLOTS } from '@pocket-master/core';
+import { checkMbIrName, isEmptyMbIr, MB_IR_SLOTS } from '@pocket-master/core';
 import type { Matribox } from '@/lib/useMatribox';
 import { Fold } from './Fold';
 import { useI18n } from './I18n';
@@ -14,8 +14,7 @@ const validName = (name: string) => {
     return false; // the rule is shown in the UI language (mb.nameRule)
   }
 };
-/** An empty slot keeps the unit's default name. */
-const isEmptyIr = (slot: number, name: string) => name.trim() === '' || name.trim() === `User IR ${slot + 1}`;
+const isEmptyIr = isEmptyMbIr;
 
 /** The 20 user IR slots as the unit names them, each renamable in place (the unit keeps the IR). */
 export function MatriboxIrs({ mb }: { mb: Matribox }) {
