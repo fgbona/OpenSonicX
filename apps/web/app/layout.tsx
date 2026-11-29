@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { Barlow_Condensed, Share_Tech_Mono } from 'next/font/google';
+import { Barlow_Condensed } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import './matribox.css';
 import './workstation.css';
@@ -16,7 +17,15 @@ import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, softwareApplica
  * self-hosted by Next and preloaded; the display's lines do not wrap, so a late font cannot change their height.
  */
 const labels = Barlow_Condensed({ weight: ['500', '600', '700'], subsets: ['latin', 'latin-ext'], variable: '--font-label', display: 'swap' });
-const readout = Share_Tech_Mono({ weight: '400', subsets: ['latin'], variable: '--font-readout', display: 'swap' });
+// Meslo LG M (Apache-2.0, github.com/andreberg/Meslo-Font), subset to Latin; see THIRD_PARTY_NOTICES.md.
+const readout = localFont({
+  src: [
+    { path: './fonts/MesloLGM-Regular.woff2', weight: '400' },
+    { path: './fonts/MesloLGM-Bold.woff2', weight: '700' },
+  ],
+  variable: '--font-readout',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   // Link previews and the canonical need absolute URLs: the Pages workflow sets SITE_URL (the origin; Next adds the basePath).

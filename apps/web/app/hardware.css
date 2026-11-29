@@ -200,7 +200,7 @@
 :root:root .knob-arc { stroke-width: 4; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tint, var(--ws-amber)) 75%, transparent)); }
 :root:root .knob-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.16em; color: var(--ws-ink-2); }
 :root:root .editor-face:not(.face-amp) .knob-value, :root:root .fields .knob-value {
-  font-size: 0.9375rem; font-weight: 400; color: var(--ws-display-ink); background: var(--ws-display);
+  font-size: 0.9375rem; line-height: 1.4; font-weight: 400; color: var(--ws-display-ink); background: var(--ws-display);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8); border-radius: 3px; min-width: 5ch;
 }
 :root:root .editor-face:not(.face-amp) button.knob-value:hover { background: #0b1114; }

@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Workstation UI: the readouts (knob values, Hz and dB, the preset display) are set in Meslo LG M
+  instead of Share Tech Mono. The font is shipped with the app (Regular and Bold, subset to Latin,
+  about 18 KB each), so visitors see it without installing anything; credited in
+  THIRD_PARTY_NOTICES.md (Apache-2.0).
+
 ## [1.4.0] - 2026-11-28
 
 ### Added
