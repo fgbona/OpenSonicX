@@ -32,7 +32,8 @@ export const siteEn = {
   'site.work.sync.title': 'Always in sync',
   'site.work.sync.text': 'A preset display shows whether you are in sync with the pedal or edited and not stored in its slot; amber dots mark every edited preset, block and knob.',
   'site.work.safe.title': 'Safe saves',
-  'site.work.safe.text': 'Save opens ready to pick the slot, its bank role and the name, says which preset it replaces, and keeps a copy of that slot first; whole-unit backups and restores are one click away.',
+  'site.work.safe.text':
+    'Save opens ready to pick the slot, its bank role and the name, says which preset it replaces, and keeps a copy of that slot first; whole-unit backups and restores are one click away.',
   'site.dock.title': 'The rest of the editor sits in a dock',
   'site.dock.badge': 'Matribox II Pro',
   'site.ai.title': 'Describe a tone, get it on the pedal',
@@ -126,7 +127,8 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.work.sync.title': 'Sempre em sincronia',
   'site.work.sync.text': 'Um display do preset mostra se você está sincronizado com a pedaleira ou editado e não salvo no slot; pontos âmbar marcam cada preset, bloco e knob editado.',
   'site.work.safe.title': 'Salvar com segurança',
-  'site.work.safe.text': 'Salvar abre pronto para escolher o slot, o papel no banco e o nome, diz qual preset vai ser substituído e guarda antes uma cópia desse slot; backup e restauração da pedaleira inteira estão a um clique.',
+  'site.work.safe.text':
+    'Salvar abre pronto para escolher o slot, o papel no banco e o nome, diz qual preset vai ser substituído e guarda antes uma cópia desse slot; backup e restauração da pedaleira inteira estão a um clique.',
   'site.dock.title': 'O resto do editor fica num dock',
   'site.dock.badge': 'Matribox II Pro',
   'site.ai.title': 'Descreva um timbre e ele vai para a pedaleira',
