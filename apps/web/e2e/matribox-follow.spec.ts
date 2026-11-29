@@ -98,3 +98,25 @@ async function expectOnlyFlushReads(unit: FakeMatribox, before: number) {
   expect(sent.length).toBeLessThanOrEqual(12);
   expect(sent.every((frame) => frame === flush)).toBe(true);
 }
+
+test('the expression pedal moves: a burst of its notices makes the editor read the preset once, showing the value it drives', async ({ page, unit }) => {
+  await connectMatribox(page);
+  const drive = await blockPanel(page, 2, 'DRV');
+  const slot = parseMbPreset(unit.editBuffer).chain[1]!.slot;
+  await settled(unit);
+  expect(await drive.locator('[role="slider"][aria-valuenow="58"]').count()).toBe(0);
+
+  // The pedal drives Drive's first knob: the unit's edit buffer holds 58, but its notices carry no position.
+  const gain = [...new Uint8Array(Float32Array.of(58).buffer)];
+  unit.onUnit([0x01, 0x00, 0x05, 0x01, slot, 0, 0, 0, 0, 0, 0, 0, ...gain]); // applied to the unit, notice not delivered
+  await settled(unit);
+  const reads = unit.received.length;
+  const pedal = replyFrames(wrapMbMessage(1, 0x10, [0x08, 0x00, 0x05, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, ...new Uint8Array(12)]))[0] as Uint8Array;
+  for (let i = 0; i < 8; i++) {
+    await fromUnit(page, pedal);
+    await page.waitForTimeout(50);
+  }
+  await expect(drive.locator('[role="slider"][aria-valuenow="58"]')).toBeVisible();
+  await settled(unit);
+  expect(unit.received.length).toBe(reads + 2); // one read for the whole burst: current-preset number, then the preset
+});

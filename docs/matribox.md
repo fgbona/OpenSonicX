@@ -247,7 +247,7 @@ captures 1 to 4.
 | `03 00 05 01` + u32 value | Knob 3 turned: values 42, 82, 83, 52, 53 (0..100). The patch volume: the official editor's volume slider sends this same message (capture mb-01) | Hardware capture, mb-01 | High |
 | `07 00 05 01` + 12 × u8 | Every slot's on/off (section 5 at 724) after a footswitch press | Hardware capture: one bit changes per press, matching section 8 | High |
 | `02 00 05 01` + u32 slot + u32 0/1 | One block toggled on the unit: same shape as the host's on/off | Capture mb-17c (both sides): slot 1 off, then on 1.7 s later, no host frame around them, after a "preset edited" notice. Why this one and not the bulk `07` message (stomp mode, a CTRL switch, the touch screen?) is not known | High (layout), low (trigger) |
-| `08 00 05 01` + 18 bytes | Sent while the expression pedal moves and on its toe switch (mb-43: 24 times, heel to toe and back, toe switch twice), but every one holds the same bytes (`FF` × 6, then zeros); the hardware capture's once held f32 100.0. Carries no position we can read: dropped | mb-43, hardware capture | High (trigger), none (content) |
+| `08 00 05 01` + 18 bytes | Sent while the expression pedal moves and on its toe switch (mb-43: 24 times, heel to toe and back, toe switch twice), but every one holds the same bytes (`FF` × 6, then zeros); the hardware capture's once held f32 100.0. Carries no position, but the unit's edit buffer holds the pedal's value (reading the preset again shows e.g. Volume 0 with the pedal heel-down, verified on the owner's unit 2026-11-29): the editor reads the preset again once the pedal has rested 400 ms | mb-43, hardware capture | High (trigger), none (content) |
 | `01 00 0A 01` + u32 index | Preset changed on the unit | Hardware capture | High |
 | `04 00 04 01` + 156 bytes | The assignment tables after a chain edit: section 2 bytes 4..9 or 4..8, section 7 from 5 or 4, section 8 rows (from 9): 6 + 90 + 60 or 5 + 91 + 60 bytes. Sent before the chain notice on add, remove and change model, not on a move | Captures 2, 3, 4: always the empty tables of an empty preset, so the one-byte ambiguity stays | High (content), medium (which byte is left out) |
 | cmd `11`, `00 08 00 00` + u32 | "Preset edited" flag: 1 after an edit, 0 after a save | 1 after edits (hardware capture, capture 2); 0 sent 60 ms after the save in capture 1 (so a save does get this one notice); the editor reads it on connect (flag-1 `11` read) | Medium |
@@ -271,8 +271,9 @@ volume notices come: the unit holds a repeated notice, same cmd and first word, 
 or 10 steps, stock FUN_0003568C per waveod, and lets it out before any other notice; the tempo read
 is a pure read answered through that queue, waveod sub 0x01050004, and no notice has its shape, so
 it lets out knob 3's volume notice too, which a patch-volume read could not, and its answer is dropped), updates the Global options from a global or tempo notice, and takes a save
-made on the unit into the preset list and the header. Unknown kinds (the expression pedal's `08`
-message, the 160-byte assignments, unknown global ids) are dropped. Captures mb-40 (preset by
+made on the unit into the preset list and the header. The expression pedal's `08` message makes it read the preset again once the pedal rests
+(400 ms; one read per movement, verified on the owner's unit 2026-11-29). Unknown kinds (the
+160-byte assignments, unknown global ids) are dropped. Captures mb-40 (preset by
 footswitch) and mb-41 (stomp mode, footswitch A: the bulk `07` message, after a "preset edited"
 notice) hold only kinds already followed; in mb-42 the block screen's on/off knob sent the single
 `02` message.
