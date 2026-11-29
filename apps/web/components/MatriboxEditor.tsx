@@ -189,6 +189,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                 <MatriboxBlockPanel
                   block={block}
                   values={unit.preset.chain.find((b) => b.slot === block.slot)?.values ?? []}
+                  bpm={assignments.tempo}
                   userSlot={userSlot}
                   disabled={disabled}
                   onParam={history.setParam}

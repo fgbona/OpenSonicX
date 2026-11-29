@@ -529,7 +529,13 @@ function registerMatriboxWrites(server: McpServer, options: ServerOptions, matri
     {
       title: 'Set a Matribox parameter',
       description: mbLive("sets one parameter of a block by its name as matribox_get_preset shows it, within the model's range."),
-      inputSchema: { block: mbBlock, parameter: z.string().describe('Parameter name, e.g. "Gain"'), value: z.number().describe("A value in the parameter's range") },
+      inputSchema: {
+        block: mbBlock,
+        parameter: z.string().describe('Parameter name, e.g. "Gain"'),
+        value: z
+          .union([z.number(), z.string()])
+          .describe('A value in the parameter\'s range; for a delay Time or a Rate whose Sync is on, a tempo division name ("1/4", "1/8D", "1/4T") or index 0..10, never ms'),
+      },
       annotations: LIVE,
     },
     (args) => reply('matribox_set_param', options, () => matribox().setParam(args)),
@@ -578,7 +584,10 @@ function registerMatriboxWrites(server: McpServer, options: ServerOptions, matri
         model: z.string().describe('Model name of that module, from matribox_list_models'),
         position: z.number().int().optional().describe('1-based position in the chain; default: after the last block'),
         on: z.boolean().optional().describe('Default true'),
-        params: z.record(z.string(), z.number()).optional().describe('Parameter name → value, within the ranges matribox_list_models gives'),
+        params: z
+          .record(z.string(), z.union([z.number(), z.string()]))
+          .optional()
+          .describe('Parameter name → value, within the ranges matribox_list_models gives; a synced Time/Rate takes a division name ("1/4") with its Sync on (give Sync too)'),
       },
       annotations: LIVE,
     },
@@ -621,7 +630,10 @@ function registerMatriboxWrites(server: McpServer, options: ServerOptions, matri
               module: mbModule,
               model: z.string().describe('Model name of that module, from matribox_list_models'),
               on: z.boolean().optional().describe('Default true'),
-              params: z.record(z.string(), z.number()).optional().describe('Parameter name → value, within the ranges matribox_list_models gives'),
+              params: z
+                .record(z.string(), z.union([z.number(), z.string()]))
+                .optional()
+                .describe('Parameter name → value, within the ranges matribox_list_models gives; a synced Time/Rate takes a division name ("1/4") with its Sync on (give Sync too)'),
             }),
           )
           .min(1)

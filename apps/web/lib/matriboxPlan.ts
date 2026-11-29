@@ -7,7 +7,8 @@
 import {
   MB_SLOTS,
   mbCheckChainLength as checkLength,
-  mbCheckParam as checkParam,
+  mbApplyParam as applyParam,
+  mbApplyParams as applyParams,
   mbFindModel as findModel,
   mbFindModule as findModule,
   mbSameName as same,
@@ -29,7 +30,8 @@ export type MbOp =
 
 export interface ParamValue {
   readonly name: string;
-  readonly value: number;
+  /** A number, or a tempo-division name ("1/4") for a value a sync switch controls. */
+  readonly value: number | string;
 }
 
 export interface ToneBlock {
@@ -40,7 +42,7 @@ export interface ToneBlock {
 }
 
 export type ChainChange =
-  | { readonly kind: 'parameter'; readonly block: string; readonly parameter: string; readonly value: number }
+  | { readonly kind: 'parameter'; readonly block: string; readonly parameter: string; readonly value: number | string }
   | { readonly kind: 'block'; readonly block: string; readonly on: boolean }
   | { readonly kind: 'model'; readonly block: string; readonly model: string }
   | ({ readonly kind: 'add'; readonly position?: number } & ToneBlock)
@@ -58,8 +60,7 @@ function newBlock(catalog: MbCatalog, block: ToneBlock): MbChainBlock {
   const module = findModule(catalog, block.module);
   const model = findModel(module, block.model);
   const values = Array.from({ length: VALUES }, (_, id) => model.params.find((p) => p.id === id)?.defaultValue ?? 0);
-  for (const p of block.params ?? []) values[checkParam(model, p.name, p.value).id] = p.value;
-  return { moduleIndex: module.index, fxid: model.fxid, on: block.on ?? true, values };
+  return { moduleIndex: module.index, fxid: model.fxid, on: block.on ?? true, values: [...applyParams(model, values, block.params ?? [])] };
 }
 
 /** A whole tone in signal order, checked against the catalog before anything is sent. */
@@ -96,8 +97,7 @@ function applyChange(catalog: MbCatalog, chain: readonly MbChainBlock[], c: Chai
     case 'parameter': {
       const at = findBlock(catalog, chain, c.block);
       const b = chain[at]!;
-      const id = checkParam(knownModel(catalog, b, at), c.parameter, c.value).id;
-      return replaced(chain, at, { ...b, values: replaced(b.values, id, c.value) });
+      return replaced(chain, at, { ...b, values: [...applyParam(knownModel(catalog, b, at), b.values, c.parameter, c.value)] });
     }
     case 'block': {
       const at = findBlock(catalog, chain, c.block);
@@ -175,8 +175,16 @@ function blockWrites(catalog: MbCatalog, sim: readonly Simulated[], target: read
   return target.flatMap((to, position): MbOp[] => {
     const from = sim[position]?.from ?? null;
     // ponytail: a model the catalog does not know gets no value writes (its widget IDs are unknown).
-    const ids = (modelOf(catalog, to)?.params ?? []).map((p) => p.id);
-    const params = ids.filter((id) => !from || from.values[id] !== to.values[id]).map((id): MbOp => ({ kind: 'param', position, id, value: to.values[id]! }));
+    const model = modelOf(catalog, to)?.params ?? [];
+    // A sync switch goes before the value it controls, and a value whose switch changes is written
+    // even when it did not: the unit resets it (1/4 on, the default off) when the switch turns.
+    const switches = new Set(model.flatMap((p) => (p.syncId === undefined ? [] : [p.syncId])));
+    const flipped = (p: (typeof model)[number]) => p.syncId !== undefined && from !== null && from.values[p.syncId]! >= 0.5 !== to.values[p.syncId]! >= 0.5;
+    const ids = [...model]
+      .sort((a, b) => Number(switches.has(b.id)) - Number(switches.has(a.id)))
+      .filter((p) => !from || from.values[p.id] !== to.values[p.id] || flipped(p))
+      .map((p) => p.id);
+    const params = ids.map((id): MbOp => ({ kind: 'param', position, id, value: to.values[id]! }));
     return !from || from.on !== to.on ? [...params, { kind: 'on', position, on: to.on }] : params;
   });
 }

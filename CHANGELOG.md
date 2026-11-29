@@ -21,6 +21,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Matribox save dialog: no more "Replace …" checkbox to tick before saving. The dialog opens ready
   to pick the slot, the bank role and the name, and states which preset the save replaces.
 
+### Fixed
+
+- Matribox: with a delay's Sync switch on, its Time is a tempo division (0..10), not ms, but the
+  editor still showed a 20..4000 ms knob, and a turn would have written ms into a division. Now a
+  synced Time (and the Rate of the synced chorus, flanger, vibrato, phaser, tremolo, Auto Filter and
+  Filter models) is a selector of the 11 divisions, "1/4 · 200 ms" at the preset's tempo (the ms
+  follows tap tempo; the stored value does not change), and writes the index. Turning Sync on or off
+  shows what the unit sets (1/4, or the default). The tone assistant and the MCP tools read and set
+  a synced value as a division name ("1/8D") or index and refuse ms. The model catalog gains `syncId`
+  (the sync switch of each such value, resolved by `scripts/matribox-map.mjs`), and delay Time shows
+  "ms". New core helpers `MB_SYNC_DIVISIONS`, `mbSyncMs`, `mbIsSynced`, `mbSyncToggleValues`,
+  `mbCheckParamValue`. MCP contract: the `value` of `matribox_set_param` and the values of
+  `matribox_build_tone`/`matribox_edit` params accept a string besides a number (widened, not breaking).
+
 ### Removed
 
 - Matribox II Pro: the estimated DSP load meter under the chain ("Estimated DSP load: N%") and the

@@ -1,6 +1,6 @@
 'use client';
 
-import { MB_CATALOG, type MbResolvedBlock } from '@pocket-master/core';
+import { MB_CATALOG, mbIsSynced, type MbResolvedBlock } from '@pocket-master/core';
 import { hasTube } from '@/lib/ampSkins';
 import { mbAmpSkin, mbFxidHex, mbLookKey, mbModelValue, parseMbModelValue } from '@/lib/matriboxLook';
 import { mbMenuModels } from '@/lib/matriboxMenus';
@@ -18,6 +18,8 @@ interface Props {
   block: MbResolvedBlock;
   /** The slot's 15 stored values, shown raw when the catalog does not name the model. */
   values: readonly number[];
+  /** The preset's tempo (BPM): a synced time shows its ms at it. */
+  bpm: number;
   /** The user IR or capture an IR or CLONE model plays; the model menu names it so. */
   userSlot: (block: Pick<MbResolvedBlock, 'module' | 'fxid'>) => string | undefined;
   disabled: boolean;
@@ -46,14 +48,17 @@ function driveOf(block: MbResolvedBlock): number {
  * model menu, on/off, every parameter as a knob, switch or small selector, and an AMP dressed like
  * the gear its model is based on.
  */
-export function MatriboxBlockPanel({ block, values, userSlot, disabled, onParam, onOn, onModel, onRemove, paramDirty }: Props) {
+export function MatriboxBlockPanel({ block, values, bpm, userSlot, disabled, onParam, onOn, onModel, onRemove, paramDirty }: Props) {
   const { t, lang } = useI18n();
   const key = mbLookKey(block);
   const name = `${block.position}. ${block.module}`;
   const unknown = t('mb.unknownModel', { fxid: mbFxidHex(block.fxid) });
   const value = mbModelValue(block.moduleIndex, block.fxid);
   // Only this block's module: a model change keeps the block type. A model the catalog does not name still shows as the chosen one.
-  const listed = mbMenuModels(MB_CATALOG, block.moduleIndex, { other: t('block.otherModels'), userName: (fxid) => userSlot({ module: block.module, fxid }) });
+  const listed = mbMenuModels(MB_CATALOG, block.moduleIndex, {
+    other: t('block.otherModels'),
+    userName: (fxid) => userSlot({ module: block.module, fxid }),
+  });
   const groups = block.model ? listed : [{ name: null, options: [{ value, name: unknown, disabled: true }] }, ...listed];
   const gear = block.model?.basedOn ?? '';
   const description = block.model?.description[lang] ?? '';
@@ -89,7 +94,9 @@ export function MatriboxBlockPanel({ block, values, userSlot, disabled, onParam,
             type="button"
             role="switch"
             aria-checked={block.on}
-            aria-label={t(block.on ? 'block.onAria' : 'block.offAria', { block: name })}
+            aria-label={t(block.on ? 'block.onAria' : 'block.offAria', {
+              block: name,
+            })}
             className={`switch${block.on ? ' switch-on' : ''}`}
             disabled={disabled}
             onClick={() => onOn(block.slot, !block.on)}
@@ -109,7 +116,10 @@ export function MatriboxBlockPanel({ block, values, userSlot, disabled, onParam,
                 <div className="ws-param-pages" role="group" aria-label={t('ws.paramPages')}>
                   {Array.from({ length: pages }, (_, i) => (
                     <button key={i} type="button" aria-pressed={i === page} onClick={() => setPaged({ key: modelKey, page: i })}>
-                      {t('ws.paramPage', { from: i * PAGE + 1, to: Math.min((i + 1) * PAGE, block.params.length) })}
+                      {t('ws.paramPage', {
+                        from: i * PAGE + 1,
+                        to: Math.min((i + 1) * PAGE, block.params.length),
+                      })}
                     </button>
                   ))}
                 </div>
@@ -129,16 +139,20 @@ export function MatriboxBlockPanel({ block, values, userSlot, disabled, onParam,
                   </div>
                 )}
                 <div className="editor-params">
-                  {shown.map((p) => (
-                    <MatriboxParam
-                      key={p.id}
-                      param={p}
-                      spec={block.model?.params.find((m) => m.id === p.id)}
-                      disabled={disabled}
-                      dirty={paramDirty?.(p.id, p.value) ?? false}
-                      onChange={(v) => onParam(block.slot, p.id, v)}
-                    />
-                  ))}
+                  {shown.map((p) => {
+                    const spec = block.model?.params.find((m) => m.id === p.id);
+                    return (
+                      <MatriboxParam
+                        key={p.id}
+                        param={p}
+                        spec={spec}
+                        sync={spec && mbIsSynced(spec, values) ? { bpm } : undefined}
+                        disabled={disabled}
+                        dirty={paramDirty?.(p.id, p.value) ?? false}
+                        onChange={(v) => onParam(block.slot, p.id, v)}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             </>

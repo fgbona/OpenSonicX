@@ -1,6 +1,6 @@
 'use client';
 
-import { mbFormatValue, type MbParam, type MbResolvedParam } from '@pocket-master/core';
+import { MB_SYNC_DIVISIONS, mbFormatValue, mbSyncIndex, type MbParam, type MbResolvedParam } from '@pocket-master/core';
 import { mbControl, mbSteps } from '@/lib/matriboxLook';
 import { Knob } from './Knob';
 import { useI18n } from './I18n';
@@ -13,6 +13,8 @@ interface Props {
   disabled: boolean;
   /** The value differs from what the unit stores. */
   dirty?: boolean;
+  /** The parameter's sync switch is on: its value is a tempo division, shown with its ms at this BPM. */
+  sync?: { readonly bpm: number };
   onChange: (value: number) => void;
 }
 
@@ -23,13 +25,32 @@ const round = (n: number) => String(Number(n.toFixed(2)));
  * few whole steps, e.g. Mode 0..3) or a knob. Values are the unit's own numbers; a knob whose
  * range is not 0..100 says it under its name.
  */
-export function MatriboxParam({ param, spec, disabled, dirty = false, onChange }: Props) {
+export function MatriboxParam({ param, spec, disabled, dirty = false, sync, onChange }: Props) {
   const { t } = useI18n();
   const range = { min: param.min, max: param.max, step: spec?.step ?? 1 };
   // A value the unit never set reads as not a number: shown as the minimum.
   const value = Number.isFinite(param.value) ? param.value : param.min;
   const kind = mbControl(range);
 
+  if (sync) {
+    const index = mbSyncIndex(value);
+    return (
+      <div className={`editor-toggle${dirty ? ' is-dirty' : ''}`}>
+        {dirty && <DirtyMark />}
+        <span className="knob-value" aria-hidden="true">
+          {mbFormatValue(index, spec ?? {}, sync)}
+        </span>
+        <select className="param-select" aria-label={t('block.syncSelect', { name: param.name })} value={index} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
+          {MB_SYNC_DIVISIONS.map((_, i) => (
+            <option key={i} value={i}>
+              {mbFormatValue(i, spec ?? {}, sync)}
+            </option>
+          ))}
+        </select>
+        <span className="knob-label">{param.name}</span>
+      </div>
+    );
+  }
   if (kind === 'switch') {
     const on = value >= 0.5;
     return (
