@@ -32,12 +32,11 @@ const validName = (name: string) => {
   }
 };
 
-/** Saves the loaded preset to a slot: explicit confirmation, and the slot is backed up first. */
+/** Saves the loaded preset to a slot; the slot is backed up first, so a save can be undone from Backups. */
 export function MatriboxSaveDialog({ open, current, names, loadedName, busy, error, lastBackup, storageWarning, onSave, onClose }: Props) {
   const { t, te } = useI18n();
   const [target, setTarget] = useState(current);
   const [name, setName] = useState(loadedName);
-  const [confirmed, setConfirmed] = useState(false);
   const [done, setDone] = useState(false);
   // Filled in when it opens only: a save to another slot loads that slot, which must not reset the dialog.
   const wasOpen = useRef(false);
@@ -47,7 +46,6 @@ export function MatriboxSaveDialog({ open, current, names, loadedName, busy, err
     if (!opening) return;
     setTarget(current);
     setName(loadedName.trim());
-    setConfirmed(false);
     setDone(false);
   }, [open, current, loadedName]);
   const label = mbPresetLabel(target);
@@ -77,7 +75,7 @@ export function MatriboxSaveDialog({ open, current, names, loadedName, busy, err
           className="sheet-form"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (valid && confirmed && (await onSave(target, name))) setDone(true);
+            if (valid && (await onSave(target, name))) setDone(true);
           }}
         >
           <label className="field">
@@ -86,7 +84,6 @@ export function MatriboxSaveDialog({ open, current, names, loadedName, busy, err
               value={target}
               onChange={(e) => {
                 setTarget(Number(e.target.value));
-                setConfirmed(false);
               }}
               disabled={busy}
             >
@@ -104,10 +101,9 @@ export function MatriboxSaveDialog({ open, current, names, loadedName, busy, err
           </label>
           <RoleButtons name={name} max={16} disabled={busy} onName={setName} />
           {!valid && name.length > 0 && <p className="field-error">{t('mb.nameRule')}</p>}
-          <label className="mb-confirm">
-            <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} disabled={busy} />
-            <span>{t('mb.saveConfirm', { slot: label, name: names[target]?.name ?? '' })}</span>
-          </label>
+          <div className="sheet-note">
+            <p>{t('mb.saveConfirm', { slot: label, name: names[target]?.name ?? '' })}</p>
+          </div>
           {error && (
             <p className="alert" role="alert">
               {te(error)}
@@ -118,7 +114,7 @@ export function MatriboxSaveDialog({ open, current, names, loadedName, busy, err
             <button type="button" className="btn" onClick={onClose} disabled={busy}>
               {t('action.cancel')}
             </button>
-            <button type="submit" className="btn btn-danger" disabled={busy || !valid || !confirmed}>
+            <button type="submit" className="btn btn-danger" disabled={busy || !valid}>
               {t(busy ? 'mb.saving' : 'save.submit', { slot: label })}
             </button>
           </div>

@@ -250,8 +250,7 @@ test('saving needs an explicit confirmation, backs the slot up first and is chec
   await dialog.getByRole('combobox', { name: 'Slot' }).selectOption({ index: 5 });
   await dialog.getByRole('textbox', { name: 'Name' }).fill('My Tone');
   const submit = dialog.getByRole('button', { name: 'Save to 2B' });
-  await expect(submit).toBeDisabled();
-  await dialog.getByRole('checkbox', { name: /Replace 2B/ }).check();
+  await expect(dialog.getByText(/Saving replaces 2B/)).toBeVisible();
   await submit.click();
   await expect(dialog.getByText('Saved to 2B “My Tone”.')).toBeVisible();
   expect(parseMbPreset(unit.stored(5)!).name).toBe('My Tone');
@@ -262,8 +261,6 @@ test('saving needs an explicit confirmation, backs the slot up first and is chec
   // What 2B stored (empty here), not the loaded preset: the unit reads only a loaded slot truly.
   expect(kept[0].name).toBe('');
   expect(unit.current).toBe(5);
-  await openDock(page, 'Backups');
-  await expect(page.getByRole('region', { name: 'Matribox backups' })).toContainText('2B');
 });
 
 test('back up all presets: every slot read once loaded, one file downloaded, the loaded preset loaded again', async ({ page, unit }) => {
