@@ -17,6 +17,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
   keeps "Back up all presets". The slot is still kept in the browser before a save, and a failed
   save still offers that copy as a download.
 
+### Fixed
+
+- The Matribox II Pro editor now follows the expression pedal: once it stops moving, the loaded
+  preset is read again, so a parameter it drives (e.g. Volume) shows its real value instead of the
+  stored one.
+
 ## [1.4.1] - 2026-11-29
 
 ### Changed
