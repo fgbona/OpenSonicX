@@ -151,15 +151,21 @@ export function mbAssignmentsText(a: MbAssignments, names: MbAssignmentNames): s
   return [...footswitches, ...ctrl, ...knobs, ...(entries.length ? entries : ['Expression: no entry used'])];
 }
 
-/** The preset with another patch volume (a live edit shown before the unit confirms it). */
-export function withMbVolume(preset: MbPreset, volume: number): MbPreset {
+/** The preset with another u16 in section 5 (patch volume, tempo). */
+function withSec5U16(preset: MbPreset, at: number, value: number): MbPreset {
   return {
     ...preset,
     sections: preset.sections.map((s) => {
       if (s.id !== 5) return s;
       const body = Uint8Array.from(s.body);
-      new DataView(body.buffer).setUint16(VOLUME_AT, volume, true);
+      new DataView(body.buffer).setUint16(at, value, true);
       return Object.freeze({ ...s, body });
     }),
   };
 }
+
+/** The preset with another patch volume (a live edit shown before the unit confirms it). */
+export const withMbVolume = (preset: MbPreset, volume: number): MbPreset => withSec5U16(preset, VOLUME_AT, volume);
+
+/** The preset with another tempo in BPM (tapped on the unit: the tempo notice). */
+export const withMbTempo = (preset: MbPreset, bpm: number): MbPreset => withSec5U16(preset, TEMPO_AT, bpm);
