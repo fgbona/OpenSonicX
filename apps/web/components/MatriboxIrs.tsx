@@ -37,7 +37,7 @@ export function MatriboxIrs({ mb }: { mb: Matribox }) {
             return renaming?.slot === i ? (
               <li key={i}>
                 <form
-                  className="mb-lib-rename"
+                  className="mb-rename"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void rename();
