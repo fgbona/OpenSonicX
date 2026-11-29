@@ -18,7 +18,14 @@ import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, softwareApplica
  */
 const labels = Barlow_Condensed({ weight: ['500', '600', '700'], subsets: ['latin', 'latin-ext'], variable: '--font-label', display: 'swap' });
 // Meslo LG M (Apache-2.0, github.com/andreberg/Meslo-Font), subset to Latin; see THIRD_PARTY_NOTICES.md.
-const readout = localFont({ src: [{ path: './fonts/MesloLGM-Regular.woff2', weight: '400' }, { path: './fonts/MesloLGM-Bold.woff2', weight: '700' }], variable: '--font-readout', display: 'swap' });
+const readout = localFont({
+  src: [
+    { path: './fonts/MesloLGM-Regular.woff2', weight: '400' },
+    { path: './fonts/MesloLGM-Bold.woff2', weight: '700' },
+  ],
+  variable: '--font-readout',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   // Link previews and the canonical need absolute URLs: the Pages workflow sets SITE_URL (the origin; Next adds the basePath).
