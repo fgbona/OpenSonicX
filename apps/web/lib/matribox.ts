@@ -23,6 +23,7 @@ import {
   parseMbPreset,
   parseMbPresetNames,
   toHex,
+  withMbTempo,
   withMbVolume,
   type MatriboxLink,
   type MbNotice,
@@ -138,6 +139,7 @@ export function withNotice(preset: MbPreset, notice: MbNotice): MbPreset {
   if (notice.kind === 'blocksOn') return { ...preset, chain: preset.chain.map((b) => ({ ...b, on: notice.on[b.slot] ?? b.on })) };
   if (notice.kind === 'param') return withParam(preset, notice.slot, notice.id, notice.value);
   if (notice.kind === 'volume') return withMbVolume(preset, notice.value);
+  if (notice.kind === 'tempo') return withMbTempo(preset, notice.bpm);
   return preset;
 }
 

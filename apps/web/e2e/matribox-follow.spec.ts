@@ -1,7 +1,7 @@
 import { mbReadPresetTempo, parseMbPreset, toHex, wrapMbMessage } from '@pocket-master/core';
 import { type FakeMatribox, replyFrames } from '../../../packages/core/test/fake-matribox.ts';
 import type { Page } from '@playwright/test';
-import { blockPanel, connectMatribox, expect, settled, test } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, openDock, settled, test } from './matribox-fixtures.ts';
 
 /** Delivers a frame the simulated unit sends on its own (no request from the editor). */
 const fromUnit = (page: Page, frame: Uint8Array) => page.evaluate((bytes) => window.__midi.receive('Matribox II PRO', bytes), Array.from(frame));
@@ -119,4 +119,15 @@ test('the expression pedal moves: a burst of its notices makes the editor read t
   await expect(drive.locator('[role="slider"][aria-valuenow="58"]')).toBeVisible();
   await settled(unit);
   expect(unit.received.length).toBe(reads + 2); // one read for the whole burst: current-preset number, then the preset
+});
+
+test('the tempo tapped on the unit shows in the editor (mb-47: 04 00 05 01 + u32 BPM, 50 → 63 → 142)', async ({ page, unit }) => {
+  await connectMatribox(page);
+  await openDock(page, 'Controls');
+  const bpm = page.getByRole('spinbutton', { name: 'BPM' });
+  await expect(bpm).not.toHaveValue('142');
+  for (const tapped of [50, 63, 142]) {
+    await fromUnit(page, replyFrames(wrapMbMessage(1, 0x10, [0x04, 0x00, 0x05, 0x01, tapped, 0, 0, 0]))[0] as Uint8Array);
+    await expect(bpm).toHaveValue(String(tapped));
+  }
 });

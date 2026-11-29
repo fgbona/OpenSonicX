@@ -43,6 +43,14 @@ test("the unit's own changes of 2026-11-25 decode: a global setting, the global 
   assert.equal(parseMbNotice({ flag: 1, cmd: 0x10, data: Uint8Array.of(0, 0, 4, 1, 0xff) }), null);
 });
 
+test('the preset tempo tapped on the unit decodes to its BPM (mb-47: tap tempo on FS D, 50 → 63 → 142)', () => {
+  const tempo = (bpm: number) => parseMbNotice({ flag: 1, cmd: 0x10, data: Uint8Array.of(4, 0, 5, 1, bpm, 0, 0, 0) });
+  assert.deepEqual(tempo(0x32), { kind: 'tempo', bpm: 50 });
+  assert.deepEqual(tempo(0x3f), { kind: 'tempo', bpm: 63 });
+  assert.deepEqual(tempo(0x8e), { kind: 'tempo', bpm: 142 });
+  assert.equal(parseMbNotice({ flag: 1, cmd: 0x10, data: Uint8Array.of(4, 0, 5, 1, 0x8e) }), null); // short: not a tempo
+});
+
 test('the drum machine state (cmd 0x13, 10 bytes) decodes', () => {
   // The connect read's reply in every capture (mb-30 … mb-39).
   const data = Uint8Array.of(0x00, 0x00, 0x07, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x00, 0x5d);

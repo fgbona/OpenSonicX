@@ -245,6 +245,7 @@ captures 1 to 4.
 |------|---------|----------|------------|
 | `01 00 05 01` + u32 slot + u32 param + f32 | A knob turned on the unit: same shape as the host's set param | Hardware capture: knob 1 and 2 turns hit the slot and parameter section 2 names | High |
 | `03 00 05 01` + u32 value | Knob 3 turned: values 42, 82, 83, 52, 53 (0..100). The patch volume: the official editor's volume slider sends this same message (capture mb-01) | Hardware capture, mb-01 | High |
+| `04 00 05 01` + u32 BPM | The preset tempo tapped on the unit (tap tempo on FS D): 50, 63, 142, one message per new tempo. The editor shows it (`{ kind: 'tempo' }`); the link's preset-tempo read is answered in the same shape with the tempo unchanged, which the editor ignores | mb-47 (2026-11-29, unit side, the owner's taps) | High |
 | `07 00 05 01` + 12 × u8 | Every slot's on/off (section 5 at 724) after a footswitch press | Hardware capture: one bit changes per press, matching section 8 | High |
 | `02 00 05 01` + u32 slot + u32 0/1 | One block toggled on the unit: same shape as the host's on/off | Capture mb-17c (both sides): slot 1 off, then on 1.7 s later, no host frame around them, after a "preset edited" notice. Why this one and not the bulk `07` message (stomp mode, a CTRL switch, the touch screen?) is not known | High (layout), low (trigger) |
 | `08 00 05 01` + 18 bytes | Sent while the expression pedal moves and on its toe switch (mb-43: 24 times, heel to toe and back, toe switch twice), but every one holds the same bytes (`FF` × 6, then zeros); the hardware capture's once held f32 100.0. Carries no position, but the unit's edit buffer holds the pedal's value (reading the preset again shows e.g. Volume 0 with the pedal heel-down, verified on the owner's unit 2026-11-29): the editor reads the preset again once the pedal has rested 200 ms | mb-43, hardware capture | High (trigger), none (content) |
@@ -687,6 +688,15 @@ the tone assistant's `upload_clone` (the desktop app's AI connection offers it a
 MCP server's `matribox_upload_clone` (a file in `~/.pocket-master-editor/nams`, an https link or a
 TONE3000 tone; confirm `CLONE<slot>`, an occupied slot only with `replace: true`). All
 experimental: no upload of ours has been checked on the unit yet.
+
+**User IR from the TONE3000 search.** In the Clones & IRs tab, the TONE3000 search (signed in; when
+the site has a key but the person is signed out, the panel shows a sign-in button instead) lists IR
+tones with "Load into IR slot": pick the model when there are several, the WAV is downloaded and
+checked with `mbIrUploadData` (44.1/48 kHz WAV), then a dialog asks for the slot (default: first
+empty, current names shown) and the name (the title as printable ASCII, 16 characters). An occupied
+slot needs an "I understand" checkbox. `mbUploadIr()` sends the upload (the name travels in the
+upload itself, no rename), checks the ack status and the names read back. Experimental like the MCP
+`matribox_load_ir`.
 
 ### The official NAM -> `.clo` conversion (research, 2026-11-24)
 

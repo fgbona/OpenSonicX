@@ -31,6 +31,11 @@ export type MbNotice =
   | { readonly kind: 'param'; readonly slot: number; readonly id: number; readonly value: number }
   /** `03 00 05 01` + u32 0..100: knob 3 (patch volume) turned on the unit. */
   | { readonly kind: 'volume'; readonly value: number }
+  /**
+   * `04 00 05 01` + u32 BPM: the preset tempo, tapped on the unit (mb-47: tap tempo on FS D, 50 → 63
+   * → 142). The same message answers the link's preset-tempo read (link.ts), with the tempo unchanged.
+   */
+  | { readonly kind: 'tempo'; readonly bpm: number }
   /** cmd 0x11, `00 08 00 00` + u32: 1 once the loaded preset is edited, 0 after a save. */
   | { readonly kind: 'edited'; readonly edited: boolean }
   /**
@@ -114,5 +119,6 @@ export function parseMbNotice({ flag, cmd, data }: MbMessage): MbNotice | null {
   if (kind === '07000501' && data.length === 4 + MB_SLOTS) return { kind: 'blocksOn', on: Array.from(data.subarray(4), (b) => b !== 0) };
   if (kind === '01000501' && data.length === 16) return { kind: 'param', slot: u32(4), id: u32(8), value: view.getFloat32(12, true) };
   if (kind === '03000501' && data.length === 8) return { kind: 'volume', value: u32(4) };
+  if (kind === '04000501' && data.length === 8) return { kind: 'tempo', bpm: u32(4) };
   return null;
 }

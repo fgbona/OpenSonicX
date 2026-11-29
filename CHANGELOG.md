@@ -6,7 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Matribox: IR results of the TONE3000 search now have "Load into IR slot": choose the model, the
+  user IR slot (default the first empty one, current names listed) and the name, confirm an overwrite
+  of an occupied slot, and the WAV is downloaded, converted and uploaded; the names are read back
+  to check. New core helpers `mbUploadIr`, `isEmptyMbIr`, `firstEmptyMbIr`, `mbIrNameFromTitle`.
+
 ### Changed
+
+- Matribox TONE3000 search: when the site has a TONE3000 key but you are not signed in, the panel
+  now shows a short note and a sign-in button instead of hiding.
 
 - Matribox save dialog: no more "Replace …" checkbox to tick before saving. The dialog opens ready
   to pick the slot, the bank role and the name, and states which preset the save replaces.
@@ -26,6 +36,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Matribox Global & EQ: the EXP 2 input (expression pedal / one footswitch / two footswitches) is
   now a dropdown; as a segmented control its three long labels wrapped and spilled out of the card.
+- Matribox II Pro: the tempo tapped on the unit (tap tempo on a footswitch) now shows in the
+  editor. The unit reports each new BPM (`04 00 05 01` + u32, capture mb-47); the editor ignored it.
 - Matribox User IRs: renaming an IR now gives the name field a whole row; it was squeezed into the
   slot's narrow cell (about 20 px), so the current name could not be seen or edited.
 - The Matribox II Pro editor now follows the expression pedal: once it stops moving, the loaded

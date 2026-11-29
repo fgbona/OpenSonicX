@@ -66,8 +66,9 @@ export const mbReadPresetNames = (): Uint8Array => mbRequest(1, 0x10, [0x00, 0x0
 export const mbReadPatchVolume = (): Uint8Array => mbRequest(1, 0x10, [0x03, 0x00, 0x05, 0x01]);
 /**
  * The loaded preset's tempo: answered `04 00 05 01` + u32 BPM through the unit's notice queue, a pure
- * read (waveod src/editor/preset_msgs.c, sub 0x01050004; not captured). No notice has its shape, so
- * the link sends it to let a held knob notice out, knob 3's volume notice included.
+ * read (waveod src/editor/preset_msgs.c, sub 0x01050004). Its answer has the shape of the tempo notice
+ * the unit sends when a tempo is tapped (mb-47), with the tempo unchanged, so it differs from every
+ * knob notice: the link sends it to let a held knob notice out, knob 3's volume notice included.
  */
 export const mbReadPresetTempo = (): Uint8Array => mbRequest(1, 0x10, [0x04, 0x00, 0x05, 0x01]);
 /** Argument of the current-preset-number read; the reply repeats it, then the u32 number. */
