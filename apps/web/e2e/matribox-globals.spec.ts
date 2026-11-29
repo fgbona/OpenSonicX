@@ -197,7 +197,7 @@ test('the folded groups write USB audio, EXP 2, MIDI outputs and clock, Auto CAB
 
   await dialog.getByText('EXP 2 and external footswitches', { exact: true }).click();
   await expect(dialog.getByRole('combobox', { name: 'External footswitch 1' })).toHaveCount(0);
-  await dialog.getByRole('radiogroup', { name: 'EXP 2 jack' }).getByRole('radio', { name: 'Two footswitches' }).click();
+  await dialog.getByRole('combobox', { name: 'EXP 2 jack' }).selectOption({ label: 'Two footswitches' });
   await expect.poll(() => general()[MB_GLOBALS.exp2Jack.at]).toBe(2);
   await dialog.getByRole('combobox', { name: 'External footswitch 1' }).selectOption({ label: 'Tap tempo' });
   await expect.poll(() => general()[MB_GLOBALS.extFs1.at]).toBe(8);

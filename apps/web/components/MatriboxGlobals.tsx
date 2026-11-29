@@ -198,10 +198,15 @@ export function MatriboxGlobals({ mb }: { mb: Matribox }) {
               <Segmented label={t('mbGlobal.usbRecR')} value={general.usbRecWetR} options={[t('mbGlobal.dry'), t('mbGlobal.wet')]} disabled={off} onChange={set('usbRecWetR')} />
             </FoldedGroup>
             <FoldedGroup title={t('mbGlobal.exp2')}>
-              <Segmented
+              {/* A list, not a segmented control: three long options do not fit the column side by side. */}
+              <Choice
                 label={t('mbGlobal.exp2Jack')}
                 value={general.exp2Jack}
-                options={[t('mbGlobal.exp2Pedal'), t('mbGlobal.exp2One'), t('mbGlobal.exp2Two')]}
+                options={[
+                  [0, t('mbGlobal.exp2Pedal')],
+                  [1, t('mbGlobal.exp2One')],
+                  [2, t('mbGlobal.exp2Two')],
+                ]}
                 disabled={off}
                 onChange={set('exp2Jack')}
               />

@@ -24,6 +24,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Matribox Global & EQ: the EXP 2 input (expression pedal / one footswitch / two footswitches) is
+  now a dropdown; as a segmented control its three long labels wrapped and spilled out of the card.
 - Matribox User IRs: renaming an IR now gives the name field a whole row; it was squeezed into the
   slot's narrow cell (about 20 px), so the current name could not be seen or edited.
 - The Matribox II Pro editor now follows the expression pedal: once it stops moving, the loaded
