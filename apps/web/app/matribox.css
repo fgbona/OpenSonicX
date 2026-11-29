@@ -144,8 +144,9 @@
 .fold details:not([open]) summary::after { transform: rotate(-45deg); margin-bottom: 0; }
 .fold-note { margin-left: auto; }
 
-.mb-rename { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
-.mb-rename input { flex: 1; min-width: 0; padding: 6px 10px; border: none; border-radius: var(--radius-small); background: var(--fill); font: inherit; color: var(--label); }
+.mb-renaming { grid-column: 1 / -1; }
+.mb-rename { display: flex; gap: 8px; align-items: center; }
+.mb-rename input { flex: 1; min-width: 18ch; max-width: 32ch; padding: 6px 10px; border: none; border-radius: var(--radius-small); background: var(--fill); font: inherit; color: var(--label); }
 
 /* Footswitches: a card a switch, a chip a block; a lit chip is toggled by that switch. */
 .mb-fs-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 14px 16px 16px; }

@@ -34,7 +34,7 @@ export function MatriboxIrs({ mb }: { mb: Matribox }) {
           {Array.from({ length: MB_IR_SLOTS }, (_, i) => {
             const name = (names[i] ?? '').trim();
             return renaming?.slot === i ? (
-              <li key={i}>
+              <li key={i} className="mb-renaming">
                 <form
                   className="mb-rename"
                   onSubmit={(e) => {
