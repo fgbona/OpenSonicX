@@ -239,7 +239,7 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
   .ws-shell .preset > .tiles-wrap::after { content: 'OUT'; right: 14px; }
   .ws-shell .tile { width: 116px; min-height: 116px; }
   .ws-shell .tile .rig-icon { width: 52px; height: 52px; }
-  .ws-shell .preset > .mb-dsp { grid-column: 2; grid-row: 5; margin: 0 20px 6px; }
+  .ws-shell .preset > .mb-overload { grid-column: 2; grid-row: 5; margin: 0 20px 6px; }
 
   /* Block panel: fixed between the chain and the dock; its knobs scroll inside it. */
   .ws-shell .preset > .ws-fs-strip { grid-column: 2; grid-row: 6; margin: 0 20px 6px; }
