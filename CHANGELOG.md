@@ -8,6 +8,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Project page at `<site>/about`: a landing page in the visitor's browser language (Portuguese or
+  English, the editor's own detection and PT/EN switch, light and dark themes) with the editor's
+  screenshots, the supported pedals, the privacy model, how to get the app, the MCP server and
+  Docker, and the credits and trademark notice. It is a static route of the web app (not
+  precached by the offline service worker), is listed in `sitemap.xml`, has its own title,
+  description and link-preview tags, and is linked from the not-connected welcome screen of the
+  web editor and from both READMEs.
 - Matribox: IR results of the TONE3000 search now have "Load into IR slot": choose the model, the
   user IR slot (default the first empty one, current names listed) and the name, confirm an overwrite
   of an occupied slot, and the WAV is downloaded, converted and uploaded; the names are read back

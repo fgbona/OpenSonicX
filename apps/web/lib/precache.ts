@@ -6,8 +6,8 @@
 /** Every cache of this app starts with it; one cache per release, named by scripts/precache-manifest.ts. */
 export const CACHE_PREFIX = 'opensonicx-';
 
-/** Files of the export never precached: the worker itself, link-preview images, source maps. */
-const SKIPPED = [/^sw\.js$/, /^opengraph-image\./, /\.map$/, /(^|\/)\.DS_Store$/];
+/** Files of the export never precached: the worker itself, link-preview images, the project page (about.html and its screenshots: a web page, not part of the offline editor), source maps. */
+const SKIPPED = [/^sw\.js$/, /^opengraph-image\./, /^about[./]/, /\.map$/, /(^|\/)\.DS_Store$/];
 
 /** The URLs (under basePath) of the export's files (relative paths, '/'-separated) to precache, sorted. */
 export function precacheUrls(files: readonly string[], basePath: string): string[] {

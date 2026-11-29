@@ -58,3 +58,8 @@ test('the cache is named after the release and the content of the export', () =>
   const released = precacheManifest(exportDir({ 'index.html': 'v1', '_next/static/a.js': 'x' }), '/OpenSonicX', '1.0.1');
   assert.match(released.cacheName, /^opensonicx-1\.0\.1-/);
 });
+
+test('the project page and its screenshots are not precached: they are a web page, not the offline editor', () => {
+  const files = ['index.html', 'about.html', 'about.txt', 'about/matribox.jpg', 'about/__next.about.txt', 'aboutus.js'];
+  assert.deepEqual(precacheUrls(files, ''), ['/aboutus.js', '/index.html']);
+});

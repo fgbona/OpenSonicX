@@ -2,6 +2,8 @@
 
 [English](README.md) · **Português**
 
+**[Página do projeto](https://fgbona.github.io/OpenSonicX/about)** (abre no idioma do seu navegador)
+
 Editor livre e de código aberto para pedaleiras Sonicake: no navegador, como app desktop e como
 servidor MCP, para um assistente de IA montar na pedaleira o timbre que você descrever.
 

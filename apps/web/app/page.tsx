@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { BackupsPanel } from '@/components/BackupsPanel';
 import { ChainView } from '@/components/ChainView';
@@ -310,6 +311,13 @@ export default function EditorPage() {
                 </ol>
                 <p className="muted small">{t(desktop ? 'empty.desktopNote' : 'empty.browsers')}</p>
                 <p className="muted small">{t('empty.firmware')}</p>
+                {!desktop && (
+                  <p className="small">
+                    <Link href="/about" className="btn-link">
+                      {t('site.nav')}
+                    </Link>
+                  </p>
+                )}
               </section>
             )}
             {shell ? (

@@ -2,6 +2,8 @@
 
 **English** · [Português](README.pt-BR.md)
 
+**[Project page](https://fgbona.github.io/OpenSonicX/about)** (opens in your browser's language)
+
 Free, open-source editor for Sonicake guitar pedals, in the browser, as a desktop app, and as an
 MCP server so an AI assistant can build the tone you describe on the pedal.
 
