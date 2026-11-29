@@ -87,7 +87,7 @@ chassis with the same layout; the OLED stays dark.
 │  17A … [CLEAN]  │──│gate│──│ drv│●─│head│──│cab │──│rvb │──│vol │──│ + │   gear drawings,       │
 │  17B … [RHY]    │  │DYN │  │DRV │  │AMP │  │CAB │  │RVB │  │VOL │  ╰───╯   ● = edited block     │
 │ ▶17C … [LEAD] ● │  ╰▬▬▬▬╯  ╰▬▬▬▬╯  ╰▬▬▬▬╯  ╰▬▬▬▬╯  ╰▬▬▬▬╯  ╰▬▬▬▬╯   ▬ = on/off LED          │
-│  17D … [FREE]   │  DSP ▓▓▓▓▓▓░░░ 58 %                                                          │
+│  17D … [FREE]   │                                                                             │
 │ BANK 18         ├─────────────────────────────────────────────────────────────────────────────┤
 │  …   (scrolls)  │ ┌ 2. DRV block ── ▣ DRV [model ▾] ─────────────────────── [Remove] (on) ┐  │
 │                 │ │     16●        50          14          ← ● = this knob is edited        │  │
@@ -107,7 +107,7 @@ chassis with the same layout; the OLED stays dark.
 - **Bank browser** (left): full height, the list scrolls inside. The search, the banks, the role
   chips, the shared prefix of a bank's names and the edited dot all stay.
 - **Chain**: big blocks with the rig-view gear drawings (from `design/rig-view`), drag or Alt+arrows
-  to move, the LED to switch, + to add, the edited dot, and the DSP meter under it.
+  to move, the LED to switch, + to add, and the edited dot.
 - **Block panel**: fixed under the chain, for the selected block. It has the model picker,
   on/off, Remove, and 88 px knobs with their own edited dots.
 - **Dock**: real ARIA tabs, folded at start so the chain and block get the room. Click a tab to
@@ -130,7 +130,7 @@ chassis with the same layout; the OLED stays dark.
 app bar
 preset display (full row) · actions · volume
 bank list (left column; folds behind a button on a phone)
-chain → DSP → block panel (88 px knobs; 72 px on a phone)
+chain → block panel (88 px knobs; 72 px on a phone)
 Assistant → Clones & IRs → Controls → Library → Backups → Global & EQ   (all shown, no tabs)
 ```
 

@@ -13,6 +13,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- Matribox II Pro: the estimated DSP load meter under the chain ("Estimated DSP load: N%") and the
+  tone assistant's and MCP tools' DSP-load check (a chain "past the estimate" was refused, near it
+  a note was added, and the preset text carried the figure) are gone, with `dsp-load.ts`. The
+  estimate was not reliable: the owner saw it disagree with the unit. The unit's own "System
+  overloaded" warning is still shown.
 - Matribox Backups tab: the list of "Matribox backups" (the slots a save overwrote) is gone; the tab
   keeps "Back up all presets". The slot is still kept in the browser before a save, and a failed
   save still offers that copy as a download.
