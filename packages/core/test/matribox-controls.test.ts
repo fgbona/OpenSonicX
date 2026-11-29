@@ -19,7 +19,7 @@ import {
 } from '../src/matribox/write.ts';
 import { fromHex, toHex } from '../src/hex.ts';
 import { parseMbPreset } from '../src/matribox/preset.ts';
-import { mbAssignments, mbFootswitchToggleWrites, mbFsFunctionId, mbFsFunctionName, withMbVolume } from '../src/matribox/assignments.ts';
+import { mbAssignments, mbFootswitchToggleWrites, mbFsFunctionId, mbFsFunctionName, withMbTempo, withMbVolume } from '../src/matribox/assignments.ts';
 import { isMbControlChange, MB_CC, mbBpmControlChanges, mbControlChange, mbSwitch } from '../src/matribox/cc.ts';
 
 // Host frames the official editor sent (captures mb-01, mb-04, mb-09), by name.
@@ -239,4 +239,12 @@ test('an expression entry is cleared with slot -1 (none), as the quick knob take
   assert.equal(d.subarray(0, 4).toString('hex'), '02000701');
   assert.equal(d.subarray(4, 20).toString('hex'), '01000000' + '01000000' + 'ffffffff' + '00000000');
   assert.throws(() => mbClearExpression(9), /entry must be 0\.\.8/);
+});
+
+test('withMbTempo changes the tempo only, leaving the preset as it was', () => {
+  const faster = withMbTempo(DRIVE_AD, 142);
+  assert.equal(mbAssignments(faster).tempo, 142);
+  assert.equal(mbAssignments(faster).volume, mbAssignments(DRIVE_AD).volume);
+  assert.notEqual(mbAssignments(DRIVE_AD).tempo, 142);
+  assert.deepEqual(faster.chain, DRIVE_AD.chain);
 });

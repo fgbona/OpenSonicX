@@ -34,6 +34,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Matribox II Pro: the tempo tapped on the unit (tap tempo on a footswitch) now shows in the
+  editor. The unit reports each new BPM (`04 00 05 01` + u32, capture mb-47); the editor ignored it.
 - Matribox User IRs: renaming an IR now gives the name field a whole row; it was squeezed into the
   slot's narrow cell (about 20 px), so the current name could not be seen or edited.
 - The Matribox II Pro editor now follows the expression pedal: once it stops moving, the loaded
