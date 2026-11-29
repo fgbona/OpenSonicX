@@ -34,6 +34,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Matribox Global & EQ: the EXP 2 input (expression pedal / one footswitch / two footswitches) is
+  now a dropdown; as a segmented control its three long labels wrapped and spilled out of the card.
 - Matribox II Pro: the tempo tapped on the unit (tap tempo on a footswitch) now shows in the
   editor. The unit reports each new BPM (`04 00 05 01` + u32, capture mb-47); the editor ignored it.
 - Matribox User IRs: renaming an IR now gives the name field a whole row; it was squeezed into the
