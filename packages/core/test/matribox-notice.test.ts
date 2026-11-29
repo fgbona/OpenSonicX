@@ -28,7 +28,7 @@ test('the notices the unit sent on its own decode to what was done on the unit',
   assert.deepEqual(notice('volume'), { kind: 'volume', value: 42 }); // knob 3
   assert.deepEqual(notice('edited'), { kind: 'edited', edited: true });
   assert.deepEqual(notice('blockOn'), { kind: 'blockOn', slot: 1, on: false });
-  assert.equal(notice('unknown'), null); // 08 00 05 01: not decoded
+  assert.deepEqual(notice('unknown'), { kind: 'expression' }); // 08 00 05 01: the expression pedal moved (no position)
 });
 
 test("the unit's own changes of 2026-11-25 decode: a global setting, the global tempo, a chain, a save", () => {
@@ -36,9 +36,9 @@ test("the unit's own changes of 2026-11-25 decode: a global setting, the global 
   assert.deepEqual(notice('tempo'), { kind: 'global', setting: 'tempoBpm', value: 100 }); // mb-37
   assert.deepEqual(notice('chain'), { kind: 'chain' }); // mb-42: the model knob of a block screen
   assert.deepEqual(notice('saved'), { kind: 'saved', index: 239, name: 'TESTE OSX' }); // mb-44: saved to 60D
-  // Unknown global ids and the expression pedal's message (mb-43: the same bytes for every move) stay dropped.
+  // Unknown global ids stay dropped; the expression pedal's message (mb-43: the same bytes for every move) only says it moved.
   assert.equal(parseMbNotice({ flag: 1, cmd: 0x11, data: Uint8Array.of(0, 0x99, 0, 0, 1, 0, 0, 0) }), null);
-  assert.equal(parseMbNotice({ flag: 1, cmd: 0x10, data: Uint8Array.of(8, 0, 5, 1, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, ...new Uint8Array(12)) }), null);
+  assert.deepEqual(parseMbNotice({ flag: 1, cmd: 0x10, data: Uint8Array.of(8, 0, 5, 1, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, ...new Uint8Array(12)) }), { kind: 'expression' });
   assert.equal(parseMbNotice({ flag: 1, cmd: 0x05, data: Uint8Array.of(0xef, 0, 0, 0) }), null);
   assert.equal(parseMbNotice({ flag: 1, cmd: 0x10, data: Uint8Array.of(0, 0, 4, 1, 0xff) }), null);
 });
