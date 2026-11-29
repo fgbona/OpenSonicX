@@ -17,7 +17,7 @@
  * unit (zxmarcos/waveod), Global Tempo stays off and its echo says 0 while it has no BPM.
  * Like the unit (zxmarcos/matribox-studio), an insert or model change that would put a third CAB/IR/CLONE
  * block in the chain is refused with the overload notice (cause 2, memory). With `cpuOverload`, one that
- * takes the chain past the DSP (here: core's estimate, mbDspLoad) is applied, then every block is switched
+ * takes the chain past the DSP (here: simply more than FAKE_CPU_MAX_BLOCKS blocks) is applied, then every block is switched
  * off with the overload notice (cause 1) and the on/off notice.
  * The drum machine (zxmarcos/waveod global_msgs.c) answers its state read (cmd 0x13) and takes the
  * drum settings (flag 1 cmd 0x11, `00 8n 00 00` + u32), answering `{sub, value}` notices like the
@@ -36,13 +36,11 @@ import {
   MB_IR_SLOTS,
   MB_PAGE_SIZE,
   MB_READ,
-  MB_BIG_MEMORY_MAX,
   MB_WRITE,
   mbAssignments,
   MB_DRUM_GENRES,
   mbDrumAnswer,
   mbDrumWith,
-  mbDspLoad,
   type MbCatalog,
   type MbDrumState,
   mbReadCloneNames,
@@ -72,6 +70,11 @@ export function replyFrames(payload: Uint8Array): Uint8Array[] {
   });
 }
 
+/** CAB, IR and CLONE each take ~70 KB of the unit's 192 KB fast RAM: a third is refused (zxmarcos/matribox-studio). */
+const BIG_MEMORY_MODULES = new Set([5, 6, 11]);
+const BIG_MEMORY_MAX = 2;
+/** With `cpuOverload`, the simulated DSP runs out past this many blocks (a stand-in: the real limit depends on the blocks). */
+export const FAKE_CPU_MAX_BLOCKS = 10;
 const CAPTURE = fixture('matribox-capture.txt');
 const READS = fixture('matribox-reads.txt');
 
@@ -176,7 +179,7 @@ export class FakeMatribox {
   dropsPresetWriteTo: number | null = null;
   /** When false the unit stores whole-preset writes but does not acknowledge them. */
   acksPresetWrites = true;
-  /** When true a chain past the estimated DSP switches every block off, as the unit's overload guard does. */
+  /** When true a chain past the simulated DSP switches every block off, as the unit's overload guard does. */
   cpuOverload = false;
   /** When true the unit answers the EQ switch without switching it (to test that the answer is checked). */
   ignoresEqSwitch = false;
@@ -478,14 +481,14 @@ export class FakeMatribox {
   /** An insert or model change as the unit checks it: refused past the memory, every block off past the DSP. */
   #checkedChain(before: FakeChain, after: FakeChain, focus: number, edit: Uint8Array): Uint8Array {
     const blocks = (c: FakeChain) => c.order.map((slot) => ({ moduleIndex: c.types[slot] as number }));
-    const load = mbDspLoad(blocks(after));
-    if (load.bigMemory > MB_BIG_MEMORY_MAX && load.bigMemory > mbDspLoad(blocks(before)).bigMemory) {
+    const big = (c: FakeChain) => blocks(c).filter((b) => BIG_MEMORY_MODULES.has(b.moduleIndex)).length;
+    if (big(after) > BIG_MEMORY_MAX && big(after) > big(before)) {
       this.#overload(2);
       this.#edit = edit; // the new block's values were never loaded
       return this.#setChain(before, NONE);
     }
     const notice = this.#setChain(after, focus);
-    if (this.cpuOverload && load.percent > 100) {
+    if (this.cpuOverload && after.order.length > FAKE_CPU_MAX_BLOCKS) {
       this.#overload(1);
       const off = new Array<number>(SLOTS).fill(0);
       this.#setChain({ ...after, on: off }, NONE);

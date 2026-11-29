@@ -77,6 +77,8 @@ export interface MatriboxState {
 
 const INITIAL: MatriboxState = { unit: null, busy: null, error: null, edited: false, backups: [], storageWarning: false, progress: null, globals: null, overload: null, drum: null };
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** How long the expression pedal rests before the loaded preset is read again (it sends a notice about every 50 ms while moving). */
+const EXPRESSION_REST_MS = 200;
 
 /** The drum machine's state; null (logged) when the unit does not answer, so the editor still opens. */
 async function readDrum(link: MatriboxLink): Promise<MbDrumState | null> {
@@ -143,6 +145,8 @@ export function useMatribox(port: MidiPort | null) {
 
   /** A chain changed on the unit: read the loaded preset again, once per burst (the unit sends several while a knob turns). */
   const chainReread = useRef(false);
+  /** The expression pedal moves: read the loaded preset again once it has rested this long (its notices carry no position). */
+  const expressionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Follow what is done on the unit itself: another preset loaded (read again), blocks, knobs, volume.
   const currentRef = useRef<number | null>(null);
@@ -168,6 +172,16 @@ export function useMatribox(port: MidiPort | null) {
         });
         return;
       }
+      if (notice.kind === 'expression') {
+        if (expressionTimer.current) clearTimeout(expressionTimer.current);
+        expressionTimer.current = setTimeout(() => {
+          expressionTimer.current = null;
+          void run('Loading', async (unit) => {
+            await reloadLoaded(unit);
+          });
+        }, EXPRESSION_REST_MS);
+        return;
+      }
       if (notice.kind === 'chain') {
         if (chainReread.current) return;
         chainReread.current = true;
@@ -191,7 +205,10 @@ export function useMatribox(port: MidiPort | null) {
         patch({ edited: false });
       });
     });
-    return () => link.onNotice(null);
+    return () => {
+      link.onNotice(null);
+      if (expressionTimer.current) clearTimeout(expressionTimer.current);
+    };
   }, [link, run, reloadLoaded, patch, patchGlobals]);
 
   useEffect(() => {

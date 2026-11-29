@@ -24,7 +24,6 @@ import {
   MB_CATALOG,
   MB_SLOTS,
   mbAddBlock,
-  mbCheckDspLoad,
   mbBackupAllPresets,
   mbChangeModel,
   mbMoveBlock,
@@ -273,14 +272,10 @@ export class MatriboxSession {
       const { catalog, preset } = await this.#loaded(unit);
       const block = findBlock(preset, options.block);
       const { module, model } = findModel(catalog, options.model);
-      const note = mbCheckDspLoad(
-        preset.chain,
-        preset.chain.map((b) => (b === block ? { moduleIndex: module.index } : b)),
-      );
       await unit.write(mbChangeModel(block.slot, module.index, model.fxid));
       const now = findBlock((await this.#loaded(unit)).preset, String(block.position));
       const values = now.params.map((p) => `${p.name} ${round(p.value)}`).join(', ');
-      return experimental([`${module.name}: ${block.model?.name ?? 'unknown model'} → ${modelTitle(model)}${values ? `: ${values}` : ''}`, ...(note ? [note] : [])]);
+      return experimental([`${module.name}: ${block.model?.name ?? 'unknown model'} → ${modelTitle(model)}${values ? `: ${values}` : ''}`]);
     });
   }
 
@@ -293,7 +288,6 @@ export class MatriboxSession {
         const loaded = (await this.#loaded(unit)).preset.chain;
         const count = loaded.length;
         if (count >= MB_SLOTS) throw new Error(`The chain is full (${MB_SLOTS} blocks): remove one first.`);
-        const note = mbCheckDspLoad(loaded, [...loaded, { moduleIndex: module.index }]);
         const position = options.position ?? count + 1;
         if (!Number.isInteger(position) || position < 1 || position > count + 1) throw new Error(`position must be 1..${count + 1}, got ${position}`);
         await unit.write(mbAddBlock(position - 1, module.index, model.fxid));
@@ -301,7 +295,7 @@ export class MatriboxSession {
         if (slot === undefined) throw new Error(`Matribox II PRO did not add the block at ${position}`);
         const on = options.on ?? true;
         await MatriboxSession.#writeAll(unit, [...MatriboxSession.#paramFrames(modelValues(model, slot, options.params)), ...(on ? [] : [mbSetBlockOn(slot, false)])]);
-        return experimental([`Added ${module.name} ${modelTitle(model)} at ${position}${on ? '' : ' (off)'}${values.length ? `: ${describeValues(model, values)}` : ''}`, ...(note ? [note] : [])]);
+        return experimental([`Added ${module.name} ${modelTitle(model)} at ${position}${on ? '' : ' (off)'}${values.length ? `: ${describeValues(model, values)}` : ''}`]);
       });
     });
   }
@@ -338,7 +332,6 @@ export class MatriboxSession {
       const plan = planTone(catalog, options.blocks); // everything checked before the unit is opened
       return this.#use(async (unit) => {
         const { raw } = await this.#loaded(unit);
-        const note = mbCheckDspLoad(raw.chain, plan.blocks);
         try {
           await this.#replaceChain(
             unit,
@@ -355,7 +348,7 @@ export class MatriboxSession {
           }
           throw new Error(`${reason(error)} Nothing was applied: the Matribox is back as it was.`);
         }
-        return experimental([...plan.lines, ...(note ? [note] : []), 'Nothing is stored until matribox_save_preset.']);
+        return experimental([...plan.lines, 'Nothing is stored until matribox_save_preset.']);
       });
     });
   }

@@ -22,7 +22,6 @@ import { MatriboxChain } from './MatriboxChain';
 import { type CloneProposal, MatriboxClones } from './MatriboxClones';
 import { MatriboxControls } from './MatriboxControls';
 import { MatriboxDrums } from './MatriboxDrums';
-import { MatriboxDspLoad } from './MatriboxDspLoad';
 import { MatriboxExpression } from './MatriboxExpression';
 import { MatriboxFootswitches } from './MatriboxFootswitches';
 import { MatriboxGlobals } from './MatriboxGlobals';
@@ -169,7 +168,14 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                 onAdd={(m, fxid) => void history.addBlock(chain.length, m, fxid)}
                 dirty={device.dirtyBlocks}
               />
-              <MatriboxDspLoad chain={chain} overload={mb.overload} onClose={mb.clearOverload} />
+              {mb.overload && (
+                <p className="alert mb-overload" role="alert">
+                  {t(mb.overload === 'cpu' ? 'mb.overloadCpu' : 'mb.overloadMemory')}{' '}
+                  <button type="button" className="btn btn-small" onClick={mb.clearOverload}>
+                    {t('mb.overloadClose')}
+                  </button>
+                </p>
+              )}
               <FootswitchStrip
                 footswitches={assignments.footswitches}
                 ctrl={assignments.ctrl}

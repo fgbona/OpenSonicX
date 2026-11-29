@@ -54,6 +54,11 @@ export type MbNotice =
   | { readonly kind: 'drumChange'; readonly change: MbDrumChange }
   /** `00 00 04 01` + chain (89 bytes): the chain changed on the unit (a model, mb-42, mb-44); read the preset again. */
   | { readonly kind: 'chain' }
+  /**
+   * `08 00 05 01` + 18 bytes: the expression pedal moved (or its toe switch). It carries no position
+   * (mb-43: the same bytes every time), but the edit buffer holds the new value: read the preset again.
+   */
+  | { readonly kind: 'expression' }
   /** cmd 0x05, u32 index + 17-byte name: the loaded preset saved on the unit (mb-44). */
   | { readonly kind: 'saved'; readonly index: number; readonly name: string };
 
@@ -103,6 +108,7 @@ export function parseMbNotice({ flag, cmd, data }: MbMessage): MbNotice | null {
   if (cmd === 0x05) return data.length === SAVE_NOTICE_SIZE ? { kind: 'saved', index: u32(0), name: nameOf(data.subarray(4)) } : null;
   const kind = cmd === 0x10 ? head(data) : '';
   if (kind === '00000401' && data.length === CHAIN_NOTICE_SIZE) return { kind: 'chain' };
+  if (kind === '08000501') return { kind: 'expression' };
   if (kind === '01000a01' && data.length === 8) return { kind: 'preset', index: u32(4) };
   if (kind === '02000501' && data.length === 12) return { kind: 'blockOn', slot: u32(4), on: u32(8) !== 0 };
   if (kind === '07000501' && data.length === 4 + MB_SLOTS) return { kind: 'blocksOn', on: Array.from(data.subarray(4), (b) => b !== 0) };
