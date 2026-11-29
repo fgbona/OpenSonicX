@@ -6,7 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Matribox: IR results of the TONE3000 search now have "Load into IR slot": choose the model, the
+  user IR slot (default the first empty one, current names listed) and the name, confirm an overwrite
+  of an occupied slot, and the WAV is downloaded, converted and uploaded; the names are read back
+  to check. New core helpers `mbUploadIr`, `isEmptyMbIr`, `firstEmptyMbIr`, `mbIrNameFromTitle`.
+
 ### Changed
+
+- Matribox TONE3000 search: when the site has a TONE3000 key but you are not signed in, the panel
+  now shows a short note and a sign-in button instead of hiding.
 
 - Matribox save dialog: no more "Replace …" checkbox to tick before saving. The dialog opens ready
   to pick the slot, the bank role and the name, and states which preset the save replaces.

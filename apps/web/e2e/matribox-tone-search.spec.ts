@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { connectMatribox, expect, test, openDock } from './matribox-fixtures.ts';
 
 const NAM = new URL('../../../packages/core/test/fixtures/clo/ref_input.nam', import.meta.url);
+const WAV = new URL('../../../packages/core/test/fixtures/matribox-ir/teste-impulso.wav', import.meta.url);
 const API = 'https://www.tone3000.com/api/v1';
 
 const tone = (id: number, title: string, format: string, extra: Record<string, unknown> = {}) => ({
@@ -75,9 +76,20 @@ test('searches TONE3000, picks a model and hands the capture to the Clones panel
   expect(unit.cloneUploads).toHaveLength(0);
 });
 
-test('IR results can be browsed but not loaded', async ({ page }) => {
+test('without a TONE3000 session the panel asks to sign in', async ({ page }) => {
+  await page.route(`${API}/**`, (route) => route.fulfill({ status: 401, json: {} }));
+  await connectMatribox(page);
+  await openDock(page, 'Clones & IRs');
+  const search = page.getByRole('region', { name: 'Search TONE3000' });
+  await expect(search).toContainText('Sign in to TONE3000 to search its captures and IRs.');
+  await expect(search.getByRole('button', { name: 'Sign in to TONE3000' })).toBeVisible();
+  await expect(search.getByRole('searchbox')).toHaveCount(0);
+});
+
+test('loads an IR result into a user IR slot, confirming the overwrite of an occupied one', async ({ page, unit }) => {
   const searches: string[] = [];
   await mockTone3000(page, searches);
+  await page.route('https://www.tone3000.com/files/**', (route) => route.fulfill({ body: readFileSync(WAV) }));
   await connectMatribox(page);
   await openDock(page, 'Clones & IRs');
   const search = page.getByRole('region', { name: 'Search TONE3000' });
@@ -85,7 +97,28 @@ test('IR results can be browsed but not loaded', async ({ page }) => {
   await search.getByRole('searchbox', { name: 'Search TONE3000' }).fill('cab');
   await search.getByRole('button', { name: 'Search', exact: true }).click();
   const result = search.getByRole('listitem').filter({ hasText: 'Big Cab IR' });
-  await expect(result).toContainText('IR: view only');
-  await expect(result.getByRole('button')).toHaveCount(0);
-  expect(searches).toEqual(['cab|ir|']);
+  await result.getByRole('button', { name: /^Load Big Cab IR into a user IR slot/ }).click();
+  await result
+    .getByRole('group', { name: 'Choose a model' })
+    .getByRole('button', { name: /Crunch/ })
+    .click();
+
+  const dialog = page.getByRole('dialog', { name: 'Load into an IR slot' });
+  await expect(dialog.getByRole('textbox', { name: 'IR name' })).toHaveValue('Big Cab IR');
+  const slot = dialog.getByRole('combobox', { name: 'IR slot' });
+  const first = Number(await slot.inputValue());
+  await dialog.getByRole('button', { name: /^Write to IR/ }).click();
+  await expect(search.getByRole('status').filter({ hasText: 'Loaded' })).toContainText('Big Cab IR');
+  expect(unit.irUploads).toHaveLength(1);
+
+  // The slot is occupied now: writing it again needs the checkbox.
+  await result.getByRole('button', { name: /^Load Big Cab IR into a user IR slot/ }).click();
+  await result.getByRole('group', { name: 'Choose a model' }).getByRole('button', { name: /Clean/ }).click();
+  await slot.selectOption(String(first));
+  const write = dialog.getByRole('button', { name: /^Write to IR/ });
+  await expect(write).toBeDisabled();
+  await dialog.getByRole('checkbox').check();
+  await write.click();
+  await expect(search.getByRole('status').filter({ hasText: 'Loaded' })).toBeVisible();
+  expect(unit.irUploads).toHaveLength(2);
 });

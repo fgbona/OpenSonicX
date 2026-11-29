@@ -27,6 +27,7 @@ import {
   mbSetGlobalEqLevel,
   mbSetPatchVolume,
   mbUploadClone,
+  mbUploadIr,
   mbWriteGlobalEqOn,
   mbDrumWith,
   mbReadDrumState,
@@ -555,11 +556,22 @@ export function useMatribox(port: MidiPort | null) {
     [run],
   );
 
+  /** Writes a WAV into user IR `slot` (0-based) under `name`; overwriting cannot be undone (callers confirm first). False when it failed. */
+  const uploadIr = useCallback(
+    (slot: number, wav: Uint8Array, name: string) =>
+      run('Uploading', async (unit) => {
+        const irNames = await mbUploadIr(unit, slot, wav, name);
+        setState((s) => (s.unit ? { ...s, unit: { ...s.unit, irNames } } : s));
+      }),
+    [run],
+  );
+
   return {
     ...state,
     refresh,
     setDrum,
     renameIr,
+    uploadIr,
     uploadClone,
     select,
     setParam,
