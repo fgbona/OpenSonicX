@@ -23,7 +23,7 @@
   --ws-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ws-target: 44px;
   --font-label-stack: var(--font-label, 'Barlow Condensed'), 'Arial Narrow', system-ui, sans-serif;
-  --font-readout-stack: var(--font-readout, 'Share Tech Mono'), ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-readout-stack: var(--font-readout, 'Meslo LG M'), ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
 /* Stage: a near-black chassis, panels a step up, recesses a step down. */

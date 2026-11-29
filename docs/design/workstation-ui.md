@@ -57,7 +57,7 @@ shapes, and the model names are our own (`packages/core`).
 | The parameter page is a hardware panel     | Big machined knobs with a lit arc in the block's colour, the value on a small readout, the model on a recessed menu readout, pages of 8 knobs for a model with more. |
 | Domain displays, not form widgets          | The global EQ draws its response curve (RBJ biquads) with draggable band nodes; compressor, gate, delay, reverb and EQ blocks get a small screen drawing their behaviour from the live values; the expression pedal shows its heel-to-toe sweep. |
 | Keys, LEDs, recessed selectors             | Every button is a key with travel; `role="switch"` controls are lit buttons with an LED (same role and labels); selects and fields are recessed readouts. |
-| Type                                       | Barlow Condensed for labels (uppercase, wide tracking), Share Tech Mono for values, both self-hosted through `next/font` (they work offline). |
+| Type                                       | Barlow Condensed for labels (uppercase, wide tracking), Meslo LG M for values (a local, Latin-subset file), both self-hosted through `next/font` (they work offline). |
 | Motion                                     | Short presses (90 ms) and LED fades (160 ms) on one cubic-bezier, `--ws-ease`. Nothing moves on its own. All of it is off under `prefers-reduced-motion`. |
 
 Tokens live in `app/workstation.css` (`--ws-*`) and the look in `app/hardware.css`. The EQ display is
