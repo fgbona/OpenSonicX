@@ -332,16 +332,6 @@ for (const theme of ['dark', 'light'] as const) {
     await openDock(page, 'Controls');
     await page.getByText('Expression pedal').click();
     expect(await violations()).toEqual([]);
-    await openDock(page, 'Library');
-    // A kept tone in the tone library, one shown and one being renamed.
-    const library = page.getByRole('region', { name: 'Tone library' });
-    await library.getByRole('button', { name: 'Keep tone' }).click();
-    await library.getByRole('textbox', { name: 'Name' }).fill('Second');
-    await library.getByRole('button', { name: 'Keep tone' }).click();
-    await expect(library.getByRole('listitem')).toHaveCount(2);
-    await library.getByRole('button', { name: 'Rename Second' }).click();
-    expect(await violations()).toEqual([]);
-    await library.getByRole('button', { name: 'Cancel' }).click();
     // An off block (the DRV): its dimmed knob labels still read at AA.
     const drive = await blockPanel(page, 2, 'DRV');
     await expect(drive.getByRole('switch', { name: '2. DRV off' })).toBeVisible();

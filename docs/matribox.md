@@ -933,12 +933,7 @@ menu lists only its module's models grouped by the catalog's model types; *Add* 
 module, then the model. On a phone, Export, Import and Read fold under a ⋯ menu. The editor also
 follows the unit: `MatriboxLink.onNotice` hands over what the unit sends by itself (see "The unit's own messages"), so a preset switch (one re-read), block on/off, knob 1/2 and the
 patch volume show without a read. Status on the owner's unit: following the unit's own changes,
-the tone library's Keep/Load and the snake with a long preset are **not yet checked** there.
-The tone library (`components/MatriboxLibrary.tsx`): *Keep tone* reads the edit buffer and keeps
-it in this browser (key `pocket-master-editor.matriboxLibrary.v1`) with a name and notes; *Load*
-sends a kept chain to the loaded preset as one Undo step through the validated writes and never
-writes a slot; the library exports to and imports from `matribox-library.json`.
-The tone assistant uses the same library.
+the snake with a long preset are **not yet checked** there.
 A parameter drag sends only the newest value once the previous write is confirmed. After a chain
 edit or a preset select it reads the loaded preset again. Save reads the slot, keeps it as a
 backup in the browser (localStorage, newest 20, same JSON as the MCP server's backups), and stores

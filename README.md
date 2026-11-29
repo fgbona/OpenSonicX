@@ -131,10 +131,6 @@ Every menu shows the pedal's own name next to what it is, grouped by style:
   It follows what you do on the unit itself: loading another preset, switching a block on or
   off, turning knob 1/2 (a parameter) or knob 3 (patch volume) shows in the editor without a
   read.
-  A **tone library**, like the Pocket Master's: *Keep tone* stores the loaded chain in this
-  browser under a name and notes, *Load* sends a kept tone back to the loaded preset as one
-  Undo step (it never writes a slot), and the whole library exports to and imports from one JSON
-  file. The tone assistant keeps and loads tones too. Loading needs the catalog.
   The patch volume, which blocks footswitches A-D toggle, the expression-pedal entries (block,
   parameter, min, max) and a tuner / tap tempo / BPM row are there too (checked on one unit so far;
   tuner and tempo go as the manual's MIDI Control Changes).
@@ -148,8 +144,7 @@ Every menu shows the pedal's own name next to what it is, grouped by style:
 - **Matribox II Pro, checked on the owner's unit:** reading presets, live edits (parameters,
   on/off, models, add, remove, move), saving to a slot, whole-preset import and export, backups,
   and the patch volume, footswitch and expression assignments. **Not yet checked on the unit:**
-  following changes made on the unit (preset switch, block on/off, knobs), the tone library's
-  *Keep* and *Load*, and the snake layout with a long preset (it is covered by tests against a
+  following changes made on the unit (preset switch, block on/off, knobs), the snake layout with a long preset (it is covered by tests against a
   simulated unit). Treat these as experimental.
 
 - **Pedal firmware:** tested on **V1.3.3**. The editor reads the version from the pedal

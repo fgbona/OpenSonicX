@@ -3,7 +3,7 @@
 /**
  * A list kept in localStorage under one key and shared by every component that shows it: read
  * once, written on every change, kept for this page only when the browser blocks or fills storage.
- * The Pocket Master's preset library and the Matribox's tone library are two of these.
+ * The Pocket Master's preset library is one of these.
  */
 import { useSyncExternalStore } from 'react';
 

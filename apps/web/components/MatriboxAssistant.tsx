@@ -5,7 +5,6 @@ import { MB_CATALOG } from '@pocket-master/core';
 import { useAiAgent } from '@/lib/aiBridge';
 import { matriboxAgent } from '@/lib/matriboxAgent';
 import { loadMbRig, saveMbRig, type MbRig } from '@/lib/matriboxRig';
-import { keepMbTone, mbLibraryNow, mbTone } from '@/lib/matriboxLibrary';
 import type { CloneSource } from '@/lib/cloneSource';
 import type { Matribox } from '@/lib/useMatribox';
 import type { MatriboxHistory } from '@/lib/useMatriboxHistory';
@@ -60,12 +59,6 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
         rig: () => latest.current.rig,
         proposeClone: ({ slot, name, source }) => latest.current.proposeClone(slot, name, source),
         tone3000: t3k.configured ? { signedIn: () => latest.current.t3k.signedIn, find: (query) => latest.current.t3k.find(query, 'nam') } : undefined,
-        tones: mbLibraryNow,
-        keepTone: async (name, notes) => {
-          const preset = await latest.current.mb.readEditBuffer();
-          if (!preset) throw new Error('The edit buffer could not be read from the Matribox.');
-          keepMbTone(mbTone(preset, name, notes));
-        },
       }),
     [t3k.configured], // a build-time constant
   );

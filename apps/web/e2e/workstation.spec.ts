@@ -139,7 +139,7 @@ test('the dock has real tabs: one panel at a time, arrow keys move, the open tab
   await page.setViewportSize({ width: 1440, height: 900 });
   await connectMatribox(page);
   const tabs = page.getByRole('tablist', { name: 'Workstation dock' });
-  await expect(tabs.getByRole('tab')).toHaveText(['Clones & IRs', 'Controls', 'AI', 'Library', 'Backups', 'Global & EQ']);
+  await expect(tabs.getByRole('tab')).toHaveText(['Clones & IRs', 'Controls', 'AI', 'Backups', 'Global & EQ']);
   // Folded at first: the chain and the block get the room.
   await expect(page.getByRole('tabpanel')).toHaveCount(0);
   await tabs.getByRole('tab', { name: 'Clones & IRs' }).click();
@@ -173,7 +173,7 @@ test('below 1280 px the dock stacks: no tabs, every panel on the page', async ({
   await page.setViewportSize({ width: 1024, height: 768 });
   await connectMatribox(page);
   await expect(page.getByRole('tablist', { name: 'Workstation dock' })).toBeHidden();
-  for (const region of ['Tone assistant', 'Clones', 'User IRs', 'Tone library', 'All presets']) await expect(page.getByRole('region', { name: region })).toBeAttached();
+  for (const region of ['Tone assistant', 'Clones', 'User IRs', 'All presets']) await expect(page.getByRole('region', { name: region })).toBeAttached();
   await page.getByRole('region', { name: 'Clones' }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('region', { name: 'Clones' })).toBeInViewport();
 });
