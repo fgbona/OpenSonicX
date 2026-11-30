@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Project page: the three "Open the editor" links (top bar, hero, "In the browser") open the editor in a new tab, so the project page stays open.
 - e2e: "Global options follows the settings changed on the unit" waits for the settings read to finish before the unit's notice, which a read still in flight could overwrite (failed about 1 run in 10 under load; 450 of 450 after).
 - Project page: the Matribox II Pro's "Stable" status is green like the Pocket Master's, not amber (the experimental colour); the unused `.site-status-exp` style is removed.
 
