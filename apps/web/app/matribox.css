@@ -160,8 +160,13 @@
   cursor: pointer; transition: transform 100ms ease-out, background 120ms, border-color 120ms;
 }
 .mb-chip-n { font-weight: 500; font-variant-numeric: tabular-nums; }
-.mb-chip.is-on { border-color: var(--tint); background: color-mix(in srgb, var(--tint) 18%, transparent); color: var(--label); }
-:root[data-theme='dark'] .mb-chip.is-on { box-shadow: 0 0 10px color-mix(in srgb, var(--tint) 35%, transparent); }
+.mb-chip.is-lit { border-color: var(--tint); background: color-mix(in srgb, var(--tint) 18%, transparent); color: var(--label); }
+:root[data-theme='dark'] .mb-chip.is-lit { box-shadow: 0 0 10px color-mix(in srgb, var(--tint) 35%, transparent); }
+/* The check: CTRL n holds this block (the light above is the block's own on/off). */
+.mb-chip-check { flex: none; width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--label-2); display: inline-grid; place-items: center; }
+.mb-chip.is-held .mb-chip-check { border-color: var(--ws-amber); background: var(--ws-amber); }
+.mb-chip.is-held .mb-chip-check::after { content: ''; width: 7px; height: 4px; margin-top: -2px; border: solid #ffffff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+:root[data-theme='dark'] .mb-chip.is-held .mb-chip-check::after { border-color: #1a1100; }
 .mb-chip:active:not(:disabled) { transform: scale(0.97); }
 .mb-chip:disabled { opacity: 0.5; cursor: default; }
 

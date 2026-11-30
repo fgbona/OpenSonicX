@@ -135,3 +135,24 @@ test('the tempo tapped on the unit shows in the editor (mb-47: 04 00 05 01 + u32
     await expect(bpm).toHaveValue(String(tapped));
   }
 });
+
+test('a CTRL card checks what it holds and lights those of them that are on, following a press on the unit', async ({ page, unit }) => {
+  await connectMatribox(page);
+  await openDock(page, 'Controls');
+  const card = page.getByRole('region', { name: 'Footswitches and CTRL (stomp mode)' }).getByRole('group', { name: 'CTRL 1' });
+  const chain = parseMbPreset(unit.editBuffer).chain;
+  const chips = card.getByRole('switch');
+  const lit = () => chips.evaluateAll((els) => els.map((el) => el.classList.contains('is-lit')));
+  const holds = async () => await chips.evaluateAll((els) => els.map((el) => el.getAttribute('aria-checked') === 'true'));
+  // Only a block CTRL 1 holds is lit, and only while it is on.
+  const heldNow = await holds();
+  await expect.poll(lit).toEqual(chain.map((b, i) => heldNow[i]! && b.on));
+  // A CTRL press on the unit flips every block it holds: the lights follow, what CTRL 1 holds does not change.
+  const held = await chips.evaluateAll((els) => els.map((el) => el.getAttribute('aria-checked')));
+  const flipped = chain.map((b) => !b.on);
+  const states = Array.from({ length: 12 }, (_, slot) => (flipped[chain.findIndex((b) => b.slot === slot)] ? 1 : 0));
+  await settled(unit);
+  await fromUnit(page, unit.footswitchPress(states));
+  await expect.poll(lit).toEqual(flipped.map((on, i) => heldNow[i]! && on));
+  expect(await chips.evaluateAll((els) => els.map((el) => el.getAttribute('aria-checked')))).toEqual(held);
+});
