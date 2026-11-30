@@ -82,7 +82,20 @@ export interface MatriboxState {
   readonly writeAllowed: boolean;
 }
 
-const INITIAL: MatriboxState = { unit: null, busy: null, error: null, edited: false, backups: [], storageWarning: false, progress: null, globals: null, overload: null, drum: null, formatReasons: null, writeAllowed: false };
+const INITIAL: MatriboxState = {
+  unit: null,
+  busy: null,
+  error: null,
+  edited: false,
+  backups: [],
+  storageWarning: false,
+  progress: null,
+  globals: null,
+  overload: null,
+  drum: null,
+  formatReasons: null,
+  writeAllowed: false,
+};
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** How long the expression pedal rests before the loaded preset is read again (it sends a notice about every 50 ms while moving). */
 const EXPRESSION_REST_MS = 200;

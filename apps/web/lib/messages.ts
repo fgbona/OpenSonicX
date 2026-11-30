@@ -460,7 +460,8 @@ export const en = {
   'mb.formatUnknown': 'This Matribox firmware answers in a format this editor has not been tested with. Editing is off to protect your presets.',
   'mb.formatDetails': 'What differs',
   'mb.formatAllow': 'Allow editing anyway',
-  'mb.formatConfirm': 'The editor was built on firmware V1.2.2. Writing to a unit that answers differently could corrupt its presets. Back up all presets first. This lasts until you close or reload the page.',
+  'mb.formatConfirm':
+    'The editor was built on firmware V1.2.2. Writing to a unit that answers differently could corrupt its presets. Back up all presets first. This lasts until you close or reload the page.',
   'mb.formatAllowConfirm': 'Allow editing',
   'mb.notRead': 'The Matribox has not been read yet. Click Read.',
   'mb.edited': '(edited)',
@@ -1133,7 +1134,8 @@ export const pt: Record<MessageKey, string> = {
   'mb.formatUnknown': 'O firmware desta Matribox responde num formato que este editor ainda não testou. A edição está desligada para proteger seus presets.',
   'mb.formatDetails': 'O que mudou',
   'mb.formatAllow': 'Permitir edição mesmo assim',
-  'mb.formatConfirm': 'O editor foi feito com o firmware V1.2.2. Gravar numa unidade que responde diferente pode corromper os presets dela. Faça um backup de todos os presets antes. Vale até você fechar ou recarregar a página.',
+  'mb.formatConfirm':
+    'O editor foi feito com o firmware V1.2.2. Gravar numa unidade que responde diferente pode corromper os presets dela. Faça um backup de todos os presets antes. Vale até você fechar ou recarregar a página.',
   'mb.formatAllowConfirm': 'Permitir edição',
   'mb.notRead': 'A Matribox ainda não foi lida. Clique em Ler.',
   'mb.edited': '(editado)',
