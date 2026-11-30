@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { pedalStyle } from '@/lib/pedalColors';
 import { ModuleIcon } from './ModuleIcon';
 import { useI18n } from './I18n';
 import { useStripScroll } from './useStripScroll';
@@ -42,6 +43,8 @@ export function TileStrip({ deps, editable, children, overlay }: StripProps) {
 interface TileProps {
   /** The class that sets the block's tint (`block-amp`, `mb-amp`). */
   tint: string;
+  /** The real pedal's colour (lib/pedalColors), over the module's tint; null keeps the module's. */
+  color?: string | null;
   /** The block's drawing (ModuleIcon). */
   icon: string;
   label: string;
@@ -60,9 +63,9 @@ interface TileProps {
 }
 
 /** One pedal of the chain: drawing, label, model, and an LED that is its on/off switch. */
-export function PedalTile({ tint, icon, label, model, on, selected, editable, selectLabel, ledLabel, onSelect, onToggle, dirtyLabel, drawing }: TileProps) {
+export function PedalTile({ tint, color, icon, label, model, on, selected, editable, selectLabel, ledLabel, onSelect, onToggle, dirtyLabel, drawing }: TileProps) {
   return (
-    <div className={`tile ${tint}${on ? '' : ' tile-off'}${selected ? ' tile-selected' : ''}${dirtyLabel ? ' tile-dirty' : ''}`}>
+    <div className={`tile ${tint}${on ? '' : ' tile-off'}${selected ? ' tile-selected' : ''}${dirtyLabel ? ' tile-dirty' : ''}`} style={pedalStyle(color)}>
       {dirtyLabel && <span className="tile-dirty-dot" role="img" aria-label={dirtyLabel} title={dirtyLabel} />}
       <button type="button" className="tile-body" aria-pressed={selected} aria-label={selectLabel} onClick={onSelect}>
         {drawing ?? <ModuleIcon blockKey={icon} />}

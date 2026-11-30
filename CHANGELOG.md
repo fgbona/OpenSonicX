@@ -10,6 +10,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Matribox II Pro: a known-firmware gate. The editor was built on firmware V1.2.2 and the unit does not report its version, so on connect it fingerprints the replies it reads (preset list, current preset, preset with its nine sections and section 0, global settings, global EQ, IR names, capture names, drum machine). If any differs, editing is switched off to protect the presets: a notice (EN and PT-BR) lists what differs, the controls show disabled, and every write is refused at the link, so the assistant, Undo, imports, uploads and restores are covered too. Selecting presets and backing up still work. "Allow editing anyway" (after a confirmation) turns editing on for the session only; nothing is remembered.
 - MCP server: the Matribox write tools refuse with the same reason when the unit's format is not V1.2.2's; reads keep working. `OPENSONICX_ALLOW_UNKNOWN_FIRMWARE=1` overrides it.
+### Fixed
+
+- Matribox Controls tab, CTRL cards: a check box shows whether the CTRL holds a block, and the chips it holds light up only while their block is on, so a press changes its own card. Before, every block a CTRL held stayed lit, so pressing CTRL 1 on the unit (turning its drive and dynamics off and its EQ on) changed nothing on screen; the lights now follow each press.
+
+### Documentation
+
+- README and project page: screenshots regenerated with the real pedal colours on the blocks and their drawings.
+- GitHub Sponsors: the repository's Sponsor button now offers GitHub Sponsors (github.com/sponsors/fgbona) next to Buy Me a Coffee.
+
+## [1.6.0] - 2026-11-30
+
+### Added
+
+- Blocks take the enclosure colour of the real pedal their model is based on, in both editors: the Matribox drive SKR (Ibanez TS808) is Tube Screamer green, a Boss DS-1 orange, a Phase 90 orange, a DM-2 cerise, and so on (47 gear entries, one source each, in `apps/web/lib/pedalColorTable.ts`). It colours the chain tile, the pedal drawing inside it and in the block panel (the drawing takes the real enclosure colour itself, its marks in black or white to match), the block panel, the footswitch strip and the footswitch chips; the Pocket Master's Scream, Shark, Dark Mouse, Boost, phaser, chorus and gate blocks too. Black pedals get a light-gray accent on the dark theme, white ones darken to the lightest gray that holds 3:1 on the light theme; every tint keeps 3:1 against the tile in both. Rack and modeller gear, gear whose colour varies by version, and models with no gear keep their module colour.
 
 ## [1.5.3] - 2026-11-30
 
@@ -2102,7 +2116,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.5.3...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/fgbona/OpenSonicX/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/fgbona/OpenSonicX/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/fgbona/OpenSonicX/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/fgbona/OpenSonicX/compare/v1.5.0...v1.5.1

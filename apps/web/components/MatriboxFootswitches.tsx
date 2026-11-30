@@ -3,6 +3,7 @@
 import { MB_FS_FUNCTIONS, mbFsCtrl, type MbFootswitch, type MbResolvedBlock } from '@pocket-master/core';
 import type { MessageKey } from '@/lib/i18n';
 import { mbLookKey } from '@/lib/matriboxLook';
+import { pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { Fold } from './Fold';
 import { useI18n } from './I18n';
 
@@ -21,7 +22,7 @@ interface Props {
   onCtrl: (ctrl: number, slot: number, on: boolean) => void;
 }
 
-/** What footswitches A-D run in stomp mode, and the blocks CTRL 1-4 switch: one card a CTRL, one lit chip a block in it. */
+/** What footswitches A-D run in stomp mode, and the blocks CTRL 1-4 switch: one card a CTRL, a checked chip a block in it, lit while that block is on. */
 export function MatriboxFootswitches({ footswitches, ctrl, chain, disabled, onFunction, onCtrl }: Props) {
   const { t } = useI18n();
   const fnName = (id: number) => (MB_FS_FUNCTIONS.some((f) => f.id === id) ? t(`mb.fsFn.${id}` as MessageKey) : t('mb.fsFnOther', { n: id - FS_SLOT1 + 1 }));
@@ -65,6 +66,8 @@ export function MatriboxFootswitches({ footswitches, ctrl, chain, disabled, onFu
               <p className="muted small">{runBy.length ? runBy.map((fs) => t('mb.ctrlRunBy', { fs })).join(', ') : t('mb.ctrlUnused')}</p>
               <div className="mb-fs-chips">
                 {chain.map((b) => {
+                  // The check says CTRL n holds the block; the light, only on a held block, says it is on now, so a press
+                  // on CTRL n changes its own card (and another CTRL's only where it holds the same block).
                   const on = assigned.includes(b.slot);
                   const block = `${b.position}. ${b.module}`;
                   return (
@@ -74,10 +77,12 @@ export function MatriboxFootswitches({ footswitches, ctrl, chain, disabled, onFu
                       role="switch"
                       aria-checked={on}
                       aria-label={t('mb.ctrlHolds', { n, block })}
-                      className={`mb-chip mb-${mbLookKey(b)}${on ? ' is-on' : ''}`}
+                      className={`mb-chip mb-${mbLookKey(b)}${on ? ' is-held' : ''}${on && b.on ? ' is-lit' : ''}`}
+                      style={pedalStyle(pedalTint(b.model?.basedOn))}
                       disabled={disabled}
                       onClick={() => onCtrl(row, b.slot, !on)}
                     >
+                      <span className="mb-chip-check" aria-hidden="true" />
                       <span className="mb-chip-n">{b.position}</span>
                       {b.module}
                     </button>
