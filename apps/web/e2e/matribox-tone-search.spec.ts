@@ -122,3 +122,57 @@ test('loads an IR result into a user IR slot, confirming the overwrite of an occ
   await expect(search.getByRole('status').filter({ hasText: 'Loaded' })).toBeVisible();
   expect(unit.irUploads).toHaveLength(2);
 });
+
+/** A 16-bit mono WAV of 200 frames at `rate` with a click at frame 10. */
+function clickWav(rate: number): Buffer {
+  const frames = 200;
+  const buf = Buffer.alloc(44 + frames * 2);
+  buf.write('RIFF', 0);
+  buf.writeUInt32LE(36 + frames * 2, 4);
+  buf.write('WAVEfmt ', 8);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(rate, 24);
+  buf.writeUInt32LE(rate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write('data', 36);
+  buf.writeUInt32LE(frames * 2, 40);
+  buf.writeInt16LE(30000, 44 + 10 * 2);
+  return buf;
+}
+
+async function pickBigCab(page: Page) {
+  await connectMatribox(page);
+  await openDock(page, 'Clones & IRs');
+  const search = page.getByRole('region', { name: 'Search TONE3000' });
+  await search.getByRole('combobox', { name: 'Platform' }).selectOption('ir');
+  await search.getByRole('searchbox', { name: 'Search TONE3000' }).fill('cab');
+  await search.getByRole('button', { name: 'Search', exact: true }).click();
+  const result = search.getByRole('listitem').filter({ hasText: 'Big Cab IR' });
+  await result.getByRole('button', { name: /^Load Big Cab IR into a user IR slot/ }).click();
+  await result
+    .getByRole('group', { name: 'Choose a model' })
+    .getByRole('button', { name: /Crunch/ })
+    .click();
+  return search;
+}
+
+test('a 96 kHz IR is resampled and uploaded instead of refused', async ({ page, unit }) => {
+  await mockTone3000(page, []);
+  await page.route('https://www.tone3000.com/files/**', (route) => route.fulfill({ body: clickWav(96000) }));
+  const search = await pickBigCab(page);
+  const dialog = page.getByRole('dialog', { name: 'Load into an IR slot' });
+  await dialog.getByRole('button', { name: /^Write to IR/ }).click();
+  await expect(search.getByRole('status').filter({ hasText: 'Loaded' })).toContainText('Big Cab IR');
+  expect(unit.irUploads).toHaveLength(1);
+});
+
+test("an IR WAV that cannot be read is refused with the editor's own message", async ({ page, unit }) => {
+  await mockTone3000(page, []);
+  await page.route('https://www.tone3000.com/files/**', (route) => route.fulfill({ body: clickWav(4000) }));
+  const search = await pickBigCab(page);
+  await expect(search).toContainText('unsupported sample rate (4000 Hz)');
+  expect(unit.irUploads).toHaveLength(0);
+});

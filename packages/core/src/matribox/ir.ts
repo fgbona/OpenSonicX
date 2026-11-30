@@ -5,8 +5,10 @@
  * samples are then sent: so each sample is round(f * (2^31 - 1)) >> 8, f clipped to [-1, 1].
  *
  * Checked sample for sample against the official upload of a 48 kHz, 24-bit mono IR. 44.1 kHz
- * files skip the resampler (r8brain passes equal rates through). Other rates are refused: the
- * resampler takes other paths there, not ported or checked.
+ * files skip the resampler (r8brain passes equal rates through). Rates between 44.1 and 88.2 kHz
+ * take the ported r8brain path; every other rate (96 kHz, 22.05 kHz, ...) goes through our own
+ * windowed-sinc resampler (../resample.ts), which is not byte-exact with r8brain (other r8brain paths
+ * were never captured) but is linear phase and keeps the IR's timing, peak and energy.
  *
  * The upload message (flag 1, cmd 0x14, 4128 bytes): u32 slot, u32 0, u32 checksum, a 20-byte
  * NUL-padded name, the 1024 samples as int32 LE. The checksum is the byte sum of the slot, the zero,
@@ -18,6 +20,7 @@ import { buildMbFrame, buildMbFrames, MB_WRITE } from './frame.ts';
 import type { MatriboxLink } from './link.ts';
 import { MB_IR_SLOTS, mbReadIrNames, parseMbIrNames, wrapMbMessage } from './message.ts';
 import { parseWav } from '../ir-upload.ts';
+import { sincResample } from '../resample.ts';
 import { r8bResample } from './r8b.ts';
 
 export const MB_IR_RATE = 44100;
@@ -27,7 +30,6 @@ export const MB_IR_CHECKSUM_SAMPLES = 1366;
 const NAME_FIELD = 20;
 const NAME_MAX = 16;
 const IR_CMD = 0x14;
-const SOURCE_RATES = [44100, 48000] as const;
 const INT32_MAX = 2147483647;
 
 /** JUCE's roundToInt: to nearest, ties to even. */
@@ -45,15 +47,13 @@ function toInt24(v: number): number {
 
 /**
  * The first `count` IR samples the official tool makes of `wav` (PCM 8/16/24/32-bit or float32,
- * 44.1 or 48 kHz); it sends 1024. Silence past the end.
+ * 8 to 192 kHz, first channel); it sends 1024. Silence past the end. Throws IrWavError for a file it cannot read.
  */
 export function mbIrSamplesFromWav(wav: Uint8Array, count: number = MB_IR_TAPS): Int32Array {
   const { rate, mono } = parseWav(wav, 0);
-  if (!SOURCE_RATES.includes(rate as (typeof SOURCE_RATES)[number])) {
-    throw new Error(`the Matribox IR upload takes 44.1 or 48 kHz WAVs (this one is ${rate} Hz); convert it first`);
-  }
   const floats = mono.map((s) => Math.fround(s));
-  const samples = rate === MB_IR_RATE ? floats.slice(0, count) : r8bResample(floats, rate, MB_IR_RATE, count);
+  const ported = rate > MB_IR_RATE && rate < 2 * MB_IR_RATE; // the only r8brain path ported
+  const samples = rate === MB_IR_RATE ? floats.slice(0, count) : ported ? r8bResample(floats, rate, MB_IR_RATE, count) : sincResample(floats, rate, MB_IR_RATE, count);
   return Int32Array.from({ length: count }, (_, i) => toInt24(samples[i] ?? 0));
 }
 
