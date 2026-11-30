@@ -42,6 +42,8 @@ export interface FakeOptions {
   wrongSelect?: boolean;
   /** The save acknowledge reports failure. */
   nack?: boolean;
+  /** A save to this slot reports failure (the others work). */
+  nackSaveTo?: number;
   /** The save is never acknowledged. */
   noAck?: boolean;
   /** No stored-preset read (12 4F): backups must load each slot, as before 0.15. */
@@ -118,7 +120,7 @@ export class FakePedal implements Pedal {
   async savePreset(index: number, name: string) {
     this.received.push(`save ${index} ${name}`);
     if (this.options.noAck) throw new Error('no acknowledge from the pedal');
-    if (this.options.nack) return false;
+    if (this.options.nack || this.options.nackSaveTo === index) return false;
     this.staleNames = [...this.names];
     this.staleReads = this.options.staleNameReads ?? 0;
     this.slots[index] = this.editBuffer.slice();

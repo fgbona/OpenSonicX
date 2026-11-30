@@ -8,6 +8,8 @@ import type { MatriboxLink } from './link.ts';
 import { MB_PRESET_COUNT, MB_PRESET_SIZE, mbPresetLabel, parseMbPreset } from './preset.ts';
 import { mbReadLoadedIndex, mbReadSlot, mbStoreSlot } from './slots.ts';
 import { mbSelectPreset } from './write.ts';
+import type { Progress } from '../backup.ts';
+import { applySetlist, type SlotWrite } from '../setlist.ts';
 
 export const MB_BACKUP_ALL_FORMAT = 'opensonicx-matribox-backup';
 export const MB_DEVICE = 'Sonicake Matribox II Pro';
@@ -101,6 +103,44 @@ export async function mbRestoreAllPresets(link: MatriboxLink, file: MbBackupAll,
   await backTo(link, original, failure);
   options.onProgress?.({ done: total, total, label: mbPresetLabel(original) });
   return { written };
+}
+
+/**
+ * Organize: puts the presets in another order (planSetlist's writes). Every slot that changes is
+ * loaded, read and handed to `keep` (by index, 1211 bytes each) before anything is written; each
+ * write is the restore-all one (load the slot, write the preset whole, read it back). Stops at the
+ * first failure. Then loads the preset that was loaded from the slot it moved to (`loaded`; the
+ * original slot after a failure). Loading slots discards unsaved edits: callers refuse while there are some.
+ */
+export async function mbReorderPresets(
+  link: MatriboxLink,
+  writes: readonly SlotWrite[],
+  options: { keep: (backups: ReadonlyMap<number, Uint8Array>) => unknown; onProgress?: (p: Progress) => void },
+): Promise<{ written: readonly string[]; loaded: number }> {
+  for (const w of writes) [w.slot, w.from].forEach((i) => mbSelectPreset(i)); // checks every index before anything is sent
+  const original = await mbReadLoadedIndex(link);
+  let written: readonly string[] = [];
+  let failure: Error | null = null;
+  try {
+    ({ written } = await applySetlist<Uint8Array>(
+      {
+        label: mbPresetLabel,
+        read: (index) => mbReadSlot(link, index),
+        keep: options.keep,
+        write: async (index, data) => {
+          await link.write(mbSelectPreset(index));
+          await mbStoreSlot(link, index, parseMbPreset(data));
+        },
+      },
+      writes,
+      options.onProgress,
+    ));
+  } catch (error) {
+    failure = error instanceof Error ? error : new Error(reason(error));
+  }
+  const loaded = failure ? original : (writes.find((w) => w.from === original)?.slot ?? original);
+  await backTo(link, loaded, failure);
+  return { written, loaded };
 }
 
 const notOne = (why: string) => new Error(`not a Matribox backup-all file (${why})`);

@@ -243,6 +243,15 @@ export class FakeMatribox {
     return this.#stored.get(index);
   }
 
+  /** Stores the captured preset in slot `index` under `name`, its first value changed so slots differ (tests that move presets). */
+  fillSlot(index: number, name: string): void {
+    const nameBytes = Uint8Array.from({ length: 16 }, (_, i) => name.charCodeAt(i) || 0);
+    const preset = patched(patched(patched(this.#blank, BODY_AT[1] + 8, nameBytes), 0, [index, 0, 0, 0]), BODY_AT[5] + 4, [index & 0xff, 0x11]);
+    this.#stored = new Map([...this.#stored, [index, preset]]);
+    this.#names = patched(this.#names, NAMES_AT + index * 17, nameBytes);
+    if (index === this.#current) this.#edit = preset;
+  }
+
   send(bytes: Uint8Array): void {
     if (bytes[0] !== 0xf0) {
       this.controls.push(key(bytes)); // a MIDI Control Change: the unit acts on it and answers nothing
