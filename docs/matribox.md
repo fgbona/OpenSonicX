@@ -619,7 +619,12 @@ it, now reproduced sample for sample (`mbIrSamplesFromWav()`, checked against th
 4. The first 1024 samples are sent; there is no normalisation, fade or window.
 
 No other rate was captured: 44.1 kHz files pass through unchanged (r8brain skips equal rates) and
-every other rate is refused for now.
+rates above 44.1 and under 88.2 kHz take the ported r8brain path. Every other rate (8 to 192 kHz:
+96 kHz, 88.2 kHz, 22.05 kHz, ...) goes through our own windowed-sinc resampler
+(`packages/core/src/resample.ts`: Blackman window, 16 zero crossings, linear phase, gain scaled so the
+IR's DC sum is kept). That is not byte-exact with r8brain's other paths (never captured) but keeps the
+IR's timing, peak and energy; tests check a 96 kHz impulse. Unreadable WAVs raise `IrWavError` with a
+code the web editor translates.
 
 **Checksum (offset 8):** the byte sum (each byte 0..255) of the u32 slot, the u32 zero, the
 20-byte name field and the first **1366** converted samples as int32 LE, of which only 1024 are
@@ -636,7 +641,7 @@ data of the other two byte for byte (`matribox-ir-upload.test.ts`, with the two 
 captured frames as fixtures; the real IR's check runs only where the owner's files are).
 
 **`matribox_load_ir`** (MCP, experimental until checked on the owner's unit): a WAV from
-`~/.pocket-master-editor/irs` (44.1 or 48 kHz, `.wav`, resolved inside that folder) into user IR
+`~/.pocket-master-editor/irs` (8 to 192 kHz, `.wav`, resolved inside that folder) into user IR
 slot 1..20, `confirm` repeating `IR<slot>`; the name defaults to the file name cut to 16
 characters. It reads the IR names first: a slot whose name is not the default `User IR n` holds an
 IR the unit cannot send back, so it is only overwritten with `replace: true`. It then sends the
@@ -692,7 +697,7 @@ experimental: no upload of ours has been checked on the unit yet.
 **User IR from the TONE3000 search.** In the Clones & IRs tab, the TONE3000 search (signed in; when
 the site has a key but the person is signed out, the panel shows a sign-in button instead) lists IR
 tones with "Load into IR slot": pick the model when there are several, the WAV is downloaded and
-checked with `mbIrUploadData` (44.1/48 kHz WAV), then a dialog asks for the slot (default: first
+checked with `mbIrUploadData` (8 to 192 kHz WAV), then a dialog asks for the slot (default: first
 empty, current names shown) and the name (the title as printable ASCII, 16 characters). An occupied
 slot needs an "I understand" checkbox. `mbUploadIr()` sends the upload (the name travels in the
 upload itself, no rename), checks the ack status and the names read back. Experimental like the MCP

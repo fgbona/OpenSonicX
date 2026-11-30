@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { IrWavError } from '../src/ir-upload.ts';
 import { MB_IR_TAPS, mbIrSamplesFromWav } from '../src/matribox/ir.ts';
 
 /** A PCM WAV of int samples (`bits` 16 or 24) or float32 (`bits` 32), `channels` interleaved. */
@@ -92,9 +93,52 @@ test('48 kHz goes through the r8brain 1.6 resampler (regression pin; byte-exact 
   );
 });
 
-test('rates other than 44.1 and 48 kHz, and non-WAV input, are refused', () => {
-  assert.throws(() => mbIrSamplesFromWav(wav(96000, 24, [[0]])), /44\.1 or 48 kHz/);
-  assert.throws(() => mbIrSamplesFromWav(new Uint8Array(20)), /WAV/);
+test('non-WAV input is refused with a typed error code', () => {
+  assert.throws(
+    () => mbIrSamplesFromWav(new Uint8Array(20)),
+    (e) => e instanceof IrWavError && e.code === 'not-wav',
+  );
+});
+
+/** A float32 mono WAV at `rate` whose frame `at` is 1 and the rest silence. */
+const impulse = (rate: number, at: number, length: number) =>
+  wav(
+    rate,
+    32,
+    Array.from({ length }, (_, i) => [i === at ? 1 : 0]),
+  );
+const asFloats = (s: Int32Array) => Array.from(s, (v) => v / 8388608);
+
+test('other rates are resampled to 44.1 kHz: a 96 kHz impulse keeps its place, peak and energy', () => {
+  const out = asFloats(mbIrSamplesFromWav(impulse(96000, 960, 2000))); // 10 ms
+  assert.equal(out.length, MB_IR_TAPS);
+  assert.ok(Math.abs((out[441] ?? 0) - 1) < 0.01, `peak ${out[441]}`);
+  const energy = out.reduce((a, v) => a + v * v, 0);
+  assert.ok(Math.abs(energy - 1) < 0.02, `energy ${energy}`);
+});
+
+test('every common rate lands the impulse on the same time and keeps the DC gain', () => {
+  for (const rate of [22050, 32000, 88200, 96000, 176400, 192000]) {
+    const at = Math.round(rate * 0.005);
+    const out = asFloats(mbIrSamplesFromWav(impulse(rate, at, at + 2000)));
+    const peak = out.indexOf(Math.max(...out));
+    assert.ok(Math.abs(peak - 220.5) <= 1, `${rate}: peak at ${peak}`);
+    const sum = out.reduce((a, v) => a + v, 0);
+    assert.ok(Math.abs(sum - 1) < 0.02, `${rate}: sum ${sum}`);
+  }
+});
+
+test('a 48 kHz file still goes through the r8brain path unchanged', () => {
+  const out = mbIrSamplesFromWav(impulse(48000, 10, 200));
+  assert.equal(out.length, MB_IR_TAPS);
+  assert.ok((out[9] ?? 0) > 7e6, 'the impulse lands near 9.2');
+});
+
+test('a WAV out of the supported rates is refused with a typed error code', () => {
+  assert.throws(
+    () => mbIrSamplesFromWav(impulse(4000, 0, 10)),
+    (e) => e instanceof IrWavError && e.code === 'bad-rate',
+  );
 });
 
 const IMPULSE_HASH = 'd36973041f4a053af74fe1db3fbf23e6f3edbebdb8cac3d39eead65c81dd4d5a';

@@ -30,6 +30,7 @@ import {
   type SlotBackup,
 } from '@pocket-master/core';
 import type { MidiPort, PedalKind } from '@pocket-master/core';
+import { tapPort } from './matriboxLog';
 import { copyStoredPreset, LinkClosedError, linkPedal, PocketMasterLink, readProfileNames, readUserIrNames, toneGear, type LogEntry } from '@pocket-master/core';
 import { findPedal, openMidi, pedalPortsKey, webMidiPort, type FoundPedal } from './midi';
 import { addToLibrary, libraryNow } from './presetLibrary';
@@ -453,7 +454,8 @@ export function usePocketMaster() {
       try {
         await Promise.all([input.open(), output.open()]);
         if (stale()) return;
-        const port = webMidiPort(input, output);
+        const raw = webMidiPort(input, output);
+        const port = kind === 'matribox' ? tapPort(raw) : raw;
         if (kind === 'matribox') {
           // The Matribox II Pro speaks another protocol: its own editor drives the ports.
           transportClose.current = () => port.listen(null);

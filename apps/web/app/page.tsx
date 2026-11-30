@@ -18,7 +18,7 @@ import { Dialog } from '@/components/Dialog';
 import { PresetSidebar } from '@/components/PresetSidebar';
 import { SlotsPanel } from '@/components/SlotsPanel';
 import { Tone3000Panel } from '@/components/Tone3000Panel';
-import { SysexLog } from '@/components/SysexLog';
+import { MatriboxLog, SysexLog } from '@/components/SysexLog';
 import { Toolbar } from '@/components/Toolbar';
 import { usePocketMaster } from '@/lib/usePocketMaster';
 import { useI18n } from '@/components/I18n';
@@ -61,6 +61,13 @@ export default function EditorPage() {
       // storage blocked: the choice lasts for this page only
     }
   };
+  const logToggle = (
+    <p className="page-tools">
+      <button type="button" className="btn-link" onClick={toggleLog}>
+        {t(showLog ? 'log.hide' : 'log.show')}
+      </button>
+    </p>
+  );
   // The global settings are read once asked for (the ⚙ button or their tab), then kept on show.
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The tone assistant loads and saves through the same confirmations a person sees.
@@ -159,11 +166,7 @@ export default function EditorPage() {
         onRestoreAll={pm.restoreAll}
       />
       {showLog && <SysexLog log={pm.log} onClear={pm.clearLog} />}
-      <p className="page-tools">
-        <button type="button" className="btn-link" onClick={toggleLog}>
-          {t(showLog ? 'log.hide' : 'log.show')}
-        </button>
-      </p>
+      {logToggle}
     </>
   );
   // Without a connected pedal only the files and the backups show, one after the other.
@@ -285,6 +288,8 @@ export default function EditorPage() {
             </p>
           )}
           <MatriboxEditor port={matribox} footer={<AiConnectionPanel />} />
+          {showLog && <MatriboxLog />}
+          {logToggle}
         </>
       ) : (
         <div className={shell ? 'layout ws-shell' : connected ? 'layout' : 'layout layout-single'}>
