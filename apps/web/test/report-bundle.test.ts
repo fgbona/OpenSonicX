@@ -19,7 +19,17 @@ const base: ReportInput = {
 
 test('the report names version, runtime, pedal, connection, firmware, log and preset', () => {
   const r = buildReport(base);
-  for (const s of ['App version: 1.7.0', 'Runs in: browser', 'Chrome/142', 'Pedal: Matribox II Pro', 'Connection: USB', 'Firmware: V1.3.3', 'Preset name: Clean Sparkle', 'F0 0001 F7', '"module": "DRV"']) {
+  for (const s of [
+    'App version: 1.7.0',
+    'Runs in: browser',
+    'Chrome/142',
+    'Pedal: Matribox II Pro',
+    'Connection: USB',
+    'Firmware: V1.3.3',
+    'Preset name: Clean Sparkle',
+    'F0 0001 F7',
+    '"module": "DRV"',
+  ]) {
     assert.ok(r.includes(s), s);
   }
   assert.match(buildReport({ ...base, desktop: true, connection: 'ble' }), /desktop app[\s\S]*Bluetooth/);

@@ -106,7 +106,8 @@ export const en = {
   'chain.later': 'Move {name} later',
   'report.open': 'Report a problem',
   'report.title': 'Report a problem',
-  'report.intro': 'This is everything the report contains: versions, the pedal, the last SysEx lines and the loaded preset. No keys, settings or audio. Copy it, then open a GitHub issue and paste it into the diagnostic field.',
+  'report.intro':
+    'This is everything the report contains: versions, the pedal, the last SysEx lines and the loaded preset. No keys, settings or audio. Copy it, then open a GitHub issue and paste it into the diagnostic field.',
   'report.text': 'Diagnostic report',
   'report.download': 'Download .txt',
   'report.issue': 'Open a GitHub issue',
@@ -780,7 +781,8 @@ export const pt: Record<MessageKey, string> = {
   'chain.later': 'Mover {name} para depois',
   'report.open': 'Reportar problema',
   'report.title': 'Reportar um problema',
-  'report.intro': 'Isto é tudo o que o relatório contém: versões, o pedal, as últimas linhas de SysEx e o preset carregado. Sem chaves, configurações ou áudio. Copie, abra uma issue no GitHub e cole no campo de diagnóstico.',
+  'report.intro':
+    'Isto é tudo o que o relatório contém: versões, o pedal, as últimas linhas de SysEx e o preset carregado. Sem chaves, configurações ou áudio. Copie, abra uma issue no GitHub e cole no campo de diagnóstico.',
   'report.text': 'Relatório de diagnóstico',
   'report.download': 'Baixar .txt',
   'report.issue': 'Abrir uma issue no GitHub',

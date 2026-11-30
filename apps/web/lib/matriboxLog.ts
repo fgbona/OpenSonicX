@@ -46,7 +46,7 @@ const subscribe = (l: () => void) => {
 };
 /** The log as it is now, for a one-off read (the problem report). */
 export const getMatriboxLog = (): readonly LogEntry[] => entries;
-export const useMatriboxLog =(): readonly LogEntry[] =>
+export const useMatriboxLog = (): readonly LogEntry[] =>
   useSyncExternalStore(
     subscribe,
     () => entries,
