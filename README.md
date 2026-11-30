@@ -1,5 +1,7 @@
 # OpenSonicX
 
+[![Downloads](https://img.shields.io/github/downloads/fgbona/OpenSonicX/total?label=downloads)](https://github.com/fgbona/OpenSonicX/releases) [![Latest release](https://img.shields.io/github/v/release/fgbona/OpenSonicX?label=release)](https://github.com/fgbona/OpenSonicX/releases/latest) [![CI](https://github.com/fgbona/OpenSonicX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fgbona/OpenSonicX/actions/workflows/ci.yml) [![Stars](https://img.shields.io/github/stars/fgbona/OpenSonicX?style=flat)](https://github.com/fgbona/OpenSonicX/stargazers) [![License](https://img.shields.io/github/license/fgbona/OpenSonicX)](LICENSE)
+
 **English** · [Português](README.pt-BR.md)
 
 **[Project page](https://fgbona.github.io/OpenSonicX/about)** (opens in your browser's language)

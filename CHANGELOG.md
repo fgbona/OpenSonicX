@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- README (English and Portuguese) shows self-updating badges for total downloads, latest release, CI status, stars and license.
+
 ## [1.5.0] - 2026-11-29
 
 ### Added
