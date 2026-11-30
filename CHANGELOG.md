@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Save button (Matribox and Pocket Master): while the loaded preset has edits not stored, the Save button wears the same amber frame as an edited switch, so unsaved work is easy to spot; its tooltip says "Edited, not stored". e2e checks in both editors.
+
 ## [1.5.1] - 2026-11-30
 
 ### Added
