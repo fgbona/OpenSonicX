@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-11-30
+
 ### Added
 
 - Matribox II Pro: the SysEx log (the "Mostrar o log de SysEx (diagnóstico)" / "Show the SysEx log (troubleshooting)" link at the bottom of the editor) now works in Matribox mode too. It is the same log component as the Pocket Master's and lists every MIDI message sent to and received from the unit (TX/RX, timestamp, hex), so a problem such as tap tempo can be diagnosed without MIDI Monitor. It keeps the last 2000 lines, can be copied and cleared, and causes no editor re-render while closed (traffic goes to a store only the open log subscribes to).
@@ -2061,7 +2063,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/fgbona/OpenSonicX/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/fgbona/OpenSonicX/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/fgbona/OpenSonicX/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/fgbona/OpenSonicX/compare/v1.3.0...v1.4.0
