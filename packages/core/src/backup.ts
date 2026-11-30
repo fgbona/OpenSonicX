@@ -11,6 +11,7 @@ import { diffPresets, editToCommands, applyEdit } from './edit.ts';
 import { fromHex, toHex } from './hex.ts';
 import { presetLabel, USER_PRESETS } from './presets.ts';
 import { savePreset } from './slots.ts';
+import { applySetlist, type SlotWrite } from './setlist.ts';
 
 export interface Pedal {
   readCurrentIndex(): Promise<number>;
@@ -275,6 +276,41 @@ export async function restoreAllFromBackup(pedal: Pedal, file: BackupFile, optio
   options.onProgress?.({ step: 'Loading', done: total, total });
   await pedal.selectPreset(original);
   return { restored: count };
+}
+
+/**
+ * Organize: puts the user presets in another order (planSetlist's writes). Every slot that changes
+ * is read and handed to `onBackup` as one slot backup before anything is written; each write is a
+ * restore of the source's backup into its new slot (load, diff, save, name and content checked).
+ * Stops at the first failure. On success the preset that was loaded is loaded again from the slot
+ * it moved to (`loaded`). Loading slots discards unsaved edits: callers refuse while there are some.
+ */
+export async function reorderPresets(
+  pedal: Pedal,
+  writes: readonly SlotWrite[],
+  options: Omit<FlowOptions, 'onBackup'> & { onBackup: NonNullable<FlowOptions['onBackup']>; pause?: (ms: number) => Promise<void> },
+): Promise<{ written: readonly string[]; loaded: number }> {
+  const outside = writes.find((w) => [w.slot, w.from].some((i) => !Number.isInteger(i) || i < 0 || i >= USER_PRESETS));
+  if (outside) throw new Error(`only user presets P01..P${USER_PRESETS} can be organized`);
+  const now = options.now ?? (() => new Date());
+  const original = await pedal.readCurrentIndex();
+  const names = await pedal.readNames();
+  const { written } = await applySetlist<SlotBackup>(
+    {
+      label: presetLabel,
+      read: (index) => readSlot(pedal, index, names[index] ?? ''),
+      check: (slot) => requireKnownModels(decodePreset(fromHex(slot.payload))),
+      keep: (held) => options.onBackup(backupFile('slot', [...held.values()], now)),
+      write: async (index, slot) => {
+        await restoreFromBackup(pedal, { ...slot, index, label: presetLabel(index) }, { pause: options.pause });
+      },
+    },
+    writes,
+    options.onProgress,
+  );
+  const loaded = writes.find((w) => w.from === original)?.slot ?? original;
+  await pedal.selectPreset(loaded);
+  return { written, loaded };
 }
 
 /** Parses and checks a backup file. Throws a readable error for anything that is not one. */

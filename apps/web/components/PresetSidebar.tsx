@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { presetLabel, USER_PRESETS } from '@pocket-master/core';
 import { Dialog } from './Dialog';
 import { useI18n } from './I18n';
-import { sharedPrefix, slotRole } from '@/lib/workstation/banks';
+import { chipRole, sharedPrefix } from '@/lib/workstation/banks';
 import { RoleChip } from './workstation/RoleButtons';
 
 interface Props {
@@ -14,6 +14,8 @@ interface Props {
   disabled: boolean;
   onReadNames: () => void;
   onLoad: (index: number) => void;
+  /** Opens Organize (reorder the presets in their slots); absent: no button. */
+  onOrganize?: () => void;
 }
 
 type Bank = 'user' | 'factory';
@@ -22,7 +24,7 @@ type Bank = 'user' | 'factory';
 const BANK_SIZE = 3;
 
 /** Factory / user banks, a search and every preset; loading asks first over unsaved changes. */
-export function PresetSidebar({ names, current, modified, disabled, onReadNames, onLoad }: Props) {
+export function PresetSidebar({ names, current, modified, disabled, onReadNames, onLoad, onOrganize }: Props) {
   const { t } = useI18n();
   const [bank, setBank] = useState<Bank>(current !== null && current >= USER_PRESETS ? 'factory' : 'user');
   const [filter, setFilter] = useState('');
@@ -60,6 +62,11 @@ export function PresetSidebar({ names, current, modified, disabled, onReadNames,
         ))}
       </div>
       <input className="sidebar-search" type="search" value={filter} placeholder={t('presets.filter')} aria-label={t('presets.filter')} onChange={(e) => setFilter(e.target.value)} />
+      {onOrganize && names && (
+        <button type="button" className="btn btn-small sidebar-organize" disabled={disabled} onClick={onOrganize}>
+          {t('organize.open')}
+        </button>
+      )}
       {!names ? (
         <button type="button" className="btn btn-small" disabled={disabled} onClick={onReadNames}>
           {t('presets.read')}
@@ -85,7 +92,7 @@ export function PresetSidebar({ names, current, modified, disabled, onReadNames,
                     >
                       <span className="sidebar-badge">{p.label}</span>
                       <span className="sidebar-name">{p.name}</span>
-                      <RoleChip role={p.i < USER_PRESETS ? slotRole(p.i, BANK_SIZE) : null} />
+                      <RoleChip role={p.i < USER_PRESETS ? chipRole(p.name, p.i, BANK_SIZE) : null} />
                       {p.i === current && modified && <span className="ws-dirty-dot" aria-hidden="true" />}
                     </button>
                   </li>

@@ -103,6 +103,7 @@ const STEPS: ReadonlyArray<[RegExp, MessageKey]> = [
   [/^Saved (\S+)$/, 'progress.saved'],
   [/^Copying (\S+ to \S+)$/, 'progress.copying'],
   [/^Restoring (\S+)$/, 'progress.restoring'],
+  [/^Writing (\S+)$/, 'progress.writing'],
   [/^Preparing$/, 'progress.preparing'],
   [/^Loading$/, 'progress.loading'],
   [/^Renaming$/, 'progress.renaming'],

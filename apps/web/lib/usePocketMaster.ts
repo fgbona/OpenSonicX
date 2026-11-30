@@ -18,6 +18,7 @@ import {
   presetLabel,
   restoreAllFromBackup,
   restoreFromBackup,
+  reorderPresets,
   saveToSlot,
   type BackupFile,
   type Edit,
@@ -28,6 +29,7 @@ import {
   type Progress,
   type SaveResult,
   type SlotBackup,
+  type SlotWrite,
 } from '@pocket-master/core';
 import type { MidiPort, PedalKind } from '@pocket-master/core';
 import { tapPort } from './matriboxLog';
@@ -759,6 +761,7 @@ export function usePocketMaster() {
       flowBackups: [...s.flowBackups, file],
       storageWarning: stored ? s.storageWarning : 'This browser could not keep the backup. Download it now and keep the file.',
     }));
+    return stored;
   }, []);
 
   /** Runs a save or restore flow with live edit paused; on success the saved preset is the new restore point. */
@@ -868,6 +871,32 @@ export function usePocketMaster() {
       }
     },
     [patch, keepBackup, read, refreshSlotNames],
+  );
+
+  /**
+   * Organize: puts user presets in other slots (planSetlist's writes). The slots that change are
+   * backed up as one slot backup first; when the browser will not keep it, nothing is written. The
+   * loaded preset is loaded again from its new slot. Refused over unsaved edits (each write loads a slot).
+   */
+  const organize = useCallback(
+    async (writes: readonly SlotWrite[]) => {
+      if (safeModified(presetRef.current, restoreRef.current) || pedalModifiedRef.current === true) {
+        patch({ error: 'Save or revert the edits of the loaded preset first: organizing loads other slots, which discards them.' });
+        return false;
+      }
+      patch({ flowBackups: [] });
+      const done = await exclusive('Preparing', async (current) => {
+        const pedal = linkPedal(current);
+        const onBackup = (file: BackupFile) => {
+          if (!keepBackup(file)) throw new Error('this browser would not keep it; download it from the Backups tab');
+        };
+        await reorderPresets(pedal, writes, { onBackup, onProgress: (busy) => patch({ busy }) });
+        patch({ names: await pedal.readNames() });
+        return true;
+      });
+      return done === true;
+    },
+    [patch, exclusive, keepBackup],
   );
 
   /** Turns the pedal's tuner on or off. */
@@ -986,6 +1015,7 @@ export function usePocketMaster() {
     copyPreset,
     backupAll,
     restoreAll,
+    organize,
     setTuner,
     restore,
     loadNames,

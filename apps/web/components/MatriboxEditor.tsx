@@ -32,6 +32,7 @@ import { MatriboxPresetFile } from './MatriboxPresetFile';
 import { MatriboxPresets } from './MatriboxPresets';
 import { MatriboxQuickKnobs } from './MatriboxQuickKnobs';
 import { MatriboxSaveDialog } from './MatriboxSaveDialog';
+import { OrganizeDialog } from './OrganizeDialog';
 import { useI18n } from './I18n';
 
 /** The Matribox II Pro editor, shown when the connected pedal is one. */
@@ -43,6 +44,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
   const device = useMatriboxDevice(mb);
   useUndoKeys(history.undo, history.redo);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [organizeOpen, setOrganizeOpen] = useState(false);
   // The assistant's save: the same dialog, filled in; it tells the assistant whether the person saved.
   const [proposal, setProposal] = useState<{ index: number; name: string; resolve: (r: 'saved' | 'cancelled') => void } | null>(null);
   const savedRef = useRef(false);
@@ -80,6 +82,8 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
     publishMatriboxFormat(format);
     return () => publishMatriboxFormat(undefined);
   }, [format]);
+  const unitNames = unit?.names;
+  const presetNames = useMemo(() => unitNames?.map((n) => n.name) ?? [], [unitNames]);
   const chain = useMemo(() => (unit ? resolveMbPreset(unit.preset, MB_CATALOG).chain : []), [unit]);
   const assignments = useMemo(() => (unit ? mbAssignments(unit.preset) : null), [unit]);
   const disabled = mb.locked;
@@ -123,7 +127,32 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
 
   return (
     <div className={unit ? 'layout ws-shell' : 'layout layout-single'}>
-      {unit && <MatriboxPresets names={unit.names} current={unit.current} edited={device.edited} onLoad={(i) => void mb.select(i)} />}
+      {unit && (
+        <MatriboxPresets
+          names={unit.names}
+          current={unit.current}
+          edited={device.edited}
+          onLoad={(i) => void mb.select(i)}
+          onOrganize={() => {
+            mb.clearError();
+            setOrganizeOpen(true);
+          }}
+        />
+      )}
+      {unit && organizeOpen && (
+        <OrganizeDialog
+          open
+          onClose={() => setOrganizeOpen(false)}
+          names={presetNames}
+          label={mbPresetLabel}
+          current={unit.current}
+          blocked={mb.readOnly ? t('mb.formatUnknown') : device.edited ? t('organize.edited') : null}
+          busy={mb.busy !== null}
+          progress={mb.progress}
+          error={mb.error}
+          onApply={mb.organize}
+        />
+      )}
       <main className="main">
         <MatriboxFormatNotice mb={mb} />
         {mb.error && !saveOpen && (

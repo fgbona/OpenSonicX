@@ -10,12 +10,13 @@ import { SettingsDialog } from '@/components/SettingsDialog';
 import { PresetFiles } from '@/components/PresetFiles';
 import { PresetLibrary } from '@/components/PresetLibrary';
 import { addToLibrary } from '@/lib/presetLibrary';
-import { PEDAL_NAMES, presetLabel, TESTED_FIRMWARE, type PresetFile, type ToneHost } from '@pocket-master/core';
+import { PEDAL_NAMES, presetLabel, TESTED_FIRMWARE, USER_PRESETS, type PresetFile, type ToneHost } from '@pocket-master/core';
 import { AssistantPanel } from '@/components/AssistantPanel';
 import { pocketMasterAgent } from '@/lib/pocketAgent';
 import { useUndoKeys } from '@/lib/useUndoKeys';
 import { Dialog } from '@/components/Dialog';
 import { PresetSidebar } from '@/components/PresetSidebar';
+import { OrganizeDialog } from '@/components/OrganizeDialog';
 import { SlotsPanel } from '@/components/SlotsPanel';
 import { Tone3000Panel } from '@/components/Tone3000Panel';
 import { MatriboxLog, SysexLog } from '@/components/SysexLog';
@@ -44,6 +45,7 @@ export default function EditorPage() {
   const desktop = useIsDesktop();
   const [saveOpen, setSaveOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [organizeOpen, setOrganizeOpen] = useState(false);
   // The SysEx log is a diagnostic tool: hidden unless asked for, and the choice is remembered.
   const [showLog, setShowLog] = useState(false);
   useEffect(() => {
@@ -137,6 +139,8 @@ export default function EditorPage() {
   useEffect(() => {
     if (connected && names === null) void loadNames();
   }, [connected, names, loadNames]);
+  // Organize lists the user slots (P01..P50); factory presets cannot be written.
+  const userNames = useMemo(() => names?.slice(0, USER_PRESETS) ?? null, [names]);
   // The workstation shell: once a preset is read, the chain and its block fill the screen and the rest sits in the dock.
   const shell = connected && pm.preset !== null;
   const [dock, setDock] = useState<string | null>(null);
@@ -303,7 +307,34 @@ export default function EditorPage() {
         </>
       ) : (
         <div className={shell ? 'layout ws-shell' : connected ? 'layout' : 'layout layout-single'}>
-          {connected && <PresetSidebar names={pm.names} current={pm.presetIndex} modified={pm.modified} disabled={pm.busy !== null} onReadNames={() => void pm.loadNames()} onLoad={pm.loadPreset} />}
+          {connected && (
+            <PresetSidebar
+              names={pm.names}
+              current={pm.presetIndex}
+              modified={pm.modified}
+              disabled={pm.busy !== null}
+              onReadNames={() => void pm.loadNames()}
+              onLoad={pm.loadPreset}
+              onOrganize={() => {
+                pm.clearError();
+                setOrganizeOpen(true);
+              }}
+            />
+          )}
+          {connected && userNames && organizeOpen && (
+            <OrganizeDialog
+              open
+              onClose={() => setOrganizeOpen(false)}
+              names={userNames}
+              label={presetLabel}
+              current={pm.presetIndex}
+              blocked={pm.modified ? t('organize.edited') : null}
+              busy={pm.busy !== null}
+              progress={pm.busy}
+              error={pm.error}
+              onApply={pm.organize}
+            />
+          )}
           <main className="main">
             {pm.error && (
               <p className="alert" role="alert">

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { mbPresetLabel, type MbPresetName } from '@pocket-master/core';
 import { Dialog } from './Dialog';
 import { useI18n } from './I18n';
-import { sharedPrefix, slotRole } from '@/lib/workstation/banks';
+import { chipRole, sharedPrefix } from '@/lib/workstation/banks';
 import { RoleChip } from './workstation/RoleButtons';
 
 interface Props {
@@ -12,6 +12,8 @@ interface Props {
   current: number;
   edited: boolean;
   onLoad: (index: number) => void;
+  /** Opens Organize (reorder the presets in their slots); absent: no button. */
+  onOrganize?: () => void;
 }
 
 /** Presets a bank: A, B, C and D. */
@@ -22,7 +24,7 @@ const BANK_SIZE = 4;
  * loading asks first over unsaved edits. Never disabled: a load waits in the editor's queue behind
  * whatever runs. At phone width the list folds behind a button showing the loaded preset.
  */
-export function MatriboxPresets({ names, current, edited, onLoad }: Props) {
+export function MatriboxPresets({ names, current, edited, onLoad, onOrganize }: Props) {
   const { t } = useI18n();
   const [filter, setFilter] = useState('');
   const [pending, setPending] = useState<number | null>(null);
@@ -60,6 +62,11 @@ export function MatriboxPresets({ names, current, edited, onLoad }: Props) {
         </span>
       </button>
       <input className="sidebar-search" type="search" value={filter} placeholder={t('presets.filter')} aria-label={t('presets.filter')} onChange={(e) => setFilter(e.target.value)} />
+      {onOrganize && (
+        <button type="button" className="btn btn-small sidebar-organize" onClick={onOrganize}>
+          {t('organize.open')}
+        </button>
+      )}
       <ul className="sidebar-list mb-banks" ref={listRef}>
         {banks.map(({ bank, presets, prefix }) => (
           <li key={bank} className="mb-bank">
@@ -79,7 +86,7 @@ export function MatriboxPresets({ names, current, edited, onLoad }: Props) {
                   >
                     <span className="sidebar-badge">{p.label}</span>
                     <span className={`sidebar-name${p.name.trim() ? '' : ' muted'}`}>{p.name.trim() || t('mb.unnamed')}</span>
-                    <RoleChip role={slotRole(p.i, BANK_SIZE)} />
+                    <RoleChip role={chipRole(p.name, p.i, BANK_SIZE)} />
                     {p.i === current && edited && <span className="ws-dirty-dot" aria-hidden="true" />}
                   </button>
                 </li>

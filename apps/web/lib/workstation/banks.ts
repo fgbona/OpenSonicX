@@ -37,3 +37,11 @@ export function sharedPrefix(names: readonly string[]): string | null {
   const prefixes = new Set(names.filter((n) => presetRole(n) !== null).map(bankPrefix));
   return prefixes.size === 1 ? ([...prefixes][0] as string) || null : null;
 }
+
+/**
+ * The chip a preset shows: the role its name ends with, so it follows the preset when Organize moves
+ * it; a name without one shows the role of its place in the bank.
+ */
+export function chipRole(name: string, index: number, bankSize: number): PresetRole | 'free' {
+  return presetRole(name) ?? slotRole(index, bankSize);
+}

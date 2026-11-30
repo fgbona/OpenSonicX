@@ -11,6 +11,7 @@ export * from './edit.ts';
 export * from './chain.ts';
 export * from './slots.ts';
 export * from './backup.ts';
+export * from './setlist.ts';
 export * from './notify.ts';
 export * from './preset-file.ts';
 export * from './compare.ts';

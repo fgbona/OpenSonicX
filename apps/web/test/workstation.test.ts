@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { MbPreset, Preset } from '@pocket-master/core';
-import { bankPrefix, presetRole, sharedPrefix, slotRole, withRole } from '../lib/workstation/banks.ts';
+import { bankPrefix, presetRole, sharedPrefix, slotRole, withRole, chipRole } from '../lib/workstation/banks.ts';
 import { mbDirtySlots, mbParamDirty, pocketDirtyModules, pocketParamDirty, syncState } from '../lib/workstation/device.ts';
 
 test('sync state: offline, reading, writing, synced and dirty', () => {
@@ -81,4 +81,11 @@ test('a parameter is edited when it differs from the stored value, or its block 
   assert.equal(mbParamDirty(mb(mbBlock(0, true, [1, 5])), base, 0, 0, 1), false);
   assert.equal(mbParamDirty(mb(mbBlock(0, true, [1, 2], 9)), base, 0, 0, 1), true);
   assert.equal(mbParamDirty(mb(mbBlock(3, true, [0])), base, 3, 0, 0), true);
+});
+
+test('a preset whose name ends in a role keeps that chip wherever it sits; others take the slot role', () => {
+  assert.equal(chipRole('MTL-RHY', 0, 3), 'rhy'); // moved to the CLEAN place of its bank
+  assert.equal(chipRole('MTL-CLEAN', 1, 3), 'clean');
+  assert.equal(chipRole('Drive AD', 66, 4), slotRole(66, 4));
+  assert.equal(chipRole('Lead Tone', 3, 4), 'free'); // "Lead" inside a name is not a suffix
 });
