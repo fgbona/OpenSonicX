@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
+- CONTRIBUTING: no Sonicake or third-party content (alg_data.json, their descriptions, firmware, commercial preset packs, artwork), never firmware or bootloader messages, and how an outside pull request is run, reviewed and merged. Repository settings: every outside pull request's CI needs a maintainer's approval, Actions must be pinned to a full SHA, and only admins can create, move or delete `v*` tags.
 - README (English and Portuguese): a "Project page" badge first in the status row links to the project page (fgbona.github.io/OpenSonicX/about), which is now also the repository's Website link.
 
 ## [1.5.2] - 2026-11-30
