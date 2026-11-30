@@ -150,7 +150,7 @@ test('a CTRL card keeps what it holds (the check) apart from what is on (the lig
   const flipped = chain.map((b) => !b.on);
   const states = Array.from({ length: 12 }, (_, slot) => (flipped[chain.findIndex((b) => b.slot === slot)] ? 1 : 0));
   await settled(unit);
-  await fromUnit(page, unit.onUnit([0x07, 0x00, 0x05, 0x01, ...states]));
+  await fromUnit(page, unit.footswitchPress(states));
   await expect.poll(lit).toEqual(flipped);
   expect(await chips.evaluateAll((els) => els.map((el) => el.getAttribute('aria-checked')))).toEqual(held);
 });

@@ -342,6 +342,12 @@ export class FakeMatribox {
     return replyFrames(wrapMbMessage(1, 0x10, data))[0] as Uint8Array;
   }
 
+  /** A footswitch pressed on the unit (a CTRL): every slot's on/off (12 × 0/1) applied like single toggles, and the `07 00 05 01` notice frame it sends returned. */
+  footswitchPress(states: readonly number[]): Uint8Array {
+    states.forEach((on, slot) => this.#apply(0x10, Uint8Array.from([0x02, 0x00, 0x05, 0x01, ...le32(slot), ...le32(on)])));
+    return replyFrames(wrapMbMessage(1, 0x10, [0x07, 0x00, 0x05, 0x01, ...states]))[0] as Uint8Array;
+  }
+
   /** Tempo tapped on the unit: the preset keeps it (u16 at section 5 + 738, as the editor's reads see it) and the notice frame it sends is returned. */
   tapTempo(bpm: number): Uint8Array {
     this.#edit = patched(this.#edit, BODY_AT[5] + 738, [bpm & 0xff, bpm >> 8]);
