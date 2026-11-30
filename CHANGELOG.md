@@ -6,13 +6,24 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-11-30
+
 ### Changed
 
+- Matribox II Pro support is now stable: validated on the owner's unit; the editor's experimental banner and LED, and the 'experimental' notes in the MCP tool answers, README and docs, are removed.
+- Matribox II Pro: **a knob dragged in the editor now reaches the unit smoothly, like the Pocket Master.** Each set param waits for the unit's echo (so the newest value goes out only once the unit took the one before), but the unit's firmware holds back a repeated echo, the newest kept, until 150 ms pass without one or 10 are held (capture mb-25: the official editor's volume drag, 17 writes, 3 echoes). So every write after the first waited about 150 ms: a drag sent about 7 values a second and the unit lagged behind the knob. The link now sends the preset-tempo read (`04 00 05 01`, the read the knob flush already uses) right after each set param, patch-volume or global-setting write; its answer is a different notice, which makes the firmware let the held echo out at once. A drag now streams at the unit's own round trip: one write in flight, the newest value per knob kept (the queue never grows), and the last value always sent and confirmed. Against the simulation of the firmware's queue, 50 writes take under 50 ms instead of 7 s. Not yet checked on the unit.
 - Save button (Matribox and Pocket Master): while the loaded preset has edits not stored, the Save button wears the same amber frame as an edited switch, so unsaved work is easy to spot; its tooltip says "Edited, not stored". e2e checks in both editors.
-- Matribox: the edited state (the Save button's frame, "Edited · not stored", the preset's dot) now follows the content: a value set back to what the slot stores is no longer an edit, although the unit keeps its own edited flag.
 - Portuguese UI: switch values read On / Off instead of Ligado / Desligado (also the MIDI Off option in Global options), so a switch keeps its width when it flips, as in English. Screen-reader labels stay in Portuguese.
 - Matribox block panel: a synced delay Time or modulation Rate shows only its tempo-division menu ("1/4 · 750 ms"), not the same text twice as a chip above the menu; an edited one frames the menu.
-- Matribox II Pro support is now stable: validated on the owner's unit; the editor's experimental banner and LED, and the 'experimental' notes in the MCP tool answers, README and docs, are removed.
+- Project page: the hero screenshot (the page's Largest Contentful Paint) is fetched with `fetchpriority="high"`, so it no longer waits behind scripts and fonts; the other screenshots stay lazy.
+- Preset sidebar between 901 and 1279 px wide (or on short screens, tablets in landscape): its height follows the dynamic viewport (`100dvh`, Baseline widely available since Safari 15.4 and Chrome 108), so the end of the preset list is no longer hidden under a mobile browser's toolbar. Desktop browsers, where both units are equal, look the same.
+
+### Fixed
+
+- Matribox: the edited state (the Save button's frame, "Edited · not stored", the preset's dot) now follows the content: a value set back to what the slot stores is no longer an edit, although the unit keeps its own edited flag.
+- Accessibility, Windows High Contrast (forced colors): the block LEDs, the parameter switch LEDs and the EQ panel's power and switch LEDs keep a system-colour fill (Highlight when on, Canvas with a border when off), so on and off still differ once the browser drops their gradients and glows; a focused knob, a focused slider and the highlighted option of an open model menu get a Highlight outline instead of the box-shadow ring the browser removes. Nothing changes outside forced colors.
+- Accessibility: the Matribox name fields (Save, IR load, IR rename, clone upload) point at their "1 to 16 characters…" rule with `aria-describedby`, so a screen reader says why the name is refused, as the Pocket Master's Save dialog already did.
+- Reduced motion: the chain strip's ‹ › buttons jump a page at once instead of gliding when the system asks for less motion (a script smooth scroll ignores that setting).
 
 ## [1.5.1] - 2026-11-30
 
@@ -25,16 +36,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Desktop app: the "AI connection" panel now sits in the dock's AI tab (below the tone assistant) for both the Pocket Master and the Matribox II Pro, instead of the Backups tab.
 - Core: unreadable IR WAVs throw `IrWavError` with a typed `code` (`not-wav`, `no-data`, `bad-rate`, `bad-bits`, `no-channels`, `bad-channel`); the web editor shows them in the UI language (English and Portuguese) when loading a TONE3000 IR, and the IR note now says "8 to 192 kHz".
-- Project page: the hero screenshot (the page's Largest Contentful Paint) is fetched with `fetchpriority="high"`, so it no longer waits behind scripts and fonts; the other screenshots stay lazy.
-- Preset sidebar between 901 and 1279 px wide (or on short screens, tablets in landscape): its height follows the dynamic viewport (`100dvh`, Baseline widely available since Safari 15.4 and Chrome 108), so the end of the preset list is no longer hidden under a mobile browser's toolbar. Desktop browsers, where both units are equal, look the same.
 
 ### Fixed
 
-- Matribox II Pro: **a knob dragged in the editor now reaches the unit smoothly, like the Pocket Master.** Each set param waits for the unit's echo (so the newest value goes out only once the unit took the one before), but the unit's firmware holds back a repeated echo, the newest kept, until 150 ms pass without one or 10 are held (capture mb-25: the official editor's volume drag, 17 writes, 3 echoes). So every write after the first waited about 150 ms: a drag sent about 7 values a second and the unit lagged behind the knob. The link now sends the preset-tempo read (`04 00 05 01`, the read the knob flush already uses) right after each set param, patch-volume or global-setting write; its answer is a different notice, which makes the firmware let the held echo out at once. A drag now streams at the unit's own round trip: one write in flight, the newest value per knob kept (the queue never grows), and the last value always sent and confirmed. Against the simulation of the firmware's queue, 50 writes take under 50 ms instead of 7 s. Not yet checked on the unit.
 - Block panels (Matribox and Pocket Master): an edited switch or list parameter (a delay's Sync, Trail, Time division) now shows an amber frame round its value chip instead of the amber dot, which cut into the Off / On text ("Desligado" in Portuguese) and was easy to miss. The dot stays for screen readers ("Edited, not stored"); knobs keep the dot. An e2e check asserts the frame is drawn exactly on edited toggles, in English and Portuguese.
-- Accessibility, Windows High Contrast (forced colors): the block LEDs, the parameter switch LEDs and the EQ panel's power and switch LEDs keep a system-colour fill (Highlight when on, Canvas with a border when off), so on and off still differ once the browser drops their gradients and glows; a focused knob, a focused slider and the highlighted option of an open model menu get a Highlight outline instead of the box-shadow ring the browser removes. Nothing changes outside forced colors.
-- Accessibility: the Matribox name fields (Save, IR load, IR rename, clone upload) point at their "1 to 16 characters…" rule with `aria-describedby`, so a screen reader says why the name is refused, as the Pocket Master's Save dialog already did.
-- Reduced motion: the chain strip's ‹ › buttons jump a page at once instead of gliding when the system asks for less motion (a script smooth scroll ignores that setting).
 
 ### Documentation
 
@@ -2077,7 +2082,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/fgbona/OpenSonicX/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/fgbona/OpenSonicX/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/fgbona/OpenSonicX/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/fgbona/OpenSonicX/compare/v1.4.0...v1.4.1
