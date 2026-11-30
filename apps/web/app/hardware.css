@@ -319,3 +319,13 @@
   .ws-globals .eq-panel > :not(.eq-plot, .eq-hint) { grid-column: 2; }
   .ws-globals .eq-panel { grid-auto-flow: row dense; }
 }
+
+/* ── Forced colors (Windows High Contrast): the browser drops shadows and gradients and repaints
+   backgrounds, so a lit LED would look like an unlit one and the box-shadow focus rings would vanish.
+   The LEDs keep a system-colour fill (their state is the information) and the rings become outlines. ── */
+@media (forced-colors: active) {
+  :root:root :is(.tile-led, .switch-knob, .eq-power-led, .hw-switch-led) { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  :root:root :is(.tile-led.is-on, .switch-on .switch-knob, .eq-power.is-on .eq-power-led, .hw-switch.is-on .hw-switch-led) { background: Highlight; }
+  .knob-dial:focus-visible, .param-slider:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  .picker-option.is-active { outline: 2px solid Highlight; outline-offset: -2px; }
+}

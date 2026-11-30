@@ -16,4 +16,14 @@ test.describe('a narrow screen with a mouse', () => {
     await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
     await expect(page.locator('.tiles .tile-model').first()).toHaveCSS('user-select', 'none');
   });
+
+  test('with reduced motion the › button jumps instead of gliding', async ({ page, pedal }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await connect(page, pedal);
+    const strip = page.locator('.tiles');
+    await page.getByRole('button', { name: 'Show later blocks' }).click();
+    // Read right after the click: a smooth scroll would still be on its way, an instant one is done.
+    const { now, target } = await strip.evaluate((el) => ({ now: el.scrollLeft, target: Math.min(el.clientWidth * 0.8, el.scrollWidth - el.clientWidth) }));
+    expect(Math.abs(now - target)).toBeLessThanOrEqual(1);
+  });
 });

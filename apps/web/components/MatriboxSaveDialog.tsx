@@ -97,10 +97,23 @@ export function MatriboxSaveDialog({ open, current, names, loadedName, busy, err
           </label>
           <label className="field">
             <span>{t('save.name')}</span>
-            <input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} aria-invalid={!valid} autoComplete="off" spellCheck={false} disabled={busy} />
+            <input
+              value={name}
+              maxLength={16}
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={!valid}
+              aria-describedby="mb-save-name-error"
+              autoComplete="off"
+              spellCheck={false}
+              disabled={busy}
+            />
           </label>
           <RoleButtons name={name} max={16} disabled={busy} onName={setName} />
-          {!valid && name.length > 0 && <p className="field-error">{t('mb.nameRule')}</p>}
+          {!valid && name.length > 0 && (
+            <p className="field-error" id="mb-save-name-error">
+              {t('mb.nameRule')}
+            </p>
+          )}
           <div className="sheet-note">
             <p>{t('mb.saveConfirm', { slot: label, name: names[target]?.name ?? '' })}</p>
           </div>

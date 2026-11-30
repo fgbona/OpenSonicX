@@ -47,7 +47,9 @@ export function useStripScroll<T extends HTMLElement>(deps: readonly unknown[]):
 
   const page = (direction: -1 | 1) => {
     const el = ref.current;
-    if (el) el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: 'smooth' });
+    // A script-driven smooth scroll ignores prefers-reduced-motion, so ask for it only when motion is welcome.
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    if (el) el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior });
   };
   return { ref, hidden, page };
 }
