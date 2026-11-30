@@ -44,7 +44,9 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 };
-export const useMatriboxLog = (): readonly LogEntry[] =>
+/** The log as it is now, for a one-off read (the problem report). */
+export const getMatriboxLog = (): readonly LogEntry[] => entries;
+export const useMatriboxLog =(): readonly LogEntry[] =>
   useSyncExternalStore(
     subscribe,
     () => entries,
