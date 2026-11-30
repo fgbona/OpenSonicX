@@ -82,9 +82,11 @@ export function MatriboxBlockPanel({ block, values, bpm, userSlot, disabled, onP
           ariaLabel={t('block.modelAria', { block: name })}
           value={value}
           groups={groups}
+          disabled={disabled}
           onChange={(v) => {
+            // Not dropped while busy: the menu may have opened before a reload began, and the edit queues behind it.
             const model = parseMbModelValue(v);
-            if (model && !disabled) onModel(block.slot, model.moduleIndex, model.fxid);
+            if (model) onModel(block.slot, model.moduleIndex, model.fxid);
           }}
         />
         <span className="editor-end">

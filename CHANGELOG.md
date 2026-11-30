@@ -12,6 +12,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - MCP server: the Matribox write tools refuse with the same reason when the unit's format is not V1.2.2's; reads keep working. `OPENSONICX_ALLOW_UNKNOWN_FIRMWARE=1` overrides it.
 ### Fixed
 
+- Matribox block panel: a model picked from the model menu while the editor was reading the unit (a reload after the expression pedal, a chain change on the unit, or the reads on connect) was dropped without a word: the menu closed and the old model stayed. The model button is now disabled while the editor is busy or read-only, like the other controls, and a model picked from a menu opened just before is changed once the read ends.
 - Matribox Controls tab, CTRL cards: a check box shows whether the CTRL holds a block, and the chips it holds light up only while their block is on, so a press changes its own card. Before, every block a CTRL held stayed lit, so pressing CTRL 1 on the unit (turning its drive and dynamics off and its EQ on) changed nothing on screen; the lights now follow each press.
 
 ### Documentation
