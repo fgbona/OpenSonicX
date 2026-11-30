@@ -3,7 +3,7 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { MB_SLOTS, type MbResolvedBlock } from '@pocket-master/core';
 import { mbFxidHex, mbLookKey } from '@/lib/matriboxLook';
-import { pedalStyle, pedalTint } from '@/lib/pedalColors';
+import { gearHex, pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { MatriboxAddMenu } from './MatriboxAddMenu';
 import { snakePath } from '@/lib/snakePath';
 import { PedalTile, TileMove } from './TileStrip';
@@ -137,7 +137,7 @@ export function MatriboxChain({ chain, selected, disabled, userSlot, onSelect, o
                 onSelect={() => onSelect(block.slot)}
                 onToggle={() => onOn(block.slot, !block.on)}
                 dirtyLabel={dirty?.has(block.slot) ? t('ws.blockEdited') : undefined}
-                drawing={<RigIcon spec={rigIconSpec(rigCategory(block), `${block.moduleIndex}:${block.fxid}`, block.params.length, block.model?.name ?? '')} size={56} />}
+                drawing={<RigIcon spec={rigIconSpec(rigCategory(block), `${block.moduleIndex}:${block.fxid}`, block.params.length, block.model?.name ?? '', gearHex(block.model?.basedOn))} size={56} />}
               />
               {!disabled && (
                 <TileMove

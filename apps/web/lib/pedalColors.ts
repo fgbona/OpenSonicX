@@ -38,6 +38,11 @@ export function legible(hex: string, theme: 'dark' | 'light'): string {
   return theme === 'dark' ? '#ffffff' : '#000000';
 }
 
+/** The real pedal's enclosure as it looks, for the drawing in its tile (undefined when the gear has no colour). */
+export function gearHex(basedOn: string | undefined): string | undefined {
+  return basedOn ? GEAR_COLORS[basedOn]?.hex : undefined;
+}
+
 /** The tint of a model's real pedal for each theme, or null when it has none (keeps the module's colour). */
 export function gearTints(basedOn: string | undefined): { dark: string; light: string } | null {
   const gear = basedOn ? GEAR_COLORS[basedOn] : undefined;

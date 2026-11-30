@@ -22,7 +22,7 @@ import { DirtyMark } from './workstation/DirtyMark';
 import { AmpDecor } from './AmpDecor';
 import { ModelPicker, type PickerGroup, type PickerOption } from './ModelPicker';
 import { noteFor, useSlotNotes } from '@/lib/slotNotes';
-import { pedalStyle, pedalTint } from '@/lib/pedalColors';
+import { gearHex, pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { ampSkin, hasTube } from '@/lib/ampSkins';
 import { ModuleIcon } from './ModuleIcon';
 import { useI18n } from './I18n';
@@ -132,7 +132,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
             {/* Beside the knobs: the block's gear drawing and model (the AMP has its faceplate). */}
             {block.key !== 'amp' && (
               <div className="ws-face-visual">
-                <RigIcon spec={rigIconSpec(pmRigCategory(block, preset.ampMode), `${block.key}:${block.code}`, block.params.length, block.model)} size={96} />
+                <RigIcon spec={rigIconSpec(pmRigCategory(block, preset.ampMode), `${block.key}:${block.code}`, block.params.length, block.model, gearHex(modelInfo(block.key, block.model)?.basedOn))} size={96} />
                 <span className="ws-face-model">{shown}</span>
               </div>
             )}

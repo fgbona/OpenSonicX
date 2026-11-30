@@ -6,7 +6,7 @@ import { useI18n } from './I18n';
 import { useTileDrag } from './useTileDrag';
 import { pmRigCategory, rigIconSpec } from '@/lib/rigIcon';
 import { RigIcon } from './rig/RigIcon';
-import { pedalTint } from '@/lib/pedalColors';
+import { gearHex, pedalTint } from '@/lib/pedalColors';
 
 interface Props {
   chain: readonly Block[];
@@ -64,7 +64,7 @@ export function ChainTiles({ chain, editable, selected, onSelect, onEdit, irName
                   onSelect={() => onSelect(m)}
                   onToggle={() => onEdit({ kind: 'on', module: b.module, on: !b.on })}
                   dirtyLabel={dirty?.has(m) ? t('ws.blockEdited') : undefined}
-                  drawing={<RigIcon spec={rigIconSpec(pmRigCategory(b, ampMode), `${b.key}:${b.code}`, b.params.length, b.model)} size={56} />}
+                  drawing={<RigIcon spec={rigIconSpec(pmRigCategory(b, ampMode), `${b.key}:${b.code}`, b.params.length, b.model, gearHex(modelInfo(b.key, b.model)?.basedOn))} size={56} />}
                 />
               );
             })}

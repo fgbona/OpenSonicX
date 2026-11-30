@@ -4,7 +4,7 @@ import { MB_CATALOG, mbIsSynced, type MbResolvedBlock } from '@pocket-master/cor
 import { hasTube } from '@/lib/ampSkins';
 import { mbAmpSkin, mbFxidHex, mbLookKey, mbModelValue, parseMbModelValue } from '@/lib/matriboxLook';
 import { mbMenuModels } from '@/lib/matriboxMenus';
-import { pedalStyle, pedalTint } from '@/lib/pedalColors';
+import { gearHex, pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { AmpDecor } from './AmpDecor';
 import { MatriboxParam } from './MatriboxParam';
 import { ModelPicker } from './ModelPicker';
@@ -133,7 +133,7 @@ export function MatriboxBlockPanel({ block, values, bpm, userSlot, disabled, onP
                       <BlockScreen block={block} />
                     ) : (
                       <>
-                        <RigIcon spec={rigIconSpec(rigCategory(block), `${block.moduleIndex}:${block.fxid}`, block.params.length, block.model.name)} size={96} />
+                        <RigIcon spec={rigIconSpec(rigCategory(block), `${block.moduleIndex}:${block.fxid}`, block.params.length, block.model.name, gearHex(block.model.basedOn))} size={96} />
                         <span className="ws-face-model">{block.model.name}</span>
                       </>
                     )}

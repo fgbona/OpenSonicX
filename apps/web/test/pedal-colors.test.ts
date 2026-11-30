@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MB_CATALOG, MODEL_INFO } from '@pocket-master/core';
-import { contrast, gearTints, pedalTint, TINT_BG, MIN_TINT_CONTRAST } from '../lib/pedalColors.ts';
+import { contrast, gearHex, gearTints, pedalTint, TINT_BG, MIN_TINT_CONTRAST } from '../lib/pedalColors.ts';
+import { rigIconSpec } from '../lib/rigIcon.ts';
 import { GEAR_COLORS } from '../lib/pedalColorTable.ts';
 
 const matriboxGear = new Set(MB_CATALOG.modules.flatMap((m) => m.models.map((x) => x.basedOn)));
@@ -30,4 +31,11 @@ test('the TS808 is Tube Screamer green, black pedals get a light gray on dark, u
   assert.equal(gearTints('Marshall Shred Master')!.dark, '#c4c7cc');
   assert.equal(pedalTint('TC Electronic 2290'), null);
   assert.equal(pedalTint(undefined), null);
+});
+
+test('the drawing wears the real enclosure colour; gear without one keeps its paint', () => {
+  assert.equal(gearHex('Ibanez TS808'), GEAR_COLORS['Ibanez TS808']!.hex);
+  assert.equal(gearHex('TC Electronic 2290'), undefined);
+  assert.equal(rigIconSpec('drive', '1:2', 3, '', gearHex('Ibanez TS808')).body, GEAR_COLORS['Ibanez TS808']!.hex);
+  assert.equal(rigIconSpec('drive', '1:2', 3, '', undefined).body, rigIconSpec('drive', '1:2', 3).body);
 });
