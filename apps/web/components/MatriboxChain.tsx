@@ -3,6 +3,7 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { MB_SLOTS, type MbResolvedBlock } from '@pocket-master/core';
 import { mbFxidHex, mbLookKey } from '@/lib/matriboxLook';
+import { pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { MatriboxAddMenu } from './MatriboxAddMenu';
 import { snakePath } from '@/lib/snakePath';
 import { PedalTile, TileMove } from './TileStrip';
@@ -124,6 +125,7 @@ export function MatriboxChain({ chain, selected, disabled, userSlot, onSelect, o
             <li key={block.slot} className={`tile-unit mb-unit${className}`} {...dragProps}>
               <PedalTile
                 tint={`mb-${mbLookKey(block)}`}
+                color={pedalTint(block.model?.basedOn)}
                 icon={mbLookKey(block)}
                 label={block.module}
                 model={model}

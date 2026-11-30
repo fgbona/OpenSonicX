@@ -1,11 +1,12 @@
 'use client';
 
-import { type Block, blockModelLabel, chainUnits, type Edit, moveInChain } from '@pocket-master/core';
+import { type Block, blockModelLabel, modelInfo, chainUnits, type Edit, moveInChain } from '@pocket-master/core';
 import { PedalTile, TileMove, TileStrip } from './TileStrip';
 import { useI18n } from './I18n';
 import { useTileDrag } from './useTileDrag';
 import { pmRigCategory, rigIconSpec } from '@/lib/rigIcon';
 import { RigIcon } from './rig/RigIcon';
+import { pedalTint } from '@/lib/pedalColors';
 
 interface Props {
   chain: readonly Block[];
@@ -51,6 +52,7 @@ export function ChainTiles({ chain, editable, selected, onSelect, onEdit, irName
                 <PedalTile
                   key={m}
                   tint={`block-${b.key}`}
+                  color={pedalTint(modelInfo(b.key, b.model)?.basedOn)}
                   icon={b.key}
                   label={b.label}
                   model={model}

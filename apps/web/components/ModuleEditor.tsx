@@ -22,6 +22,7 @@ import { DirtyMark } from './workstation/DirtyMark';
 import { AmpDecor } from './AmpDecor';
 import { ModelPicker, type PickerGroup, type PickerOption } from './ModelPicker';
 import { noteFor, useSlotNotes } from '@/lib/slotNotes';
+import { pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { ampSkin, hasTube } from '@/lib/ampSkins';
 import { ModuleIcon } from './ModuleIcon';
 import { useI18n } from './I18n';
@@ -73,7 +74,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
   };
 
   return (
-    <section className={`editor block-${block.key}${block.on ? '' : ' editor-off'}`} aria-label={t('editor.aria', { block: block.label })}>
+    <section className={`editor block-${block.key}${block.on ? '' : ' editor-off'}`} style={pedalStyle(pedalTint(modelInfo(block.key, block.model)?.basedOn))} aria-label={t('editor.aria', { block: block.label })}>
       <header className="editor-head">
         <ModuleIcon blockKey={block.key} size={36} />
         <span className="editor-label">{block.label}</span>
