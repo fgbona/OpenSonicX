@@ -149,7 +149,7 @@ export function MatriboxToneSearch({ mb, t3k, onLoad }: Props) {
                 <button
                   type="button"
                   className="btn"
-                  disabled={mb.busy !== null || preparing !== null || tone.modelsCount === 0}
+                  disabled={mb.locked || preparing !== null || tone.modelsCount === 0}
                   aria-label={t(tone.format === 'ir' ? 'mbSearch.loadIrAria' : 'mbSearch.loadAria', { title: tone.title })}
                   onClick={() => void load(tone)}
                 >
@@ -179,7 +179,7 @@ export function MatriboxToneSearch({ mb, t3k, onLoad }: Props) {
         open={irJob !== null}
         initialName={irJob ? mbIrNameFromTitle(irJob.title) : ''}
         names={mb.unit?.irNames ?? []}
-        busy={mb.busy !== null}
+        busy={mb.locked}
         error={mb.error}
         onClose={() => setIrJob(null)}
         onConfirm={async (slot, name) => {

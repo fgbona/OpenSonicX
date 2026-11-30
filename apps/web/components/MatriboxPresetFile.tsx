@@ -27,7 +27,7 @@ export function MatriboxPresetFile({ mb }: { mb: Matribox }) {
   const [done, setDone] = useState(false);
   const unit = mb.unit;
   if (!unit) return null;
-  const disabled = mb.busy !== null;
+  const disabled = mb.locked;
   const importing = mb.busy === 'Importing';
   const label = mbPresetLabel(target);
 
