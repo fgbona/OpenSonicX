@@ -165,7 +165,6 @@ export default function EditorPage() {
         onBackupAll={pm.backupAll}
         onRestoreAll={pm.restoreAll}
       />
-      <AiConnectionPanel />
       {showLog && <SysexLog log={pm.log} onClear={pm.clearLog} />}
       {logToggle}
     </>
@@ -183,7 +182,20 @@ export default function EditorPage() {
             </>
           ),
         },
-        ...(pm.preset ? [{ id: 'ws-assistant', label: 'ws.rack.assistant', content: <AssistantPanel agent={toneAgent} /> } as const] : []),
+        ...(pm.preset
+          ? [
+              {
+                id: 'ws-assistant',
+                label: 'ws.rack.assistant',
+                content: (
+                  <>
+                    <AssistantPanel agent={toneAgent} />
+                    <AiConnectionPanel />
+                  </>
+                ),
+              } as const,
+            ]
+          : []),
         {
           id: 'ws-library',
           label: 'ws.rack.library',
