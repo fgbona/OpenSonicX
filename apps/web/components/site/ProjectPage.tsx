@@ -183,7 +183,7 @@ export function ProjectPage() {
             <h2 id="site-pedals">{t('site.pedals.title')}</h2>
             <div className="site-pedals">
               <article className="site-pedal">
-                <p className="site-status site-status-exp">{t('site.pedals.mb.status')}</p>
+                <p className="site-status site-status-ok">{t('site.pedals.mb.status')}</p>
                 <h3>{t('site.pedals.mb.name')}</h3>
                 <p>{t('site.pedals.mb.text')}</p>
               </article>

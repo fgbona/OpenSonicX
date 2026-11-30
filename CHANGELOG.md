@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Project page: the Matribox II Pro's "Stable" status is green like the Pocket Master's, not amber (the experimental colour); the unused `.site-status-exp` style is removed.
+
 ## [1.5.2] - 2026-11-30
 
 ### Changed
