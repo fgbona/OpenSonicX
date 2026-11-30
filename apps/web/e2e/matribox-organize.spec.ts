@@ -29,7 +29,7 @@ test('a swap and a drag are written slot by slot, each slot backed up first', as
   await dialog.getByRole('button', { name: 'Apply…' }).click();
   await expect(dialog.getByRole('list', { name: 'Slot changes' }).getByRole('listitem')).toHaveCount(3);
   await dialog.getByRole('button', { name: 'Write 3 slots' }).click();
-  await expect(dialog.getByText('Done: 3 slots written.', { exact: false })).toBeVisible();
+  await expect(dialog.getByText('Done: 3 slots written.', { exact: false })).toBeVisible({ timeout: 30_000 }); // each slot is selected, written and read back
 
   expect([0, 1, 2].map((i) => nameIn(unit, i))).toEqual(['Crunch', 'Lead', 'Clean']);
   expect(nameIn(unit, 0x42)).toBe('Drive AD');

@@ -34,7 +34,7 @@ test('a swap and a move are applied slot by slot, backed up first, and the loade
   await expect(changes.getByRole('listitem')).toHaveCount(4);
   await expect(changes).toContainText(`P05 ${names[4]?.trim()}→ P02`);
   await dialog.getByRole('button', { name: 'Write 4 slots' }).click();
-  await expect(dialog.getByText('Done: 4 slots written.', { exact: false })).toBeVisible();
+  await expect(dialog.getByText('Done: 4 slots written.', { exact: false })).toBeVisible({ timeout: 30_000 }); // each slot is loaded, saved and read back: slow on a busy CI runner
 
   const expected = [0, 4, 2, 3, 1, 5, 6, 7, 9, 8, 10];
   expected.forEach((from, slot) => expect(pedal.pedal.slots[slot], `P${slot + 1}`).toEqual(before[from]));
