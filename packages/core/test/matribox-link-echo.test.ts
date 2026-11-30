@@ -39,7 +39,8 @@ test('a set-param write is confirmed by its echo with the value the unit kept (i
 });
 
 test('an echo of another slot or parameter does not confirm a set-param write', async () => {
-  const u = unit((data) => [0x01, 0x00, 0x05, 0x01, data[4]! + 1, 0, 0, 0, ...data.subarray(8, 12), ...f32(7)]);
+  // The preset-tempo read sent with the write (it lets a held echo out) is left unanswered here.
+  const u = unit((data) => (data.length > 4 ? [0x01, 0x00, 0x05, 0x01, data[4]! + 1, 0, 0, 0, ...data.subarray(8, 12), ...f32(7)] : null));
   await assert.rejects(matriboxLink(u.port, 100, 0).write(mbSetParam(3, null, 0, 6.5)), /did not confirm the write/);
 });
 
@@ -48,7 +49,7 @@ test("a block on/off write is confirmed by its slot's echo even when the unit ke
   await matriboxLink(u.port, 200, 0).write(mbSetBlockOn(2, true));
 });
 
-test('the link sends no flush read while a request waits for its answer', async () => {
+test('the link sends no flush read while a request waits for its answer, only the one read that goes with a set param', async () => {
   const u = unit((data) => (data[0] === 0x01 ? [...data] : null), 120); // writes echoed late; flush reads unanswered
   const link = matriboxLink(u.port, 1000, 10);
   link.onNotice(() => undefined);
@@ -58,6 +59,6 @@ test('the link sends no flush read while a request waits for its answer', async 
   await link.write(mbSetParam(1, null, 0, 50));
   const sentWrite = u.got.indexOf(hexOf(unwrapMbMessage(parseMbFrame(mbSetParam(1, null, 0, 50)).payload).data));
   assert.ok(before > 0 && sentWrite >= before, 'the flush ran before the write');
-  assert.deepEqual(u.got.slice(sentWrite + 1), [], 'reads sent while the write waited');
+  assert.deepEqual(u.got.slice(sentWrite + 1), ['04000501'], 'reads sent while the write waited');
   link.onNotice(null);
 });
