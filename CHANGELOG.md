@@ -6,8 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Matribox II Pro: a known-firmware gate. The editor was built on firmware V1.2.2 and the unit does not report its version, so on connect it fingerprints the replies it reads (preset list, current preset, preset with its nine sections and section 0, global settings, global EQ, IR names, capture names, drum machine). If any differs, editing is switched off to protect the presets: a notice (EN and PT-BR) lists what differs, the controls show disabled, and every write is refused at the link, so the assistant, Undo, imports, uploads and restores are covered too. Selecting presets and backing up still work. "Allow editing anyway" (after a confirmation) turns editing on for the session only; nothing is remembered.
+- MCP server: the Matribox write tools refuse with the same reason when the unit's format is not V1.2.2's; reads keep working. `OPENSONICX_ALLOW_UNKNOWN_FIRMWARE=1` overrides it.
 ### Fixed
 
+- Matribox block panel: a model picked from the model menu while the editor was reading the unit (a reload after the expression pedal, a chain change on the unit, or the reads on connect) was dropped without a word: the menu closed and the old model stayed. The model button is now disabled while the editor is busy or read-only, like the other controls, and a model picked from a menu opened just before is changed once the read ends.
 - Matribox Controls tab, CTRL cards: a check box shows whether the CTRL holds a block, and the chips it holds light up only while their block is on, so a press changes its own card. Before, every block a CTRL held stayed lit, so pressing CTRL 1 on the unit (turning its drive and dynamics off and its EQ on) changed nothing on screen; the lights now follow each press.
 
 ### Documentation

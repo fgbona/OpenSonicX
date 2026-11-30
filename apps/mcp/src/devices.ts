@@ -3,7 +3,7 @@
  * opens a pedal's ports. Each pedal has its own tools: the Pocket Master's are unprefixed (their names
  * are frozen for 1.x), the Matribox II Pro's start with matribox_.
  */
-import { MATRIBOX_PORT_NAME, matriboxLink, type MatriboxLink } from '@pocket-master/core';
+import { MATRIBOX_PORT_NAME, matriboxLink, mbFormatReason, mbGuardedLink, mbReadFormat, type MatriboxLink } from '@pocket-master/core';
 
 export interface PedalDevice {
   readonly name: string;
@@ -103,8 +103,22 @@ export async function openPedalPorts(device: PedalDevice): Promise<MidiPorts> {
 /** The core request/answer link (packages/core matribox/link.ts) over the unit's opened ports. */
 export type MatriboxConnection = MatriboxLink & { close(): void };
 
-/** Opens the Matribox's USB MIDI ports. The native MIDI library loads on the first call. */
+/** Set to 1 to write to a unit whose replies differ from firmware V1.2.2's anyway (the editor's "Allow editing anyway"). */
+export const ALLOW_UNKNOWN_FIRMWARE = 'OPENSONICX_ALLOW_UNKNOWN_FIRMWARE';
+
+/**
+ * Opens the Matribox's USB MIDI ports. The native MIDI library loads on the first call. The unit's
+ * replies are checked against firmware V1.2.2's first (the unit reports no version): if they differ,
+ * reads work and every write tool refuses with the reason (core firmware.ts).
+ */
 export async function connectMatribox(): Promise<MatriboxConnection> {
   const ports = await openPedalPorts(MATRIBOX);
-  return { ...matriboxLink(ports), close: ports.close };
+  const raw = matriboxLink(ports);
+  try {
+    const refusal = process.env[ALLOW_UNKNOWN_FIRMWARE] === '1' ? null : mbFormatReason(await mbReadFormat(raw));
+    return { ...mbGuardedLink(raw, () => refusal), close: ports.close };
+  } catch (error) {
+    ports.close();
+    throw error;
+  }
 }

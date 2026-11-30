@@ -72,7 +72,7 @@ export function MatriboxBackupAll({ mb, loaded }: Props) {
           <button type="button" className="btn" disabled={disabled} onClick={() => (mb.edited ? setAsking(true) : void backup())}>
             {t('mb.backupAll')}
           </button>
-          <FileButton className="btn" accept=".json,application/json" pickLabel={t('mb.allPick')} disabled={disabled} onPick={(input) => void pick(input)}>
+          <FileButton className="btn" accept=".json,application/json" pickLabel={t('mb.allPick')} disabled={disabled || mb.readOnly} onPick={(input) => void pick(input)}>
             {t('mb.restoreAll')}
           </FileButton>
         </div>

@@ -21,7 +21,7 @@ export function MatriboxIrs({ mb }: { mb: Matribox }) {
   const { t } = useI18n();
   const names = mb.unit?.irNames ?? [];
   const [renaming, setRenaming] = useState<{ slot: number; name: string } | null>(null);
-  const busy = mb.busy !== null;
+  const busy = mb.locked;
   const rename = async () => {
     if (!renaming || !validName(renaming.name)) return;
     if (await mb.renameIr(renaming.slot, renaming.name.trim())) setRenaming(null);

@@ -102,6 +102,17 @@ const BODY_AT = { 1: 31, 2: 144, 3: 162, 4: 185, 5: 269, 7: 1019, 8: 1122 } as c
 /** Preset list layout: 4 bytes, 240 u32, then the 17-byte names. */
 const NAMES_AT = 4 + 240 * 4;
 const SLOTS = 12;
+/** The connect-time reads by flag, cmd and argument ('*': any 4-byte preset number), for resizeReads. */
+const READ_KINDS = [
+  [1, 0x10, '00000a01', 'presetList'],
+  [1, 0x10, '01000a01', 'currentPreset'],
+  [0, 0x10, '*', 'preset'],
+  [0, 0x11, '', 'general'],
+  [0, 0x16, '', 'eq'],
+  [0, 0x14, '', 'irNames'],
+  [0, 0x18, '', 'cloneNames'],
+  [0, 0x13, '', 'drum'],
+] as const;
 
 interface FakeChain {
   order: number[];
@@ -185,6 +196,11 @@ export class FakeMatribox {
   cpuOverload = false;
   /** When true the unit answers the EQ switch without switching it (to test that the answer is checked). */
   ignoresEqSwitch = false;
+  /**
+   * Answers a connect-time read with another length, as a firmware that changed a format would (the
+   * data is cut, or padded with zeros): by read, as the editor's firmware check names them.
+   */
+  resizeReads: Partial<Record<'presetList' | 'currentPreset' | 'preset' | 'general' | 'eq' | 'irNames' | 'cloneNames' | 'drum', number>> = {};
   /** The drum machine as the unit holds it. */
   drum: MbDrumState = { playing: false, genre: 0, pattern: 0, bpm: 120, follow: false, volume: 50 };
   /** The drum setting subs written (0x81..0x86), in order. */
@@ -444,8 +460,11 @@ export class FakeMatribox {
 
   /** Reads whose answer follows the writes; null for the rest (captured replies). */
   #read(flag: number, cmd: number, arg: Uint8Array): Uint8Array[] | null {
-    const answer = (data: ArrayLike<number>) => replyFrames(wrapMbMessage(flag, cmd, data));
     const argHex = hexOf(arg);
+    const kind = READ_KINDS.find(([f, c, a]) => f === flag && c === cmd && a === (arg.length === 0 ? '' : arg.length === 4 && cmd === 0x10 && flag === 0 ? '*' : argHex))?.[3];
+    const size = kind === undefined ? undefined : this.resizeReads[kind];
+    const resized = (data: ArrayLike<number>) => (size === undefined ? data : Uint8Array.from({ length: size }, (_, i) => data[i] ?? 0));
+    const answer = (data: ArrayLike<number>) => replyFrames(wrapMbMessage(flag, cmd, resized(data)));
     if (flag === 1 && cmd === 0x10 && argHex === '00000a01') return answer(this.#names);
     if (flag === 0 && cmd === 0x14 && arg.length === 0) return answer(this.#irNames);
     if (flag === 0 && cmd === 0x18 && arg.length === 0) return answer(this.#cloneNames);

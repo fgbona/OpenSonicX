@@ -24,6 +24,8 @@ interface Props {
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly ariaLabel: string;
+  /** The button does not open the menu (a choice from a menu already open still goes to onChange). */
+  readonly disabled?: boolean;
 }
 
 interface ListProps {
@@ -150,7 +152,7 @@ export function PickerList({ groups, value, initial, ariaLabel, onChoose, onClos
  * The model menu. A native <select> cannot line up a second column, so this is a button that
  * opens a listbox (PickerList).
  */
-export function ModelPicker({ groups, value, onChange, ariaLabel }: Props) {
+export function ModelPicker({ groups, value, onChange, ariaLabel, disabled }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -170,6 +172,7 @@ export function ModelPicker({ groups, value, onChange, ariaLabel }: Props) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
+        disabled={disabled}
         onClick={() => (open ? close() : setOpen(true))}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

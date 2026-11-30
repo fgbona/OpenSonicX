@@ -1,7 +1,7 @@
 import { mbReadPresetTempo, parseMbPreset, toHex, wrapMbMessage } from '@pocket-master/core';
 import { type FakeMatribox, replyFrames } from '../../../packages/core/test/fake-matribox.ts';
 import type { Page } from '@playwright/test';
-import { blockPanel, connectMatribox, expect, openDock, settled, test, openTunerTempo } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, MODELS, openDock, optionName, settled, test, openTunerTempo } from './matribox-fixtures.ts';
 
 /** Delivers a frame the simulated unit sends on its own (no request from the editor). */
 const fromUnit = (page: Page, frame: Uint8Array) => page.evaluate((bytes) => window.__midi.receive('Matribox II PRO', bytes), Array.from(frame));
@@ -155,4 +155,30 @@ test('a CTRL card checks what it holds and lights those of them that are on, fol
   await fromUnit(page, unit.footswitchPress(states));
   await expect.poll(lit).toEqual(flipped.map((on, i) => heldNow[i]! && on));
   expect(await chips.evaluateAll((els) => els.map((el) => el.getAttribute('aria-checked')))).toEqual(held);
+});
+
+test('a model chosen from a menu opened before a reload began is changed once the reload ends, not dropped', async ({ page, unit }) => {
+  await connectMatribox(page);
+  const drive = await blockPanel(page, 2, 'DRV');
+  await settled(unit);
+  const model = drive.getByRole('button', { name: '2. DRV model' });
+  await model.click();
+
+  // The unit's replies are held, so the reload the expression pedal causes stays in flight (busy).
+  await page.evaluate(() => {
+    const send = window.__pedalSend;
+    const held = new Promise<void>((release) => Object.assign(window, { __release: release }));
+    window.__pedalSend = async (port, bytes) => {
+      await held;
+      return send(port, bytes);
+    };
+  });
+  await fromUnit(page, replyFrames(wrapMbMessage(1, 0x10, [0x08, 0x00, 0x05, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, ...new Uint8Array(12)]))[0] as Uint8Array);
+  await expect(drive.getByRole('switch', { name: '2. DRV off' })).toBeDisabled();
+  await page.getByRole('option', { name: optionName(MODELS.od) }).click();
+
+  await page.evaluate(() => (window as unknown as { __release: () => void }).__release());
+  await expect(model).toContainText(MODELS.od.name);
+  expect(parseMbPreset(unit.editBuffer).chain[1]!.fxid).toBe(MODELS.od.fxid);
+  await expect(model).toBeEnabled();
 });

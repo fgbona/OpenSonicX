@@ -88,7 +88,7 @@ export function Slider(p: { label: string; value: number; min: number; max: numb
 export function MatriboxGlobals({ mb }: { mb: Matribox }) {
   const { t } = useI18n();
   const g = mb.globals;
-  const off = mb.busy !== null || !g;
+  const off = mb.locked || !g;
   const general = g?.general;
   const set = (setting: MbGlobalSetting) => (v: number) => mb.setGlobal(setting, v);
   const fsFunctions = MB_FS_FUNCTIONS.map((f) => [f.id, t(`mb.fsFn.${f.id}` as MessageKey)] as const);
