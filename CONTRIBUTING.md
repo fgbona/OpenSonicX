@@ -13,6 +13,28 @@ exist to keep everyone's pedal safe.
   firmware version, and a test that uses it.
 - **Do not copy code from GPL projects** such as Preset Forge. Reading public
   protocol documentation is fine; write the code yourself.
+- **No Sonicake or third-party content.** Do not add files or text taken from
+  Sonicake's apps, firmware or website: `alg_data.json` or any model table
+  exported from their editor, their model or effect descriptions, firmware
+  images, factory or commercial preset packs (`.prst`), or their artwork.
+  Model names in the catalog are our own display names. Pull requests that
+  carry such content are closed. Your own captures of your own unit, and your
+  own NAM captures and IRs when you hold the rights, are welcome as test
+  fixtures.
+- **Never send firmware-update or bootloader messages**, not even in a test
+  against a real unit.
+
+## Pull requests
+
+- Open a pull request from your fork. The CI of a pull request from outside
+  runs once a maintainer approves it, with read-only access and no secrets.
+- A pull request merges only with the required checks green (tests and type
+  check, the end-to-end suite against a simulated pedal, the container build)
+  and after a maintainer's review.
+- Changes to `package.json`, `package-lock.json` or `.github/workflows/` get
+  extra scrutiny: explain why in the description. A GitHub Action must be
+  pinned to a full commit SHA (the repository enforces it).
+- Releases are tagged by the maintainer only.
 
 ## Development
 
