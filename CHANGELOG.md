@@ -9,6 +9,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Documentation
 
 - README (English and Portuguese) shows self-updating badges for total downloads, latest release, CI status, stars and license.
+- README (English and Portuguese) shows tech-stack badges (TypeScript, React, Next.js, Node.js, Electron, Playwright, Biome, Turborepo, Docker, GitHub Actions, MCP).
 
 ## [1.5.0] - 2026-11-29
 
