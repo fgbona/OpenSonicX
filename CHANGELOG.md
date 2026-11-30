@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Matribox Controls tab, CTRL cards: a chip's light now shows whether its block is on, and a check box shows whether the CTRL holds it, as in the official editor. Before, every block a CTRL held stayed lit, so pressing CTRL 1 on the unit (turning its drive and dynamics off and its EQ on) changed nothing on screen; the lights now follow each press.
+- Matribox Controls tab, CTRL cards: a check box shows whether the CTRL holds a block, and the chips it holds light up only while their block is on, so a press changes its own card. Before, every block a CTRL held stayed lit, so pressing CTRL 1 on the unit (turning its drive and dynamics off and its EQ on) changed nothing on screen; the lights now follow each press.
 
 ## [1.5.3] - 2026-11-30
 

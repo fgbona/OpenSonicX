@@ -65,7 +65,8 @@ export function MatriboxFootswitches({ footswitches, ctrl, chain, disabled, onFu
               <p className="muted small">{runBy.length ? runBy.map((fs) => t('mb.ctrlRunBy', { fs })).join(', ') : t('mb.ctrlUnused')}</p>
               <div className="mb-fs-chips">
                 {chain.map((b) => {
-                  // Like the official editor: the check says CTRL n holds the block, the light says the block is on now.
+                  // The check says CTRL n holds the block; the light, only on a held block, says it is on now, so a press
+                  // on CTRL n changes its own card (and another CTRL's only where it holds the same block).
                   const on = assigned.includes(b.slot);
                   const block = `${b.position}. ${b.module}`;
                   return (
@@ -75,7 +76,7 @@ export function MatriboxFootswitches({ footswitches, ctrl, chain, disabled, onFu
                       role="switch"
                       aria-checked={on}
                       aria-label={t('mb.ctrlHolds', { n, block })}
-                      className={`mb-chip mb-${mbLookKey(b)}${on ? ' is-held' : ''}${b.on ? ' is-lit' : ''}`}
+                      className={`mb-chip mb-${mbLookKey(b)}${on ? ' is-held' : ''}${on && b.on ? ' is-lit' : ''}`}
                       disabled={disabled}
                       onClick={() => onCtrl(row, b.slot, !on)}
                     >
