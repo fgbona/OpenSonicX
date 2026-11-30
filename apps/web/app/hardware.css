@@ -314,10 +314,11 @@
 /* Wide: the EQ display on the left, its ON/Level and Freq/Q/Gain strip on the right, like the unit's page. */
 @media (min-width: 1100px) {
   .ws-globals .eq-panel { display: grid; grid-template-columns: minmax(380px, 1.15fr) minmax(0, 1fr); column-gap: 24px; row-gap: 12px; align-items: start; }
-  .ws-globals .eq-plot { grid-column: 1; grid-row: 1 / span 3; width: 100%; }
-  .ws-globals .eq-hint { grid-column: 1; }
-  .ws-globals .eq-panel > :not(.eq-plot, .eq-hint) { grid-column: 2; }
-  .ws-globals .eq-panel { grid-auto-flow: row dense; }
+  /* Two rows on the right (ON/Level, the strip): the display spans those two, the hint sits right under it. */
+  .ws-globals .eq-plot { grid-column: 1; grid-row: 1 / span 2; width: 100%; }
+  .ws-globals .eq-hint { grid-column: 1; grid-row: 3; }
+  .ws-globals .eq-controls { grid-column: 2; grid-row: 1; }
+  .ws-globals .eq-strip { grid-column: 2; grid-row: 2; }
 }
 
 /* ── Forced colors (Windows High Contrast): the browser drops shadows and gradients and repaints
