@@ -3,6 +3,7 @@
 import { MB_FS_FUNCTIONS, mbFsCtrl, type MbFootswitch, type MbResolvedBlock } from '@pocket-master/core';
 import type { MessageKey } from '@/lib/i18n';
 import { mbLookKey } from '@/lib/matriboxLook';
+import { pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { useI18n } from '../I18n';
 
 interface Props {
@@ -56,6 +57,7 @@ export function FootswitchStrip({ footswitches, ctrl, chain, disabled, onToggle 
             key={fs}
             type="button"
             className={`ws-fs${on ? ' is-on' : ''}${tint}`}
+            style={pedalStyle(blocks.length === 1 ? pedalTint(blocks[0]?.model?.basedOn) : null)}
             aria-pressed={on}
             aria-label={t('ws.fsAria', { fs, what })}
             disabled={disabled}

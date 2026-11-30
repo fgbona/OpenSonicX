@@ -129,16 +129,17 @@ function speakersOf(name: string, h: number): 1 | 2 | 4 {
 
 /**
  * One model's drawing: `id` names the model (module and fxid), `params` its parameter count (the
- * knobs drawn), `name` its display name (a cabinet's speaker count).
+ * knobs drawn), `name` its display name (a cabinet's speaker count), `body` the real gear's colour
+ * when known (else a paint picked from the hash).
  */
-export function rigIconSpec(category: RigCategory, id: string, params: number, name = ''): RigIconSpec {
+export function rigIconSpec(category: RigCategory, id: string, params: number, name = '', body?: string): RigIconSpec {
   const h = hash(`${category}:${id}`);
   const amp = category === 'head' || category === 'combo' || category === 'cab' || category === 'clone';
   const paints = amp ? TOLEX : PEDAL_PAINT;
   const room = MAX_KNOBS[category];
   return {
     category,
-    body: paints[h % paints.length] as string,
+    body: body ?? (paints[h % paints.length] as string),
     knobs: room === 0 ? 0 : Math.max(1, Math.min(room, params)),
     led: LEDS[(h >>> 8) % LEDS.length] as string,
     footswitch: (h >>> 12) % 3 === 0 ? 'flat' : 'round',

@@ -3,6 +3,7 @@
 import { MB_FS_FUNCTIONS, mbFsCtrl, type MbFootswitch, type MbResolvedBlock } from '@pocket-master/core';
 import type { MessageKey } from '@/lib/i18n';
 import { mbLookKey } from '@/lib/matriboxLook';
+import { pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { Fold } from './Fold';
 import { useI18n } from './I18n';
 
@@ -77,6 +78,7 @@ export function MatriboxFootswitches({ footswitches, ctrl, chain, disabled, onFu
                       aria-checked={on}
                       aria-label={t('mb.ctrlHolds', { n, block })}
                       className={`mb-chip mb-${mbLookKey(b)}${on ? ' is-held' : ''}${on && b.on ? ' is-lit' : ''}`}
+                      style={pedalStyle(pedalTint(b.model?.basedOn))}
                       disabled={disabled}
                       onClick={() => onCtrl(row, b.slot, !on)}
                     >
