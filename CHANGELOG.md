@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Matribox II Pro: the SysEx log (the "Mostrar o log de SysEx (diagnóstico)" / "Show the SysEx log (troubleshooting)" link at the bottom of the editor) now works in Matribox mode too. It is the same log component as the Pocket Master's and lists every MIDI message sent to and received from the unit (TX/RX, timestamp, hex), so a problem such as tap tempo can be diagnosed without MIDI Monitor. It keeps the last 2000 lines, can be copied and cleared, and causes no editor re-render while closed (traffic goes to a store only the open log subscribes to).
 - Matribox: user IR upload now takes WAVs of any rate from 8 to 192 kHz (96 kHz, 88.2 kHz, 192 kHz, 22.05 kHz, ...). Rates the official tool's r8brain path is ported for (44.1 to 88.2 kHz, like 48 kHz) keep that byte-checked path; the others go through a new dependency-free windowed-sinc resampler (`sincResample`, linear phase, keeps the IR's timing, peak and energy). Stereo WAVs use their first channel, as before.
 
 ### Changed
