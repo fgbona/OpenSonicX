@@ -19,3 +19,6 @@ playwright-report/
 /try-*.txt
 /copy-backup-*.json
 .turbo/
+
+# Probe logs written by local hardware scripts
+try-*.txt
