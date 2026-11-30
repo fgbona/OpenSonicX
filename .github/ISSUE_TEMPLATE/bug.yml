@@ -48,3 +48,9 @@ body:
       label: MIDI log (optional)
       description: The editor's MIDI log, if the problem is about the pedal. It holds only what went to and from the pedal.
       render: text
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report (from Report a problem)
+      description: In the editor, click "Report a problem", copy the report and paste it here. It holds versions, the pedal, the last SysEx lines and the loaded preset; no keys or settings.
+      render: text

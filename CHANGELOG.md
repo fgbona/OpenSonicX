@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- "Report a problem" (PT-BR "Reportar problema") next to the SysEx log link, for the Pocket Master and the Matribox II Pro. It builds a diagnostic report (app version, browser or desktop app, browser and OS, pedal, connection, firmware when known, the last 200 SysEx lines and the loaded preset as decoded JSON; never keys, settings or audio), shows all of it in a read-only box, and offers Copy, Download .txt and Open a GitHub issue (only a short title is prefilled; the report is pasted in). The bug form has a matching "Diagnostic report" field.
+
 ### Fixed
 
 - Matribox Controls tab, CTRL cards: a check box shows whether the CTRL holds a block, and the chips it holds light up only while their block is on, so a press changes its own card. Before, every block a CTRL held stayed lit, so pressing CTRL 1 on the unit (turning its drive and dynamics off and its EQ on) changed nothing on screen; the lights now follow each press.

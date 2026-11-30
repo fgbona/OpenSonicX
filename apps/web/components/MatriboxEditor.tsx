@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { MB_CATALOG, mbAssignments, mbPresetLabel, resolveMbPreset, type MbResolvedBlock, type MidiPort } from '@pocket-master/core';
 import { ccChannelOf } from '@/lib/matriboxGlobals';
 import { mbLookKey } from '@/lib/matriboxLook';
+import { publishMatriboxPreset } from '@/lib/reportContext';
 import { useMatribox } from '@/lib/useMatribox';
 import { useMatriboxHistory } from '@/lib/useMatriboxHistory';
 import { MatriboxToneSearch } from './MatriboxToneSearch';
@@ -66,6 +67,12 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
   const [cloneProposal, setCloneProposal] = useState<CloneProposal | null>(null);
   const proposeClone = (slot: number, name: string, source: CloneSource) => new Promise<'uploaded' | 'cancelled'>((resolve, reject) => setCloneProposal({ slot, name, source, resolve, reject }));
   const unit = mb.unit;
+  // The page's "Report a problem" reads the preset the unit plays now.
+  const loadedPreset = unit?.preset ?? null;
+  useEffect(() => {
+    publishMatriboxPreset(loadedPreset);
+    return () => publishMatriboxPreset(null);
+  }, [loadedPreset]);
   const chain = useMemo(() => (unit ? resolveMbPreset(unit.preset, MB_CATALOG).chain : []), [unit]);
   const assignments = useMemo(() => (unit ? mbAssignments(unit.preset) : null), [unit]);
   const disabled = mb.busy !== null;

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
@@ -7,7 +8,11 @@ const basePath = process.env.NEXT_BASE_PATH ?? '';
 
 const config: NextConfig = {
   basePath,
-  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  env: {
+    NEXT_PUBLIC_BASE_PATH: basePath,
+    // The problem report names the version; package.json is its source of truth.
+    NEXT_PUBLIC_APP_VERSION: (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version,
+  },
   transpilePackages: ['@pocket-master/core'],
   reactStrictMode: true,
   // Self-contained server for the container image; NEXT_OUTPUT=export builds the static files

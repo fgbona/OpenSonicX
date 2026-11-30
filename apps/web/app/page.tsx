@@ -19,6 +19,7 @@ import { PresetSidebar } from '@/components/PresetSidebar';
 import { SlotsPanel } from '@/components/SlotsPanel';
 import { Tone3000Panel } from '@/components/Tone3000Panel';
 import { MatriboxLog, SysexLog } from '@/components/SysexLog';
+import { ReportProblem } from '@/components/ReportProblem';
 import { Toolbar } from '@/components/Toolbar';
 import { usePocketMaster } from '@/lib/usePocketMaster';
 import { useI18n } from '@/components/I18n';
@@ -65,7 +66,17 @@ export default function EditorPage() {
     <p className="page-tools">
       <button type="button" className="btn-link" onClick={toggleLog}>
         {t(showLog ? 'log.hide' : 'log.show')}
-      </button>
+      </button>{' '}
+      <ReportProblem
+        source={{
+          pedal: pm.pedal,
+          transport: pm.transport,
+          firmware: pm.firmware,
+          log: pm.log,
+          preset: pm.preset,
+          presetName: pm.presetIndex !== null ? (pm.names?.[pm.presetIndex] ?? null) : null,
+        }}
+      />
     </p>
   );
   // The global settings are read once asked for (the ⚙ button or their tab), then kept on show.
