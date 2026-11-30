@@ -22,6 +22,7 @@ import { type CloneProposal, MatriboxClones } from './MatriboxClones';
 import { MatriboxControls } from './MatriboxControls';
 import { MatriboxDrums } from './MatriboxDrums';
 import { MatriboxExpression } from './MatriboxExpression';
+import { MatriboxFormatNotice } from './MatriboxFormatNotice';
 import { MatriboxFootswitches } from './MatriboxFootswitches';
 import { MatriboxGlobals } from './MatriboxGlobals';
 import { MatriboxHeader } from './MatriboxHeader';
@@ -68,7 +69,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
   const unit = mb.unit;
   const chain = useMemo(() => (unit ? resolveMbPreset(unit.preset, MB_CATALOG).chain : []), [unit]);
   const assignments = useMemo(() => (unit ? mbAssignments(unit.preset) : null), [unit]);
-  const disabled = mb.busy !== null;
+  const disabled = mb.locked;
   const userSlot = (b: Pick<MbResolvedBlock, 'module' | 'fxid'>) => (b.module === 'IR' ? unit?.irNames : b.module === 'CLONE' ? unit?.cloneNames : undefined)?.[b.fxid & 0xff]?.trim() || undefined;
 
   // The block the panel edits, by storage slot (a move keeps it). The AMP until one is picked; a block just added is picked.
@@ -111,6 +112,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
     <div className={unit ? 'layout ws-shell' : 'layout layout-single'}>
       {unit && <MatriboxPresets names={unit.names} current={unit.current} edited={device.edited} onLoad={(i) => void mb.select(i)} />}
       <main className="main">
+        <MatriboxFormatNotice mb={mb} />
         {mb.error && !saveOpen && (
           <p className="alert" role="alert">
             {te(mb.error)}
@@ -128,6 +130,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                 edited={device.edited}
                 volume={assignments.volume}
                 disabled={disabled}
+                busy={mb.busy !== null}
                 canUndo={history.canUndo}
                 canRedo={history.canRedo}
                 onVolume={mb.setVolume}

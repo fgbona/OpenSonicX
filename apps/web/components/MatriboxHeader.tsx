@@ -19,6 +19,8 @@ interface Props {
   edited: boolean;
   volume: number;
   disabled: boolean;
+  /** A request is running (the Read button waits; a read-only unit can still be read). */
+  busy: boolean;
   canUndo: boolean;
   canRedo: boolean;
   onVolume: (volume: number) => void;
@@ -71,7 +73,7 @@ export function MatriboxHeader(p: Props) {
           </button>
           <MatriboxMore>
             {p.files}
-            <button type="button" className="btn btn-primary" disabled={p.disabled} onClick={p.onRead}>
+            <button type="button" className="btn btn-primary" disabled={p.busy} onClick={p.onRead}>
               {t('action.read')}
             </button>
           </MatriboxMore>

@@ -66,7 +66,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
     else p.resolve(result);
     onProposalEnd();
   };
-  const busy = mb.busy !== null || job.state === 'working' || loading;
+  const busy = mb.locked || job.state === 'working' || loading;
   const ready = job.state === 'ready' ? job : null;
   const refusal = ready && !ready.check.ok ? (ready.check.problem ?? 'broken') : null;
   const canWrite = ready?.check.ok === true && validName(name) && !busy;

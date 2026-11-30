@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   matriboxLink,
+  mbFormatReason,
+  mbGuardedLink,
+  mbReadFormat,
   MB_CATALOG,
   mbAssignments,
   mbAddBlock,
@@ -73,9 +76,13 @@ export interface MatriboxState {
   readonly overload: 'cpu' | 'memory' | null;
   /** The drum machine; null until read, or when the unit did not answer. */
   readonly drum: MbDrumState | null;
+  /** Why the unit's replies differ from firmware V1.2.2's (null: they match, or not checked yet): editing is off then. */
+  readonly formatReasons: readonly string[] | null;
+  /** The person allowed writing to a unit with an unknown format, for this session only (never kept). */
+  readonly writeAllowed: boolean;
 }
 
-const INITIAL: MatriboxState = { unit: null, busy: null, error: null, edited: false, backups: [], storageWarning: false, progress: null, globals: null, overload: null, drum: null };
+const INITIAL: MatriboxState = { unit: null, busy: null, error: null, edited: false, backups: [], storageWarning: false, progress: null, globals: null, overload: null, drum: null, formatReasons: null, writeAllowed: false };
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** How long the expression pedal rests before the loaded preset is read again (it sends a notice about every 50 ms while moving). */
 const EXPRESSION_REST_MS = 200;
@@ -97,7 +104,16 @@ export function useMatribox(port: MidiPort | null) {
   const stateRef = useRef(state);
   stateRef.current = state;
   const patch = useCallback((p: Partial<MatriboxState>) => setState((s) => ({ ...s, ...p })), []);
-  const link = useMemo<MatriboxLink | null>(() => (port ? matriboxLink(port) : null), [port]);
+  /**
+   * Why every write is refused (null: allowed). The link below checks it on each write, so this is the
+   * one choke point of the editor's writes: the controls, Undo, the assistant, saves, imports, uploads.
+   */
+  const refusal = useRef<string | null>(null);
+  const writeAllowedRef = useRef(false);
+  const link = useMemo<MatriboxLink | null>(() => {
+    refusal.current = null; // a new link is checked again on its first read
+    return port ? mbGuardedLink(matriboxLink(port), () => refusal.current) : null;
+  }, [port]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: link is the trigger (every link gets its own queue)
   const queue = useMemo(serialQueue, [link]);
   /** Latest value per parameter not sent yet: a knob drag sends only the newest value. */
@@ -134,7 +150,17 @@ export function useMatribox(port: MidiPort | null) {
   const refresh = useCallback(
     () =>
       run('Reading', async (unit) => {
-        const read = await readUnit(unit);
+        const check = await mbReadFormat(unit);
+        refusal.current = writeAllowedRef.current ? null : mbFormatReason(check);
+        patch({ formatReasons: check.known ? null : check.reasons });
+        let read: MbUnit;
+        try {
+          read = await readUnit(unit);
+        } catch (e) {
+          if (check.known) throw e;
+          console.error('Matribox: unknown format, the unit could not be read', e); // the notice says why
+          return;
+        }
         patch({ unit: read, edited: false, globals: await readGlobals(unit), drum: await readDrum(unit) });
       }),
     [run, patch],
@@ -220,6 +246,13 @@ export function useMatribox(port: MidiPort | null) {
     if (link) void refresh();
     else setState((s) => ({ ...s, unit: null, busy: null, error: null }));
   }, [link, refresh]);
+
+  /** The person's "Allow editing anyway" (confirmed in the dialog): writes go through until the page closes. */
+  const allowWriting = useCallback(() => {
+    writeAllowedRef.current = true;
+    refusal.current = null;
+    patch({ writeAllowed: true });
+  }, [patch]);
 
   useEffect(() => {
     backupsRef.current = loadMbBackups();
@@ -574,8 +607,14 @@ export function useMatribox(port: MidiPort | null) {
     [run],
   );
 
+  const readOnly = state.formatReasons !== null && !state.writeAllowed;
   return {
     ...state,
+    /** True while the unit's format is unknown and writing is not allowed: the controls show disabled. */
+    readOnly,
+    /** Busy or read-only: no control that writes can be used. */
+    locked: state.busy !== null || readOnly,
+    allowWriting,
     refresh,
     setDrum,
     renameIr,

@@ -13,7 +13,7 @@ import { useI18n } from './I18n';
 export function MatriboxDrums({ mb }: { mb: Matribox }) {
   const { t } = useI18n();
   const d = mb.drum;
-  const off = mb.busy !== null;
+  const off = mb.locked;
   const set = (change: Parameters<Matribox['setDrum']>[0]) => void mb.setDrum(change);
   return (
     <Fold title={t('mbDrum.title')} note={d ? t(d.playing ? 'mbDrum.playing' : 'mbDrum.stopped') : undefined} open={false}>
