@@ -18,7 +18,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Matribox block panel: the "edited" dot of a switch or list parameter (a delay's Sync and Trail) no longer cuts into the Off / On chip text ("Desligado" in Portuguese); it now sits just outside the text. A new e2e check asserts the dot and the text do not intersect.
+- Block panels (Matribox and Pocket Master): an edited switch or list parameter (a delay's Sync, Trail, Time division) now shows an amber frame round its value chip instead of the amber dot, which cut into the Off / On text ("Desligado" in Portuguese) and was easy to miss. The dot stays for screen readers ("Edited, not stored"); knobs keep the dot. An e2e check asserts the frame is drawn exactly on edited toggles, in English and Portuguese.
 
 ### Documentation
 
