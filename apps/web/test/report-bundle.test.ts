@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { LogEntry } from '@pocket-master/core';
-import { buildReport, issueUrl, REPORT_LOG_LINES, type ReportInput } from '../lib/reportBundle.ts';
+import { buildReport, issueUrl, mbFirmwareLine, REPORT_LOG_LINES, type ReportInput } from '../lib/reportBundle.ts';
 
 const entry = (id: number): LogEntry => ({ id, time: Date.UTC(2026, 0, 1, 12, 0, 0, id), dir: id % 2 ? 'TX' : 'RX', hex: `F0 ${id.toString(16).padStart(4, '0')} F7`, note: 'SysEx' });
 const base: ReportInput = {
@@ -56,4 +56,10 @@ test('settings, keys and binary data never reach the report', () => {
 test('the issue link carries a short title only', () => {
   assert.equal(issueUrl('Matribox II Pro'), 'https://github.com/fgbona/OpenSonicX/issues/new?template=bug.yml&title=%5BMatribox%20II%20Pro%5D%20');
   assert.ok(issueUrl(null).length < 120);
+});
+
+test('the Matribox firmware line says what the format check found', () => {
+  assert.equal(mbFirmwareLine(undefined), null);
+  assert.match(mbFirmwareLine(null)!, /^format matches V1\.2\.2/);
+  assert.equal(mbFirmwareLine(['drum: 12 bytes, expected 10']), 'unknown: format differs from V1.2.2 (drum: 12 bytes, expected 10)');
 });

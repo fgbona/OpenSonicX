@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { MB_CATALOG, mbAssignments, mbPresetLabel, resolveMbPreset, type MbResolvedBlock, type MidiPort } from '@pocket-master/core';
 import { ccChannelOf } from '@/lib/matriboxGlobals';
 import { mbLookKey } from '@/lib/matriboxLook';
-import { publishMatriboxPreset } from '@/lib/reportContext';
+import { publishMatriboxFormat, publishMatriboxPreset } from '@/lib/reportContext';
 import { useMatribox } from '@/lib/useMatribox';
 import { useMatriboxHistory } from '@/lib/useMatriboxHistory';
 import { MatriboxToneSearch } from './MatriboxToneSearch';
@@ -74,6 +74,12 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
     publishMatriboxPreset(loadedPreset);
     return () => publishMatriboxPreset(null);
   }, [loadedPreset]);
+  // A unit is checked once it is read: no unit yet means not checked.
+  const format = unit ? mb.formatReasons : undefined;
+  useEffect(() => {
+    publishMatriboxFormat(format);
+    return () => publishMatriboxFormat(undefined);
+  }, [format]);
   const chain = useMemo(() => (unit ? resolveMbPreset(unit.preset, MB_CATALOG).chain : []), [unit]);
   const assignments = useMemo(() => (unit ? mbAssignments(unit.preset) : null), [unit]);
   const disabled = mb.locked;

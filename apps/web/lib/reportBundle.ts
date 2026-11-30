@@ -30,6 +30,15 @@ const clock = (ms: number) => {
 /** JSON without binary data: typed arrays are dropped, so no audio or raw dump can ride along. */
 const presetJson = (preset: unknown) => JSON.stringify(preset, (_k, v) => (ArrayBuffer.isView(v) || v instanceof ArrayBuffer ? undefined : v), 2);
 
+/**
+ * The Matribox reports no firmware version; the line says what the connect-time format check found:
+ * undefined = not checked yet (null line), null = matches V1.2.2, reasons = differs.
+ */
+export function mbFirmwareLine(reasons: readonly string[] | null | undefined): string | null {
+  if (reasons === undefined) return null;
+  return reasons === null ? 'format matches V1.2.2 (checked on connect; the unit does not report its version)' : `unknown: format differs from V1.2.2 (${reasons.join('; ')})`;
+}
+
 export function buildReport(i: ReportInput): string {
   const tail = i.log.slice(-REPORT_LOG_LINES);
   const lines = [

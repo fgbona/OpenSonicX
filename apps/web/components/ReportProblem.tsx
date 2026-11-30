@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { MB_CATALOG, PEDAL_NAMES, resolveMbPreset, type LogEntry, type PedalKind, type Preset } from '@pocket-master/core';
 import { isDesktopAgent } from '@/lib/desktop';
 import { getMatriboxLog } from '@/lib/matriboxLog';
-import { buildReport, issueUrl } from '@/lib/reportBundle';
-import { loadedMatriboxPreset } from '@/lib/reportContext';
+import { buildReport, issueUrl, mbFirmwareLine } from '@/lib/reportBundle';
+import { loadedMatriboxFormat, loadedMatriboxPreset } from '@/lib/reportContext';
 import { Dialog } from './Dialog';
 import { useI18n } from './I18n';
 
@@ -30,7 +30,7 @@ function collect(s: ReportSource): { text: string; pedal: string | null } {
     userAgent: navigator.userAgent,
     pedal,
     connection: s.transport,
-    firmware: s.firmware,
+    firmware: matribox ? mbFirmwareLine(loadedMatriboxFormat()) : s.firmware,
     log: matribox ? getMatriboxLog() : s.log,
     preset: resolved ? { ...resolved, chain: resolved.chain.map((b) => ({ ...b, model: b.model?.name ?? null })) } : s.preset,
     presetName: matribox ? (mb?.name ?? null) : s.presetName,
