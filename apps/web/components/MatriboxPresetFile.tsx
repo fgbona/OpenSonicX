@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MB_CATALOG, MB_PRESET_COUNT, mbPresetLabel, resolveMbPreset, writeMatriboxPrst, type MbPreset } from '@pocket-master/core';
+import { MB_CATALOG, MB_PRESET_COUNT, mbAssignments, mbPresetLabel, resolveMbPreset, writeMatriboxPrst, type MbPreset } from '@pocket-master/core';
 import { downloadJson, downloadText } from '@/lib/backupStore';
 import { mbBackupFileName } from '@/lib/matriboxBackups';
 import { MB_PRESET_FILE_ACCEPT, mbPrstFileName, parseMbPresetFile } from '@/lib/matriboxPresetFile';
+import { readOtherPedalFile, type ConvertSource } from '@/lib/convertPreset';
+import { ConvertPreset } from './ConvertPreset';
 import type { Matribox } from '@/lib/useMatribox';
 import { Dialog } from './Dialog';
 import { FileButton } from './FileButton';
@@ -25,6 +27,8 @@ export function MatriboxPresetFile({ mb }: { mb: Matribox }) {
   const [target, setTarget] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
   const [done, setDone] = useState(false);
+  // A Pocket Master preset file picked in Import: offered as a conversion instead.
+  const [incoming, setIncoming] = useState<ConvertSource | null>(null);
   const unit = mb.unit;
   if (!unit) return null;
   const disabled = mb.locked;
@@ -43,10 +47,13 @@ export function MatriboxPresetFile({ mb }: { mb: Matribox }) {
     setTarget(unit.current);
     setConfirmed(false);
     setDone(false);
+    const bytes = new Uint8Array(await chosen.arrayBuffer());
     try {
-      setPicked({ file: chosen.name, preset: parseMbPresetFile(new Uint8Array(await chosen.arrayBuffer())) });
+      setPicked({ file: chosen.name, preset: parseMbPresetFile(bytes) });
     } catch (e) {
-      setPicked({ file: chosen.name, error: e instanceof Error ? e.message : String(e) });
+      const other = readOtherPedalFile('matribox', bytes);
+      if (other) setIncoming(other);
+      else setPicked({ file: chosen.name, error: e instanceof Error ? e.message : String(e) });
     }
   };
   const close = () => setPicked(null);
@@ -69,6 +76,26 @@ export function MatriboxPresetFile({ mb }: { mb: Matribox }) {
       <FileButton className="btn" accept={MB_PRESET_FILE_ACCEPT} pickLabel={t('mb.importPick')} disabled={disabled} onPick={(input) => void pick(input)}>
         {t('mb.importPreset')}
       </FileButton>
+      <ConvertPreset
+        pedal="matribox"
+        disabled={disabled}
+        loaded={async () => {
+          const preset = await mb.readEditBuffer();
+          return preset && { kind: 'matribox', preset, name: preset.name };
+        }}
+        incoming={incoming}
+        onIncomingClose={() => setIncoming(null)}
+        onLoad={async (target) => {
+          if (target.kind !== 'matribox') return false;
+          mb.clearError();
+          const result = await mb.apply(target.preset.chain.map(({ slot: _, ...block }) => block));
+          if ('error' in result) return false;
+          mb.setVolume(mbAssignments(target.preset).volume);
+          return true;
+        }}
+        busy={mb.busy !== null}
+        error={mb.error}
+      />
       {/* On <body>: the buttons may sit in the header's folded menu, which hides its box. */}
       {createPortal(
         <Dialog open={picked !== null} title={t('mb.importTitle')} onClose={close} locked={importing}>
