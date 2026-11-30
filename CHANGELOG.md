@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Matribox II Pro: the SysEx log (the "Mostrar o log de SysEx (diagnóstico)" / "Show the SysEx log (troubleshooting)" link at the bottom of the editor) now works in Matribox mode too. It is the same log component as the Pocket Master's and lists every MIDI message sent to and received from the unit (TX/RX, timestamp, hex), so a problem such as tap tempo can be diagnosed without MIDI Monitor. It keeps the last 2000 lines, can be copied and cleared, and causes no editor re-render while closed (traffic goes to a store only the open log subscribes to).
+
 ### Documentation
 
 - Buy Me a Coffee: `.github/FUNDING.yml` enables the repository's Sponsor button, and both READMEs show a "Buy me a coffee" badge linking to buymeacoffee.com/fgbona.

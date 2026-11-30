@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from 'react';
 import type { LogEntry } from '@pocket-master/core';
+import { clearMatriboxLog, useMatriboxLog } from '@/lib/matriboxLog';
 import { useI18n } from './I18n';
 
 const time = (ms: number) => {
@@ -69,4 +70,9 @@ export function SysexLog({ log, onClear }: { log: readonly LogEntry[]; onClear: 
       </div>
     </section>
   );
+}
+
+/** The Matribox II Pro's traffic, in the same log component. */
+export function MatriboxLog() {
+  return <SysexLog log={useMatriboxLog()} onClear={clearMatriboxLog} />;
 }
