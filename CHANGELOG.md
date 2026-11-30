@@ -10,6 +10,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Blocks take the enclosure colour of the real pedal their model is based on, in both editors: the Matribox drive SKR (Ibanez TS808) is Tube Screamer green, a Boss DS-1 orange, a Phase 90 orange, a DM-2 cerise, and so on (47 gear entries, one source each, in `apps/web/lib/pedalColorTable.ts`). It colours the chain tile, the pedal drawing inside it and in the block panel (the drawing takes the real enclosure colour itself, its marks in black or white to match), the block panel, the footswitch strip and the footswitch chips; the Pocket Master's Scream, Shark, Dark Mouse, Boost, phaser, chorus and gate blocks too. Black pedals get a light-gray accent on the dark theme, white ones darken to the lightest gray that holds 3:1 on the light theme; every tint keeps 3:1 against the tile in both. Rack and modeller gear, gear whose colour varies by version, and models with no gear keep their module colour.
 
+## [1.5.3] - 2026-11-30
+
 ### Fixed
 
 - Matribox Controls tab: the "Tuner and tempo" panel starts folded, like Quick knobs, Expression pedal and Drum machine.
@@ -2099,7 +2101,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.5.3...HEAD
+[1.5.3]: https://github.com/fgbona/OpenSonicX/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/fgbona/OpenSonicX/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/fgbona/OpenSonicX/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/fgbona/OpenSonicX/compare/v1.4.1...v1.5.0
