@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { mbIrNameFromTitle, mbIrUploadData, type Tone, type ToneModel } from '@pocket-master/core';
+import { IrWavError, mbIrNameFromTitle, mbIrUploadData, type Tone, type ToneModel } from '@pocket-master/core';
 import { type CloneSource, firstEmptyClone } from '@/lib/cloneSource';
 import { cloneNameFromTitle, TONE_GEARS } from '@/lib/toneSearch';
 import type { useTone3000 } from '@/lib/useTone3000';
@@ -57,11 +57,11 @@ export function MatriboxToneSearch({ mb, t3k, onLoad }: Props) {
     try {
       if (!model) throw new Error(t('t3k.noModels'));
       const wav = await t3k.download(model.url);
-      mbIrUploadData(0, mbIrNameFromTitle(tone.title) || 'IR', wav); // not a WAV, or a rate the unit cannot take: say so before asking for a slot
+      mbIrUploadData(0, mbIrNameFromTitle(tone.title) || 'IR', wav); // not a readable WAV: say so before asking for a slot
       mb.clearError();
       setIrJob({ title: tone.title, wav });
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : String(e));
+      setProblem(e instanceof IrWavError ? t(`mbIrErr.${e.code}`, { value: e.value ?? '' }) : e instanceof Error ? e.message : String(e));
     } finally {
       setPreparing(null);
     }
