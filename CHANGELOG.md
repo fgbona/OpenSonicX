@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-30
+
 ### Added
 
 - "Report a problem" (PT-BR "Reportar problema") next to the SysEx log link, for the Pocket Master and the Matribox II Pro. It builds a diagnostic report (app version, browser or desktop app, browser and OS, pedal, connection, firmware when known, the last 200 SysEx lines and the loaded preset as decoded JSON; never keys, settings or audio), shows all of it in a read-only box, and offers Copy, Download .txt and Open a GitHub issue (only a short title is prefilled; the report is pasted in). The bug form has a matching "Diagnostic report" field. For the Matribox the firmware line gives the connect-time firmware-format check (matches V1.2.2, or what differs), since the unit does not report its version.
@@ -2125,7 +2127,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/fgbona/OpenSonicX/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/fgbona/OpenSonicX/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/fgbona/OpenSonicX/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/fgbona/OpenSonicX/compare/v1.5.1...v1.5.2
