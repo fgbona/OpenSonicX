@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fromHex, MB_WRITE, mbAssignments, parseMbFrame, parseMbPreset } from '@pocket-master/core';
 import { call, connected, text } from './matribox-helpers.ts';
 
-const EXPERIMENTAL = /Experimental/;
+const EXPERIMENTAL = /Check the result with matribox_get_preset/;
 const writes = (fake: { received: string[] }) => fake.received.filter((hex) => parseMbFrame(fromHex(hex)).type === MB_WRITE).length;
 const assignments = (fake: { editBuffer: Uint8Array }) => mbAssignments(parseMbPreset(fake.editBuffer));
 
@@ -17,7 +17,7 @@ test('matribox_get_assignments shows volume, tempo, footswitches and expression 
   assert.match(out, /^Expression entry 1: 6 VOL Volume, 0\.\.100 %$/m);
 });
 
-test('matribox_set_volume writes the patch volume and says it is live and experimental', async () => {
+test('matribox_set_volume writes the patch volume and says it is live', async () => {
   const { client, fake } = await connected();
   const out = await call(client, 'matribox_set_volume', { volume: 80 });
   assert.match(out, /^Patch volume 45 → 80$/m);
@@ -98,7 +98,6 @@ test("the CC tools send the manual's Control Changes on the given channel and ex
   await call(client, 'matribox_ctrl', { ctrl: 4, value: 127 });
   const out = await call(client, 'matribox_quick_knob', { knob: 3, value: 50 });
   assert.match(out, /no answer/);
-  assert.match(out, EXPERIMENTAL);
   assert.deepEqual(fake.controls, ['b03a7f', 'b2467f', 'b04401', 'b0450c', 'b03c7f', 'b0423c', 'b05e0c', 'b04a7f', 'b01432']);
 });
 

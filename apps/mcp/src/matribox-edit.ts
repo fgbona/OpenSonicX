@@ -22,7 +22,7 @@ import {
 /** The catalog checks are core's (matribox/edit.ts), shared with the web editor. */
 export { checkParam, findModule, findParam };
 
-export const EXPERIMENTAL = 'Experimental: Matribox writes are validated on one unit only so far. Check the result with matribox_get_preset and by ear on the unit.';
+export const EXPERIMENTAL = 'Check the result with matribox_get_preset and by ear on the unit.';
 
 const round = (n: number) => String(Number(n.toFixed(2)));
 /** The real gear a model is based on; '' when none. */

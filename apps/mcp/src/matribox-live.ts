@@ -35,9 +35,9 @@ import { EXPERIMENTAL, findBlock, findParam, knownModel } from './matribox-edit.
 
 const SWITCHES = 'ABCD';
 const round = (n: number) => String(Number(n.toFixed(2)));
-const experimental = (lines: readonly string[]) => [...lines, 'The change is live in the loaded preset; nothing is stored until matribox_save_preset.', EXPERIMENTAL].join('\n');
+const withCheck = (lines: readonly string[]) => [...lines, 'The change is live in the loaded preset; nothing is stored until matribox_save_preset.', EXPERIMENTAL].join('\n');
 export const CC_NOTE =
-  'Sent as MIDI Control Change; the unit sends no answer, so check it on the unit. It needs the unit\'s MIDI channel (global settings; Omni takes any) and "MIDI In Source" including USB. Experimental: tried on one unit so far.';
+  'Sent as MIDI Control Change; the unit sends no answer, so check it on the unit. It needs the unit\'s MIDI channel (global settings; Omni takes any) and "MIDI In Source" including USB.';
 
 async function readLoaded(unit: MatriboxConnection): Promise<MbPreset> {
   const current = parseMbCurrentPresetNumber(await unit.read(mbReadCurrentPresetNumber()));
@@ -61,7 +61,7 @@ export async function setVolume(unit: MatriboxConnection, volume: number): Promi
   const frame = mbSetPatchVolume(volume); // checked before anything is read
   const before = mbAssignments(await readLoaded(unit)).volume;
   await unit.write(frame);
-  return experimental([`Patch volume ${before} → ${volume}`]);
+  return withCheck([`Patch volume ${before} → ${volume}`]);
 }
 
 /** Footswitch `footswitch` (A..D) toggles the block in stomp mode, or stops toggling it, through the CTRL its press runs; checked by reading the preset back. */
@@ -76,7 +76,7 @@ export async function assignFootswitch(unit: MatriboxConnection, preset: MbResol
     throw new Error(`the unit echoed the footswitch write, but footswitch ${SWITCHES[index]} ${options.assign ? 'does not toggle' : 'still toggles'} slot ${block.slot + 1} when read back`);
   const names = slots.map((s) => preset.chain.find((b) => b.slot === s)?.module ?? `slot ${s + 1}`);
   const via = ctrl === null ? '' : ` (through CTRL ${ctrl + 1})`;
-  return experimental([`Footswitch ${SWITCHES[index]} ${options.assign ? 'now toggles' : 'no longer toggles'} ${block.position} ${block.module}${via}. It toggles: ${names.join(', ') || 'nothing'}.`]);
+  return withCheck([`Footswitch ${SWITCHES[index]} ${options.assign ? 'now toggles' : 'no longer toggles'} ${block.position} ${block.module}${via}. It toggles: ${names.join(', ') || 'nothing'}.`]);
 }
 
 /** CTRL 1..4 → 0..3. */
@@ -92,7 +92,7 @@ export async function assignCtrl(unit: MatriboxConnection, preset: MbResolvedPre
   await unit.write(mbAssignCtrl(ctrl, block.slot, options.assign));
   const slots = mbAssignments(await readLoaded(unit)).ctrl[ctrl] ?? [];
   if (slots.includes(block.slot) !== options.assign) throw new Error(`the unit echoed the CTRL write, but CTRL ${options.ctrl} reads back as slots ${slots.map((s) => s + 1).join(', ') || 'none'}`);
-  return experimental([`CTRL ${options.ctrl} ${options.assign ? 'now holds' : 'no longer holds'} ${block.position} ${block.module}.`]);
+  return withCheck([`CTRL ${options.ctrl} ${options.assign ? 'now holds' : 'no longer holds'} ${block.position} ${block.module}.`]);
 }
 
 /** What a footswitch runs in stomp mode on a press (or a hold); checked by reading section 3 back. */
@@ -103,7 +103,7 @@ export async function setFootswitchFunction(unit: MatriboxConnection, options: {
   const read = mbAssignments(await readLoaded(unit)).footswitches[index];
   const now = options.hold ? read?.hold : read?.press;
   if (now !== fn) throw new Error(`the unit echoed the footswitch write, but footswitch ${SWITCHES[index]} reads back as ${mbFsFunctionName(now ?? 0)}`);
-  return experimental([`Footswitch ${SWITCHES[index]} ${options.hold ? 'held' : 'pressed'}: ${mbFsFunctionName(fn)} (stomp mode).`]);
+  return withCheck([`Footswitch ${SWITCHES[index]} ${options.hold ? 'held' : 'pressed'}: ${mbFsFunctionName(fn)} (stomp mode).`]);
 }
 
 const QK_TARGETS: Readonly<Record<string, number | null>> = { none: null, bpm: MB_QK_BPM, tempo: MB_QK_BPM, volume: MB_QK_VOLUME };
@@ -129,7 +129,7 @@ export async function assignQuickKnob(unit: MatriboxConnection, preset: MbResolv
   const read = mbAssignments(await readLoaded(unit)).quickKnobs[options.knob - 1];
   if (read?.target !== target || (target !== null && read.paramId !== paramId))
     throw new Error(`the unit echoed the quick-knob write, but knob ${options.knob} reads back as target ${read?.target ?? 'none'}, parameter ${read?.paramId}`);
-  return experimental([`Quick knob ${options.knob} → ${what}`]);
+  return withCheck([`Quick knob ${options.knob} → ${what}`]);
 }
 
 /** Expression entry 1..9 moves a block's parameter between min and max (0..100); checked by reading section 7 back. */
@@ -146,7 +146,7 @@ export async function assignExpression(unit: MatriboxConnection, preset: MbResol
       `the unit echoed the expression write, but entry ${options.entry} reads back as slot ${read?.slot ?? 'none'}, parameter ${read?.paramId}: the field order of this write may be wrong (docs/matribox.md)`,
     );
   }
-  return experimental([`Expression entry ${options.entry} → ${block.position} ${block.module} ${model.name} ${param.name}, ${round(min)}..${round(max)} %`]);
+  return withCheck([`Expression entry ${options.entry} → ${block.position} ${block.module} ${model.name} ${param.name}, ${round(min)}..${round(max)} %`]);
 }
 
 /** Changes the heel (min) and/or toe (max) end of an expression entry, 0..100. */
@@ -156,7 +156,7 @@ export async function setExpressionRange(unit: MatriboxConnection, options: { en
   const frames = [...(options.min === undefined ? [] : [mbSetExpressionMin(entry, options.min)]), ...(options.max === undefined ? [] : [mbSetExpressionMax(entry, options.max)])];
   for (const frame of frames) await unit.write(frame);
   const read = mbAssignments(await readLoaded(unit)).expression[entry];
-  return experimental([`Expression entry ${options.entry}: ${round(read?.min ?? Number.NaN)}..${round(read?.max ?? Number.NaN)} %`]);
+  return withCheck([`Expression entry ${options.entry}: ${round(read?.min ?? Number.NaN)}..${round(read?.max ?? Number.NaN)} %`]);
 }
 
 /** The assignments of the loaded preset, for matribox_get_assignments. */

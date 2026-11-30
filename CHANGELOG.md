@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Matribox II Pro support is now stable: validated on the owner's unit; the editor's experimental banner and LED, and the 'experimental' notes in the MCP tool answers, README and docs, are removed.
+
 ## [1.5.1] - 2026-11-30
 
 ### Added

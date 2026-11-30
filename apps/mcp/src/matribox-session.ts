@@ -1,8 +1,7 @@
 /**
  * The Matribox II Pro as the MCP tools see it. Like the Pocket Master session, every call opens its
  * own connection and closes it, and calls run one at a time. The model catalog is core's built-in
- * MB_CATALOG (tests give their own). Writes (experimental,
- * validated on one unit only so far) change the loaded preset; only savePreset stores it, after a
+ * MB_CATALOG (tests give their own). Writes change the loaded preset; only savePreset stores it, after a
  * backup of the slot it overwrites.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -80,9 +79,9 @@ import {
 const SAVE_CHECKS = 3;
 const SAVE_CHECK_MS = 300;
 const round = (n: number) => String(Number(n.toFixed(2)));
-const experimental = (lines: readonly string[]) => [...lines, EXPERIMENTAL].join('\n');
-/** The whole-preset write (import, restore) is decoded from a capture and checked on one unit so far. */
-export const UNCHECKED = "Experimental: the whole-preset write is decoded from the official editor's traffic and checked on one unit so far. Check the result with matribox_get_preset and by ear.";
+const withCheck = (lines: readonly string[]) => [...lines, EXPERIMENTAL].join('\n');
+/** The whole-preset write (import, restore) is decoded from a capture. */
+export const UNCHECKED = "The whole-preset write is decoded from the official editor's traffic. Check the result with matribox_get_preset and by ear.";
 const sectionHex = (preset: MbPreset, id: number) => toHex(preset.sections.find((s) => s.id === id)?.body ?? new Uint8Array());
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 type Target = { index: number; label: string; name: string };
@@ -230,14 +229,14 @@ export class MatriboxSession {
   renameIr(options: { slot: number; name: string }): Promise<string> {
     return this.#use(async (unit) => {
       const names = await mbWriteIrName(unit, options.slot - 1, options.name);
-      return experimental([`User IR ${options.slot} is now "${names[options.slot - 1]?.trim() ?? ''}".`]);
+      return withCheck([`User IR ${options.slot} is now "${names[options.slot - 1]?.trim() ?? ''}".`]);
     });
   }
 
   /** The drum machine: changes it (checked before the unit is opened) and reads it back; no change only reads it. */
   setDrums(request: MbDrumRequest): Promise<string> {
     const change = mbDrumChangeOf(request);
-    return this.#use(async (unit) => experimental([mbDrumText(change ? await mbWriteDrum(unit, change) : await mbReadDrumState(unit))]));
+    return this.#use(async (unit) => withCheck([mbDrumText(change ? await mbWriteDrum(unit, change) : await mbReadDrumState(unit))]));
   }
 
   listCaptures(): Promise<string> {
@@ -282,7 +281,7 @@ export class MatriboxSession {
       const before = block.params.find((p) => p.id === param.id)?.value;
       const after = setValue(model, values, options.parameter, options.value);
       const shown = mbIsSynced(param, after) ? `${mbSyncName(value)} (index ${round(value)})` : round(value);
-      return experimental([`${block.module} ${model.name}: ${param.name} ${before === undefined ? '' : `${round(before)} → `}${shown}`]);
+      return withCheck([`${block.module} ${model.name}: ${param.name} ${before === undefined ? '' : `${round(before)} → `}${shown}`]);
     });
   }
 
@@ -290,7 +289,7 @@ export class MatriboxSession {
     return this.#use(async (unit) => {
       const block = findBlock((await this.#loaded(unit)).preset, options.block);
       await unit.write(mbSetBlockOn(block.slot, options.on));
-      return experimental([`${block.module} ${block.model?.name ?? 'unknown model'}: ${options.on ? 'on' : 'off'}`]);
+      return withCheck([`${block.module} ${block.model?.name ?? 'unknown model'}: ${options.on ? 'on' : 'off'}`]);
     });
   }
 
@@ -299,7 +298,7 @@ export class MatriboxSession {
     const index = parseMbPresetLabel(options.preset);
     return this.#use(async (unit) => {
       await unit.write(mbSelectPreset(index));
-      return experimental([`Loaded ${mbPresetLabel(index)}.`]);
+      return withCheck([`Loaded ${mbPresetLabel(index)}.`]);
     });
   }
 
@@ -312,7 +311,7 @@ export class MatriboxSession {
       await unit.write(mbChangeModel(block.slot, module.index, model.fxid));
       const now = findBlock((await this.#loaded(unit)).preset, String(block.position));
       const values = now.params.map((p) => `${p.name} ${round(p.value)}`).join(', ');
-      return experimental([`${module.name}: ${block.model?.name ?? 'unknown model'} → ${modelTitle(model)}${values ? `: ${values}` : ''}`]);
+      return withCheck([`${module.name}: ${block.model?.name ?? 'unknown model'} → ${modelTitle(model)}${values ? `: ${values}` : ''}`]);
     });
   }
 
@@ -332,7 +331,7 @@ export class MatriboxSession {
         if (slot === undefined) throw new Error(`Matribox II PRO did not add the block at ${position}`);
         const on = options.on ?? true;
         await MatriboxSession.#writeAll(unit, [...MatriboxSession.#paramFrames(modelValues(model, slot, options.params)), ...(on ? [] : [mbSetBlockOn(slot, false)])]);
-        return experimental([`Added ${module.name} ${modelTitle(model)} at ${position}${on ? '' : ' (off)'}${values.length ? `: ${describeValues(model, values)}` : ''}`]);
+        return withCheck([`Added ${module.name} ${modelTitle(model)} at ${position}${on ? '' : ' (off)'}${values.length ? `: ${describeValues(model, values)}` : ''}`]);
       });
     });
   }
@@ -341,7 +340,7 @@ export class MatriboxSession {
     return this.#use(async (unit) => {
       const block = findBlock((await this.#loaded(unit)).preset, options.block);
       await unit.write(mbRemoveBlock(block.position - 1));
-      return experimental([`Removed ${block.module} ${block.model?.name ?? 'unknown model'} from ${block.position}.`]);
+      return withCheck([`Removed ${block.module} ${block.model?.name ?? 'unknown model'} from ${block.position}.`]);
     });
   }
 
@@ -353,9 +352,9 @@ export class MatriboxSession {
       const count = preset.chain.length;
       if (!Number.isInteger(options.to) || options.to < 1 || options.to > count) throw new Error(`to must be 1..${count}, got ${options.to}`);
       const what = `${block.module} ${block.model?.name ?? 'unknown model'}`;
-      if (options.to === block.position) return experimental([`${what} is already at ${block.position}.`]);
+      if (options.to === block.position) return withCheck([`${what} is already at ${block.position}.`]);
       await unit.write(mbMoveBlock(block.position - 1, options.to - 1));
-      return experimental([`Moved ${what} from ${block.position} to ${options.to}.`]);
+      return withCheck([`Moved ${what} from ${block.position} to ${options.to}.`]);
     });
   }
 
@@ -385,7 +384,7 @@ export class MatriboxSession {
           }
           throw new Error(`${reason(error)} Nothing was applied: the Matribox is back as it was.`);
         }
-        return experimental([...plan.lines, 'Nothing is stored until matribox_save_preset.']);
+        return withCheck([...plan.lines, 'Nothing is stored until matribox_save_preset.']);
       });
     });
   }
@@ -461,7 +460,7 @@ export class MatriboxSession {
   /** Stores the loaded preset (unsaved edits included) in slot `preset` under `name`, after a backup of what the slot holds. */
   savePreset(options: { preset: string; name: string; confirm: string }): Promise<string> {
     const target = checkSave(options.preset, options.confirm, options.name);
-    return this.#use(async (unit) => experimental(await this.#save(unit, target)));
+    return this.#use(async (unit) => withCheck(await this.#save(unit, target)));
   }
 
   /**

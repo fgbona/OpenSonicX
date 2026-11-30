@@ -11,7 +11,7 @@
 Editor livre e de código aberto para pedaleiras Sonicake: no navegador, como app desktop e como
 servidor MCP, para um assistente de IA montar na pedaleira o timbre que você descrever.
 
-- **Sonicake Matribox II Pro** (experimental): o editor completo no estilo estação de trabalho,
+- **Sonicake Matribox II Pro**: o editor completo no estilo estação de trabalho,
   com cadeia de sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM,
   controles e backups ([docs/matribox.md](docs/matribox.md), em inglês).
 - **Sonicake Pocket Master**: editor completo, por USB MIDI ou Bluetooth.
@@ -33,8 +33,9 @@ donos, usados só para descrever o equipamento modelado.
 > **Status: 1.x.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
 > conferidos numa pedaleira real, no computador e num tablet Android (USB e Bluetooth). Todo
 > salvamento faz backup do slot que vai sobrescrever, a menos que você dispense isso naquele
-> salvamento. A Matribox II Pro é **experimental**: cada escrita foi conferida em uma unidade até
-> agora. As capturas de tela daqui foram feitas com pedaleiras simuladas.
+> salvamento. O editor da Matribox II Pro também é estável: cada recurso
+> foi conferido numa unidade real, leitura, edição ao vivo, salvar, backups, IRs, clones,
+> controles e o assistente de IA. As capturas de tela daqui foram feitas com pedaleiras simuladas.
 
 ## A estação de trabalho
 
@@ -156,10 +157,9 @@ Backups e Global e EQ.
 
 - **Matribox II Pro, conferido na unidade do dono:** leitura dos presets, edições ao vivo
   (parâmetros, liga/desliga, modelos, adicionar, remover, mover), salvar num slot, importar e
-  exportar preset inteiro, backups, e volume do patch, footswitches e pedal de expressão. **Ainda
-  não conferido na unidade:** acompanhar mudanças feitas na unidade (troca de preset, bloco
-  ligado/desligado, knobs), e o
-  zigue-zague com um preset longo (está coberto por testes numa unidade simulada). Trate como experimental.
+  exportar preset inteiro, backups, volume do patch, footswitches e pedal de expressão, IRs do
+  usuário e clones NAM, acompanhar os knobs, o tap tempo e o pedal de expressão da unidade, e o
+  zigue-zague com um preset longo.
 
 - **Firmware da pedaleira:** testado na **V1.3.3**. O editor lê a versão da pedaleira (aparece em
   *Opções globais*) e avisa quando é outra, que pode se comportar diferente.
@@ -265,8 +265,7 @@ você as vê e pode desfazer. O token nunca vai para os logs. Mais em [SECURITY.
 
 > Pocket Master: leitura, edição ao vivo, reverter e salvar com backup foram conferidos numa
 > pedaleira; restaurar e arquivos de preset foram conferidos numa pedaleira simulada. Matribox II
-> Pro: cada ferramenta de escrita foi conferida em uma unidade (experimental), exceto importar e
-> restaurar o preset inteiro e os controles ao vivo (volume, atribuições, MIDI CC).
+> Pro: as ferramentas de escrita foram conferidas na unidade do dono.
 
 O `apps/mcp` deixa um assistente como o Claude ler e ajustar o seu som numa conversa ("mais ganho
 no amp", "experimenta o perfil Randall", "salva isso no P12"). Ele roda no seu computador e fala
@@ -325,7 +324,7 @@ Ferramentas: `get_preset`, `list_presets`, `list_models`, `edit_preset`, `select
   mudar as duas pastas). O servidor só lê e grava arquivos dentro dessas pastas.
 - Arquivos `.prst` exportados pelo próprio app da Sonicake também podem ser importados, aqui e no
   Importar preset do editor web.
-- **Matribox II Pro (experimental):** o mesmo servidor lê e edita uma Matribox II Pro.
+- **Matribox II Pro:** o mesmo servidor lê e edita uma Matribox II Pro.
   `which_pedal` diz qual pedaleira está ligada. Leitura: `matribox_get_preset`,
   `matribox_list_presets`, `matribox_list_models`, `matribox_list_irs`, `matribox_list_captures`.
   Edição ao vivo do preset carregado: `matribox_set_param`, `matribox_set_module_on`,
@@ -346,17 +345,16 @@ Ferramentas: `get_preset`, `list_presets`, `list_models`, `edit_preset`, `select
   atribuições dos knobs, do pedal de expressão e dos footswitches, volume e andamento), e a
   pedaleira já guarda no slot; antes é feito o backup do slot. A escrita do app oficial foi
   conferida numa pedaleira, e a nossa (os mesmos dados, sem compressão) também.
-  Controles ao vivo (experimentais, conferidos em uma unidade até agora):
+  Controles ao vivo:
   `matribox_get_assignments`, `matribox_set_volume`, `matribox_assign_footswitch`,
   `matribox_assign_expression`, `matribox_set_expression_range` (decodificados do app oficial), e
   os MIDI Control Changes do manual `matribox_tuner`, `matribox_tap_tempo`, `matribox_set_bpm`,
   `matribox_looper`, `matribox_drum`, `matribox_ctrl`, `matribox_quick_knob` (no canal MIDI da
   unidade, 1 por padrão; o MIDI In Source dela precisa incluir USB). A lista de modelos vem embutida.
-  `matribox_load_ir` (experimental, conferido em uma
-  unidade até agora) carrega um WAV de `~/.pocket-master-editor/irs` no slot de IR do usuário
+  `matribox_load_ir` carrega um WAV de `~/.pocket-master-editor/irs` no slot de IR do usuário
   1..20, convertido como o editor oficial faz e refeito byte a byte a partir dos envios dele;
   `confirm` repete `IR<slot>` e um slot ocupado só é sobrescrito com `replace: true`. `matribox_upload_clone`
-  (experimental) grava uma captura NAM (achada com `search_tone3000`, ou um `.nam` em
+  grava uma captura NAM (achada com `search_tone3000`, ou um `.nam` em
   `~/.pocket-master-editor/nams`) num slot CLONE, convertida e conferida antes; `confirm` repete
   `CLONE<slot>` e um slot ocupado só é sobrescrito com `replace: true`. Também existem
   `matribox_set_drums`, `matribox_assign_ctrl`, `matribox_assign_quick_knob`,

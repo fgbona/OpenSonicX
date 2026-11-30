@@ -230,7 +230,6 @@
 }
 :root:root .sheet { border: 0; border-radius: 8px; background: var(--ws-panel); box-shadow: var(--ws-bevel), 0 0 0 1px rgba(0, 0, 0, 0.7), 0 30px 80px rgba(0, 0, 0, 0.6); }
 :root:root .sheet-title { font-size: 1.125rem; letter-spacing: 0.16em; }
-:root:root .mb-banner { border-radius: 4px; background: color-mix(in srgb, var(--ws-amber) 8%, var(--ws-panel)); border-left-color: var(--ws-amber); font-size: 0.8125rem; }
 
 /* ── Motion: quick and tactile; none for those who ask for less ───────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
@@ -256,7 +255,6 @@
 :root:root[data-theme='light'] .lang-switch button { color: #3f444b; }
 :root:root[data-theme='light'] .segmented button.is-on, :root:root[data-theme='light'] .segmented button[aria-checked='true'] { box-shadow: var(--ws-bevel), 0 0 0 1px rgba(0, 0, 0, 0.25); }
 :root:root[data-theme='light'] .segmented button { color: #3f444b; }
-:root:root[data-theme='light'] .mb-banner { color: var(--ws-ink-2); }
 :root:root[data-theme='light'] .btn-link { color: #2f3338; }
 /* The sync line never changes the display's height while it reads, below the shell: it keeps a line of its own. */
 @media (max-width: 1279px), (max-height: 799px) {
@@ -272,24 +270,6 @@
 }
 /* A block brought into view keeps a little room around it, clear of the screen's edge. */
 .tile, .mb-tile-add { scroll-margin: 16px; }
-
-/* ── The experimental notice as an LED with a tooltip, in the preset bar ──────────────────── */
-.ws-status-led { position: relative; display: inline-flex; }
-.ws-status-led-button {
-  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 5px; cursor: help;
-  background: var(--ws-recess); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-:root[data-theme='light'] .ws-status-led-button { background: #f3f4f6; }
-.ws-status-led-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ws-amber); box-shadow: 0 0 8px var(--ws-amber); }
-.ws-status-led-button:focus-visible { outline: 2px solid var(--ws-amber); outline-offset: 2px; }
-.ws-status-led-tip {
-  position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: max-content; max-width: min(360px, 80vw);
-  padding: 10px 12px; border-radius: 5px; font-size: 0.8125rem; line-height: 1.4; color: var(--ws-ink);
-  background: var(--ws-panel-2); box-shadow: var(--ws-bevel), 0 0 0 1px rgba(0, 0, 0, 0.6), 0 12px 28px rgba(0, 0, 0, 0.5);
-  visibility: hidden; opacity: 0; transition: opacity 140ms var(--ws-ease), visibility 0s linear 140ms;
-}
-.ws-status-led:hover .ws-status-led-tip, .ws-status-led:focus-within .ws-status-led-tip { visibility: visible; opacity: 1; transition: opacity 140ms var(--ws-ease); }
-@media (prefers-reduced-motion: reduce) { .ws-status-led-tip { transition: none; } }
 
 /* ── Block panel fill: the screen (or the gear) beside a centred row of knobs ─────────────── */
 .ws-face-row.has-visual { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 18px 32px; align-items: center; }

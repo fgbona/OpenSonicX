@@ -1,7 +1,7 @@
 /**
  * MCP tools for the Matribox II Pro's remaining live controls: patch volume, footswitch and
  * expression-pedal assignments (SysEx, echoed, read back), and the manual's MIDI Control Changes
- * (tuner, tempo, looper, drum machine, CTRL 1-4, quick knobs). All experimental.
+ * (tuner, tempo, looper, drum machine, CTRL 1-4, quick knobs).
  */
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -12,7 +12,7 @@ type Run = (tool: string, run: () => Promise<string>) => Promise<{ content: { ty
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const LIVE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
-const EXPERIMENTAL = "Experimental: decoded from the official editor's traffic and the manual, checked on one unit so far.";
+const EXPERIMENTAL = "Decoded from the official editor's traffic and the manual. Check the result on the unit.";
 const live = (what: string) => `Matribox II Pro: ${what} The change is live in the loaded preset; nothing is stored until matribox_save_preset (loading another preset discards it). ${EXPERIMENTAL}`;
 const cc = (what: string) =>
   `Matribox II Pro: ${what} Sent as a MIDI Control Change (from the manual); the unit sends no answer, and it acts only when its MIDI channel matches (or is Omni) and its "MIDI In Source" includes USB. ${EXPERIMENTAL}`;
@@ -182,7 +182,7 @@ export function registerMatriboxLive(server: McpServer, run: Run, matribox: () =
     'matribox_rename_ir',
     {
       title: 'Rename a Matribox user IR',
-      description: `Matribox II Pro: renames user IR slot 1..20 (1..16 printable ASCII characters); the IR in it stays. Checked by reading the names back. ${EXPERIMENTAL}`,
+      description: `Matribox II Pro: renames user IR slot 1..20 (1..16 printable ASCII characters); the IR in it stays. Checked by reading the names back.`,
       inputSchema: { slot: z.number().int().min(1).max(MB_IR_SLOTS), name: z.string().min(1).max(16) },
       annotations: LIVE,
     },

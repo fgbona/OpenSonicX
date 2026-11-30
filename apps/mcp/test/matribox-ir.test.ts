@@ -22,7 +22,7 @@ test('matribox_load_ir uploads the WAV into an empty slot and reads the names ba
   const { client, fake } = await withIr();
   const out = await call(client, 'matribox_load_ir', { file: 'teste-impulso.wav', slot: 8, confirm: 'ir8' });
   assert.match(out, /Loaded "teste-impulso" into User IR 8\./);
-  assert.match(out, /Experimental/);
+  assert.match(out, /Check the slot/);
   assert.match(out, /User IR 8: teste-impulso\n/);
   assert.equal(fake.irUploads.length, 1);
   assert.equal(toHex(fake.irUploads[0] as Uint8Array), toHex(mbIrUploadData(7, 'teste-impulso', WAV)));
