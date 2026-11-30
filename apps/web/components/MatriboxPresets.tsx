@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { mbPresetLabel, type MbPresetName } from '@pocket-master/core';
 import { Dialog } from './Dialog';
 import { useI18n } from './I18n';
-import { sharedPrefix, slotRole } from '@/lib/workstation/banks';
+import { chipRole, sharedPrefix } from '@/lib/workstation/banks';
 import { RoleChip } from './workstation/RoleButtons';
 
 interface Props {
@@ -86,7 +86,7 @@ export function MatriboxPresets({ names, current, edited, onLoad, onOrganize }: 
                   >
                     <span className="sidebar-badge">{p.label}</span>
                     <span className={`sidebar-name${p.name.trim() ? '' : ' muted'}`}>{p.name.trim() || t('mb.unnamed')}</span>
-                    <RoleChip role={slotRole(p.i, BANK_SIZE)} />
+                    <RoleChip role={chipRole(p.name, p.i, BANK_SIZE)} />
                     {p.i === current && edited && <span className="ws-dirty-dot" aria-hidden="true" />}
                   </button>
                 </li>
