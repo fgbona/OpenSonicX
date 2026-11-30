@@ -301,8 +301,13 @@ is the setting, `<index>` its channel (MIDI channels: 0 In TRS, 1 In USB, 2 Out 
 for the rest). The unit echoes it with the value it kept, and sends the same message by itself when
 the setting changes on the unit. The official editor streams it while a slider moves (mb-30,
 mb-31), as it does the patch volume; the unit leaves out an answer equal to the previous one within
-150 ms (mb-30: 30 writes, 6 echoes), so the editor sends the newest value only after the echo of the
-one before, and a missing echo ends in the link's timeout.
+150 ms (mb-30: 30 writes, 6 echoes; mb-25, the patch volume: 17 writes, 3 echoes, a held echo
+let out after 10 or 150 ms), so the editor sends the newest value only after the echo of the
+one before, and a missing echo ends in the link's timeout. Waiting out that hold paced a drag at about
+7 writes a second, so the link sends the preset-tempo read (`04 00 05 01`) right after each set param,
+patch-volume or global write: its answer is another notice, which lets the held echo out first (the
+knob flush's mechanism, waveod), and a drag streams at the unit's round trip (in the simulation of
+the firmware's queue, 50 writes went from 7 s to under 50 ms). Not yet checked on the unit.
 
 **Never sent** (waveod): flag 1, cmd `11`, `<n> 90 00 00` deletes clone capture n; flag `0E`, cmd `05`
 restarts the unit in its bootloader. The core has no builder for either.

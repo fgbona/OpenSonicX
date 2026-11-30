@@ -1,7 +1,8 @@
 import { test, mock, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { matriboxLink, MATRIBOX_FLUSH_MS } from '../src/matribox/link.ts';
-import { parseMbFrame } from '../src/matribox/frame.ts';
+import { MB_WRITE, parseMbFrame } from '../src/matribox/frame.ts';
+import { mbSetParam, mbSetPatchVolume } from '../src/matribox/write.ts';
 import { unwrapMbMessage, wrapMbMessage } from '../src/matribox/message.ts';
 import type { MbNotice } from '../src/matribox/notice.ts';
 import { replyFrames } from './fake-matribox.ts';
@@ -14,7 +15,8 @@ const word = (data: ArrayLike<number>) => Array.from(data).slice(0, 4).join(',')
  * The stock firmware's notice queue (FUN_0003568C, as zxmarcos/waveod src/editor/server.c
  * reimplements it): the same notice again is held (the newest kept) until 150 ms pass without one
  * or 10 are held; any other notice sends the held one first. It answers the patch-volume and
- * preset-tempo reads through the same queue. `now` is the simulated clock.
+ * preset-tempo reads, and echoes the host's writes, through the same queue (capture mb-25: the
+ * official editor's volume drag, 17 writes, 3 echoes). `now` is the simulated clock.
  */
 function holdingUnit(volume: number, tempo = 120) {
   let receiver: ((bytes: Uint8Array) => void) | null = null;
@@ -42,7 +44,9 @@ function holdingUnit(volume: number, tempo = 120) {
     reads,
     port: {
       send: (bytes: Uint8Array) => {
-        const { data } = unwrapMbMessage(parseMbFrame(bytes).payload);
+        const frame = parseMbFrame(bytes);
+        const { data } = unwrapMbMessage(frame.payload);
+        if (frame.type === MB_WRITE) return notify(Array.from(data));
         const value = { [word([3, 0, 5, 1])]: volume, [word([4, 0, 5, 1])]: tempo }[word(data)];
         if (value === undefined) throw new Error('unexpected request');
         reads.push(now);
@@ -124,3 +128,44 @@ test('without a flush the patch-volume knob is held like the others', (t) => {
   t.diagnostic(`volume knob, no flush: worst ${worst} ms`);
   assert.ok(worst >= HOLD_MS, `worst ${worst} ms`);
 });
+
+/** The editor drags a knob: values 1..50, each written once the unit confirmed the one before. */
+async function drag(t: TestContext, write: (value: number) => Uint8Array) {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const unit = holdingUnit(80);
+  const link = matriboxLink(unit.port, 1000, MATRIBOX_FLUSH_MS);
+  link.onNotice(() => undefined); // the web editor listens: the tempo read's answer must reach no write
+  let now = 0;
+  const confirmed: number[] = [];
+  let failure: unknown = null;
+  void (async () => {
+    for (let value = 1; value <= 50; value++) {
+      await link.write(write(value));
+      confirmed.push(now);
+    }
+  })().catch((e) => {
+    failure = e;
+  });
+  for (; now <= 3000 && confirmed.length < 50 && !failure; now++) {
+    unit.tick(now);
+    mock.timers.tick(1);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  link.onNotice(null);
+  assert.equal(failure, null);
+  return confirmed;
+}
+
+for (const [what, write] of [
+  ['a block parameter', (v: number) => mbSetParam(2, null, 0, v)],
+  ['the patch volume', (v: number) => mbSetPatchVolume(v)],
+] as const) {
+  test(`a drag of ${what} from the editor streams: the unit's held echo is let out at once`, async (t) => {
+    const confirmed = await drag(t, write);
+    t.diagnostic(`50 writes confirmed by ${confirmed.at(-1)} ms`);
+    // Waiting out the unit's 150 ms hold of a repeated echo, 50 steps took 7 s (about 7 a second).
+    assert.equal(confirmed.length, 50);
+    assert.ok((confirmed.at(-1) as number) < 50, `last confirmed at ${confirmed.at(-1)} ms`);
+  });
+}
