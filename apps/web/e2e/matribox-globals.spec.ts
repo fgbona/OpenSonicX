@@ -150,6 +150,8 @@ test('Global options follows the settings changed on the unit', async ({ page, u
   const dialog = await openGlobals(page);
   const mode = dialog.getByRole('radiogroup', { name: 'Footswitch mode' });
   await expect(mode.getByRole('radio', { name: 'Preset' })).toHaveAttribute('aria-checked', 'true');
+  // The settings are read once the editor connects; a notice sent before that read lands is dropped.
+  await expect(mode.getByRole('radio', { name: 'Stomp' })).toBeEnabled();
   await fromUnit(page, unit.onUnitGlobal('currentMode', 0));
   await expect(mode.getByRole('radio', { name: 'Stomp' })).toHaveAttribute('aria-checked', 'true');
 
