@@ -101,7 +101,9 @@ export function ConvertPreset({ pedal, disabled, loaded, incoming, onIncomingClo
                 </div>
                 <section className="changes convert-report" aria-label={t('convert.report')}>
                   <h3>{t('convert.report')}</h3>
-                  <ul>
+                  {/* It scrolls when long: focusable, so the keyboard can scroll it too. */}
+                  {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard (WCAG 2.1.1) */}
+                  <ul tabIndex={0}>
                     {report.blocks.map((b, i) => (
                       <li key={i}>
                         <span>
