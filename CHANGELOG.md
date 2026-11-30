@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-11-30
+
 ### Fixed
 
 - Project page: the three "Open the editor" links (top bar, hero, "In the browser") open the editor in a new tab, so the project page stays open.
@@ -2093,7 +2095,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.5.2...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.5.3...HEAD
+[1.5.3]: https://github.com/fgbona/OpenSonicX/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/fgbona/OpenSonicX/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/fgbona/OpenSonicX/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/fgbona/OpenSonicX/compare/v1.4.1...v1.5.0
