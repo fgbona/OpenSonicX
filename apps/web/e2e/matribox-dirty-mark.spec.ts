@@ -36,6 +36,10 @@ for (const lang of ['PT', 'EN'] as const) {
       expect(f.style).toBe('solid');
       expect(f.width).toBeGreaterThanOrEqual(2);
     }
+    // The Save button wears the same frame while the preset has unsaved edits.
+    const save = page.getByRole('button', { name: lang === 'PT' ? 'Salvar…' : 'Save…', exact: true });
+    await expect(save).toHaveClass(/is-unsaved/);
+    expect(await save.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
     // A toggle that is not edited carries no frame.
     const clean = page.locator('.editor-toggle:not(.is-dirty)');
     for (let i = 0; i < (await clean.count()); i++) expect((await clean.nth(i).evaluate(frame)).style).toBe('none');

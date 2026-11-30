@@ -173,10 +173,15 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
 }
 /* A switch or list: an amber frame round the value chip instead of the dot; the dot stays for screen readers. */
 .editor-toggle > .ws-param-dirty { width: 1px; height: 1px; clip-path: inset(50%); }
-.editor-toggle.is-dirty > .knob-value {
-  outline: 2px solid var(--ws-amber); outline-offset: 2px; border-radius: 3px;
+/* The Save button wears the same frame while the loaded preset has edits not stored. */
+.editor-toggle.is-dirty > .knob-value, .btn.is-unsaved {
+  outline: 2px solid var(--ws-amber); outline-offset: 2px;
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ws-amber) 55%, transparent));
 }
+.editor-toggle.is-dirty > .knob-value { border-radius: 3px; }
+/* A synced Time or Rate shows only its menu: the frame goes on the menu. */
+.editor-toggle.is-dirty > .param-select { outline: 2px solid var(--ws-amber); outline-offset: 2px; }
+.knob-value-spacer { min-height: 1.6em; }
 .ws-role-free { color: var(--label-2); }
 .ws-global { display: grid; gap: 12px; justify-items: start; padding: 16px; }
 .ws-global p { margin: 0; }

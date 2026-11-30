@@ -37,9 +37,8 @@ export function MatriboxParam({ param, spec, disabled, dirty = false, sync, onCh
     return (
       <div className={`editor-toggle${dirty ? ' is-dirty' : ''}`}>
         {dirty && <DirtyMark />}
-        <span className="knob-value" aria-hidden="true">
-          {mbFormatValue(index, spec ?? {}, sync)}
-        </span>
+        {/* The menu already shows the division: an empty row keeps it level with the knobs. */}
+        <span className="knob-value-spacer" aria-hidden="true" />
         <select className="param-select" aria-label={t('block.syncSelect', { name: param.name })} value={index} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
           {MB_SYNC_DIVISIONS.map((_, i) => (
             <option key={i} value={i}>

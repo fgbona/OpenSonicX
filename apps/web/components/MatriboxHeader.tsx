@@ -66,7 +66,7 @@ export function MatriboxHeader(p: Props) {
           <button type="button" className="btn btn-icon" disabled={p.disabled || !p.canRedo} aria-label={t('action.redo')} title={t('action.redo')} onClick={p.onRedo}>
             <RedoIcon />
           </button>
-          <button type="button" className="btn" disabled={p.disabled} onClick={p.onSave}>
+          <button type="button" className={p.edited ? 'btn is-unsaved' : 'btn'} disabled={p.disabled} onClick={p.onSave} title={p.edited ? t('ws.paramEdited') : undefined}>
             {t('action.save')}
           </button>
           <MatriboxMore>

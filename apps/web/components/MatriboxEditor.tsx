@@ -109,7 +109,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
 
   return (
     <div className={unit ? 'layout ws-shell' : 'layout layout-single'}>
-      {unit && <MatriboxPresets names={unit.names} current={unit.current} edited={mb.edited} onLoad={(i) => void mb.select(i)} />}
+      {unit && <MatriboxPresets names={unit.names} current={unit.current} edited={device.edited} onLoad={(i) => void mb.select(i)} />}
       <main className="main">
         {mb.error && !saveOpen && (
           <p className="alert" role="alert">
@@ -125,7 +125,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                 label={mbPresetLabel(unit.current)}
                 name={unit.preset.name}
                 style={unit.preset.style.trim()}
-                edited={mb.edited}
+                edited={device.edited}
                 volume={assignments.volume}
                 disabled={disabled}
                 canUndo={history.canUndo}

@@ -8,6 +8,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Save button (Matribox and Pocket Master): while the loaded preset has edits not stored, the Save button wears the same amber frame as an edited switch, so unsaved work is easy to spot; its tooltip says "Edited, not stored". e2e checks in both editors.
+- Matribox: the edited state (the Save button's frame, "Edited · not stored", the preset's dot) now follows the content: a value set back to what the slot stores is no longer an edit, although the unit keeps its own edited flag.
+- Portuguese UI: switch values read On / Off instead of Ligado / Desligado (also the MIDI Off option in Global options), so a switch keeps its width when it flips, as in English. Screen-reader labels stay in Portuguese.
+- Matribox block panel: a synced delay Time or modulation Rate shows only its tempo-division menu ("1/4 · 750 ms"), not the same text twice as a chip above the menu; an edited one frames the menu.
 - Matribox II Pro support is now stable: validated on the owner's unit; the editor's experimental banner and LED, and the 'experimental' notes in the MCP tool answers, README and docs, are removed.
 
 ## [1.5.1] - 2026-11-30

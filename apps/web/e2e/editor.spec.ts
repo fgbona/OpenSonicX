@@ -406,3 +406,14 @@ test('file pickers carry an empty title, so Chrome shows no "No file chosen" tip
   await expect(inputs).not.toHaveCount(0);
   for (const input of await inputs.all()) await expect(input).toHaveAttribute('title', '');
 });
+
+test('the Save button wears the amber frame while the preset has unsaved edits', async ({ page, pedal }) => {
+  await connect(page, pedal);
+  const save = page.getByRole('button', { name: 'Save…', exact: true });
+  await expect(save).not.toHaveClass(/is-unsaved/);
+  const gain = amp(page).getByRole('slider', { name: /gain/i });
+  await gain.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(save).toHaveClass(/is-unsaved/);
+  expect(await save.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+});

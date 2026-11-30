@@ -99,7 +99,7 @@ export function Toolbar(p: Props) {
             <button type="button" className="btn" onClick={p.onRevert} disabled={!p.modified}>
               {t('action.revert')}
             </button>
-            <button type="button" className="btn" onClick={p.onSave} disabled={p.busy || !p.canSave}>
+            <button type="button" className={p.modified ? 'btn is-unsaved' : 'btn'} onClick={p.onSave} disabled={p.busy || !p.canSave} title={p.modified ? t('ws.paramEdited') : undefined}>
               {t('action.save')}
             </button>
             <button type="button" className="btn" onClick={p.onCopy} disabled={p.busy}>
