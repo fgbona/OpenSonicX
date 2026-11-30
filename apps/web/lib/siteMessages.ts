@@ -158,7 +158,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.phone.alt': 'O editor da Matribox no celular',
   'site.pedals.title': 'Pedaleiras suportadas',
   'site.pedals.mb.name': 'Sonicake Matribox II Pro',
-  'site.pedals.mb.status': 'Stable',
+  'site.pedals.mb.status': 'Estável',
   'site.pedals.mb.text':
     'O editor completo no estilo estação de trabalho, com cadeia de sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM, controles e backups. Leitura, edição ao vivo, salvar e envios foram conferidos numa pedaleira real.',
   'site.pedals.pm.name': 'Sonicake Pocket Master',
