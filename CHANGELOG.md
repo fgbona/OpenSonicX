@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Matribox block panel: the "edited" dot of a switch or list parameter (a delay's Sync and Trail) no longer cuts into the Off / On chip text ("Desligado" in Portuguese); it now sits just outside the text. A new e2e check asserts the dot and the text do not intersect.
+
 ### Documentation
 
 - Buy Me a Coffee: `.github/FUNDING.yml` enables the repository's Sponsor button, and both READMEs show a "Buy me a coffee" badge linking to buymeacoffee.com/fgbona.
