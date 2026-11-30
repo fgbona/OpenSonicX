@@ -54,7 +54,7 @@ test('the guarded link refuses every write path while a reason stands, and lets 
   await assert.rejects(guarded.upload([mbSetBlockOn(0, true)]), /blocked/);
   await assert.rejects(mbWriteGlobalEqOn(guarded, false), /blocked/);
   assert.throws(() => guarded.post(mbSavePreset(5, 'New')), /blocked/);
-  assert.throws(() => guarded.control(mbControlChange(0, 68, 127)), /blocked/);
+  assert.throws(() => guarded.control(mbControlChange(1, 68, 127)), /blocked/);
   assert.equal(fake.controls.length, 0);
   assert.equal(fake.stored(5), undefined);
   assert.equal((await guarded.read(mbReadPresetNames())).length, 7444);
