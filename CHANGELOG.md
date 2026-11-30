@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
+- Buy Me a Coffee: `.github/FUNDING.yml` enables the repository's Sponsor button, and both READMEs show a "Buy me a coffee" badge linking to buymeacoffee.com/fgbona.
 - README (English and Portuguese) shows self-updating badges for total downloads, latest release, CI status, stars and license.
 - README (English and Portuguese) shows tech-stack badges (TypeScript, React, Next.js, Node.js, Electron, Playwright, Biome, Turborepo, Docker, GitHub Actions, MCP).
 
