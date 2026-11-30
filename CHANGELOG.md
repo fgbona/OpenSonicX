@@ -6,6 +6,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Convert a preset to the other pedal (PT-BR "Converter para …"): "Convert to Matribox II Pro…" in the Pocket Master's preset files and "Convert to Pocket Master…" next to the Matribox's Export preset rebuild the loaded preset (unsaved edits included) for the other pedal. A report lists every block: kept on the same gear, approximated (same gear family, or the closest gear), a generic model of the same kind, or not converted and why (user IRs and captured profiles are files on the pedal, the Matribox's knob, footswitch, CTRL and expression assignments name its own blocks, a kind of effect the target lacks, no free place in the chain), plus the parameters that took the target's default. The result downloads as the target's own preset file (Matribox .prst, Pocket Master preset JSON). A file of the other pedal picked in Import opens the same conversion, and then "Load into the edit buffer" puts it on the connected pedal without saving it.
+- Core: a pedal-agnostic tone (`src/tone/`): an ordered chain of blocks with a role, the gear the model is based on, on/off and parameters by semantic name normalized over each model's range (real units kept when both sides know them). Each pedal has an adapter (`toTone`, `fromTone` with a report; `TONE_ADAPTERS`, `convertPreset`), so a new pedal only adds its adapter. Model choice: same gear (spelling normalized), else gear family or closest gear, else the target's generic model, else dropped; deterministic. `encodePreset` writes a Pocket Master edit-buffer dump from a decoded preset and `mbBuildPreset` builds a Matribox preset from a chain.
+- MCP server: `convert_preset` converts a preset file of one pedal to the other offline and returns the converted file content and the report.
+
 ## [1.7.0] - 2026-11-30
 
 ### Added
