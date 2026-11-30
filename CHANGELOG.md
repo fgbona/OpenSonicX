@@ -15,6 +15,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - README and project page: screenshots regenerated with the real pedal colours on the blocks and their drawings.
 - GitHub Sponsors: the repository's Sponsor button now offers GitHub Sponsors (github.com/sponsors/fgbona) next to Buy Me a Coffee.
 
+### Removed
+
+- Removed a Pocket Master tuner probe log (`try-tuner-…txt`) committed by mistake in #145; probe logs (`try-*.txt`) are now ignored.
+
 ## [1.6.0] - 2026-11-30
 
 ### Added
