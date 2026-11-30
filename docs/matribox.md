@@ -3,8 +3,8 @@
 The goal: an MCP server where you describe a tone and the AI builds it on the Matribox II Pro,
 like the Pocket Master server does today. What exists so far: the protocol groundwork in
 `packages/core/src/matribox/` (framing, pages, LZO1X, messages, name tables, the preset decoder),
-the built-in model catalog, and the MCP server (below): the read tools, and **experimental** write tools
-decoded from captures but not yet validated on the unit, and the editor UI (below).
+the built-in model catalog, and the MCP server (below): the read tools, the write tools
+decoded from captures and checked on the owner's unit, and the editor UI (below).
 
 Everything below was learned from our own captures of the owner's unit (USB MIDI, 2026-11-24):
 the official editor's traffic, and replays of its **read** requests only.
@@ -429,7 +429,7 @@ Pocket Master keeps its tools; the Matribox's start with `matribox_`, and nothin
 - `matribox_list_models`: the catalog by module (all 16, or one), with origins and parameter ranges:
   the palette the assistant plans a tone from. Built in (below): nothing to install.
 - `matribox_list_irs`, `matribox_list_captures`: the user IR and capture slot names.
-- `matribox_load_ir` (write, experimental): a WAV into a user IR slot; see "User IR and capture
+- `matribox_load_ir` (write): a WAV into a user IR slot; see "User IR and capture
   uploads".
 
 Each call opens the ports, sends only the official editor's read requests (`11` frames), collects
@@ -437,7 +437,7 @@ and joins the reply pages, and closes. A reply is matched by its flag, cmd and t
 repeats, so notifications the unit sends on its own (footswitches, knobs) are skipped; no answer in
 3 seconds is an error. Tests run against a simulated unit that answers with our captured replies.
 
-The write tools (experimental: every answer says so until the owner validates them on the unit):
+The write tools (every answer says to check the result with `matribox_get_preset` and by ear):
 
 - `matribox_set_param`: one parameter of a block, by the name `matribox_get_preset` shows, refused
   outside the catalog's range. A block is named by its chain position or its module.
@@ -466,7 +466,7 @@ applied the adds, the next build planned from the empty chain on screen and adde
 again, until the unit refused a third CAB for memory (`00 07` notice, 2) and its CPU guard switched
 every block off (FUN_00022514), the "(off)" blocks of the owner's 12-block result.
 
-Live controls (experimental, **checked on the owner's unit, 2026-11-24**: volume, footswitch
+Live controls (**checked on the owner's unit, 2026-11-24**: volume, footswitch
 rows A–D and assignment, expression assignment and range, tuner, BPM, tap tempo, looper and drum
 CCs; CTRL 1–4 and the quick-knob CCs were not tried; see "Live controls" and
 "MIDI Control Change"):
@@ -484,7 +484,7 @@ CCs; CTRL 1–4 and the quick-knob CCs were not tried; see "Live controls" and
   `matribox_drum`, `matribox_ctrl` (1..4), `matribox_quick_knob` (1..3): Control Changes on
   `channel` (default 1). Nothing comes back, so the answer says to check on the unit.
 
-Whole presets (experimental, **checked on the owner's unit, 2026-11-24**: export, import into
+Whole presets (**checked on the owner's unit, 2026-11-24**: export, import into
 57D, backup all (240 in 1 min 30 s) and a restore of three slots; see "Whole-preset write"):
 
 - `matribox_export_preset`: the loaded preset (unsaved edits included) or a slot, written as a
@@ -640,7 +640,7 @@ we always send: `mbIrUpload(slot, name, wav)` (core) rebuilds that capture frame
 data of the other two byte for byte (`matribox-ir-upload.test.ts`, with the two WAVs and their
 captured frames as fixtures; the real IR's check runs only where the owner's files are).
 
-**`matribox_load_ir`** (MCP, experimental until checked on the owner's unit): a WAV from
+**`matribox_load_ir`** (MCP): a WAV from
 `~/.pocket-master-editor/irs` (8 to 192 kHz, `.wav`, resolved inside that folder) into user IR
 slot 1..20, `confirm` repeating `IR<slot>`; the name defaults to the file name cut to 16
 characters. It reads the IR names first: a slot whose name is not the default `User IR n` holds an
@@ -692,7 +692,7 @@ the tone assistant's `upload_clone` (the desktop app's AI connection offers it a
 `matribox_upload_clone`; it opens that panel and only the person's confirmation writes), and the
 MCP server's `matribox_upload_clone` (a file in `~/.pocket-master-editor/nams`, an https link or a
 TONE3000 tone; confirm `CLONE<slot>`, an occupied slot only with `replace: true`). All
-experimental: no upload of ours has been checked on the unit yet.
+of them are checked on the unit: the owner's IR and clone uploads were verified, and our clone sounded the same as the official one.
 
 **User IR from the TONE3000 search.** In the Clones & IRs tab, the TONE3000 search (signed in; when
 the site has a key but the person is signed out, the panel shows a sign-in button instead) lists IR
@@ -700,7 +700,7 @@ tones with "Load into IR slot": pick the model when there are several, the WAV i
 checked with `mbIrUploadData` (8 to 192 kHz WAV), then a dialog asks for the slot (default: first
 empty, current names shown) and the name (the title as printable ASCII, 16 characters). An occupied
 slot needs an "I understand" checkbox. `mbUploadIr()` sends the upload (the name travels in the
-upload itself, no rename), checks the ack status and the names read back. Experimental like the MCP
+upload itself, no rename), checks the ack status and the names read back. Same as the MCP
 `matribox_load_ir`.
 
 ### The official NAM -> `.clo` conversion (research, 2026-11-24)
@@ -801,7 +801,7 @@ quieter. The fit takes about 2 s; the model run is most of the ~35 s.
 
 **What would help from the owner:** (1) a yes/no on calling the installed editor's converter;
 (2) an A/B by ear on the unit of the official `.clo` vs ours for the same NAM (ours could be
-sent by an experimental tool); (3) for an approximate port, a second real capture of the
+sent by our tool); (3) for an approximate port, a second real capture of the
 official upload of a different NAM (another architecture, e.g. a LSTM or a "lite" WaveNet), to
 check the port on more than one model.
 

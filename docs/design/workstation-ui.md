@@ -82,7 +82,7 @@ chassis with the same layout; the OLED stays dark.
 │ │ 17C Drive AD  [LEAD]  ● Edited · not stored in 17C    │                                      │
 │ └───────────────────────────────────────────────────────┘                                      │
 ├ banks ──────────┬─────────────────────────────────────────────────────────────────────────────┤
-│ [filter_______] │  experimental notice                                                         │
+│ [filter_______] │                                                                             │
 │ BANK 17 · MTL   │  ╭────╮  ╭────╮  ╭────╮  ╭────╮  ╭────╮  ╭────╮  ╭───╮                       │
 │  17A … [CLEAN]  │──│gate│──│ drv│●─│head│──│cab │──│rvb │──│vol │──│ + │   gear drawings,       │
 │  17B … [RHY]    │  │DYN │  │DRV │  │AMP │  │CAB │  │RVB │  │VOL │  ╰───╯   ● = edited block     │
@@ -139,8 +139,6 @@ Assistant → Clones & IRs → Controls → Library → Backups → Global & EQ 
 A model with few knobs does not leave the panel half empty. The knob row is centred, and beside
 it sits the block's live screen (compressor, gate, delay, reverb, EQ) or, for other blocks, its
 gear drawing and model name. The model's description is a small secondary line under the knobs.
-The Matribox's experimental notice is an amber LED in the preset bar; hovering or focusing it
-shows the full text.
 
 ```
 ┌ 3. AMP block ────────────────────────────────────────────────────────────┐

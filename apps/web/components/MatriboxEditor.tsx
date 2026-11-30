@@ -11,7 +11,6 @@ import { useTone3000 } from '@/lib/useTone3000';
 import { useUndoKeys } from '@/lib/useUndoKeys';
 import { useMatriboxDevice } from '@/lib/workstation/useDevice';
 import { Dock } from './workstation/Dock';
-import { StatusLed } from './workstation/StatusLed';
 import { FootswitchStrip } from './workstation/FootswitchStrip';
 import { slotRole } from '@/lib/workstation/banks';
 import type { CloneSource } from '@/lib/cloneSource';
@@ -117,11 +116,6 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
             {te(mb.error)}
           </p>
         )}
-        {!unit && (
-          <p className="mb-banner" role="status">
-            {t('mb.experimental')}
-          </p>
-        )}
         {!unit || !assignments ? (
           <p className="muted">{t(mb.busy ? 'status.reading' : 'mb.notRead')}</p>
         ) : (
@@ -145,7 +139,6 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                   setSaveOpen(true);
                 }}
                 device={device}
-                notice={<StatusLed label={t('ws.experimental')} text={t('mb.experimental')} />}
                 role={slotRole(unit.current, 4)}
                 bank={t('ws.bank', { n: Math.floor(unit.current / 4) + 1 })}
                 files={

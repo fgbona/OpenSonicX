@@ -59,9 +59,9 @@ export const siteEn = {
   'site.phone.alt': 'The Matribox editor on a phone',
   'site.pedals.title': 'Supported pedals',
   'site.pedals.mb.name': 'Sonicake Matribox II Pro',
-  'site.pedals.mb.status': 'Experimental',
+  'site.pedals.mb.status': 'Stable',
   'site.pedals.mb.text':
-    'The full workstation editor, with a signal chain, knobs, 240 presets, a tone assistant, your own NAM clones, controls and backups. Every write is checked on one unit so far.',
+    'The full workstation editor, with a signal chain, knobs, 240 presets, a tone assistant, your own NAM clones, controls and backups. Reading, live editing, saving and uploads are checked on a real pedal.',
   'site.pedals.pm.name': 'Sonicake Pocket Master',
   'site.pedals.pm.status': 'Stable',
   'site.pedals.pm.text': 'Full editor over USB MIDI or Bluetooth. Reading, live editing and saving are checked on a real pedal, on a computer and on an Android tablet. Tested with firmware V1.3.3.',
@@ -158,9 +158,9 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.phone.alt': 'O editor da Matribox no celular',
   'site.pedals.title': 'Pedaleiras suportadas',
   'site.pedals.mb.name': 'Sonicake Matribox II Pro',
-  'site.pedals.mb.status': 'Experimental',
+  'site.pedals.mb.status': 'Stable',
   'site.pedals.mb.text':
-    'O editor completo no estilo estação de trabalho, com cadeia de sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM, controles e backups. Cada escrita foi conferida em uma unidade até agora.',
+    'O editor completo no estilo estação de trabalho, com cadeia de sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM, controles e backups. Leitura, edição ao vivo, salvar e envios foram conferidos numa pedaleira real.',
   'site.pedals.pm.name': 'Sonicake Pocket Master',
   'site.pedals.pm.status': 'Estável',
   'site.pedals.pm.text':

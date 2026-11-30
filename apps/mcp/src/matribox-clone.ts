@@ -11,7 +11,7 @@ import { checkClo, checkMbCloneName, cloProbe, decodeClo, MB_CLONE_SLOTS, mbDefa
 import type { MatriboxConnection } from './devices.ts';
 
 export const MB_CLONE_UNCHECKED =
-  "Experimental: the conversion ports the official editor's fit (waveod's reconstruction) and the upload rebuilds the official editor's byte for byte; neither is checked on the unit yet. Listen to it in a CLONE block before using it in a preset.";
+  "The conversion ports the official editor's fit (waveod's reconstruction) and the upload rebuilds the official editor's byte for byte. Listen to it in a CLONE block before using it in a preset.";
 const MAGIC = [0x56, 0x54, 0x53, 0x49]; // 'VTSI'
 const NAME_MAX = 16;
 
