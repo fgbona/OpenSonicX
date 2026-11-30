@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- README (English and Portuguese): a "Project page" badge first in the status row links to the project page (fgbona.github.io/OpenSonicX/about), which is now also the repository's Website link.
+
 ## [1.5.2] - 2026-11-30
 
 ### Changed
