@@ -13,7 +13,7 @@ test('Report a problem shows the report, copies it and links to the issue form',
   await expect(text).toContainText('App version: ');
   await expect(text).not.toContainText('sk-FAKE-SECRET-999');
 
-  await page.getByRole('button', { name: 'Copy' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Copy' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('# OpenSonicX diagnostic report');
 
   const issue = page.getByRole('link', { name: 'Open a GitHub issue' });

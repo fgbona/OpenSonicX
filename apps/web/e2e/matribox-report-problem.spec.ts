@@ -13,7 +13,7 @@ test('Report a problem shows the Matribox report, copies it and links to the iss
   await expect(text).toContainText(/ (TX|RX) F0/);
   await expect(text).not.toContainText('sk-FAKE-SECRET-999');
 
-  await page.getByRole('button', { name: 'Copy' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Copy' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Pedal: Matribox II Pro');
 
   const issue = page.getByRole('link', { name: 'Open a GitHub issue' });
