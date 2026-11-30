@@ -50,6 +50,7 @@ export const MODELS = {
   hall: builtIn('RVB', 0x0c00000b),
   volume: builtIn('VOL', 0x06000003),
   od: builtIn('DRV', 0x03000010),
+  screamer: builtIn('DRV', 0x03000000),
   echo: builtIn('DLY', 0x0b000001),
 };
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

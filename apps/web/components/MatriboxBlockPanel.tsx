@@ -4,6 +4,7 @@ import { MB_CATALOG, mbIsSynced, type MbResolvedBlock } from '@pocket-master/cor
 import { hasTube } from '@/lib/ampSkins';
 import { mbAmpSkin, mbFxidHex, mbLookKey, mbModelValue, parseMbModelValue } from '@/lib/matriboxLook';
 import { mbMenuModels } from '@/lib/matriboxMenus';
+import { gearHex, pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { AmpDecor } from './AmpDecor';
 import { MatriboxParam } from './MatriboxParam';
 import { ModelPicker } from './ModelPicker';
@@ -73,7 +74,7 @@ export function MatriboxBlockPanel({ block, values, bpm, userSlot, disabled, onP
   const shown = pages > 1 ? block.params.slice(page * PAGE, (page + 1) * PAGE) : block.params;
 
   return (
-    <section className={`editor mb-${key}${block.on ? '' : ' editor-off'}`} aria-label={t('editor.aria', { block: name })}>
+    <section className={`editor mb-${key}${block.on ? '' : ' editor-off'}`} style={pedalStyle(pedalTint(block.model?.basedOn))} aria-label={t('editor.aria', { block: name })}>
       <header className="editor-head">
         <ModuleIcon blockKey={key} size={36} />
         <span className="editor-label">{block.module}</span>
@@ -132,7 +133,7 @@ export function MatriboxBlockPanel({ block, values, bpm, userSlot, disabled, onP
                       <BlockScreen block={block} />
                     ) : (
                       <>
-                        <RigIcon spec={rigIconSpec(rigCategory(block), `${block.moduleIndex}:${block.fxid}`, block.params.length, block.model.name)} size={96} />
+                        <RigIcon spec={rigIconSpec(rigCategory(block), `${block.moduleIndex}:${block.fxid}`, block.params.length, block.model.name, gearHex(block.model.basedOn))} size={96} />
                         <span className="ws-face-model">{block.model.name}</span>
                       </>
                     )}
