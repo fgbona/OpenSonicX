@@ -35,7 +35,7 @@ function Shot({ name, alt, width = 1440, height = 900, eager = false }: { name: 
   return (
     <figure className="site-shot">
       {/* A plain img: the static export has no image optimiser (next.config images.unoptimized). */}
-      <img src={IMG(name)} alt={alt} width={width} height={height} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      <img src={IMG(name)} alt={alt} width={width} height={height} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
     </figure>
   );
 }

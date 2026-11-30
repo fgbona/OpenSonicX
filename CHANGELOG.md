@@ -25,6 +25,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Desktop app: the "AI connection" panel now sits in the dock's AI tab (below the tone assistant) for both the Pocket Master and the Matribox II Pro, instead of the Backups tab.
 - Core: unreadable IR WAVs throw `IrWavError` with a typed `code` (`not-wav`, `no-data`, `bad-rate`, `bad-bits`, `no-channels`, `bad-channel`); the web editor shows them in the UI language (English and Portuguese) when loading a TONE3000 IR, and the IR note now says "8 to 192 kHz".
+- Project page: the hero screenshot (the page's Largest Contentful Paint) is fetched with `fetchpriority="high"`, so it no longer waits behind scripts and fonts; the other screenshots stay lazy.
+- Preset sidebar between 901 and 1279 px wide (or on short screens, tablets in landscape): its height follows the dynamic viewport (`100dvh`, Baseline widely available since Safari 15.4 and Chrome 108), so the end of the preset list is no longer hidden under a mobile browser's toolbar. Desktop browsers, where both units are equal, look the same.
 
 ### Fixed
 

@@ -17,6 +17,14 @@ test.describe('English browser', () => {
     await expect(page.getByText('not affiliated with or endorsed by Sonicake')).toBeVisible();
   });
 
+  test('only the hero screenshot is fetched eagerly, at high priority', async ({ page }) => {
+    await page.goto('/about');
+    const shots = page.locator('.site-shot img');
+    await expect(shots.first()).toHaveAttribute('fetchpriority', 'high');
+    await expect(shots.first()).toHaveAttribute('loading', 'eager');
+    await expect(page.locator('.site-shot img[fetchpriority]')).toHaveCount(1);
+  });
+
   test('the toggle switches language and the choice sticks', async ({ page }) => {
     await page.goto('/about');
     await page.getByRole('button', { name: 'PT', exact: true }).click();
