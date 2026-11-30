@@ -20,3 +20,10 @@ test('Report a problem shows the report, copies it and links to the issue form',
   await expect(issue).toHaveAttribute('href', 'https://github.com/fgbona/OpenSonicX/issues/new?template=bug.yml&title=%5BPocket%20Master%5D%20');
   await expect(issue).toHaveAttribute('target', '_blank');
 });
+
+test('on a wide screen the Pocket Master log link and Report a problem show under the editor, with no dock tab open', async ({ page, pedal }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connect(page, pedal);
+  await expect(page.getByRole('button', { name: 'Report a problem' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show the SysEx log (troubleshooting)' })).toBeVisible();
+});

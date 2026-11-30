@@ -105,6 +105,40 @@ export async function mbReadFormat(link: MatriboxLink): Promise<MbFormatCheck> {
   return mbFormatCheck({ sizes, failures, section0 });
 }
 
+/**
+ * The link for one read pass (connect, Read): a read or ask repeated with the same request frame is
+ * answered from the first reply instead of the unit, so the format check costs no extra reads (the
+ * editor's own reads right after are the same requests). Writes and everything else pass. Make a new
+ * one per pass: replies are never reused across passes.
+ */
+export function mbOnceLink(link: MatriboxLink): MatriboxLink {
+  const key = (frame: Uint8Array) => Array.from(frame, (b) => b.toString(16).padStart(2, '0')).join('');
+  const reads = new Map<string, Promise<Uint8Array>>();
+  // One ask frame can have several answers told apart by `accepts` (the global tables): keep them all.
+  const answers = new Map<string, Uint8Array[]>();
+  return {
+    ...link,
+    read: (request) => {
+      const k = key(request);
+      const hit = reads.get(k);
+      if (hit) return hit;
+      const reply = link.read(request);
+      reads.set(k, reply);
+      reply.catch(() => reads.delete(k)); // a failed read is asked again
+      return reply;
+    },
+    ask: async (frame, accepts) => {
+      if (parseMbFrame(frame).type === MB_WRITE) return link.ask(frame, accepts);
+      const k = key(frame);
+      const known = answers.get(k)?.find(accepts);
+      if (known) return known;
+      const data = await link.ask(frame, accepts);
+      answers.set(k, [...(answers.get(k) ?? []), data]);
+      return data;
+    },
+  };
+}
+
 /** The sentence every refusal starts with. */
 export const MB_FORMAT_UNKNOWN = 'This Matribox firmware answers in a format this editor has not been tested with (it was built on V1.2.2), so writing is off to protect your presets.';
 export const mbFormatReason = (check: MbFormatCheck): string | null => (check.known ? null : `${MB_FORMAT_UNKNOWN} ${check.reasons.join('; ')}.`);

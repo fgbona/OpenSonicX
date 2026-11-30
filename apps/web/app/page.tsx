@@ -177,8 +177,6 @@ export default function EditorPage() {
         onBackupAll={pm.backupAll}
         onRestoreAll={pm.restoreAll}
       />
-      {showLog && <SysexLog log={pm.log} onClear={pm.clearLog} />}
-      {logToggle}
     </>
   );
   // Without a connected pedal only the files and the backups show, one after the other.
@@ -414,6 +412,9 @@ export default function EditorPage() {
           </main>
         </div>
       )}
+      {/* The log and "Report a problem" sit under the editor for both pedals, not in a dock tab. */}
+      {!matribox && showLog && <SysexLog log={pm.log} onClear={pm.clearLog} />}
+      {!matribox && logToggle}
     </>
   );
 }

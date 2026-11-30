@@ -5,6 +5,7 @@ import {
   matriboxLink,
   mbFormatReason,
   mbGuardedLink,
+  mbOnceLink,
   mbReadFormat,
   MB_CATALOG,
   mbAssignments,
@@ -162,7 +163,9 @@ export function useMatribox(port: MidiPort | null) {
 
   const refresh = useCallback(
     () =>
-      run('Reading', async (unit) => {
+      run('Reading', async (link) => {
+        // One pass: the format check's reads are the editor's own, so they are asked once.
+        const unit = mbOnceLink(link);
         const check = await mbReadFormat(unit);
         refusal.current = writeAllowedRef.current ? null : mbFormatReason(check);
         patch({ formatReasons: check.known ? null : check.reasons });

@@ -14,6 +14,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Matribox connect and Read: the firmware-format check no longer doubles the read time. Its reads are the same requests the editor makes right after, so one read pass now asks the unit each of them once and both use the reply.
+- Pocket Master: "Show the SysEx log" and "Report a problem" sit under the editor like the Matribox's, instead of inside the Backups dock tab where a wide screen hid them.
 - Matribox block panel: a model picked from the model menu while the editor was reading the unit (a reload after the expression pedal, a chain change on the unit, or the reads on connect) was dropped without a word: the menu closed and the old model stayed. The model button is now disabled while the editor is busy or read-only, like the other controls, and a model picked from a menu opened just before is changed once the read ends.
 - Matribox Controls tab, CTRL cards: a check box shows whether the CTRL holds a block, and the chips it holds light up only while their block is on, so a press changes its own card. Before, every block a CTRL held stayed lit, so pressing CTRL 1 on the unit (turning its drive and dynamics off and its EQ on) changed nothing on screen; the lights now follow each press.
 
