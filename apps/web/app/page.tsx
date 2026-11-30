@@ -63,7 +63,8 @@ export default function EditorPage() {
     }
   };
   const logToggle = (
-    <p className="page-tools">
+    // A div: the report's <dialog> may not sit inside a <p> (the parser would move it and break hydration).
+    <div className="page-tools">
       <button type="button" className="btn-link" onClick={toggleLog}>
         {t(showLog ? 'log.hide' : 'log.show')}
       </button>{' '}
@@ -77,7 +78,7 @@ export default function EditorPage() {
           presetName: pm.presetIndex !== null ? (pm.names?.[pm.presetIndex] ?? null) : null,
         }}
       />
-    </p>
+    </div>
   );
   // The global settings are read once asked for (the ⚙ button or their tab), then kept on show.
   const [settingsOpen, setSettingsOpen] = useState(false);
