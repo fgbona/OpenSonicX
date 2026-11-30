@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Desktop app: the "AI connection" panel now sits in the dock's AI tab (below the tone assistant) for both the Pocket Master and the Matribox II Pro, instead of the Backups tab.
+
 ### Documentation
 
 - Buy Me a Coffee: `.github/FUNDING.yml` enables the repository's Sponsor button, and both READMEs show a "Buy me a coffee" badge linking to buymeacoffee.com/fgbona.

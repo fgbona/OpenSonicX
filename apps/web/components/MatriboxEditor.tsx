@@ -253,16 +253,20 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                     </>
                   ),
                 },
-                { id: 'ws-assistant', label: 'ws.rack.assistant', content: <MatriboxAssistant mb={mb} history={history} proposeSave={proposeSave} proposeClone={proposeClone} t3k={t3k} /> },
                 {
-                  id: 'ws-backups',
-                  label: 'ws.rack.backups',
+                  id: 'ws-assistant',
+                  label: 'ws.rack.assistant',
                   content: (
                     <>
-                      <MatriboxBackupAll mb={mb} loaded={mbPresetLabel(unit.current)} />
+                      <MatriboxAssistant mb={mb} history={history} proposeSave={proposeSave} proposeClone={proposeClone} t3k={t3k} />
                       {footer}
                     </>
                   ),
+                },
+                {
+                  id: 'ws-backups',
+                  label: 'ws.rack.backups',
+                  content: <MatriboxBackupAll mb={mb} loaded={mbPresetLabel(unit.current)} />,
                 },
                 {
                   id: 'ws-global',

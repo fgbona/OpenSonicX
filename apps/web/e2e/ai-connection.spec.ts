@@ -1,4 +1,5 @@
 import { test, expect, connect, openDock } from './fixtures.ts';
+import { connectMatribox, test as mbTest } from './matribox-fixtures.ts';
 import type { Page } from '@playwright/test';
 
 // The desktop app's AI connection, editor side. The desktop preload is faked here (the real one is
@@ -58,7 +59,7 @@ test('the web editor has no AI connection panel', async ({ page, pedal }) => {
 test('desktop: off by default; turned on it shows the endpoint, the masked token and the Claude Code command', async ({ page, pedal }) => {
   await page.addInitScript(fakeDesktop);
   await connect(page, pedal);
-  await openDock(page, 'Backups');
+  await openDock(page, 'AI');
   const ai = panel(page);
   const toggle = ai.getByRole('checkbox', { name: 'Allow an AI client on this computer to connect' });
   await ai.locator('summary').click(); // folded while off
@@ -73,6 +74,16 @@ test('desktop: off by default; turned on it shows the endpoint, the masked token
   await expect(ai.getByText('••••••••••••Zz9q', { exact: true })).toBeVisible();
   await toggle.uncheck();
   await expect(ai.getByText('http://127.0.0.1:47830/mcp', { exact: true })).toHaveCount(0);
+});
+
+test('desktop: the panel lives in the AI tab, not in Backups (Pocket Master)', async ({ page, pedal }) => {
+  await page.addInitScript(fakeDesktop);
+  await connect(page, pedal);
+  // The dock keeps every tab mounted, so scope the panel to its tab panel.
+  await openDock(page, 'AI');
+  await expect(panel(page)).toBeVisible();
+  await expect(page.locator('#ws-assistant').getByRole('region', { name: 'AI connection' })).toHaveCount(1);
+  await expect(page.locator('#ws-backups').getByRole('region', { name: 'AI connection' })).toHaveCount(0);
 });
 
 test('desktop: an AI edit runs in the editor’s own session, shows at once and Undo takes it back', async ({ page, pedal }) => {
@@ -94,4 +105,14 @@ test('desktop: an AI edit runs in the editor’s own session, shows at once and 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(amp(page).locator('.face-amp')).toHaveAttribute('data-skin', 'marshall');
   await expect.poll(() => pedal.pedal.editBuffer.join()).toBe(pedal.pedal.slots[8]!.join());
+});
+
+mbTest('desktop: the Matribox panel lives in the AI tab, not in Backups', async ({ page, unit: _unit }) => {
+  await page.addInitScript(fakeDesktop);
+  await connectMatribox(page);
+  // The dock keeps every tab mounted, so scope the panel to its tab panel.
+  await openDock(page, 'AI');
+  await expect(panel(page)).toBeVisible();
+  await expect(page.locator('#ws-assistant').getByRole('region', { name: 'AI connection' })).toHaveCount(1);
+  await expect(page.locator('#ws-backups').getByRole('region', { name: 'AI connection' })).toHaveCount(0);
 });
