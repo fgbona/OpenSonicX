@@ -4,7 +4,10 @@ const KEY = 'pocket-master-editor.matribox-backups.v1';
 const KEEP = 20;
 
 /** Adds a backup in front and keeps the newest 20. */
-export const keepMbBackup = (list: readonly MbBackup[], backup: MbBackup): MbBackup[] => [backup, ...list].slice(0, KEEP);
+export const keepMbBackup = (list: readonly MbBackup[], backup: MbBackup): MbBackup[] => keepMbBackups(list, [backup]);
+
+/** Adds backups taken together (Organize) in front: all of them stay, even past 20, so none is dropped before it can be restored. */
+export const keepMbBackups = (list: readonly MbBackup[], backups: readonly MbBackup[]): MbBackup[] => [...backups, ...list].slice(0, Math.max(KEEP, backups.length));
 
 export function mbBackupFileName(backup: MbBackup): string {
   return `matribox-backup-${backup.label}-${backup.createdAt.replace(/:/g, '-').replace(/\..*$/, '')}.json`;

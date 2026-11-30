@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { matriboxLink, mbRemoveBlock, mbSetBlockOn, parseMbPreset } from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { backupFromSlot, readLoaded, readUnit, saveToSlot, serialQueue, withParam, type MbBackup } from '../lib/matribox.ts';
-import { keepMbBackup, mbBackupFileName } from '../lib/matriboxBackups.ts';
+import { keepMbBackup, keepMbBackups, mbBackupFileName } from '../lib/matriboxBackups.ts';
 
 const unitLink = (fake = new FakeMatribox()) => matriboxLink({ send: (b) => fake.send(b), listen: (r) => fake.listen(r ?? (() => undefined)) }, 500);
 
@@ -129,6 +129,17 @@ test('backups are the MCP server format and the newest 20 are kept', () => {
   const many = Array.from({ length: 25 }, (_, i) => ({ ...backup, createdAt: String(i) })).reduce(keepMbBackup, []);
   assert.equal(many.length, 20);
   assert.equal(many[0]!.createdAt, '24');
+  // Organize keeps every slot it changes, even past 20, in front of the older ones.
+  const batch = Array.from({ length: 30 }, (_, i) => ({ ...backup, createdAt: `b${i}` }));
+  const kept = keepMbBackups(many, batch);
+  assert.equal(kept.length, 30);
+  assert.deepEqual(kept, batch);
+  assert.deepEqual(
+    keepMbBackups(many, batch.slice(0, 3))
+      .slice(0, 4)
+      .map((b) => b.createdAt),
+    ['b0', 'b1', 'b2', '24'],
+  );
 });
 
 test('the queue runs calls one at a time and goes on after a failure', async () => {

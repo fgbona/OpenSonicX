@@ -14,6 +14,8 @@ interface Props {
   disabled: boolean;
   onReadNames: () => void;
   onLoad: (index: number) => void;
+  /** Opens Organize (reorder the presets in their slots); absent: no button. */
+  onOrganize?: () => void;
 }
 
 type Bank = 'user' | 'factory';
@@ -22,7 +24,7 @@ type Bank = 'user' | 'factory';
 const BANK_SIZE = 3;
 
 /** Factory / user banks, a search and every preset; loading asks first over unsaved changes. */
-export function PresetSidebar({ names, current, modified, disabled, onReadNames, onLoad }: Props) {
+export function PresetSidebar({ names, current, modified, disabled, onReadNames, onLoad, onOrganize }: Props) {
   const { t } = useI18n();
   const [bank, setBank] = useState<Bank>(current !== null && current >= USER_PRESETS ? 'factory' : 'user');
   const [filter, setFilter] = useState('');
@@ -60,6 +62,11 @@ export function PresetSidebar({ names, current, modified, disabled, onReadNames,
         ))}
       </div>
       <input className="sidebar-search" type="search" value={filter} placeholder={t('presets.filter')} aria-label={t('presets.filter')} onChange={(e) => setFilter(e.target.value)} />
+      {onOrganize && names && (
+        <button type="button" className="btn btn-small sidebar-organize" disabled={disabled} onClick={onOrganize}>
+          {t('organize.open')}
+        </button>
+      )}
       {!names ? (
         <button type="button" className="btn btn-small" disabled={disabled} onClick={onReadNames}>
           {t('presets.read')}

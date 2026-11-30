@@ -296,3 +296,26 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
     background: var(--ws-panel); box-shadow: 0 -1px 0 var(--ws-edge-hi), 0 -24px 48px rgba(0, 0, 0, 0.55); border-top: 2px solid var(--ws-amber);
   }
 }
+
+/* Organize presets: the slots as a list to reorder, inside a wide sheet. */
+.sheet:has(.organize) { width: min(680px, calc(100vw - 32px)); }
+.organize-list { list-style: none; margin: 12px 0; padding: 0; max-height: 55vh; overflow: auto; display: grid; gap: 2px; }
+.organize-row {
+  display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--radius-small);
+  font-size: 0.875rem; cursor: grab; border: 1px solid transparent;
+}
+.organize-row:hover { background: var(--fill); }
+.organize-row.is-pending { background: color-mix(in srgb, var(--orange) 14%, transparent); border-color: color-mix(in srgb, var(--orange) 45%, transparent); }
+.organize-row.is-dragged { opacity: 0.5; }
+.organize-row .sidebar-name { flex: 1 1 auto; min-width: 0; }
+.organize-grip { color: var(--label-2); }
+.organize-was { flex: none; font-size: 0.75rem; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.organize-actions { flex: none; display: flex; gap: 4px; }
+.organize-actions .btn-small { padding: 4px 8px; }
+.organize-count { margin-right: auto; align-self: center; }
+.organize-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sidebar-organize { align-self: flex-start; justify-self: start; }
+@media (max-width: 520px) {
+  .organize-row { flex-wrap: wrap; }
+  .organize-actions { margin-left: auto; }
+}

@@ -21,6 +21,7 @@ import {
   mbReadEditBuffer,
   mbRemoveBlock,
   mbRestoreAllPresets,
+  mbReorderPresets,
   mbSelectPreset,
   mbSetBlockOn,
   mbSetParam,
@@ -49,13 +50,14 @@ import {
   type MbGlobalState,
   type MbPreset,
   type MbProgress,
+  type SlotWrite,
   type MidiPort,
   type Progress,
 } from '@pocket-master/core';
-import { readLoaded, readUnit, saveToSlot, serialQueue, withBlockOn, withNotice, withParam, type MbBackup, type MbUnit } from './matribox';
+import { backupFromSlot, readLoaded, readUnit, saveToSlot, serialQueue, withBlockOn, withNotice, withParam, type MbBackup, type MbUnit } from './matribox';
 import { applyChain, MbApplyError } from './matriboxOps';
 import { modelOf, type MbChainBlock } from './matriboxPlan';
-import { keepMbBackup, loadMbBackups, storeMbBackups } from './matriboxBackups';
+import { keepMbBackup, keepMbBackups, loadMbBackups, storeMbBackups } from './matriboxBackups';
 import { importToSlot } from './matriboxPresetFile';
 import { readGlobals, TEMPO_NOT_ACCEPTED, withEqFrequency, withEqGain, withEqLevel, withEqOn, withEqQ, withGlobal } from './matriboxGlobals';
 
@@ -558,6 +560,33 @@ export function useMatribox(port: MidiPort | null) {
   );
 
   /**
+   * Organize: puts presets in other slots (planSetlist's writes). Every slot that changes is backed
+   * up in this browser first (all kept, even past 20); when the browser will not keep them, nothing
+   * is written. The loaded preset is loaded again from its new slot. False when it failed.
+   */
+  const organize = useCallback(
+    (writes: readonly SlotWrite[]) =>
+      run('Organizing', async (unit) => {
+        const keepAll = (held: ReadonlyMap<number, Uint8Array>) => {
+          const createdAt = new Date().toISOString();
+          backupsRef.current = keepMbBackups(
+            backupsRef.current,
+            [...held].map(([index, data]) => backupFromSlot(index, data, createdAt)),
+          );
+          const stored = storeMbBackups(backupsRef.current);
+          patch({ backups: backupsRef.current, storageWarning: !stored });
+          if (!stored) throw new Error('this browser would not keep them');
+        };
+        try {
+          await mbReorderPresets(unit, writes, { keep: keepAll, onProgress: (p) => patch({ progress: p }) });
+        } finally {
+          await settle(unit);
+        }
+      }),
+    [run, patch, settle],
+  );
+
+  /**
    * Writes a .clo into CLONE slot `slot` (0-based) under `name`, checked by the unit's answer and the
    * names read back; overwriting cannot be undone (callers confirm first). False when it failed.
    */
@@ -663,6 +692,7 @@ export function useMatribox(port: MidiPort | null) {
     importPreset,
     backupAll,
     restoreAll,
+    organize,
     clearError: () => patch({ error: null }),
     clearOverload: () => patch({ overload: null }),
   };
