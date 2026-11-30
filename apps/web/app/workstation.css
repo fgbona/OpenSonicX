@@ -171,8 +171,12 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
   position: absolute; top: 0; right: 4px; width: 10px; height: 10px; border-radius: 50%;
   background: var(--ws-amber); box-shadow: 0 0 0 2px var(--surface), 0 0 6px var(--ws-amber);
 }
-/* A switch or list's value chip is as wide as the toggle: the dot sits beyond its padded text, never over it. */
-.editor-toggle > .ws-param-dirty { right: -4px; }
+/* A switch or list: an amber frame round the value chip instead of the dot; the dot stays for screen readers. */
+.editor-toggle > .ws-param-dirty { width: 1px; height: 1px; clip-path: inset(50%); }
+.editor-toggle.is-dirty > .knob-value {
+  outline: 2px solid var(--ws-amber); outline-offset: 2px; border-radius: 3px;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ws-amber) 55%, transparent));
+}
 .ws-role-free { color: var(--label-2); }
 .ws-global { display: grid; gap: 12px; justify-items: start; padding: 16px; }
 .ws-global p { margin: 0; }

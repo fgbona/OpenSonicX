@@ -1,13 +1,18 @@
 /**
- * The "edited" dot of a switch parameter (a delay's Sync, Trail) sits clear of the Off / On chip
- * text: it used to cut into "Desligado" once the value was changed and not yet saved.
+ * An edited switch or list parameter (a delay's Sync, Trail, Time) shows an amber frame round its
+ * value chip, not a dot that cut into "Desligado". A toggle that is not edited has no frame.
  */
 import { connectMatribox, expect, MODELS, optionName, test } from './matribox-fixtures.ts';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
+const frame = (el: Element) => {
+  const s = getComputedStyle(el.querySelector('.knob-value')!);
+  return { style: s.outlineStyle, width: Number.parseFloat(s.outlineWidth) };
+};
+
 for (const lang of ['PT', 'EN'] as const) {
-  test(`a switch's edited dot does not overlap its value text (${lang})`, async ({ page }) => {
+  test(`an edited switch frames its value chip (${lang})`, async ({ page }) => {
     await connectMatribox(page);
     await page.getByRole('button', { name: 'Add a block…' }).click();
     await page.getByRole('listbox').getByRole('option', { name: 'DLY', exact: true }).click();
@@ -21,18 +26,18 @@ for (const lang of ['PT', 'EN'] as const) {
     await expect(switches.first()).toBeVisible();
     const count = await switches.count();
     expect(count, 'a delay has switch parameters').toBeGreaterThan(0);
-    for (let i = 0; i < count; i++) await switches.nth(i).click();
     const toggles = panel.locator('.editor-toggle:has(.switch)');
+    for (let i = 0; i < count; i++) await switches.nth(i).click();
     for (let i = 0; i < count; i++) {
       const toggle = toggles.nth(i);
-      await expect(toggle.locator('.ws-param-dirty')).toBeVisible();
-      const { text, dot } = await toggle.evaluate((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el.querySelector('.knob-value')!);
-        return { text: range.getBoundingClientRect().toJSON(), dot: el.querySelector('.ws-param-dirty')!.getBoundingClientRect().toJSON() };
-      });
-      const overlap = dot.left < text.right && dot.right > text.left && dot.top < text.bottom && dot.bottom > text.top;
-      expect(overlap, `dot ${JSON.stringify(dot)} vs text ${JSON.stringify(text)}`).toBe(false);
+      await expect(toggle).toHaveClass(/is-dirty/);
+      await expect(toggle.getByRole('img', { name: lang === 'PT' ? /editad/i : /edited/i })).toHaveCount(1);
+      const f = await toggle.evaluate(frame);
+      expect(f.style).toBe('solid');
+      expect(f.width).toBeGreaterThanOrEqual(2);
     }
+    // A toggle that is not edited carries no frame.
+    const clean = page.locator('.editor-toggle:not(.is-dirty)');
+    for (let i = 0; i < (await clean.count()); i++) expect((await clean.nth(i).evaluate(frame)).style).toBe('none');
   });
 }
