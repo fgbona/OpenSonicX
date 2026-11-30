@@ -6,6 +6,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Project page: the Matribox II Pro's "Stable" status is green like the Pocket Master's, not amber (the experimental colour); the unused `.site-status-exp` style is removed.
 ### Documentation
 
 - CONTRIBUTING: no Sonicake or third-party content (alg_data.json, their descriptions, firmware, commercial preset packs, artwork), never firmware or bootloader messages, and how an outside pull request is run, reviewed and merged. Repository settings: every outside pull request's CI needs a maintainer's approval, Actions must be pinned to a full SHA, and only admins can create, move or delete `v*` tags.

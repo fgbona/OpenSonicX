@@ -108,7 +108,6 @@
 .site-status { display: inline-block; margin: 0 0 8px; font-size: 0.8125rem; }
 .site-status::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
 .site-status-ok { color: var(--ws-green); }
-.site-status-exp { color: var(--ws-amber); }
 .site-status-soon { color: var(--label-2); }
 .site-status-soon::before { box-shadow: none; }
 .site-pedal-soon { border-style: dashed; }
