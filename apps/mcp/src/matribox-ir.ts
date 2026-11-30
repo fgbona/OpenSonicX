@@ -10,8 +10,7 @@ import { MB_IR_SLOTS, mbIrUpload, mbReadIrNames, parseMbIrNames } from '@pocket-
 import type { MatriboxConnection } from './devices.ts';
 import { inside } from './session.ts';
 
-export const MB_IR_UNCHECKED =
-  "Experimental: the IR upload is rebuilt byte for byte from the official editor's uploads, and checked on one unit so far. Check the slot with matribox_list_irs and by ear.";
+export const MB_IR_UNCHECKED = "The IR upload is rebuilt byte for byte from the official editor's uploads. Check the slot with matribox_list_irs and by ear.";
 const NAME_MAX = 16;
 const STORED = 1;
 

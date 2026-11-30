@@ -20,7 +20,8 @@
  * preset-tempo read is one: while knob notices come (knobs 1..3: param and volume), the link sends
  * that read every `flushMs` (0: never), until `FLUSH_QUIET_POLLS` reads bring none. Its answer is
  * no notice, so it differs from every knob's (a patch-volume read could not let knob 3's out) and
- * reaches no one. The read goes only between requests.
+ * reaches no one. The flush read goes only between requests; a set param, patch-volume or global
+ * write sends the same read right after itself, so the unit's echo is not held either (isDragWrite).
  */
 import type { MidiPort } from '../link.ts';
 import { joinMbPages, MB_READ, MB_REPLY, MB_WRITE, parseMbFrame, type MbFrame } from './frame.ts';
@@ -92,6 +93,15 @@ const confirms = (data: Uint8Array, sent: Uint8Array, echoId?: number) => equal(
  */
 const otherParam = (data: Uint8Array, sent: Uint8Array, echoId: number | undefined): number | null =>
   startsWith(sent, SET_PARAM) && data.length === sent.length && startsWith(data, sent.subarray(0, 8)) && !sameTarget(data, sent, echoId) ? u32At(data, 8) : null;
+const SET_VOLUME = Uint8Array.of(0x03, 0x00, 0x05, 0x01);
+/**
+ * A write a drag streams: a set param, the patch volume (cmd 0x10) or a global setting (cmd 0x11).
+ * The unit echoes it through its notice queue, which holds a repeated echo up to 150 ms (capture
+ * mb-25: the official editor's volume drag, 17 writes, 3 echoes), so waiting for each echo paced a
+ * drag at about 7 writes a second. The preset-tempo read sent right after it is answered through
+ * the same queue with another notice, which lets the held echo out first (as the knob flush does).
+ */
+const isDragWrite = (flag: number, cmd: number, data: Uint8Array) => flag === 1 && (cmd === 0x11 || (cmd === 0x10 && (startsWith(data, SET_PARAM) || startsWith(data, SET_VOLUME))));
 /** Messages from the unit kept for a failed exchange's log. */
 const HEARD_KEPT = 10;
 const hexOf = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
@@ -230,7 +240,8 @@ export function matriboxLink(port: MidiPort, timeoutMs: number = MATRIBOX_TIMEOU
   const own = async (frame: Uint8Array, type: number, accepts: (data: Uint8Array, sent: Uint8Array) => boolean, noAnswer: string, refuses?: (data: Uint8Array, sent: Uint8Array) => string | null) => {
     const want = sentMessage([frame], type);
     const answer: Answer = { flag: want.flag, cmd: want.cmd, accepts: (data) => accepts(data, want.data), refuses: refuses && ((data) => refuses(data, want.data)) };
-    return exchange([frame], answer, `flag ${want.flag}, cmd ${hex(want.cmd)}`, noAnswer);
+    const frames = type === MB_WRITE && isDragWrite(want.flag, want.cmd, want.data) ? [frame, mbReadPresetTempo()] : [frame];
+    return exchange(frames, answer, `flag ${want.flag}, cmd ${hex(want.cmd)}`, noAnswer);
   };
   return {
     read: (request) => own(request, MB_READ, startsWith, 'answer the read'),

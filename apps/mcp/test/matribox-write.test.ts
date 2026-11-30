@@ -16,7 +16,7 @@ const WRITE_TOOLS = [
   'matribox_build_tone',
   'matribox_save_preset',
 ];
-const EXPERIMENTAL = /Experimental: .*validated on one unit only/;
+const EXPERIMENTAL = /Check the result with matribox_get_preset and by ear/;
 /** How many write frames the simulated unit received. */
 const writes = (fake: { received: string[] }) => fake.received.filter((hex) => parseMbFrame(fromHex(hex)).type === MB_WRITE).length;
 
@@ -27,7 +27,7 @@ test('the Matribox write tools are listed as writes; only save_preset is destruc
     const tool = tools.find((t) => t.name === name);
     assert.equal(tool?.annotations?.readOnlyHint, false, name);
     assert.equal(tool?.annotations?.destructiveHint, name === 'matribox_save_preset', name);
-    assert.match(tool?.description ?? '', /experimental/i, name);
+    assert.match(tool?.description ?? '', /Matribox II Pro/, name);
   }
   assert.match(tools.find((t) => t.name === 'matribox_build_tone')?.description ?? '', /origin/);
 });

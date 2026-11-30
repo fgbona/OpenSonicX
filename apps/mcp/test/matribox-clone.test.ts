@@ -27,7 +27,7 @@ test('a .clo from the nams folder goes to an empty slot, named after the file, a
   const out = await call(client, 'matribox_upload_clone', { file: 'mine.clo', slot: 9, confirm: 'clone9' });
   assert.match(out, /Wrote "mine" to CLONE 9; simulated: .* dB RMS/);
   assert.match(out, /CLONE 9: mine\n/);
-  assert.match(out, /Experimental/);
+  assert.match(out, /Listen to it in a CLONE block/);
   assert.equal(fake.cloneUploads.length, 1);
   assert.deepEqual(fake.cloneUploads[0]?.subarray(32), CLO);
 });

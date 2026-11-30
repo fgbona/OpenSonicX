@@ -9,6 +9,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Save button (Matribox and Pocket Master): while the loaded preset has edits not stored, the Save button wears the same amber frame as an edited switch, so unsaved work is easy to spot; its tooltip says "Edited, not stored". e2e checks in both editors.
+- Matribox II Pro support is now stable: validated on the owner's unit; the editor's experimental banner and LED, and the 'experimental' notes in the MCP tool answers, README and docs, are removed.
 
 ## [1.5.1] - 2026-11-30
 
@@ -24,6 +25,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Matribox II Pro: **a knob dragged in the editor now reaches the unit smoothly, like the Pocket Master.** Each set param waits for the unit's echo (so the newest value goes out only once the unit took the one before), but the unit's firmware holds back a repeated echo, the newest kept, until 150 ms pass without one or 10 are held (capture mb-25: the official editor's volume drag, 17 writes, 3 echoes). So every write after the first waited about 150 ms: a drag sent about 7 values a second and the unit lagged behind the knob. The link now sends the preset-tempo read (`04 00 05 01`, the read the knob flush already uses) right after each set param, patch-volume or global-setting write; its answer is a different notice, which makes the firmware let the held echo out at once. A drag now streams at the unit's own round trip: one write in flight, the newest value per knob kept (the queue never grows), and the last value always sent and confirmed. Against the simulation of the firmware's queue, 50 writes take under 50 ms instead of 7 s. Not yet checked on the unit.
 - Block panels (Matribox and Pocket Master): an edited switch or list parameter (a delay's Sync, Trail, Time division) now shows an amber frame round its value chip instead of the amber dot, which cut into the Off / On text ("Desligado" in Portuguese) and was easy to miss. The dot stays for screen readers ("Edited, not stored"); knobs keep the dot. An e2e check asserts the frame is drawn exactly on edited toggles, in English and Portuguese.
 
 ### Documentation

@@ -39,7 +39,7 @@ and macOS and Linux have one.
   `restore_backup` undoes a save.
 - Keeps approved tones as preset files with notes in
   `~/.pocket-master-editor/presets` and reuses them.
-- Sonicake Matribox II Pro (the `matribox_` tools, writes experimental): reads
+- Sonicake Matribox II Pro (the `matribox_` tools): reads
   and edits the loaded preset, builds a whole tone, saves with a confirmation
   after a backup. `matribox_export_preset` and `matribox_import_preset` move
   presets as `.prst` files (the format of Sonicake's own app) in
@@ -47,10 +47,9 @@ and macOS and Linux have one.
   backup back into its slot. Both store the whole preset in a confirmed slot
   in one write, as Sonicake's own app does (chain, parameters, knob,
   expression-pedal and footswitch assignments, volume and tempo), after a
-  backup of that slot; checked on one unit so far.
+  backup of that slot.
   `matribox_load_ir` loads a WAV from `~/.pocket-master-editor/irs` into user
-  IR slot 1..20 (confirmed; an occupied slot only with `replace: true`; not
-  yet checked on a unit).
+  IR slot 1..20 (confirmed; an occupied slot only with `replace: true`).
 
 Tested on firmware V1.3.3. Source, protocol notes and the web editor:
 <https://github.com/fgbona/OpenSonicX>.

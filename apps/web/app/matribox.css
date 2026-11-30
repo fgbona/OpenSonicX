@@ -15,12 +15,6 @@
 /* Without the catalog a module is "module 3": set like the names. */
 .tile[class*=' mb-'] .tile-label, .editor[class*=' mb-'] .editor-label { text-transform: uppercase; }
 
-/* The experimental notice: one quiet line. */
-.mb-banner {
-  margin: 0; padding: 6px 12px; border-left: 3px solid var(--orange); border-radius: 4px;
-  background: color-mix(in srgb, var(--orange) 8%, transparent); color: var(--label-2); font-size: 0.8125rem;
-}
-
 /* The unit's own "System overloaded" notice under the chain. */
 .mb-overload { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 

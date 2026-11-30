@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 import { fromHex, MB_WRITE, parseMatriboxPrst, parseMbFrame, parseMbPreset, type MbPreset } from '@pocket-master/core';
 import { call, CATALOG, connected, text } from './matribox-helpers.ts';
 
-const UNCHECKED = /Experimental: .*checked on one unit so far/;
+const UNCHECKED = /Check the result with matribox_get_preset and by ear/;
 const WHOLE = /in one write: chain, parameters, knob, expression-pedal and footswitch assignments, volume and tempo/;
 /** Chain edits and per-parameter writes (flag 1) the simulated unit received: a whole-preset import sends none. */
 const liveWrites = (fake: { received: string[] }) =>
@@ -21,14 +21,14 @@ function sound(preset: MbPreset) {
   });
 }
 
-test('the preset file tools are listed; import and restore are destructive, and all say they are unchecked', async () => {
+test('the preset file tools are listed; import and restore are destructive, and all are described', async () => {
   const { client } = await connected();
   const { tools } = await client.listTools();
   for (const name of ['matribox_export_preset', 'matribox_import_preset', 'matribox_restore_backup']) {
     const tool = tools.find((t) => t.name === name);
     assert.equal(tool?.annotations?.readOnlyHint, false, name);
     assert.equal(tool?.annotations?.destructiveHint, name !== 'matribox_export_preset', name);
-    assert.match(tool?.description ?? '', /experimental/i, name);
+    assert.match(tool?.description ?? '', /Matribox II Pro/, name);
   }
   for (const name of ['matribox_import_preset', 'matribox_restore_backup']) {
     assert.match(tools.find((t) => t.name === name)?.description ?? '', /one write.*assignments, volume and tempo/, name);
