@@ -19,6 +19,7 @@ import { PresetSidebar } from '@/components/PresetSidebar';
 import { SlotsPanel } from '@/components/SlotsPanel';
 import { Tone3000Panel } from '@/components/Tone3000Panel';
 import { MatriboxLog, SysexLog } from '@/components/SysexLog';
+import { ReportProblem } from '@/components/ReportProblem';
 import { Toolbar } from '@/components/Toolbar';
 import { usePocketMaster } from '@/lib/usePocketMaster';
 import { useI18n } from '@/components/I18n';
@@ -62,11 +63,22 @@ export default function EditorPage() {
     }
   };
   const logToggle = (
-    <p className="page-tools">
+    // A div: the report's <dialog> may not sit inside a <p> (the parser would move it and break hydration).
+    <div className="page-tools">
       <button type="button" className="btn-link" onClick={toggleLog}>
         {t(showLog ? 'log.hide' : 'log.show')}
-      </button>
-    </p>
+      </button>{' '}
+      <ReportProblem
+        source={{
+          pedal: pm.pedal,
+          transport: pm.transport,
+          firmware: pm.firmware,
+          log: pm.log,
+          preset: pm.preset,
+          presetName: pm.presetIndex !== null ? (pm.names?.[pm.presetIndex] ?? null) : null,
+        }}
+      />
+    </div>
   );
   // The global settings are read once asked for (the ⚙ button or their tab), then kept on show.
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -165,8 +177,6 @@ export default function EditorPage() {
         onBackupAll={pm.backupAll}
         onRestoreAll={pm.restoreAll}
       />
-      {showLog && <SysexLog log={pm.log} onClear={pm.clearLog} />}
-      {logToggle}
     </>
   );
   // Without a connected pedal only the files and the backups show, one after the other.
@@ -402,6 +412,9 @@ export default function EditorPage() {
           </main>
         </div>
       )}
+      {/* The log and "Report a problem" sit under the editor for both pedals, not in a dock tab. */}
+      {!matribox && showLog && <SysexLog log={pm.log} onClear={pm.clearLog} />}
+      {!matribox && logToggle}
     </>
   );
 }

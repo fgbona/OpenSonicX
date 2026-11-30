@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { matriboxLink } from '../src/matribox/link.ts';
-import { MB_FIRMWARE_SIZES, MB_SECTION0, mbFormatCheck, mbGuardedLink, mbReadFormat, type MbFormatRead } from '../src/matribox/firmware.ts';
+import { MB_FIRMWARE_SIZES, MB_SECTION0, mbFormatCheck, mbGuardedLink, mbOnceLink, mbReadFormat, type MbFormatRead } from '../src/matribox/firmware.ts';
 import { mbSetBlockOn, mbSavePreset, mbSelectPreset, mbSetParam } from '../src/matribox/write.ts';
 import { mbReadPresetNames } from '../src/matribox/message.ts';
 import { mbControlChange } from '../src/matribox/cc.ts';
@@ -69,4 +69,18 @@ test('the guarded link writes again once the reason is gone', async () => {
   await assert.rejects(guarded.write(mbSetBlockOn(0, false)), /blocked/);
   reason = null;
   await guarded.write(mbSetBlockOn(0, false));
+});
+
+test('a read pass asks the unit each read once: the check and the editor share the replies', async () => {
+  const fake = new FakeMatribox();
+  const once = mbOnceLink(link(fake));
+  await mbReadFormat(once);
+  const sent = fake.received.length;
+  // The editor's own reads right after (names, loaded preset, IR and capture names, globals, drums) are all served from the pass.
+  const again = await mbReadFormat(once);
+  assert.deepEqual(again, { known: true });
+  assert.equal(fake.received.length, sent);
+  // Writes are never cached.
+  await once.write(mbSetBlockOn(0, true));
+  assert.equal(fake.received.length > sent, true);
 });
