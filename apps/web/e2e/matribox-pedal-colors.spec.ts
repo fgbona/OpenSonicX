@@ -22,7 +22,10 @@ const paintOf = (el: Element) => {
 async function addDrive(page: import('@playwright/test').Page, model: typeof MODELS.screamer) {
   await page.getByRole('button', { name: 'Add a block…' }).click();
   await page.getByRole('listbox').getByRole('option', { name: 'DRV', exact: true }).click();
-  await page.getByRole('listbox').getByRole('option', { name: optionName(model) }).click();
+  await page
+    .getByRole('listbox')
+    .getByRole('option', { name: optionName(model) })
+    .click();
 }
 
 for (const scheme of ['dark', 'light'] as const) {
@@ -47,15 +50,29 @@ for (const scheme of ['dark', 'light'] as const) {
     // A model with no known gear keeps the module colour: no inline tint.
     await page.getByRole('button', { name: 'Add a block…' }).click();
     await page.getByRole('listbox').getByRole('option', { name: 'RVB', exact: true }).click();
-    await page.getByRole('listbox').getByRole('option', { name: optionName(MODELS.hall) }).click();
-    const rvb = page.locator('.tiles .tile').filter({ has: page.locator('.tile-label', { hasText: 'RVB' }) }).last();
+    await page
+      .getByRole('listbox')
+      .getByRole('option', { name: optionName(MODELS.hall) })
+      .click();
+    const rvb = page
+      .locator('.tiles .tile')
+      .filter({ has: page.locator('.tile-label', { hasText: 'RVB' }) })
+      .last();
     expect(await rvb.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--tint'))).toBe('');
     if (process.env.SHOTS_DIR) {
-      for (const [module, gear] of [['MOD', 'MXR Phase 90'], ['DLY', 'Boss DM-2'], ['MOD', 'Boss CE-2B'], ['DRV', 'Boss BD-2']] as const) {
+      for (const [module, gear] of [
+        ['MOD', 'MXR Phase 90'],
+        ['DLY', 'Boss DM-2'],
+        ['MOD', 'Boss CE-2B'],
+        ['DRV', 'Boss BD-2'],
+      ] as const) {
         const model = MB_CATALOG.modules.find((m) => m.name === module)!.models.find((m) => m.basedOn === gear)!;
         await page.getByRole('button', { name: 'Add a block…' }).click();
         await page.getByRole('listbox').getByRole('option', { name: module, exact: true }).click();
-        await page.getByRole('listbox').getByRole('option', { name: optionName(model) }).click();
+        await page
+          .getByRole('listbox')
+          .getByRole('option', { name: optionName(model) })
+          .click();
       }
     }
     if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/pedal-colors-${scheme}.png`, fullPage: true });

@@ -74,7 +74,11 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
   };
 
   return (
-    <section className={`editor block-${block.key}${block.on ? '' : ' editor-off'}`} style={pedalStyle(pedalTint(modelInfo(block.key, block.model)?.basedOn))} aria-label={t('editor.aria', { block: block.label })}>
+    <section
+      className={`editor block-${block.key}${block.on ? '' : ' editor-off'}`}
+      style={pedalStyle(pedalTint(modelInfo(block.key, block.model)?.basedOn))}
+      aria-label={t('editor.aria', { block: block.label })}
+    >
       <header className="editor-head">
         <ModuleIcon blockKey={block.key} size={36} />
         <span className="editor-label">{block.label}</span>
@@ -132,7 +136,10 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
             {/* Beside the knobs: the block's gear drawing and model (the AMP has its faceplate). */}
             {block.key !== 'amp' && (
               <div className="ws-face-visual">
-                <RigIcon spec={rigIconSpec(pmRigCategory(block, preset.ampMode), `${block.key}:${block.code}`, block.params.length, block.model, gearHex(modelInfo(block.key, block.model)?.basedOn))} size={96} />
+                <RigIcon
+                  spec={rigIconSpec(pmRigCategory(block, preset.ampMode), `${block.key}:${block.code}`, block.params.length, block.model, gearHex(modelInfo(block.key, block.model)?.basedOn))}
+                  size={96}
+                />
                 <span className="ws-face-model">{shown}</span>
               </div>
             )}
