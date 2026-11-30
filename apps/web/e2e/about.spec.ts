@@ -34,13 +34,17 @@ test.describe('English browser', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(H1.pt);
   });
 
-  test('the call to action opens the editor', async ({ page }) => {
+  test('every "Open the editor" link opens the editor in a new tab', async ({ page, context }) => {
     await page.goto('/about');
-    await page.getByRole('main').getByRole('link', { name: 'Open the editor' }).first().click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'Plug in your pedal' })).toBeVisible();
-    await page.getByRole('link', { name: 'Project page' }).click();
+    const links = page.getByRole('link', { name: 'Open the editor' });
+    await expect(links).toHaveCount(3);
+    for (const link of await links.all()) await expect(link).toHaveAttribute('target', '_blank');
+    const [editor] = await Promise.all([context.waitForEvent('page'), page.getByRole('main').getByRole('link', { name: 'Open the editor' }).first().click()]);
+    await expect(editor).toHaveURL(/\/$/);
+    await expect(editor.getByRole('heading', { name: 'Plug in your pedal' })).toBeVisible();
     await expect(page).toHaveURL(/\/about$/);
+    await editor.getByRole('link', { name: 'Project page' }).click();
+    await expect(editor).toHaveURL(/\/about$/);
   });
 
   for (const theme of ['dark', 'light'] as const) {
