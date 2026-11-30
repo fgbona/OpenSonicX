@@ -188,10 +188,15 @@ test('a knob whose value differs from the unit gets its own edited dot, gone onc
   await amp.getByRole('textbox', { name: 'Gain value' }).press('Enter');
   await expect(mark('Gain')).toHaveCount(1);
   await expect(mark('Presence')).toHaveCount(0);
-  // Back to what the unit stores: no longer edited, though the preset as a whole still says so.
+  const save = page.getByRole('button', { name: 'Save…', exact: true });
+  await expect(page.locator('.ws-sync')).toHaveAttribute('data-sync', 'dirty');
+  await expect(save).toHaveClass(/is-unsaved/);
+  // Back to what the unit stores: nothing is edited any more, though the unit still flags the buffer.
   await amp.getByRole('slider', { name: 'Gain' }).dblclick();
   await expect(ampGain(page)).toHaveAttribute('aria-valuenow', '30');
   await expect(mark('Gain')).toHaveCount(0);
+  await expect(page.locator('.ws-sync')).not.toHaveAttribute('data-sync', 'dirty');
+  await expect(save).not.toHaveClass(/is-unsaved/);
 });
 
 pmTest('Pocket Master: a typed value and the edited state', async ({ page, pedal }) => {

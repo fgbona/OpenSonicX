@@ -19,6 +19,8 @@ export interface DeviceView {
   readonly dirtyBlocks: ReadonlySet<number>;
   /** Whether a block's parameter (Pocket Master: module and alg; Matribox: slot and widget id) differs from the stored value. */
   readonly paramDirty: (block: number, param: number, value: number) => boolean;
+  /** Whether the edit buffer differs from the stored preset (the Save button's frame, the unsaved dot). */
+  readonly edited: boolean;
 }
 
 /** Busy steps that read the unit (both hooks name their steps in English). */
@@ -58,6 +60,11 @@ export function pocketDirtyModules(preset: Preset | null, stored: Preset | null)
  * Matribox: the storage slots whose model, on/off or values differ from the baseline (the preset as
  * the unit last reported it unedited). A slot only in the edit buffer (a block just added) is dirty.
  */
+/** Matribox: whether the edit buffer still differs from the baseline; a value set back to where it was is not an edit. */
+export function mbPresetDiffers(preset: MbPreset | null, baseline: MbPreset | null): boolean {
+  return !!preset && !!baseline && JSON.stringify(preset) !== JSON.stringify(baseline);
+}
+
 export function mbDirtySlots(preset: MbPreset | null, baseline: MbPreset | null): ReadonlySet<number> {
   if (!preset || !baseline) return new Set();
   const before = new Map(baseline.chain.map((b) => [b.slot, b]));
