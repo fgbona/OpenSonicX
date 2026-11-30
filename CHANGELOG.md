@@ -14,6 +14,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Core: unreadable IR WAVs throw `IrWavError` with a typed `code` (`not-wav`, `no-data`, `bad-rate`, `bad-bits`, `no-channels`, `bad-channel`); the web editor shows them in the UI language (English and Portuguese) when loading a TONE3000 IR, and the IR note now says "8 to 192 kHz".
 
+### Fixed
+
+- Matribox block panel: the "edited" dot of a switch or list parameter (a delay's Sync and Trail) no longer cuts into the Off / On chip text ("Desligado" in Portuguese); it now sits just outside the text. A new e2e check asserts the dot and the text do not intersect.
+
 ### Documentation
 
 - Buy Me a Coffee: `.github/FUNDING.yml` enables the repository's Sponsor button, and both READMEs show a "Buy me a coffee" badge linking to buymeacoffee.com/fgbona.
