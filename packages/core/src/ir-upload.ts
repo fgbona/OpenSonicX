@@ -11,6 +11,21 @@
 import { buildFrame } from './frame.ts';
 import { encodeName } from './slots.ts';
 
+/** Why a WAV cannot become an IR; the editor shows its own text per code. */
+export type IrWavErrorCode = 'not-wav' | 'no-data' | 'bad-rate' | 'bad-bits' | 'no-channels' | 'bad-channel';
+
+export class IrWavError extends Error {
+  readonly code: IrWavErrorCode;
+  /** The offending value (rate in Hz, bit depth, channel), when there is one. */
+  readonly value: number | undefined;
+  constructor(code: IrWavErrorCode, message: string, value?: number) {
+    super(message);
+    this.name = 'IrWavError';
+    this.code = code;
+    this.value = value;
+  }
+}
+
 export const IR_RATE = 44100;
 export const IR_TAPS = 512;
 export const IR_SLOTS = 5;
@@ -112,7 +127,7 @@ export function irSamplesFromWav(bytes: Uint8Array): Int32Array {
 export function parseWav(bytes: Uint8Array, channel?: number): { rate: number; mono: number[] } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const tag = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
-  if (bytes.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('not a WAV file');
+  if (bytes.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new IrWavError('not-wav', 'not a WAV file');
   let format = 1;
   let channels = 1;
   let rate = IR_RATE;
@@ -132,10 +147,10 @@ export function parseWav(bytes: Uint8Array, channel?: number): { rate: number; m
     }
     at = body + size + (size & 1); // chunks are word aligned
   }
-  if (!data) throw new Error('the WAV has no audio data');
-  if (rate < MIN_RATE || rate > MAX_RATE) throw new Error(`unsupported WAV sample rate ${rate} Hz`);
-  if (![8, 16, 24, 32].includes(bits)) throw new Error(`unsupported WAV bit depth ${bits}`);
-  if (channels < 1) throw new Error('the WAV has no channels');
+  if (!data) throw new IrWavError('no-data', 'the WAV has no audio data');
+  if (rate < MIN_RATE || rate > MAX_RATE) throw new IrWavError('bad-rate', `unsupported WAV sample rate ${rate} Hz`, rate);
+  if (![8, 16, 24, 32].includes(bits)) throw new IrWavError('bad-bits', `unsupported WAV bit depth ${bits}`, bits);
+  if (channels < 1) throw new IrWavError('no-channels', 'the WAV has no channels');
   const bytesPer = bits / 8;
   const frameBytes = bytesPer * channels;
   const frames = Math.floor(Math.min(data.size, bytes.length - data.at) / frameBytes);
@@ -148,7 +163,7 @@ export function parseWav(bytes: Uint8Array, channel?: number): { rate: number; m
     }
     return format === 3 ? view.getFloat32(p, true) : view.getInt32(p, true) / 2147483648;
   };
-  if (channel !== undefined && !(Number.isInteger(channel) && channel >= 0 && channel < channels)) throw new Error(`the WAV has no channel ${channel}`);
+  if (channel !== undefined && !(Number.isInteger(channel) && channel >= 0 && channel < channels)) throw new IrWavError('bad-channel', `the WAV has no channel ${channel}`, channel);
   const mono = Array.from({ length: frames }, (_, f) => {
     if (channel !== undefined) return sample(data!.at + f * frameBytes + channel * bytesPer);
     let sum = 0;

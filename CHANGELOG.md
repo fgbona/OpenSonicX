@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Matribox: user IR upload now takes WAVs of any rate from 8 to 192 kHz (96 kHz, 88.2 kHz, 192 kHz, 22.05 kHz, ...). Rates the official tool's r8brain path is ported for (44.1 to 88.2 kHz, like 48 kHz) keep that byte-checked path; the others go through a new dependency-free windowed-sinc resampler (`sincResample`, linear phase, keeps the IR's timing, peak and energy). Stereo WAVs use their first channel, as before.
+
+### Changed
+
+- Core: unreadable IR WAVs throw `IrWavError` with a typed `code` (`not-wav`, `no-data`, `bad-rate`, `bad-bits`, `no-channels`, `bad-channel`); the web editor shows them in the UI language (English and Portuguese) when loading a TONE3000 IR, and the IR note now says "8 to 192 kHz".
+
 ### Documentation
 
 - Buy Me a Coffee: `.github/FUNDING.yml` enables the repository's Sponsor button, and both READMEs show a "Buy me a coffee" badge linking to buymeacoffee.com/fgbona.
