@@ -91,7 +91,7 @@ export function ProjectPage() {
         <div className="actions">
           <ThemeToggle />
           <LanguageSwitch />
-          <Link href="/" className="btn btn-primary site-bar-cta">
+          <Link href="/" target="_blank" rel="noopener" className="btn btn-primary site-bar-cta">
             {t('site.cta.open')}
           </Link>
         </div>
@@ -105,7 +105,7 @@ export function ProjectPage() {
               <h1 id="site-h1">{t('site.hero.title')}</h1>
               <p className="site-lead">{t('site.hero.lead')}</p>
               <div className="site-cta">
-                <Link href="/" className="site-btn site-btn-primary">
+                <Link href="/" target="_blank" rel="noopener" className="site-btn site-btn-primary">
                   {t('site.cta.open')}
                 </Link>
                 <External href={REPO} className="site-btn">
@@ -217,7 +217,7 @@ export function ProjectPage() {
               <div className="site-card">
                 <h3>{t('site.get.web.title')}</h3>
                 <p>{t('site.get.web.text')}</p>
-                <Link href="/" className="site-btn site-btn-primary">
+                <Link href="/" target="_blank" rel="noopener" className="site-btn site-btn-primary">
                   {t('site.cta.open')}
                 </Link>
               </div>
