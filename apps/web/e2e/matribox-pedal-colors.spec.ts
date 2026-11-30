@@ -4,6 +4,7 @@
  * test also saves a chain of coloured blocks per theme.
  */
 import { MB_CATALOG } from '@pocket-master/core';
+import { GEAR_COLORS } from '../lib/pedalColorTable.ts';
 import { connectMatribox, expect, MODELS, optionName, test } from './matribox-fixtures.ts';
 
 test.use({ viewport: { width: 1280, height: 900 } });
@@ -33,6 +34,8 @@ for (const scheme of ['dark', 'light'] as const) {
     const screamer = tiles.last();
     await expect(screamer).toContainText('SKR');
     expect(await screamer.evaluate(tintOf)).toContain('#3f9b3a');
+    // The pedal drawing inside the tile wears the enclosure colour too, not a hashed paint.
+    await expect(screamer.locator(`.rig-icon [fill="${GEAR_COLORS['Ibanez TS808']!.hex}"]`)).not.toHaveCount(0);
     const led = await screamer.evaluate(paintOf);
     const [r, g, b] = led.match(/\d+/g)!.map(Number) as [number, number, number];
     expect(g, `tint ${led} is green`).toBeGreaterThan(r + 30);
