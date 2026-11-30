@@ -19,6 +19,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Block panels (Matribox and Pocket Master): an edited switch or list parameter (a delay's Sync, Trail, Time division) now shows an amber frame round its value chip instead of the amber dot, which cut into the Off / On text ("Desligado" in Portuguese) and was easy to miss. The dot stays for screen readers ("Edited, not stored"); knobs keep the dot. An e2e check asserts the frame is drawn exactly on edited toggles, in English and Portuguese.
+- Accessibility, Windows High Contrast (forced colors): the block LEDs, the parameter switch LEDs and the EQ panel's power and switch LEDs keep a system-colour fill (Highlight when on, Canvas with a border when off), so on and off still differ once the browser drops their gradients and glows; a focused knob, a focused slider and the highlighted option of an open model menu get a Highlight outline instead of the box-shadow ring the browser removes. Nothing changes outside forced colors.
+- Accessibility: the Matribox name fields (Save, IR load, IR rename, clone upload) point at their "1 to 16 characters…" rule with `aria-describedby`, so a screen reader says why the name is refused, as the Pocket Master's Save dialog already did.
+- Reduced motion: the chain strip's ‹ › buttons jump a page at once instead of gliding when the system asks for less motion (a script smooth scroll ignores that setting).
 
 ### Documentation
 

@@ -191,7 +191,16 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
           <div className="mb-clone-form">
             <label className="field">
               <span>{t('save.name')}</span>
-              <input value={name} maxLength={16} onChange={(e) => setName(e.target.value)} aria-invalid={!validName(name)} autoComplete="off" spellCheck={false} disabled={busy} />
+              <input
+                value={name}
+                maxLength={16}
+                onChange={(e) => setName(e.target.value)}
+                aria-invalid={!validName(name)}
+                aria-describedby="mb-clone-name-error"
+                autoComplete="off"
+                spellCheck={false}
+                disabled={busy}
+              />
             </label>
             <label className="field">
               <span>{t('save.slot')}</span>
@@ -205,7 +214,11 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
             </label>
           </div>
         )}
-        {fileName && !validName(name) && name.length > 0 && <p className="field-error">{t('mb.nameRule')}</p>}
+        {fileName && !validName(name) && name.length > 0 && (
+          <p className="field-error" id="mb-clone-name-error">
+            {t('mb.nameRule')}
+          </p>
+        )}
         {bytes && isNamFile(bytes) && (job.state === 'idle' || job.state === 'failed') && !loading && (
           <div className="mb-head-actions">
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void convert(bytes)}>

@@ -48,6 +48,7 @@ export function MatriboxIrs({ mb }: { mb: Matribox }) {
                     maxLength={16}
                     aria-label={t('mbIr.renameField', { n: i + 1 })}
                     aria-invalid={!validName(renaming.name)}
+                    aria-describedby="mb-ir-rename-error"
                     autoComplete="off"
                     spellCheck={false}
                     // biome-ignore lint/a11y/noAutofocus: the field the person just asked for
@@ -62,7 +63,11 @@ export function MatriboxIrs({ mb }: { mb: Matribox }) {
                     {t('action.cancel')}
                   </button>
                 </form>
-                {renaming.name.length > 0 && !validName(renaming.name) && <p className="field-error">{t('mb.nameRule')}</p>}
+                {renaming.name.length > 0 && !validName(renaming.name) && (
+                  <p className="field-error" id="mb-ir-rename-error">
+                    {t('mb.nameRule')}
+                  </p>
+                )}
               </li>
             ) : (
               <li key={i}>

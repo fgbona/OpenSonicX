@@ -71,9 +71,22 @@ function IrForm({ initialName, names, busy, error, onConfirm, onClose }: Omit<Pr
       </label>
       <label className="field">
         <span>{t('mbIrLoad.name')}</span>
-        <input value={name} maxLength={16} disabled={busy} aria-invalid={!validName(name)} autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value)} />
+        <input
+          value={name}
+          maxLength={16}
+          disabled={busy}
+          aria-invalid={!validName(name)}
+          aria-describedby="mb-ir-name-error"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => setName(e.target.value)}
+        />
       </label>
-      {name.length > 0 && !validName(name) && <p className="field-error">{t('mb.nameRule')}</p>}
+      {name.length > 0 && !validName(name) && (
+        <p className="field-error" id="mb-ir-name-error">
+          {t('mb.nameRule')}
+        </p>
+      )}
       <div className="sheet-note">
         <p>
           <strong>{occupied ? t('mbIrLoad.noteNamed', { slot: slot + 1, name, current }) : t('mbIrLoad.noteEmpty', { slot: slot + 1, name })}</strong>

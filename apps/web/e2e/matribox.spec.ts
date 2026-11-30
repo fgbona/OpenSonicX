@@ -243,6 +243,15 @@ test('loading a preset asks first over live edits', async ({ page, unit }) => {
   await expect(page.getByRole('heading', { name: /^1A/ })).toBeVisible();
 });
 
+test('a name the unit cannot store is described by its rule to assistive tech', async ({ page }) => {
+  await connectMatribox(page);
+  await page.getByRole('button', { name: 'Save…' }).click();
+  const name = page.getByRole('dialog', { name: 'Save to the Matribox' }).getByRole('textbox', { name: 'Name' });
+  await name.fill('Ação');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAccessibleDescription(/^1 to 16 characters/);
+});
+
 test('saving needs an explicit confirmation, backs the slot up first and is checked on the unit', async ({ page, unit }) => {
   await connectMatribox(page);
   await page.getByRole('button', { name: 'Save…' }).click();

@@ -112,6 +112,29 @@ for (const [theme, block] of [
   });
 }
 
+// Windows High Contrast drops box-shadows and gradients: a lit LED must still differ from an unlit
+// one, and a knob and the open model menu must still show where the keyboard is.
+test('in forced colors the LEDs keep their state and the knob and menu their focus', async ({ page, pedal }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await connect(page, pedal);
+  const fill = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((e) => getComputedStyle(e).backgroundColor);
+  await expect(page.locator('.tile-led.is-on').first()).toHaveCSS('forced-color-adjust', 'none');
+  if ((await page.locator('.tile-led:not(.is-on)').count()) > 0) expect(await fill('.tile-led.is-on')).not.toBe(await fill('.tile-led:not(.is-on)'));
+
+  const gain = page.locator('section.block-amp').getByRole('slider', { name: /gain/i });
+  await gain.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(gain).toHaveCSS('outline-style', 'solid');
+
+  await page.locator('section.block-amp .picker-button').click();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.picker-option.is-active')).toHaveCSS('outline-style', 'solid');
+});
+
 // The import inputs are transparent overlays on their buttons: Tab must show where focus is.
 test('Tab onto a file import shows a focus ring on its button', async ({ page, pedal }) => {
   await connect(page, pedal);
