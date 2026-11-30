@@ -1,6 +1,6 @@
 import { MB_GLOBALS, readFloat32LE } from '@pocket-master/core';
 import type { Locator, Page } from '@playwright/test';
-import { connectMatribox, expect, test, openDock } from './matribox-fixtures.ts';
+import { connectMatribox, expect, test, openDock, openTunerTempo } from './matribox-fixtures.ts';
 
 /** Types a value into a knob: the value button, the text field, Enter. */
 async function typeKnob(dialog: Locator, label: RegExp | string, value: string) {
@@ -143,6 +143,7 @@ test('Global options shows what the unit holds and writes each change to it', as
 
   // The tuner and tempo controls now go on the unit's channel.
   await openDock(page, 'Controls');
+  await openTunerTempo(page);
   await expect(page.getByRole('combobox', { name: 'MIDI channel' })).toHaveValue('5');
 });
 
@@ -217,4 +218,13 @@ test('the folded groups write USB audio, EXP 2, MIDI outputs and clock, Auto CAB
   await expect.poll(() => general()[MB_GLOBALS.clockOut.at]).toBe(2);
   await dialog.getByRole('switch', { name: 'Send clock (TRS)' }).click();
   await expect.poll(() => general()[MB_GLOBALS.clockOut.at]).toBe(3);
+});
+
+test('on a wide screen the EQ hint sits right under the display, with no empty row between', async ({ page }) => {
+  await page.setViewportSize({ width: 1900, height: 1000 });
+  await openGlobals(page);
+  const plot = await page.locator('.ws-globals .eq-plot').boundingBox();
+  const hint = await page.locator('.ws-globals .eq-hint').boundingBox();
+  expect(plot && hint).toBeTruthy();
+  expect(hint!.y - (plot!.y + plot!.height)).toBeLessThan(24);
 });

@@ -112,3 +112,10 @@ export async function turnKnob(knob: Locator, value: number) {
   for (let i = 0; i < Math.floor((value - min) / tenth); i++) await press('PageUp', tenth);
   for (let i = 0; i < Math.round((value - min) % tenth); i++) await press('ArrowUp', 1);
 }
+
+/** Opens the Controls tab's "Tuner and tempo" panel, which starts folded. */
+export async function openTunerTempo(page: Page) {
+  const fold = page.getByRole('region', { name: 'Tuner and tempo' }).locator('details');
+  if ((await fold.getAttribute('open')) === null) await fold.locator('summary').click();
+  await expect(fold).toHaveAttribute('open', '');
+}

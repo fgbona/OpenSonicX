@@ -8,6 +8,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Matribox Controls tab: the "Tuner and tempo" panel starts folded, like Quick knobs, Expression pedal and Drum machine.
+- Matribox Global & EQ tab, wide screens: the EQ display spanned an empty third grid row, leaving a gap of about 120 px above the hint that hid the settings below; the hint now sits right under the display.
 - e2e: "Global options follows the settings changed on the unit" waits for the settings read to finish before the unit's notice, which a read still in flight could overwrite (failed about 1 run in 10 under load; 450 of 450 after).
 - Project page: the Matribox II Pro's "Stable" status is green like the Pocket Master's, not amber (the experimental colour); the unused `.site-status-exp` style is removed.
 

@@ -1,6 +1,6 @@
 import { devices, type Page } from '@playwright/test';
 import { parseMbPreset, writeMatriboxPrst } from '@pocket-master/core';
-import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, test } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, test, openTunerTempo } from './matribox-fixtures.ts';
 
 // A phone: narrow, touch, no hover (the chain's move arrows stay visible).
 const { defaultBrowserType: _, ...pixel } = devices['Pixel 7'];
@@ -64,6 +64,7 @@ test('the model menu opens as a sheet inside the screen and the panels fit', asy
 
   await page.getByText('Expression pedal').tap();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await openTunerTempo(page);
   for (const control of [page.getByRole('switch', { name: 'CTRL 4 switches 6. VOL' }), page.getByRole('button', { name: 'Set BPM' })]) {
     await control.scrollIntoViewIfNeeded();
     const b = (await control.boundingBox())!;

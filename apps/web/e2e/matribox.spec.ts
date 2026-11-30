@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { MB_CATALOG, mbAssignments, parseMbPreset, toHex } from '@pocket-master/core';
 import { measure } from './contrast.ts';
-import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, settled, test, turnKnob, openDock } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, settled, test, turnKnob, openDock, openTunerTempo } from './matribox-fixtures.ts';
 
 const loaded = (unit: { editBuffer: Uint8Array }) => parseMbPreset(unit.editBuffer);
 
@@ -217,6 +217,9 @@ test('patch volume, footswitch, CTRL, quick knob and expression assignments reac
     .click();
   await expect.poll(() => assigned().expression[3]).toEqual({ entry: 3, slot: 0, paramId: 1, min: 10, max: 90 });
 
+  // The tuner and tempo panel starts folded.
+  await expect(page.getByRole('region', { name: 'Tuner and tempo' }).locator('details')).not.toHaveAttribute('open', '');
+  await openTunerTempo(page);
   await page.getByRole('switch', { name: 'Tuner' }).click();
   await page.getByRole('button', { name: 'Tap tempo' }).click();
   await page.getByRole('spinbutton', { name: 'BPM' }).fill('140');

@@ -32,7 +32,7 @@ export function MatriboxControls({ tempo, unitChannel, onControl }: Props) {
   }, [unitChannel]);
   const bpmOk = Number.isInteger(bpm) && bpm >= MB_BPM_MIN && bpm <= MB_BPM_MAX;
   return (
-    <Fold title={t('mb.controls')}>
+    <Fold title={t('mb.controls')} open={false}>
       <div className="mb-body">
         <div className="mb-row">
           <span className="mb-control">
