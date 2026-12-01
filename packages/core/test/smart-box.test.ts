@@ -36,14 +36,16 @@ test('the Smart Box catalog adds its own models to the Pocket Master catalog', (
   assert.equal(code('ir', 'Bass 4x10'), 0x0a00001e);
   assert.equal(code('dly', 'Flash'), 0x0b000018);
   const sizes = (from: typeof catalog) => Object.fromEntries(Object.entries(from.models).map(([k, v]) => [k, v.length]));
-  assert.deepEqual(sizes(smartBoxCatalog), { ...sizes(catalog), fx1: 27, fx2: 29, amp: 38, ir: 20, dly: 15 });
+  assert.deepEqual(sizes(smartBoxCatalog), { ...sizes(catalog), fx1: 27, fx2: 29, amp: 38, ir: 20, dly: 16 });
 });
 
 test('where SonicMaster and the official QME-20 data disagree, the official data wins', () => {
   assert.equal(code('ir', 'TWD-P 1x10'), undefined, 'QME-20 replaces TWD-P 1x10 with Bass 4x10');
   assert.equal(code('ir', 'TWD-P 1x10', catalog), 0x0a000002);
-  assert.equal(findModel('dly', 0x0b000001, smartBoxCatalog)?.name, 'Analog', 'SonicMaster calls 0x0B000001 Echo');
-  assert.equal(findModel('dly', 0x0b000014, smartBoxCatalog), undefined, 'QME-20 has no 0x0B000014');
+  assert.equal(findModel('dly', 0x0b000001, smartBoxCatalog)?.name, 'Echo', 'confirmed on the unit: the QME-20 data mislabels 0x0B000001 as Analog');
+  assert.equal(findModel('dly', 0x0b000014, smartBoxCatalog)?.name, 'Analog', 'confirmed on the unit: the Pocket Master Analog is there');
+  assert.deepEqual(params('dly', 0x0b000001), ['Mix@0', 'Time@1', 'F.Back@2', 'Sync@3', 'Trail@4']);
+  assert.deepEqual(params('dly', 0x0b000014), ['Mix@0', 'Time@1', 'F.Back@2', 'Sync@3', 'Trail@4']);
   assert.deepEqual(params('dly', 0x0b000006), ['Mix@0', 'Time@1', 'F.Back@2', 'S-Depth@3', 'S-Rate@4', 'S-Sync@5', 'D-Sync@6', 'Trail@7']);
   assert.deepEqual(params('rvb', 0x0c00000f), ['Mix@0', 'Decay@2', 'Damp@4', 'Trail@6'], 'reverbs have Trail');
 });

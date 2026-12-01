@@ -1,8 +1,8 @@
 {
-  "_source": "Smart Box (Sonicake QME-20) differences from catalog.json. Added models and their parameters: SonicMaster (github.com/skyggedans/SonicMaster, MIT, commit 931a68f) effect library and prebaked model-swap frames. Sync/Trail switches, removed models and 0x0B000001 = Analog: the official Sonicake Manager 1.3.0 qme20 model data (facts only: names, slots, ranges, codes). Where the two disagree the official data wins; see docs/smart-box.md.",
+  "_source": "Smart Box (Sonicake QME-20) differences from catalog.json. Added models and their parameters: SonicMaster (github.com/skyggedans/SonicMaster, MIT, commit 931a68f) effect library and prebaked model-swap frames. Sync/Trail switches, removed models: the official Sonicake Manager 1.3.0 qme20 model data (facts only: names, slots, ranges, codes). Where the two disagree the official data wins; see docs/smart-box.md. Confirmed on the unit (fw V1.0.6, 2026-12-01): 0x0B000001 = Echo and 0x0B000014 = Analog; the qme20 data mislabels 0x0B000001 as Analog.",
   "remove": {
     "ir": [167772162],
-    "dly": [184549396]
+    "dly": []
   },
   "add": {
     "fx1": [
@@ -1969,7 +1969,7 @@
       },
       {
         "id": 716,
-        "name": "Analog",
+        "name": "Echo",
         "code": 184549377,
         "params": [
           {
@@ -2239,6 +2239,20 @@
       }
     ],
     "dly:184549395": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      },
+      {
+        "name": "Trail",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "dly:184549396": [
       {
         "name": "Sync",
         "alg": 3,

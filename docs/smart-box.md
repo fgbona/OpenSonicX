@@ -73,21 +73,21 @@ Notices the unit sent on its own (receive-only listen), all decoded by the exist
 (`smartBoxCatalog` in `catalog.ts`): models removed, models added, and switches added to shared
 models. Sources: SonicMaster's effect library and prebaked model-swap frames (the 36 models it adds,
 with their parameters), and the official Sonicake Manager 1.3.0 `qme20` data for the facts it holds
-(names, slots, ranges, codes; no descriptions copied). Where the two disagree, the official data wins,
-**to confirm on the unit (fw V1.0.6)**:
+(names, slots, ranges, codes; no descriptions copied). Where the two disagree, the unit decided,
+**checked on the unit (fw V1.0.6, 2026-12-01)**:
 
-| Item | SonicMaster | Official QME-20 (used) |
-|---|---|---|
-| IR `0x0A000002` TWD-P 1x10 | kept | absent (replaced by Bass 4x10 `0x0A00001E`) |
-| DLY `0x0B000001` | "Echo" | "Analog" |
-| DLY `0x0B000014` (Pocket Master's Analog) | kept as Analog | absent |
-| Reverb Trail | none | Trail on every reverb (Room/Hall/Church/Spring alg 3, Light/Ocean 2, Air/Plate 1/Plate 2/Dream 6) |
-| Sweep delay switches | Trail 5, Sync 6 | S-Sync 5, D-Sync 6, Trail 7 |
+| Item | SonicMaster | Official QME-20 | On the unit (used) |
+|---|---|---|---|
+| IR `0x0A000002` TWD-P 1x10 | kept | absent (replaced by Bass 4x10 `0x0A00001E`) | confirmed: Bass 4x10, no TWD-P 1x10 |
+| DLY `0x0B000001` | "Echo" | "Analog" | **Echo** (SonicMaster was right; the official data mislabels it). The unit set to Analog sent `0x0B000014` |
+| DLY `0x0B000014` (Pocket Master's Analog) | kept as Analog | absent | **Analog**, with Sync and Trail |
+| Reverb Trail | none | Trail on every reverb (Room/Hall/Church/Spring alg 3, Light/Ocean 2, Air/Plate 1/Plate 2/Dream 6) | confirmed |
+| Sweep delay switches | Trail 5, Sync 6 | S-Sync 5, D-Sync 6, Trail 7 | confirmed |
 
 Added on top of the Pocket Master: FX1/FX2 Fullchor, Phaser ST, Crystal Chorus, C-Wah, Whirlcho, Jet,
 Flanser, Phaser M, Vibrato ST, BBD Phaser, Lofi Vibrato, Flanger ST; AMP Doctor CL/OD, Flyman B1,
 Calif IIC+/Star CL/Bass/IV LD, Supero 2 OD, Bog SV CL, Bog XT M, Superb CL/OD, Brit 900/50, Dizzy VH+,
-Tanger R100; IR Bass 4x10; DLY Flash, Damage, Flutter, Glost, Dark, Shiny. Sync switches on the
+Tanger R100; IR Bass 4x10; DLY Flash, Damage, Flutter, Glost, Dark, Shiny, Echo. Sync switches on the
 modulation models and Sync/Trail on the delays (the alg numbers agree between the two sources except
 Sweep). The Pocket Master catalog is unchanged.
 
@@ -112,11 +112,12 @@ underneath the unit recovered it. This is why conversion to the Smart Box only d
 
 ## Open questions
 
-1. Do TWD-P 1x10 (`0x0A000002`) and the Pocket Master's Analog delay (`0x0B000014`) exist on V1.0.6?
-   Is `0x0B000001` named Analog or Echo on the unit's screen?
-2. Are the 36 SonicMaster models all on the unit (P02's Supero 2 OD is)? Do reverbs show Trail, and
-   which Sweep switches does it have?
-3. Is the `0x0003` dump record the FS1/FS2 block masks? What is the stored preset's extra `0x0004` record?
+1. ~~TWD-P 1x10, Analog `0x0B000014`, Echo/Analog naming~~ Confirmed on the unit (2026-12-01, fw V1.0.6):
+   `0x0B000001` is Echo and `0x0B000014` is Analog; no TWD-P 1x10, Bass 4x10 present.
+2. ~~Reverb Trail, Sweep switches~~ Confirmed on the unit: reverbs have Trail; Sweep has S-Sync, D-Sync and Trail.
+   Still open: are all 36 SonicMaster models on the unit (P02's Supero 2 OD is)?
+3. ~~`0x0003` record~~ Confirmed: P02's record `0x0003` = FS1 DRV, FS2 DLY+RVB, so the masks decode as suspected. Still open: the stored preset's extra `0x0004` record.
+   The owner's S1-S10 checklist passed and the SysEx log showed only `12 xx` reads.
 4. What do globals `08 04` and `09 04` hold? Is backlight 0..5 on the Smart Box?
 5. Does the tuner Control Change (CC 58) work on the Smart Box? Is there a notice for the tuner,
    the drum machine or the looper?
