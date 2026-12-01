@@ -15,6 +15,9 @@ import {
   backupAllSlots,
   loadIntoEditBuffer,
   presetFile,
+  forPedal,
+  pedalOfPort,
+  SMART_BOX_READ_ONLY,
   presetLabel,
   restoreAllFromBackup,
   restoreFromBackup,
@@ -218,7 +221,7 @@ export function usePocketMaster() {
         await current.drained(); // never read while edits are still on their way
         const generation = editGeneration.current;
         const index = decodeCurrentPreset((await current.request(Query.CURRENT_PRESET)).payload);
-        const preset = decodePreset((await current.request(Query.EDIT_BUFFER)).payload);
+        const preset = decodePreset((await current.request(Query.EDIT_BUFFER)).payload, current.profile.pedal);
         const pedalModified = modifiedFlag(await current.request(Query.MODIFIED));
         if (link.current !== current) return null;
         if (editGeneration.current !== generation) {
@@ -442,7 +445,8 @@ export function usePocketMaster() {
           patch({ status: 'connected', transport: 'usb', matribox: port });
           return;
         }
-        link.current = new PocketMasterLink(port, appendLog, (f) => notifyRef.current(f));
+        // The Smart Box shares the Pocket Master's protocol; its link sends read queries only for now.
+        link.current = new PocketMasterLink(port, appendLog, (f) => notifyRef.current(f), kind === 'smart-box' ? 'smart-box' : 'pocket-master');
         patch({ status: 'connected', transport: 'usb', error: null, irNames: null, profileNames: null });
         await read();
         await refreshSlotNames();
@@ -488,8 +492,10 @@ export function usePocketMaster() {
         },
       );
       transportClose.current = ble.close;
-      link.current = new PocketMasterLink(ble.port, appendLog, (f) => notifyRef.current(f));
-      patch({ status: 'connected', transport: 'ble', error: null, irNames: null, profileNames: null });
+      // "Smart Box BLE" advertises itself by name; any other BLE MIDI device is taken as a Pocket Master, as before.
+      const blePedal = pedalOfPort(ble.name) === 'smart-box' ? 'smart-box' : 'pocket-master';
+      link.current = new PocketMasterLink(ble.port, appendLog, (f) => notifyRef.current(f), blePedal);
+      patch({ status: 'connected', transport: 'ble', pedal: blePedal, error: null, irNames: null, profileNames: null });
       await read();
       await refreshSlotNames();
       await readFirmware();
@@ -902,9 +908,9 @@ export function usePocketMaster() {
       const [payload, index] = [await pedal.readEditBuffer(), await pedal.readCurrentIndex()];
       const names = await pedal.readNames();
       const name = (names[index] ?? '').trim();
-      const file = presetFile(payload, name);
+      const file = forPedal(presetFile(payload, name), current.profile.pedal);
       const safe = (name || presetLabel(index)).replace(/[^A-Za-z0-9_-]+/g, '_');
-      downloadJson(file, `pocket-master-${presetLabel(index)}-${safe}.json`);
+      downloadJson(file, `${current.profile.pedal}-${presetLabel(index)}-${safe}.json`);
     } catch (e) {
       if (!(e instanceof LinkClosedError)) patch({ error: message(e) });
     }
@@ -972,6 +978,8 @@ export function usePocketMaster() {
   stateRef.current = state;
   return {
     ...state,
+    /** Why the connected pedal takes no writes (the Smart Box in this test version); null otherwise. */
+    readOnly: state.pedal === 'smart-box' ? SMART_BOX_READ_ONLY : null,
     assistantBase,
     modified,
     enable,

@@ -120,8 +120,12 @@ export default function EditorPage() {
   // The Matribox II Pro has its own editor; everything below is the Pocket Master's.
   const matribox = linked && pm.pedal === 'matribox' ? pm.matribox : null;
   const connected = linked && !matribox;
+  // The Smart Box speaks the Pocket Master's protocol and uses this editor, read-only for now:
+  // every write action stays in its place, disabled, with this reason (the link refuses them too).
+  const readOnly = pm.readOnly;
+  const pocketPedal = pm.pedal === 'smart-box' ? 'smart-box' : 'pocket-master';
   // The desktop app's AI connection drives the same assistant tools once a preset is read.
-  useAiAgent('pocket', connected && hasPreset ? toneAgent : null);
+  useAiAgent('pocket', connected && hasPreset && !readOnly ? toneAgent : null);
   // The Matribox editor has its own Undo (MatriboxEditor).
   useUndoKeys(pm.undo, pm.redo, !matribox);
   // The window (and the desktop app's title bar) names the connected pedal.
@@ -148,12 +152,20 @@ export default function EditorPage() {
     onPick: setImporting,
     onImport: pm.importPreset,
     onError: pm.showError,
+    pedal: pocketPedal,
+    readOnly: readOnly !== null,
   });
   const backups = (
     <>
+      {readOnly && connected && (
+        <p className="notice small" role="status">
+          {te(readOnly)}
+        </p>
+      )}
+      {/* Backup files carry no pedal yet, so a Smart Box's could be restored into a Pocket Master: none are made from it. */}
       <BackupsPanel
         backups={pm.backups}
-        connected={connected}
+        connected={connected && !readOnly}
         busy={pm.busy}
         error={pm.error}
         flowBackups={pm.flowBackups}
@@ -180,26 +192,28 @@ export default function EditorPage() {
           label: 'ws.rack.clones',
           content: (
             <>
-              <Tone3000Panel connected={connected} busy={pm.busy !== null} irNames={pm.irNames} profileNames={pm.profileNames} exclusive={pm.exclusive} error={pm.error} />
-              <SlotsPanel connected={connected} busy={pm.busy !== null} irNames={pm.irNames} profileNames={pm.profileNames} exclusive={pm.exclusive} error={pm.error} />
+              <Tone3000Panel connected={connected} busy={pm.busy !== null || readOnly !== null} irNames={pm.irNames} profileNames={pm.profileNames} exclusive={pm.exclusive} error={pm.error} />
+              <SlotsPanel connected={connected} busy={pm.busy !== null || readOnly !== null} irNames={pm.irNames} profileNames={pm.profileNames} exclusive={pm.exclusive} error={pm.error} />
             </>
           ),
         },
         { id: 'ws-controls', label: 'ws.rack.controls', content: null, unavailable: 'ws.controlsNone' },
-        ...(pm.preset
-          ? [
-              {
-                id: 'ws-assistant',
-                label: 'ws.rack.assistant',
-                content: (
-                  <>
-                    <AssistantPanel agent={toneAgent} />
-                    <AiConnectionPanel />
-                  </>
-                ),
-              } as const,
-            ]
-          : []),
+        ...(pm.preset && readOnly
+          ? [{ id: 'ws-assistant', label: 'ws.rack.assistant', content: null, unavailable: 'smartBox.readOnly' } as const]
+          : pm.preset
+            ? [
+                {
+                  id: 'ws-assistant',
+                  label: 'ws.rack.assistant',
+                  content: (
+                    <>
+                      <AssistantPanel agent={toneAgent} />
+                      <AiConnectionPanel />
+                    </>
+                  ),
+                } as const,
+              ]
+            : []),
         { id: 'ws-backups', label: 'ws.rack.backups', content: backups },
         {
           id: 'ws-global',
@@ -220,6 +234,7 @@ export default function EditorPage() {
               error={pm.error}
               factoryReset={pm.factoryReset}
               onReset={pm.reconnect}
+              readOnly={readOnly}
             />
           ),
         },
@@ -236,9 +251,10 @@ export default function EditorPage() {
         midiRefused={pm.midiRefused}
         onEnable={() => void pm.enable()}
         actions={
-          pm.pedal === 'pocket-master' ? (
+          pm.pedal === 'pocket-master' || pm.pedal === 'smart-box' ? (
             <PresetActions
-              pedal="pocket-master"
+              pedal={pocketPedal}
+              readOnly={readOnly}
               canUndo={pm.canUndo}
               canRedo={pm.canRedo}
               onUndo={pm.undo}
@@ -295,7 +311,7 @@ export default function EditorPage() {
               names={pm.names}
               current={pm.presetIndex}
               modified={pm.modified}
-              disabled={pm.busy !== null}
+              disabled={pm.busy !== null || readOnly !== null}
               onReadNames={() => void pm.loadNames()}
               onLoad={pm.loadPreset}
               onOrganize={() => {
@@ -324,7 +340,12 @@ export default function EditorPage() {
                 {te(pm.error)}
               </p>
             )}
-            {connected && pm.firmware && pm.firmware !== TESTED_FIRMWARE && (
+            {connected && readOnly && (
+              <p className="notice" role="status">
+                {t('smartBox.readOnly')}
+              </p>
+            )}
+            {connected && !readOnly && pm.firmware && pm.firmware !== TESTED_FIRMWARE && (
               <p className="notice" role="status">
                 {t('firmware.untested', { firmware: pm.firmware, tested: TESTED_FIRMWARE })}
               </p>
@@ -334,7 +355,7 @@ export default function EditorPage() {
                 preset={pm.preset}
                 presetIndex={pm.presetIndex}
                 presetName={pm.presetIndex !== null ? (pm.names?.[pm.presetIndex] ?? null) : null}
-                editable={pm.busy === null}
+                editable={pm.busy === null && !readOnly}
                 modified={pm.modified}
                 onEdit={pm.edit}
                 irNames={pm.irNames}

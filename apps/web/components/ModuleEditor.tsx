@@ -10,6 +10,7 @@ import {
   modelInfo,
   modelLabel,
   modelOf,
+  catalogFor,
   modelsFor,
   type ModelSpec,
   paramSpecFor,
@@ -64,7 +65,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
   const guide = model ? modelGuide(block.key, model.name) : undefined;
   const clone = block.key === 'amp' && preset.ampMode === 'clone';
   const skin = block.key === 'amp' && !clone ? ampSkin(model?.name) : null;
-  const choices = SINGLE_MODEL.has(block.key) ? [] : modelsFor(block.key);
+  const choices = SINGLE_MODEL.has(block.key) ? [] : modelsFor(block.key, catalogFor(preset.pedal));
   const profiles = block.key === 'amp' ? profileChoices(profileNames) : [];
   const shown = blockModelLabel(block, preset.ampMode, irNames, profileNames);
   const info = model && !clone ? modelInfo(block.key, model.name) : undefined;

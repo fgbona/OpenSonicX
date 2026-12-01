@@ -21,6 +21,10 @@ interface Options {
   onPick: (file: PresetFile | null) => void;
   onImport: (file: PresetFile) => Promise<boolean>;
   onError: (message: string) => void;
+  /** The connected pedal of the Pocket Master family (the Pocket Master unless told). */
+  pedal?: 'pocket-master' | 'smart-box';
+  /** The pedal takes no writes (Smart Box for now): a conversion to it can only be downloaded. */
+  readOnly?: boolean;
 }
 
 /** Preset files the pickers take: ours (.json) and the .prst that Sonicake's own app exports. */
@@ -36,7 +40,7 @@ export async function readPresetFile(file: File): Promise<PresetFile> {
  * file (a Matribox one is offered as a conversion instead), `convertTo` opens the conversion report,
  * and `dialogs` holds the import confirmation and the report to render once on the page.
  */
-export function usePresetFiles({ connected, current, presetName, busy, error, pending, onPick, onImport, onError }: Options): {
+export function usePresetFiles({ connected, current, presetName, busy, error, pending, onPick, onImport, onError, pedal = 'pocket-master', readOnly = false }: Options): {
   pick: (input: HTMLInputElement) => Promise<void>;
   convertTo: (target: PedalKind) => void;
   dialogs: ReactNode;
@@ -57,17 +61,18 @@ export function usePresetFiles({ connected, current, presetName, busy, error, pe
     try {
       onPick(await readPresetFile(file));
     } catch (e) {
-      const other = readOtherPedalFile('pocket-master', new Uint8Array(await file.arrayBuffer()));
+      const other = readOtherPedalFile(pedal, new Uint8Array(await file.arrayBuffer()));
       if (other) setIncoming(other);
       else onError(e instanceof Error ? e.message : String(e));
     }
   };
   const converter = useConvertPreset({
-    pedal: 'pocket-master',
-    loaded: async () => (connected && current ? { kind: 'pocket-master', preset: current, name: presetName ?? '' } : null),
+    pedal,
+    loaded: async () => (connected && current ? { kind: pedal, preset: current, name: presetName ?? '' } : null),
     incoming,
     onIncomingClose: () => setIncoming(null),
-    onLoad: async (target) => target.kind === 'pocket-master' && onImport(pocketFile(target.preset, target.name)),
+    onLoad: async (target) => target.kind === pedal && onImport(pocketFile(target.preset, target.name)),
+    readOnly,
     busy: busy !== null,
     error: incoming ? error : null,
   });

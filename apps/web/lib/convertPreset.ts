@@ -7,6 +7,7 @@ import {
   convertPreset,
   decodePreset,
   encodePreset,
+  forPedal,
   fromHex,
   PEDAL_NAMES,
   parsePresetFile,
@@ -22,7 +23,9 @@ import {
 } from '@pocket-master/core';
 import { mbPrstFileName, parseMbPresetFile } from './matriboxPresetFile.ts';
 
-export type ConvertSource = { readonly kind: 'pocket-master'; readonly preset: Preset; readonly name: string } | { readonly kind: 'matribox'; readonly preset: MbPreset; readonly name: string };
+export type ConvertSource =
+  | { readonly kind: 'pocket-master' | 'smart-box'; readonly preset: Preset; readonly name: string }
+  | { readonly kind: 'matribox'; readonly preset: MbPreset; readonly name: string };
 
 export interface Conversion {
   readonly source: ConvertSource;
@@ -44,8 +47,8 @@ export const pocketName = (name: string) =>
     .slice(0, POCKET_NAME_LENGTH)
     .trim();
 
-/** The Pocket Master preset file of a converted preset (what its Import and preset library take). */
-export const pocketFile = (preset: Preset, name: string): PresetFile => presetFile(encodePreset(preset), pocketName(name));
+/** The Pocket Master (or Smart Box) preset file of a converted preset (what its Import takes). */
+export const pocketFile = (preset: Preset, name: string): PresetFile => forPedal(presetFile(encodePreset(preset), pocketName(name)), preset.pedal ?? 'pocket-master');
 
 /** The target pedal's preset and its own file format, for a converted preset. */
 function asTarget(to: PedalKind, preset: Preset | MbPreset, name: string): Pick<Conversion, 'target' | 'file'> {
@@ -57,8 +60,8 @@ function asTarget(to: PedalKind, preset: Preset | MbPreset, name: string): Pick<
   const short = pocketName(name);
   const safe = (short || 'preset').replace(/[^A-Za-z0-9_-]+/g, '_');
   return {
-    target: { kind: 'pocket-master', preset: pocketPreset, name: short },
-    file: { text: JSON.stringify(pocketFile(pocketPreset, short), null, 2), fileName: `pocket-master-converted-${safe}.json`, type: 'application/json' },
+    target: { kind: to, preset: pocketPreset, name: short },
+    file: { text: JSON.stringify(pocketFile(pocketPreset, short), null, 2), fileName: `${to}-converted-${safe}.json`, type: 'application/json' },
   };
 }
 
@@ -81,6 +84,11 @@ const READERS: Record<PedalKind, (bytes: Uint8Array) => ConvertSource> = {
     const text = new TextDecoder().decode(bytes);
     const file = text.startsWith(POCKET_MASTER_MAGIC) ? parsePrstFile(bytes) : parsePresetFile(text);
     return { kind: 'pocket-master', preset: decodePreset(fromHex(file.payload)), name: file.name };
+  },
+  // Only the editor's own JSON files: no official Smart Box .prst has been seen yet.
+  'smart-box': (bytes) => {
+    const file = parsePresetFile(new TextDecoder().decode(bytes), 'smart-box');
+    return { kind: 'smart-box', preset: decodePreset(fromHex(file.payload), 'smart-box'), name: file.name };
   },
 };
 

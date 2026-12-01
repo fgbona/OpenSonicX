@@ -13,8 +13,8 @@ test('convertTargets lists every other supported pedal, derived from the pedal l
       PEDAL_PRIORITY.filter((k) => k !== kind),
     );
   }
-  assert.deepEqual(convertTargets('pocket-master'), ['matribox']);
-  assert.deepEqual(convertTargets('matribox'), ['pocket-master']);
+  assert.deepEqual(convertTargets('pocket-master'), ['matribox', 'smart-box']);
+  assert.deepEqual(convertTargets('matribox'), ['pocket-master', 'smart-box']);
 });
 
 test('convert takes its target explicitly and refuses the source pedal itself', () => {

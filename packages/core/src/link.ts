@@ -7,6 +7,8 @@ import { isReadOnly, isReply, MessageType, Query, queryFrame, type QueryKind } f
 import { chunkFrames, isUploadBlob, type UploadDomain } from './ir-upload.ts';
 import { Reassembler } from './reassembler.ts';
 import { decodeAck, isPresetOperation, PresetCommand, tunerMessage } from './slots.ts';
+import type { PocketPedal } from './catalog.ts';
+import { POCKET_PROFILES, type PocketProfile } from './profile.ts';
 
 /**
  * The two things the link needs from a MIDI connection, so the same guarded link runs over
@@ -59,8 +61,11 @@ export class LinkClosedError extends Error {
  * Link to a Pocket Master. Logs every SysEx in both directions. Three send paths, each guarded:
  * request() sends GET queries only; edit() sends live-edit commands only (chain, model, parameter,
  * on/off, preset volume); presetOperation() sends only preset selections and user-slot saves.
+ * A read-only pedal (the Smart Box for now) gets read queries only: every other send throws.
  */
 export class PocketMasterLink {
+  /** The pedal on the other end: its catalog, and why writes are refused (if they are). */
+  readonly profile: PocketProfile;
   readonly #port: MidiPort;
   readonly #onLog: (entry: LogEntry) => void;
   readonly #assembler = new Reassembler();
@@ -82,7 +87,8 @@ export class PocketMasterLink {
   #progress = new Set<() => void>();
   #editAcksSettled: (() => void) | null = null;
   /** `onNotify` gets complete frames no request was waiting for: changes made on the pedal itself. */
-  constructor(port: MidiPort, onLog: (entry: LogEntry) => void, onNotify: (frame: Frame) => void = () => undefined) {
+  constructor(port: MidiPort, onLog: (entry: LogEntry) => void, onNotify: (frame: Frame) => void = () => undefined, pedal: PocketPedal = 'pocket-master') {
+    this.profile = POCKET_PROFILES[pedal];
     this.#port = port;
     this.#onLog = onLog;
     this.#onNotify = onNotify;
@@ -145,6 +151,7 @@ export class PocketMasterLink {
    */
   edit(bytes: Uint8Array): void {
     if (this.#closed) throw new LinkClosedError();
+    this.#writable();
     if (!isAllowedEdit(bytes) && !isAllowedGlobalWrite(bytes)) throw new Error('Blocked: only chain, model, parameter, on/off and global-setting edits can be sent.');
     const key = editKey(bytes);
     // Drop the pending edit with the same key and append the new one, so it never overtakes
@@ -156,6 +163,7 @@ export class PocketMasterLink {
   /** Turns the tuner on or off, after queued edits are written. The pedal neither answers nor reports it. */
   async setTuner(on: boolean): Promise<void> {
     if (this.#closed) throw new LinkClosedError();
+    this.#writable();
     await this.drained();
     if (this.#closed) throw new LinkClosedError();
     try {
@@ -171,6 +179,7 @@ export class PocketMasterLink {
    */
   async factoryReset(): Promise<void> {
     if (this.#closed) throw new LinkClosedError();
+    this.#writable();
     await this.drained();
     await this.#editAcks();
     if (this.#closed) throw new LinkClosedError();
@@ -187,6 +196,7 @@ export class PocketMasterLink {
    */
   async presetOperation(bytes: Uint8Array): Promise<boolean> {
     if (this.#closed) throw new LinkClosedError();
+    this.#writable();
     if (!isPresetOperation(bytes)) throw new Error('Blocked: only preset selections, user-slot saves and copies can be sent here.');
     await this.drained();
     await this.#editAcks();
@@ -216,6 +226,7 @@ export class PocketMasterLink {
    */
   async upload(blob: Uint8Array, domain: UploadDomain): Promise<void> {
     if (this.#closed) throw new LinkClosedError();
+    this.#writable();
     if (!isUploadBlob(blob, domain)) throw new Error('Blocked: only user IR and captured-profile uploads and renames can be sent on the upload path.');
     await this.drained();
     await this.#editAcks();
@@ -344,7 +355,14 @@ export class PocketMasterLink {
     this.#transmit(bytes);
   }
 
+  /** Throws the profile's reason when this pedal takes no writes. */
+  #writable(): void {
+    if (this.profile.readOnly) throw new Error(this.profile.readOnly);
+  }
+
   #transmit(bytes: Uint8Array): void {
+    // The last line of defence: a read-only pedal never gets anything but a read query.
+    if (this.profile.readOnly && !isReadOnly(bytes)) throw new Error(this.profile.readOnly);
     this.#log('TX', bytes);
     this.#port.send(bytes);
   }

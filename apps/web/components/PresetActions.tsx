@@ -38,6 +38,11 @@ export interface PresetActionsProps {
   readonly onOptions: () => void;
   /** An action the pedal's editor is busy or locked for: all the file and write actions wait. */
   readonly locked: boolean;
+  /**
+   * Why the pedal takes no writes (Smart Box for now): every action that would write to it stays in
+   * its place, disabled, with this reason as its tooltip. Read, Export, Convert and Options still work.
+   */
+  readonly readOnly?: string | null;
 }
 
 /**
@@ -46,36 +51,38 @@ export interface PresetActionsProps {
  * on a narrow screen: Copy…, Export preset, Import preset…, Convert preset to…, Tuner, Global options.
  */
 export function PresetActions(p: PresetActionsProps) {
-  const { t } = useI18n();
+  const { t, te } = useI18n();
+  const ro = p.readOnly ? te(p.readOnly) : undefined;
+  const writes = p.locked || ro !== undefined;
   return (
     <div className="mb-head-actions" role="group" aria-label={t('act.group')}>
-      <button type="button" className="btn btn-icon" disabled={p.locked || !p.canUndo} aria-label={t('action.undo')} title={`${t('action.undo')} (${MOD}Z)`} onClick={p.onUndo}>
+      <button type="button" className="btn btn-icon" disabled={writes || !p.canUndo} aria-label={t('action.undo')} title={ro ?? `${t('action.undo')} (${MOD}Z)`} onClick={p.onUndo}>
         <UndoIcon />
       </button>
-      <button type="button" className="btn btn-icon" disabled={p.locked || !p.canRedo} aria-label={t('action.redo')} title={`${t('action.redo')} (${MOD}⇧Z)`} onClick={p.onRedo}>
+      <button type="button" className="btn btn-icon" disabled={writes || !p.canRedo} aria-label={t('action.redo')} title={ro ?? `${t('action.redo')} (${MOD}⇧Z)`} onClick={p.onRedo}>
         <RedoIcon />
       </button>
       <button type="button" className="btn btn-primary" disabled={p.readDisabled} onClick={p.onRead}>
         {t('action.read')}
       </button>
-      <button type="button" className="btn" disabled={p.locked || !p.edited} title={p.edited ? undefined : t('act.revertNone')} onClick={p.onRevert}>
+      <button type="button" className="btn" disabled={writes || !p.edited} title={ro ?? (p.edited ? undefined : t('act.revertNone'))} onClick={p.onRevert}>
         {t('action.revert')}
       </button>
-      <button type="button" className={p.edited ? 'btn is-unsaved' : 'btn'} disabled={p.saveDisabled} title={p.edited ? t('ws.paramEdited') : undefined} onClick={p.onSave}>
+      <button type="button" className={p.edited ? 'btn is-unsaved' : 'btn'} disabled={p.saveDisabled || ro !== undefined} title={ro ?? (p.edited ? t('ws.paramEdited') : undefined)} onClick={p.onSave}>
         {t('action.save')}
       </button>
       <MatriboxMore>
-        <button type="button" className="btn" disabled={p.locked} onClick={p.onCopy}>
+        <button type="button" className="btn" disabled={writes} title={ro} onClick={p.onCopy}>
           {t('action.copy')}
         </button>
         <button type="button" className="btn" disabled={p.locked} onClick={p.onExport}>
           {t('act.exportPreset')}
         </button>
-        <FileButton className="btn" accept={p.pickAccept} pickLabel={p.pickLabel} disabled={p.locked} onPick={p.onPickFile}>
+        <FileButton className="btn" accept={p.pickAccept} pickLabel={p.pickLabel} disabled={writes} title={ro} onPick={p.onPickFile}>
           {t('act.importPreset')}
         </FileButton>
         <ConvertMenu pedal={p.pedal} disabled={p.locked} onConvert={p.onConvert} />
-        <button type="button" className={`btn${p.tuner ? ' btn-primary' : ''}`} aria-pressed={p.tuner} disabled={p.locked} onClick={() => p.onTuner(!p.tuner)}>
+        <button type="button" className={`btn${p.tuner ? ' btn-primary' : ''}`} aria-pressed={p.tuner} disabled={writes} title={ro} onClick={() => p.onTuner(!p.tuner)}>
           {t('action.tuner')}
         </button>
         <button type="button" className="btn btn-icon act-options" aria-label={t('settings.open')} title={t('settings.open')} disabled={p.locked} onClick={p.onOptions}>

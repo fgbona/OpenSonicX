@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Sonicake Smart Box, read-only (experimental, test version; PT-BR "Smart Box: leitura apenas nesta versão de testes"). The editor recognises the Smart Box by its USB MIDI port name ("Smart Box", and "Smart Box BLE" over Bluetooth), opens it with the Pocket Master's protocol and shows its presets, chain, blocks, parameters, global settings, firmware and IR and capture names, and follows what is done on the unit (knobs, block switches, preset switches, the modified flag). Every write is refused in the core link for the Smart Box (nothing but read queries is sent), and the header, the block knobs, the preset list, the IR and capture slots, the global settings, the backups and the AI tab show their write actions disabled in place with the reason. Read, Export preset and Convert preset to… work. Tested against a simulated Smart Box only; to check on the unit (firmware V1.0.6). See docs/smart-box.md.
+- Core: a Smart Box catalog (`smartBoxCatalog`, an overlay on the Pocket Master's): the 36 models SonicMaster adds (FX, amps, Bass 4x10 cab, delays) and Sync/Trail switches, with the official QME-20 data winning where the two disagree (no TWD-P 1x10, 0x0B000001 is Echo and 0x0B000014 Analog (both confirmed on the unit), Trail on the reverbs, Sweep's S-Sync/D-Sync/Trail). `PedalKind` gains `'smart-box'`; `PocketMasterLink` takes the pedal and its profile (`POCKET_PROFILES`); a decoded preset and a preset file carry `pedal: 'smart-box'`, so its models resolve in the right catalog and the Pocket Master refuses a Smart Box file as its own.
+- Convert preset to… lists the Smart Box (`TONE_ADAPTERS['smart-box']`, the Pocket Master adapter over the Smart Box catalog). Converting to it only downloads a file: nothing is loaded into the unit in this version.
+- MCP server: `which_pedal` names a connected Smart Box; no tool drives it yet.
+
 ## [1.8.0] - 2026-12-01
 
 ### Added

@@ -1,5 +1,7 @@
 # Smart Box support (2.0.0): what we know before the first session
 
+> Read-only support and what the first probe confirmed: [smart-box.md](smart-box.md).
+
 Desk research, no Smart Box connected yet. The owner bought one on 2026-11-21; 2.0.0 starts after
 0.14.0 and 1.0.
 

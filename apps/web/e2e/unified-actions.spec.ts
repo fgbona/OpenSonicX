@@ -82,7 +82,7 @@ const targets = (page: Page) => page.locator('.act-convert-list').getByRole('but
 pmTest('Pocket Master: Convert preset to… lists every other pedal and opens that conversion', async ({ page, pedal }) => {
   await connect(page, pedal);
   await group(page).getByRole('button', { name: 'Convert preset to…' }).click();
-  expect(await targets(page)).toEqual(['Matribox II Pro']);
+  expect(await targets(page)).toEqual(['Matribox II Pro', 'Smart Box']);
   await page.locator('.act-convert-list').getByRole('button', { name: 'Matribox II Pro' }).click();
   await expect(page.getByRole('dialog', { name: 'Convert to the Matribox II Pro' })).toBeVisible();
 });
@@ -90,7 +90,7 @@ pmTest('Pocket Master: Convert preset to… lists every other pedal and opens th
 mbTest('Matribox: Convert preset to… lists every other pedal and opens that conversion', async ({ page }) => {
   await connectMatribox(page);
   await group(page).getByRole('button', { name: 'Convert preset to…' }).click();
-  expect(await targets(page)).toEqual(['Pocket Master']);
+  expect(await targets(page)).toEqual(['Pocket Master', 'Smart Box']);
   await page.locator('.act-convert-list').getByRole('button', { name: 'Pocket Master' }).click();
   await expect(page.getByRole('dialog', { name: 'Convert to the Pocket Master' })).toBeVisible();
 });

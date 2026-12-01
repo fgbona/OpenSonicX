@@ -19,7 +19,13 @@ export const MATRIBOX: PedalDevice = {
   port: new RegExp(MATRIBOX_PORT_NAME.replace(/\s+/g, '\\s*'), 'i'),
   tools: 'the matribox_ tools',
 };
-export const PEDALS: readonly PedalDevice[] = [POCKET_MASTER, MATRIBOX];
+/** Recognised so which_pedal names it; no tool drives it yet (the web editor reads it, read-only, in this test version). */
+export const SMART_BOX: PedalDevice = {
+  name: 'Sonicake Smart Box',
+  port: /smart\s*box/i,
+  tools: 'no tool yet: Smart Box support is read-only and in the web editor only in this test version',
+};
+export const PEDALS: readonly PedalDevice[] = [POCKET_MASTER, MATRIBOX, SMART_BOX];
 
 /** The supported pedals among these MIDI port names, each with the port it was found on. */
 export function detectPedals(portNames: readonly string[]): readonly { device: PedalDevice; port: string }[] {

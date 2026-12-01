@@ -53,6 +53,9 @@ export const en = {
   'act.revertNone': 'Nothing to revert: the preset has no unsaved edits.',
   'act.group': 'Preset actions',
   'ws.controlsNone': 'The Pocket Master has nothing to set here: this tab holds the Matribox’s footswitch, knob, expression and drum settings.',
+  'smartBox.readOnly': 'Smart Box: read-only in this test version. Presets, blocks, settings and IR and capture names are read and follow the unit; nothing is written to it.',
+  'smartBox.writeRefused': 'Smart Box: read-only in this test version. Nothing was sent to the pedal.',
+  'smartBox.notPresetFile': 'This file is not a Smart Box preset.',
   'mb.copyNote':
     'The copy is what {source} holds on the unit. The Matribox loads {source} to read it and {slot} to write it, so unsaved edits on the loaded preset are discarded; {slot} is backed up first and stays loaded.',
   'mb.restoreTitle': 'Restore {slot}',
@@ -789,6 +792,9 @@ export const pt: Record<MessageKey, string> = {
   'act.revertNone': 'Nada para reverter: o preset não tem edições não salvas.',
   'act.group': 'Ações do preset',
   'ws.controlsNone': 'A Pocket Master não tem nada para ajustar aqui: esta aba guarda os ajustes de footswitch, knobs, expressão e bateria da Matribox.',
+  'smartBox.readOnly': 'Smart Box: leitura apenas nesta versão de testes. Presets, blocos, ajustes e nomes de IRs e capturas são lidos e acompanham a unidade; nada é gravado nela.',
+  'smartBox.writeRefused': 'Smart Box: leitura apenas nesta versão de testes. Nada foi enviado à pedaleira.',
+  'smartBox.notPresetFile': 'Este arquivo não é um preset da Smart Box.',
   'mb.copyNote':
     'A cópia é o que o {source} tem gravado na unidade. A Matribox carrega o {source} para lê-lo e o {slot} para gravar, então edições não salvas do preset carregado são descartadas; o {slot} recebe backup antes e fica carregado.',
   'mb.restoreTitle': 'Restaurar o {slot}',

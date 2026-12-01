@@ -31,6 +31,9 @@ const EXACT: ReadonlyArray<[string, MessageKey]> = [
   ['not a Pocket Master preset file (invalid JSON)', 'error.notPresetFile'],
   ['the preset file is damaged and cannot be read', 'error.damagedPresetFile'],
   ['not a Pocket Master .prst file', 'error.notPresetFile'],
+  ['not a Smart Box preset file', 'smartBox.notPresetFile'],
+  // Raised by the core link for any write to a Smart Box (profile.ts SMART_BOX_READ_ONLY).
+  [en['smartBox.writeRefused'], 'smartBox.writeRefused'],
   ['the .prst file is damaged and cannot be read', 'error.damagedPresetFile'],
   // Raised by lib/matriboxPresetFile.ts when a picked file is read.
   ['not a Matribox II Pro preset file (.prst)', 'error.notMbPreset'],

@@ -17,6 +17,17 @@ const GLOBALS = fromHex(
     '00 00 05 02 01 00 01',
 );
 
+/**
+ * A Smart Box settings reply as firmware V1.0.6 sends it (107 bytes): the Pocket Master's records plus
+ * 06 04 re-amp, 04 02 ECO, 01 05 EXP/FS type, 08 04, 09 04 and 06 02 (shape from the 2026-12-01 probe).
+ */
+const SMART_BOX_GLOBALS = fromHex(
+  '12 10 01 01 04 00 06 00 01 01 02 01 04 00 01 00 00 00 02 02 04 00 3C 00 00 00 01 02 01 00 00 03 ' +
+    '02 01 00 05 01 03 01 00 00 01 04 01 00 00 02 04 01 00 00 03 04 01 00 01 04 04 01 00 01 05 04 01 ' +
+    '00 00 06 04 01 00 00 04 02 01 00 00 01 05 01 00 00 08 04 06 00 02 00 0C 00 0D 00 09 04 02 00 00 ' +
+    '00 05 02 01 00 01 06 02 01 00 00',
+);
+
 const u32 = (v: number) => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff];
 const ascii = (s: string, size: number) => Array.from({ length: size }, (_, i) => s.charCodeAt(i) || 0);
 
@@ -28,9 +39,16 @@ function packets(payload: ArrayLike<number>): Uint8Array[] {
 }
 
 export class SysexPedal {
-  readonly pedal = new FakePedal({}, 8);
+  readonly pedal: FakePedal;
   /** The 12 10 reply; tests can change the firmware version in it. */
-  globals: Uint8Array = GLOBALS;
+  globals: Uint8Array;
+  /** Every message received that was not a read query (a set, an acknowledged write, a Control Change), as hex. */
+  readonly writes: string[] = [];
+  /** `smartBox`: a simulated Smart Box (its own models in every slot, its settings reply). */
+  constructor(smartBox = false) {
+    this.pedal = new FakePedal({ smartBox }, 8);
+    this.globals = smartBox ? SMART_BOX_GLOBALS : GLOBALS;
+  }
   irNames = ['Marshal 80', 'Brutal Pri', '', '', ''];
   profileNames = ['Randall SA', '', '', '', ''];
   /** Control changes received (the tuner), as hex. */
@@ -38,6 +56,8 @@ export class SysexPedal {
 
   /** The frames the pedal sends back for one frame from the editor. */
   async receive(sysex: Uint8Array): Promise<Uint8Array[]> {
+    const hex = Array.from(sysex, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+    if (sysex[0] !== 0xf0 || parseFrame(sysex).payload[0] !== GET) this.writes.push(hex);
     if (sysex[0] === 0xb0) {
       this.controls.push(Array.from(sysex, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' '));
       return [];

@@ -4,7 +4,7 @@
  * that order, the others move. So a tone block lands in the module its model lives in, at most one
  * per module (two FX blocks fill FX1 then FX2), and a module no block reaches keeps its first model, off.
  */
-import { catalog, modelsFor, type ModelSpec, type ParamSpec } from '../catalog.ts';
+import { catalog, catalogFor, modelsFor, type Catalog, type ModelSpec, type ParamSpec, type PocketPedal } from '../catalog.ts';
 import { FIXED_GROUP } from '../commands.ts';
 import { modelOf, toParam, type Block, type Preset } from '../dump.ts';
 import { modelInfo } from '../model-info.ts';
@@ -57,6 +57,19 @@ const MODEL_ROLES: Readonly<Record<string, ToneRole>> = {
   'Dark Mouse': 'distortion',
   'Grey Fuzz': 'fuzz',
   'Red Fuzz': 'fuzz',
+  // Smart Box only
+  Fullchor: 'chorus',
+  'Crystal Chorus': 'chorus',
+  Whirlcho: 'chorus',
+  'Phaser ST': 'phaser',
+  'Phaser M': 'phaser',
+  'BBD Phaser': 'phaser',
+  Jet: 'flanger',
+  Flanser: 'flanger',
+  'Flanger ST': 'flanger',
+  'Vibrato ST': 'vibrato',
+  'Lofi Vibrato': 'vibrato',
+  'C-Wah': 'wah',
 };
 const MODULE_ROLES: Readonly<Record<string, ToneRole>> = { nr: 'gate', amp: 'amp', ir: 'cab', eq: 'eq', dly: 'delay', rvb: 'reverb' };
 
@@ -84,8 +97,8 @@ const GENERIC: Partial<Record<ToneRole, string>> = {
 };
 /** The generic amp for a clean one (the role's generic is a drive amp). */
 const CLEAN_AMP = 'Dark Twin';
-/** The Pocket Master has no pedal wah: a wah lands on its auto wah, as a generic one. */
-const ROLE_STAND_IN: Partial<Record<ToneRole, ToneRole>> = { wah: 'filter' };
+/** The Pocket Master has no pedal wah: a wah lands on its auto wah, as a generic one (the Smart Box has C-Wah). */
+const ROLE_STAND_IN: Readonly<Record<PocketPedal, Partial<Record<ToneRole, ToneRole>>>> = { 'pocket-master': { wah: 'filter' }, 'smart-box': {} };
 
 function range(p: ParamSpec): ParamRange {
   const options = p.type === 'switch' ? ['Off', 'On'] : p.options;
@@ -121,8 +134,8 @@ function toTone(preset: Preset, name: string): PedalTone {
 type Ref = { readonly key: string; readonly spec: ModelSpec };
 
 /** The models a module can hold, as match candidates (user IRs are the unit's own files: never a target). */
-function candidates(key: string): ToneCandidate<Ref>[] {
-  return modelsFor(key).flatMap((spec) => {
+function candidates(key: string, models: Catalog): ToneCandidate<Ref>[] {
+  return modelsFor(key, models).flatMap((spec) => {
     const role = roleOf(key, spec.name);
     if (!role || (key === 'ir' && userIrSlot(spec.code) !== null)) return [];
     const gear = modelInfo(key, spec.name)?.basedOn;
@@ -134,11 +147,11 @@ const RANK = { exact: 0, approximated: 1, generic: 2 } as const;
 const MODULE_KEYS = catalog.blocks.map((b) => b.key);
 
 /** The best model in any free module for `block` (FX1 before FX2 on a tie). */
-function place(block: ToneBlock, free: readonly string[]): Match<Ref> | null {
-  const role = ROLE_STAND_IN[block.role] ?? block.role;
+function place(block: ToneBlock, free: readonly string[], pedal: PocketPedal): Match<Ref> | null {
+  const role = ROLE_STAND_IN[pedal][block.role] ?? block.role;
   const wanted = { ...block, role };
   const matches = free.flatMap((key) => {
-    const list = candidates(key);
+    const list = candidates(key, catalogFor(pedal));
     const generic = (r: ToneRole, voice?: AmpVoice) => list.find((c) => c.model === (r === 'amp' && voice === 'clean' ? CLEAN_AMP : GENERIC[r]));
     const m = chooseModel(wanted, list, generic);
     return m ? [m.kind === 'exact' && role !== block.role ? { ...m, kind: 'generic' as const } : m] : [];
@@ -156,7 +169,7 @@ interface Placed {
 }
 
 /** Each block in a module, in signal order; on blocks claim modules before off ones. */
-function assign(tone: PedalTone): { placed: readonly Placed[]; reports: readonly (BlockReport & { index: number })[] } {
+function assign(tone: PedalTone, pedal: PocketPedal): { placed: readonly Placed[]; reports: readonly (BlockReport & { index: number })[] } {
   const order = tone.blocks.map((block, index) => ({ block, index })).sort((a, b) => Number(b.block.on) - Number(a.block.on) || a.index - b.index);
   const ampAt = tone.blocks.findIndex((b) => b.role === 'amp');
   const { placed, reports } = order.reduce<{ placed: Placed[]; reports: (BlockReport & { index: number })[] }>(
@@ -165,9 +178,9 @@ function assign(tone: PedalTone): { placed: readonly Placed[]; reports: readonly
       const open = MODULE_KEYS.filter((k) => !acc.placed.some((p) => p.key === k));
       // A block after the amp prefers FX2 on a tie, one before it FX1 (the default order).
       const free = ampAt >= 0 && index > ampAt ? [...open].sort((a, b) => Number(b === 'fx2') - Number(a === 'fx2')) : open;
-      const match = place(block, free);
+      const match = place(block, free, pedal);
       if (!match) {
-        const anywhere = place(block, MODULE_KEYS);
+        const anywhere = place(block, MODULE_KEYS, pedal);
         const reason = anywhere ? 'no-slot' : 'no-equivalent';
         // biome-ignore lint/performance/noAccumulatingSpread: a tone has a dozen blocks at most, and each step returns new arrays
         return { ...acc, reports: [...acc.reports, { index, source, role: block.role, outcome: { kind: 'dropped', reason }, defaults: [] }] };
@@ -210,20 +223,23 @@ function chainOrder(placed: readonly Placed[]): number[] {
   return ordered.flatMap((u) => u.keys.map((k) => catalog.blocks.find((b) => b.key === k)!.module));
 }
 
-function fromTone(tone: PedalTone): { preset: Preset; report: ConversionReport } {
-  const { placed, reports } = assign(tone);
+function fromTone(tone: PedalTone, pedal: PocketPedal, name: string): { preset: Preset; report: ConversionReport } {
+  const { placed, reports } = assign(tone, pedal);
   const chain = chainOrder(placed).map((module) => {
     const key = catalog.blocks.find((b) => b.module === module)!.key;
     const hit = placed.find((p) => p.key === key);
     if (hit) return toPmBlock(key, hit.spec, hit.block.on, hit.block.params);
-    return toPmBlock(key, candidates(key)[0]!.ref.spec, false, {});
+    return toPmBlock(key, candidates(key, catalogFor(pedal))[0]!.ref.spec, false, {});
   });
   const volume = tone.volume === null ? null : Math.round(Math.min(1, Math.max(0, tone.volume)) * VOLUME_MAX);
   const bpm = tone.bpm === null ? BPM.fallback : Math.round(Math.min(BPM.max, Math.max(BPM.min, tone.bpm)));
   return {
-    preset: { volume, bpm, ampMode: 'normal', chain },
-    report: { from: '', to: NAME, blocks: reports.map(({ index: _, ...r }) => r), dropped: tone.dropped },
+    preset: { volume, bpm, ampMode: 'normal', chain, ...(pedal === 'smart-box' ? { pedal } : {}) },
+    report: { from: '', to: name, blocks: reports.map(({ index: _, ...r }) => r), dropped: tone.dropped },
   };
 }
 
-export const pocketMasterTone: ToneAdapter<Preset> = { name: NAME, toTone, fromTone };
+export const pocketMasterTone: ToneAdapter<Preset> = { name: NAME, toTone, fromTone: (tone) => fromTone(tone, 'pocket-master', NAME) };
+
+/** The Smart Box's: the same adapter over its own catalog (more models, Sync/Trail switches, C-Wah for a wah). */
+export const smartBoxTone: ToneAdapter<Preset> = { name: 'Smart Box', toTone, fromTone: (tone) => fromTone(tone, 'smart-box', 'Smart Box') };

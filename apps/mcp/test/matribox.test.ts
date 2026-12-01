@@ -9,7 +9,7 @@ import { MB_CATALOG, mbReadCloneNames, mbReadPresetNames, mbRequest, parseMbPres
 import { MatriboxSession } from '../src/matribox-session.ts';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { call, connected, fakeLink, text } from './matribox-helpers.ts';
-import { describePedals, detectPedals, MATRIBOX, POCKET_MASTER } from '../src/devices.ts';
+import { describePedals, detectPedals, MATRIBOX, POCKET_MASTER, SMART_BOX } from '../src/devices.ts';
 import { Session, type PedalIO } from '../src/session.ts';
 import { createServer } from '../src/tools.ts';
 
@@ -38,6 +38,19 @@ test('detects which supported pedals are connected from the MIDI port names', ()
   );
   assert.match(describePedals(['Matribox II PRO']), /Matribox II Pro on MIDI port "Matribox II PRO": use the matribox_ tools/);
   assert.match(describePedals(['IAC Bus 1']), /No supported pedal is connected \(MIDI ports: IAC Bus 1\)/);
+});
+
+test('which_pedal names a Smart Box (USB or Bluetooth) and says no tool drives it yet', () => {
+  assert.deepEqual(
+    detectPedals(['Smart Box']).map((p) => p.device),
+    [SMART_BOX],
+  );
+  assert.deepEqual(
+    detectPedals(['Smart Box BLE']).map((p) => p.device),
+    [SMART_BOX],
+  );
+  assert.match(describePedals(['Smart Box']), /Sonicake Smart Box on MIDI port "Smart Box": use no tool yet/);
+  assert.equal(POCKET_MASTER.port.test('Smart Box'), false, 'the Pocket Master tools never open a Smart Box');
 });
 
 test('the Matribox tools and which_pedal are read-only', async () => {
