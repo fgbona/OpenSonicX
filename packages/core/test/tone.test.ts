@@ -251,7 +251,10 @@ const PM_USUAL = ['nr', 'fx1', 'drv', 'amp', 'ir', 'eq', 'fx2', 'dly', 'rvb'];
 
 test('a modulation after the amp takes FX2, so the usual Pocket Master order holds', () => {
   const { preset } = convertPreset('matribox', mb(mbBlock('AMP', 'EURO-C'), mbBlock('CAB', 'Green 4x12'), mbBlock('MOD', 'CHOR-WIDE'), mbBlock('DLY', 'Pure Digital')), '', 'pocket-master');
-  assert.deepEqual(preset.chain.map((b) => b.key), PM_USUAL);
+  assert.deepEqual(
+    preset.chain.map((b) => b.key),
+    PM_USUAL,
+  );
   assert.equal(pmBlock(preset, 'fx2').on, true);
   assert.equal(pmBlock(preset, 'fx1').on, false);
 });
