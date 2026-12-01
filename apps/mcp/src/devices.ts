@@ -23,7 +23,7 @@ export const MATRIBOX: PedalDevice = {
 export const SMART_BOX: PedalDevice = {
   name: 'Sonicake Smart Box',
   port: /smart\s*box/i,
-  tools: 'no tool yet: Smart Box support is read-only and in the web editor only in this test version',
+  tools: 'no tool yet: Smart Box support (live edits with readback) is in the web editor only in this test version',
 };
 export const PEDALS: readonly PedalDevice[] = [POCKET_MASTER, MATRIBOX, SMART_BOX];
 

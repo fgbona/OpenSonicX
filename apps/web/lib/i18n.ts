@@ -32,8 +32,11 @@ const EXACT: ReadonlyArray<[string, MessageKey]> = [
   ['the preset file is damaged and cannot be read', 'error.damagedPresetFile'],
   ['not a Pocket Master .prst file', 'error.notPresetFile'],
   ['not a Smart Box preset file', 'smartBox.notPresetFile'],
-  // Raised by the core link for any write to a Smart Box (profile.ts SMART_BOX_READ_ONLY).
+  // Raised by the core link for a write not on the Smart Box's allowlist (profile.ts SMART_BOX_WRITE_REFUSED).
   [en['smartBox.writeRefused'], 'smartBox.writeRefused'],
+  // usePocketMaster: why the Smart Box's other writes are disabled, and an unconfirmed switch.
+  [en['smartBox.readOnly'], 'smartBox.readOnly'],
+  [en['smartBox.unconfirmed'], 'smartBox.unconfirmed'],
   ['the .prst file is damaged and cannot be read', 'error.damagedPresetFile'],
   // Raised by lib/matriboxPresetFile.ts when a picked file is read.
   ['not a Matribox II Pro preset file (.prst)', 'error.notMbPreset'],
@@ -51,6 +54,10 @@ const PATTERNS: ReadonlyArray<[RegExp, MessageKey]> = [
   [/^Matribox II PRO did not confirm the write \((?<what>[^)]*)\) within (?<ms>\d+) ms\. Is it on, and is the official editor closed\?$/, 'error.mbNoConfirm'],
   [/^Matribox II PRO took the write for parameter (?<got>\d+) instead of (?<want>\d+) \(slot (?<slot>\d+)\): the block's model has no such parameter\.$/, 'error.mbWrongParam'],
   [/^The Matribox did not take every edit \((?<left>.*)\)\.$/s, 'error.mbNotTaken'],
+  [/^Smart Box: the unit did not take (?<left>.*)\. The screen shows what it holds now; nothing was sent again\.$/s, 'smartBox.notTaken'],
+  [/^Smart Box: the unit did not load (?<want>[PF]\d\d) \(it is on (?<got>[PF]\d\d)\)\. Nothing was sent again\.$/, 'smartBox.notLoaded'],
+  [/^Smart Box: (?<slot>[PF]\d\d) loaded, but the unit's edit buffer differs from the stored preset \((?<left>.*)\)\.$/s, 'smartBox.loadDiffers'],
+  [/^Smart Box: the edit could not be read back \((?<reason>.*)\); press Read to see what the unit holds\.$/s, 'smartBox.noReadback'],
   [/^the pedal did not take every edit \((?<left>.*)\); nothing was saved$/s, 'error.pedalNotTaken'],
   [/^Could not download the reference DI for the conversion \(HTTP (?<status>\d+)\)\.$/, 'error.cloneDi'],
 ];

@@ -1,6 +1,6 @@
 import { parseFrame } from '../src/frame.ts';
 import { Reassembler } from '../src/reassembler.ts';
-import { findCloneModel, findModel, blockByModule, CLONE_MODULE } from '../src/catalog.ts';
+import { catalogFor, findCloneModel, findModel, blockByModule, CLONE_MODULE } from '../src/catalog.ts';
 import { decodePresetNames } from '../src/slots.ts';
 import type { Pedal } from '../src/backup.ts';
 import { readCapture } from './capture.ts';
@@ -58,6 +58,8 @@ export interface FakeOptions {
   ignoresBpm?: boolean;
   /** A Smart Box: every slot has a Smart Box-only AMP (Supero 2 OD) and DLY (Flash). */
   smartBox?: boolean;
+  /** Acknowledges but ignores set commands with this second byte (0x48 a knob…): a write that did not take. */
+  ignores?: number;
 }
 
 /** Smart Box-only model codes the simulated Smart Box's presets use (SonicMaster ids 326 and 710). */
@@ -147,6 +149,7 @@ export class FakePedal implements Pedal {
     const arg = (o: number) => new DataView(p.buffer, p.byteOffset, p.byteLength).getUint32(o, true);
     const cmd = p[1];
     this.received.push(`edit ${cmd!.toString(16)}`);
+    if (cmd === this.options.ignores) return;
     if (cmd === 0x49) {
       const at = recordAt(this.editBuffer, TAG.STATES);
       const mask = v.getUint32(at, true);
@@ -158,7 +161,7 @@ export class FakePedal implements Pedal {
       const module = arg(2);
       const code = arg(10);
       v.setUint32(recordAt(this.editBuffer, TAG.EFFECTS) + 4 * module, code, true);
-      const model = module === CLONE_MODULE ? findCloneModel(code) : findModel(blockByModule(module)!.key, code);
+      const model = module === CLONE_MODULE ? findCloneModel(code) : findModel(blockByModule(module)!.key, code, catalogFor(this.options.smartBox ? 'smart-box' : 'pocket-master'));
       const params = recordAt(this.editBuffer, TAG.PARAMS) + 32 * module;
       for (let alg = 0; alg < 8; alg++) {
         const spec = model?.params.find((s) => s.alg === alg);

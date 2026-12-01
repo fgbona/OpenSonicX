@@ -16,6 +16,8 @@ interface Props {
   presetIndex: number | null;
   presetName: string | null;
   editable: boolean;
+  /** Why chain order and preset volume are not editable while the blocks are (the Smart Box for now). */
+  layoutLocked?: string | null;
   modified: boolean;
   onEdit: (edit: Edit) => void;
   irNames: readonly (string | null)[] | null;
@@ -27,7 +29,7 @@ interface Props {
 const AMP_MODULE = 3;
 
 /** Memoised: incoming SysEx packets re-render the page, but the chain only when the preset changes. */
-export const ChainView = memo(function ChainView({ preset, presetIndex, presetName, editable, modified, onEdit, irNames, profileNames, device }: Props) {
+export const ChainView = memo(function ChainView({ preset, presetIndex, presetName, editable, layoutLocked = null, modified, onEdit, irNames, profileNames, device }: Props) {
   const { t } = useI18n();
   const [selected, setSelected] = useState(AMP_MODULE);
   const block = preset.chain.find((b) => b.module === selected) ?? preset.chain[0]!;
@@ -51,11 +53,12 @@ export const ChainView = memo(function ChainView({ preset, presetIndex, presetNa
           )}
           {device && <SyncStatus device={device} />}
         </div>
-        <PresetFields preset={preset} editable={editable} onEdit={onEdit} />
+        <PresetFields preset={preset} editable={editable} locked={layoutLocked} onEdit={onEdit} />
       </div>
       <ChainTiles
         chain={preset.chain}
         editable={editable}
+        reorderable={editable && layoutLocked === null}
         selected={block.module}
         onSelect={setSelected}
         onEdit={onEdit}

@@ -71,6 +71,18 @@ export type PocketPedal = 'pocket-master' | 'smart-box';
 /** The model catalog of a pedal of the Pocket Master family. */
 export const catalogFor = (pedal: PocketPedal = 'pocket-master'): Catalog => (pedal === 'smart-box' ? smartBoxCatalog : catalog);
 
+/** `block:code` of the Smart Box models whose Sync/Trail switches were checked on the unit. */
+const CONFIRMED_SWITCHES: ReadonlySet<string> = new Set((smartBoxJson as { confirmedSwitches: readonly string[] }).confirmedSwitches);
+
+/**
+ * True for a Smart Box Sync/Trail switch not yet checked on the unit (added by analogy from
+ * SonicMaster or the official data): the editor refuses to write it until it is confirmed.
+ * The Pocket Master has no such switches, so nothing of it is unconfirmed.
+ */
+export function isUnconfirmedParam(pedal: PocketPedal | undefined, blockKey: string, code: number, spec: ParamSpec): boolean {
+  return pedal === 'smart-box' && spec.type === 'switch' && /sync|trail/i.test(spec.name) && !CONFIRMED_SWITCHES.has(`${blockKey}:${code}`);
+}
+
 /** Module 9 holds captured-amp ("clone") profiles; it replaces AMP when amp mode is clone. */
 export const CLONE_MODULE = 9;
 const CLONE_KEY = 'clone';

@@ -43,6 +43,8 @@ export interface PresetActionsProps {
    * its place, disabled, with this reason as its tooltip. Read, Export, Convert and Options still work.
    */
   readonly readOnly?: string | null;
+  /** Under `readOnly`, Undo, Redo and Revert still work: they send only live edits and a preset load. */
+  readonly liveEdits?: boolean;
 }
 
 /**
@@ -54,18 +56,20 @@ export function PresetActions(p: PresetActionsProps) {
   const { t, te } = useI18n();
   const ro = p.readOnly ? te(p.readOnly) : undefined;
   const writes = p.locked || ro !== undefined;
+  const live = p.locked || (ro !== undefined && !p.liveEdits);
+  const liveTitle = p.liveEdits ? undefined : ro;
   return (
     <div className="mb-head-actions" role="group" aria-label={t('act.group')}>
-      <button type="button" className="btn btn-icon" disabled={writes || !p.canUndo} aria-label={t('action.undo')} title={ro ?? `${t('action.undo')} (${MOD}Z)`} onClick={p.onUndo}>
+      <button type="button" className="btn btn-icon" disabled={live || !p.canUndo} aria-label={t('action.undo')} title={liveTitle ?? `${t('action.undo')} (${MOD}Z)`} onClick={p.onUndo}>
         <UndoIcon />
       </button>
-      <button type="button" className="btn btn-icon" disabled={writes || !p.canRedo} aria-label={t('action.redo')} title={ro ?? `${t('action.redo')} (${MOD}⇧Z)`} onClick={p.onRedo}>
+      <button type="button" className="btn btn-icon" disabled={live || !p.canRedo} aria-label={t('action.redo')} title={liveTitle ?? `${t('action.redo')} (${MOD}⇧Z)`} onClick={p.onRedo}>
         <RedoIcon />
       </button>
       <button type="button" className="btn btn-primary" disabled={p.readDisabled} onClick={p.onRead}>
         {t('action.read')}
       </button>
-      <button type="button" className="btn" disabled={writes || !p.edited} title={ro ?? (p.edited ? undefined : t('act.revertNone'))} onClick={p.onRevert}>
+      <button type="button" className="btn" disabled={live || !p.edited} title={liveTitle ?? (p.edited ? undefined : t('act.revertNone'))} onClick={p.onRevert}>
         {t('action.revert')}
       </button>
       <button type="button" className={p.edited ? 'btn is-unsaved' : 'btn'} disabled={p.saveDisabled || ro !== undefined} title={ro ?? (p.edited ? t('ws.paramEdited') : undefined)} onClick={p.onSave}>

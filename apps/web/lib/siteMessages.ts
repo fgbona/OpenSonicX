@@ -68,7 +68,8 @@ export const siteEn = {
   'site.pedals.pm.alt': 'The Pocket Master in the workstation editor',
   'site.pedals.soon.status': 'Coming soon',
   'site.pedals.soon.name': 'Sonicake Smart Box, Matribox and Matribox II',
-  'site.pedals.soon.text': 'The Smart Box is in testing, experimental and read-only: the editor reads it and writes nothing to it yet. The Matribox and Matribox II are planned.',
+  'site.pedals.soon.text':
+    'The Smart Box is in testing and experimental: the editor reads it and sends live edits (knobs, on/off, models) and preset loads, each read back; saving is not enabled yet. The Matribox and Matribox II are planned.',
   'site.pedals.browsers':
     'Chrome, Edge and Opera on a computer over USB; Bluetooth in Chrome and Edge. Not supported: Safari and every browser on iPhone and iPad (no Web MIDI there). The desktop app covers macOS, Windows and Linux without a browser.',
   'site.privacy.title': 'Your keys stay with you',
@@ -168,7 +169,8 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.pedals.pm.alt': 'A Pocket Master no editor estilo estação de trabalho',
   'site.pedals.soon.status': 'Em breve',
   'site.pedals.soon.name': 'Sonicake Smart Box, Matribox e Matribox II',
-  'site.pedals.soon.text': 'A Smart Box está em testes, experimental e só leitura: o editor lê a pedaleira e ainda não grava nada nela. A Matribox e a Matribox II estão planejadas.',
+  'site.pedals.soon.text':
+    'A Smart Box está em testes, experimental: o editor lê a pedaleira e envia edições ao vivo (knobs, liga/desliga, modelos) e a carga de presets, cada uma conferida por leitura; salvar ainda não está liberado. A Matribox e a Matribox II estão planejadas.',
   'site.pedals.browsers':
     'Chrome, Edge e Opera no computador, por USB; Bluetooth no Chrome e no Edge. Sem suporte: Safari e todos os navegadores no iPhone e no iPad (não têm Web MIDI). O app desktop cobre macOS, Windows e Linux sem navegador.',
   'site.privacy.title': 'Suas chaves ficam com você',

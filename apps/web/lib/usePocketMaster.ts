@@ -8,8 +8,12 @@ import {
   fromHex,
   decodeNotification,
   decodePreset,
+  describeEdits,
   diffPresets,
   editToCommands,
+  editsNotTaken,
+  isUnconfirmedParam,
+  modelOf,
   MessageType,
   Query,
   backupAllSlots,
@@ -17,7 +21,6 @@ import {
   presetFile,
   forPedal,
   pedalOfPort,
-  SMART_BOX_READ_ONLY,
   presetLabel,
   restoreAllFromBackup,
   restoreFromBackup,
@@ -40,12 +43,25 @@ import { copyStoredPreset, LinkClosedError, linkPedal, PocketMasterLink, readPro
 import { findPedal, openMidi, pedalPortsKey, webMidiPort, type FoundPedal } from './midi';
 import { EMPTY_HISTORY, record, redo as redoStep, undo as undoStep, type History } from './history';
 import { connectBluetooth } from './ble';
+import { en } from './messages';
 
 import { downloadBackup, downloadJson, loadBackups, removeBackup, storeBackup } from './backupStore';
 
 export const LOG_LIMIT = 2000;
 /** After a model or chain change the pedal applies defaults; re-read once it settles. */
 const SETTLE_MS = 250;
+
+/** A Smart Box edit is read back once the editor has been quiet this long (a knob drag sends many). */
+const VERIFY_MS = 400;
+
+/** Why the Smart Box's writes other than live edits and preset loads are disabled (messages.ts smartBox.readOnly). */
+export const SMART_BOX_PARTIAL = en['smartBox.readOnly'];
+
+/** Why a Smart Box parameter is not written: a Sync/Trail switch not yet checked on the unit. */
+export const SMART_BOX_UNCONFIRMED = en['smartBox.unconfirmed'];
+
+/** One pending Smart Box read-back check per thing an edit sets; a later edit of it replaces the earlier. */
+const checkKey = (e: Edit) => (e.kind === 'param' ? `param:${e.module}:${e.alg}` : e.kind === 'on' || e.kind === 'model' ? `${e.kind}:${e.module}` : e.kind);
 
 /** After a factory reset, look for the pedal again once it has had time to reboot. */
 const REBOOT_MS = 5000;
@@ -132,6 +148,14 @@ const stepKey = (edits: readonly Edit[]): string | null => {
   return e.kind === 'volume' ? 'volume' : null;
 };
 
+/** A parameter edit of a Smart Box switch not yet checked on the unit (catalog isUnconfirmedParam). */
+const isUnconfirmed = (preset: Preset, e: Edit) => {
+  if (e.kind !== 'param') return false;
+  const block = preset.chain.find((b) => b.module === e.module);
+  const spec = block ? modelOf(preset, block)?.params.find((p) => p.alg === e.alg) : undefined;
+  return block !== undefined && spec !== undefined && isUnconfirmedParam(preset.pedal, block.key, block.code, spec);
+};
+
 const safeModified = (preset: Preset | null, restorePoint: Preset | null) => {
   if (!preset || !restorePoint) return false;
   try {
@@ -163,6 +187,10 @@ export function usePocketMaster() {
   /** Bumped by every edit; a dump requested before the latest edit is stale. */
   const editGeneration = useRef(0);
   const notifyRef = useRef<(f: Frame) => void>(() => undefined);
+  /** Smart Box: the edits sent since the last read-back, checked against the unit once it is quiet. */
+  const pendingChecks = useRef<ReadonlyMap<string, Edit>>(new Map());
+  const verifyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const verifyRef = useRef<() => Promise<void>>(async () => undefined);
   const busyRef = useRef(false);
   const backupsRef = useRef<BackupFile[]>([]);
   /** The USB ports the open connection runs over, to notice them being unplugged. */
@@ -253,6 +281,74 @@ export function usePocketMaster() {
   readRef.current = read;
 
   /**
+   * Smart Box: reads the edit buffer back and checks every edit sent since the last check took.
+   * On a mismatch the screen takes what the unit holds and the error names what did not take;
+   * nothing is sent again. A newer edit during the read means a later check covers it.
+   */
+  const verify = useCallback(async () => {
+    const current = link.current;
+    if (!current || pendingChecks.current.size === 0) return;
+    if (busyRef.current) {
+      verifyTimer.current = setTimeout(() => void verifyRef.current(), VERIFY_MS);
+      return;
+    }
+    try {
+      await current.drained();
+      const generation = editGeneration.current;
+      const readback = decodePreset((await current.request(Query.EDIT_BUFFER)).payload, current.profile.pedal);
+      if (link.current !== current || editGeneration.current !== generation) return; // the newer edit's check follows
+      const edits = [...pendingChecks.current.values()];
+      pendingChecks.current = new Map();
+      const left = editsNotTaken(readback, edits);
+      if (left.length === 0) return;
+      presetRef.current = readback;
+      patch({ preset: readback, error: `Smart Box: the unit did not take ${describeEdits(left, readback)}. The screen shows what it holds now; nothing was sent again.` });
+    } catch (e) {
+      if (e instanceof LinkClosedError || link.current !== current) return;
+      pendingChecks.current = new Map();
+      patch({ error: `Smart Box: the edit could not be read back (${message(e)}); press Read to see what the unit holds.` });
+    }
+  }, [patch]);
+  verifyRef.current = verify;
+
+  /**
+   * Smart Box: after a preset load (or Revert), checks the unit is on `index` and its edit buffer
+   * holds what the slot stores. Throws a message naming what differs; nothing is sent again.
+   */
+  const verifyLoaded = useCallback(async (current: PocketMasterLink, index: number) => {
+    const pedal = linkPedal(current);
+    const on = await pedal.readCurrentIndex();
+    if (on !== index) throw new Error(`Smart Box: the unit did not load ${presetLabel(index)} (it is on ${presetLabel(on)}). Nothing was sent again.`);
+    const buffer = decodePreset(await pedal.readEditBuffer(), current.profile.pedal);
+    if (!pedal.readStoredPreset) throw new Error('this connection cannot read a stored preset without loading it');
+    const stored = decodePreset(await pedal.readStoredPreset(index), current.profile.pedal);
+    const left = diffPresets(buffer, stored);
+    if (left.length > 0) throw new Error(`Smart Box: ${presetLabel(index)} loaded, but the unit's edit buffer differs from the stored preset (${describeEdits(left, stored)}).`);
+  }, []);
+
+  /** Shows why nothing was sent and returns it (send's result). */
+  const refuse = useCallback(
+    (reason: string): string => {
+      patch({ error: reason });
+      return reason;
+    },
+    [patch],
+  );
+
+  /** Smart Box: remembers what the edits set and reads the edit buffer back once the editor is quiet. */
+  const expectReadback = useCallback((edits: readonly Edit[]) => {
+    const next = new Map(pendingChecks.current);
+    for (const e of edits) {
+      // A model swap resets that block's parameters: the knob edits before it are no longer expected.
+      if (e.kind === 'model') for (const k of next.keys()) if (k.startsWith(`param:${e.module}:`)) next.delete(k);
+      next.set(checkKey(e), e);
+    }
+    pendingChecks.current = next;
+    if (verifyTimer.current) clearTimeout(verifyTimer.current);
+    verifyTimer.current = setTimeout(() => void verifyRef.current(), VERIFY_MS);
+  }, []);
+
+  /**
    * Applies edits to the screen at once and queues them for the pedal. A new edit is recorded for
    * Undo; Undo and Redo pass the history they lead to instead. Returns why nothing was sent, or null.
    */
@@ -269,8 +365,13 @@ export function usePocketMaster() {
           next: preset,
           commands: [] as Uint8Array[],
         });
+        // A pedal with an allowlist (the Smart Box) takes all of a step or none of it: Undo's
+        // steps are checked whole, so a step that would need a blocked write sends nothing.
+        if (!commands.every((bytes) => current.allows(bytes))) return refuse(current.profile.writes?.refused ?? 'Blocked.');
+        if (edits.some((e) => isUnconfirmed(preset, e))) return refuse(SMART_BOX_UNCONFIRMED);
         commands.forEach((bytes) => current.edit(bytes));
         editGeneration.current += 1;
+        if (current.profile.writes) expectReadback(edits);
         presetRef.current = next;
         historyRef.current = history ?? record(historyRef.current, preset, stepKey(edits), Date.now());
         patch({ preset: next, error: null, history: historyRef.current });
@@ -284,7 +385,7 @@ export function usePocketMaster() {
         return message(e);
       }
     },
-    [patch, scheduleReread],
+    [patch, scheduleReread, refuse, expectReadback],
   );
 
   const edit = useCallback(
@@ -374,7 +475,9 @@ export function usePocketMaster() {
     patch({ busy: { step: 'Preparing', done: 0, total: 1 }, error: null });
     try {
       await current.drained();
+      pendingChecks.current = new Map(); // Revert discards the edits those checks were for
       await linkPedal(current).selectPreset(index);
+      if (current.profile.writes) await verifyLoaded(current, index);
     } catch (e) {
       busyRef.current = false;
       if (!(e instanceof LinkClosedError)) patch({ busy: null, error: message(e) });
@@ -383,7 +486,7 @@ export function usePocketMaster() {
     busyRef.current = false;
     patch({ busy: null });
     return (await read({ freshRestorePoint: true })) !== null;
-  }, [state.presetIndex, read, patch]);
+  }, [state.presetIndex, read, patch, verifyLoaded]);
   const revertRef = useRef(revert);
   revertRef.current = revert;
 
@@ -596,14 +699,22 @@ export function usePocketMaster() {
   /** True once the pedal loaded it (false when busy or the link failed). */
   const loadPreset = useCallback(
     async (index: number): Promise<boolean> => {
-      return (await exclusive('Loading', (current) => linkPedal(current).selectPreset(index))) !== null;
+      return (
+        (await exclusive('Loading', async (current) => {
+          pendingChecks.current = new Map(); // the load discards the edits those checks were for
+          await linkPedal(current).selectPreset(index);
+          if (current.profile.writes) await verifyLoaded(current, index);
+        })) !== null
+      );
     },
-    [exclusive],
+    [exclusive, verifyLoaded],
   );
 
   /** Closes the connection and forgets the pedal's preset: the page goes back to waiting for one. */
   const drop = useCallback(() => {
     if (settleTimer.current) clearTimeout(settleTimer.current);
+    if (verifyTimer.current) clearTimeout(verifyTimer.current);
+    pendingChecks.current = new Map();
     attempts.current += 1;
     connecting.current = false;
     link.current?.close();
@@ -978,8 +1089,11 @@ export function usePocketMaster() {
   stateRef.current = state;
   return {
     ...state,
-    /** Why the connected pedal takes no writes (the Smart Box in this test version); null otherwise. */
-    readOnly: state.pedal === 'smart-box' ? SMART_BOX_READ_ONLY : null,
+    /**
+     * Why the connected pedal's writes other than live edits (knob, on/off, model) and preset loads
+     * are disabled (the Smart Box in this test version); null when every write is enabled.
+     */
+    readOnly: state.pedal === 'smart-box' ? SMART_BOX_PARTIAL : null,
     assistantBase,
     modified,
     enable,

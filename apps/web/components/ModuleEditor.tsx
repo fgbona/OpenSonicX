@@ -5,6 +5,7 @@ import {
   blockModelLabel,
   type Edit,
   encodeValue,
+  isUnconfirmedParam,
   groupModels,
   modelGuide,
   modelInfo,
@@ -66,7 +67,8 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
   const clone = block.key === 'amp' && preset.ampMode === 'clone';
   const skin = block.key === 'amp' && !clone ? ampSkin(model?.name) : null;
   const choices = SINGLE_MODEL.has(block.key) ? [] : modelsFor(block.key, catalogFor(preset.pedal));
-  const profiles = block.key === 'amp' ? profileChoices(profileNames) : [];
+  // A captured profile is picked with the amp-mode switch (11 49 module 9), not yet written to a Smart Box.
+  const profiles = block.key === 'amp' && preset.pedal !== 'smart-box' ? profileChoices(profileNames) : [];
   const shown = blockModelLabel(block, preset.ampMode, irNames, profileNames);
   const info = model && !clone ? modelInfo(block.key, model.name) : undefined;
   const send = (alg: number, input: number | boolean | string) => {
@@ -167,6 +169,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
                 }
                 if (p.kind === 'switch') {
                   const on = p.value >= 0.5;
+                  const unconfirmed = spec !== undefined && isUnconfirmedParam(preset.pedal, block.key, block.code, spec);
                   return (
                     <div key={p.alg} className={`editor-toggle${dirty ? ' is-dirty' : ''}`}>
                       {dirty && <DirtyMark />}
@@ -179,7 +182,8 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
                         aria-checked={on}
                         aria-label={p.name}
                         className={`switch${on ? ' switch-on' : ''}`}
-                        disabled={!editable || !spec}
+                        disabled={!editable || !spec || unconfirmed}
+                        title={unconfirmed ? t('smartBox.unconfirmed') : undefined}
                         onClick={() => send(p.alg, !on)}
                       >
                         <span className="switch-knob" />

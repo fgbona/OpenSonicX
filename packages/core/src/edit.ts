@@ -1,4 +1,4 @@
-import { catalogFor, findCloneModel, findModel, CLONE_MODULE, type ModelSpec } from './catalog.ts';
+import { blockByModule, catalogFor, findCloneModel, findModel, CLONE_MODULE, type ModelSpec } from './catalog.ts';
 import { setAmpMode, selectModel, setBlockOn, setChain, setParam, validateChain } from './commands.ts';
 import { modelOf, toParam, type Block, type Preset } from './dump.ts';
 import { setPresetVolume } from './slots.ts';
@@ -113,6 +113,67 @@ export function diffPresets(from: Preset, to: Preset): Edit[] {
   }
   if (to.volume !== null && to.volume !== from.volume) edits.push({ kind: 'volume', value: to.volume });
   return edits;
+}
+
+const MAX_LEFT_LISTED = 4;
+
+/** Short names for the edits the pedal did not take, so a failure on real hardware says what stuck. */
+export function describeEdits(left: readonly Edit[], target: Preset): string {
+  const labelOf = (module: number) => blockByModule(module)?.label ?? `module ${module}`;
+  const name = (e: Edit): string => {
+    switch (e.kind) {
+      case 'chain':
+        return 'chain order';
+      case 'volume':
+        return 'preset volume';
+      case 'model':
+        return `${labelOf(e.module)} model`;
+      case 'on':
+        return `${labelOf(e.module)} on/off`;
+      case 'param': {
+        const p = target.chain.find((b) => b.module === e.module)?.params.find((x) => x.alg === e.alg);
+        return `${labelOf(e.module)} ${p?.name ?? `parameter ${e.alg}`}`;
+      }
+    }
+  };
+  const names = left.map(name);
+  return names.length > MAX_LEFT_LISTED ? `${names.slice(0, MAX_LEFT_LISTED).join(', ')}, …` : names.join(', ');
+}
+
+/**
+ * The edits a read-back edit buffer does not hold: a parameter at another value, a block in the
+ * other state, another model in the module. Each edit is checked on its own field only, so a
+ * model swap is not failed by the unit's own defaults for the new model's parameters.
+ * Volume and chain edits are checked too (the whole order, the volume value).
+ */
+export function editsNotTaken(readback: Preset, edits: readonly Edit[]): Edit[] {
+  return edits.filter((e) => {
+    switch (e.kind) {
+      case 'chain':
+        return e.order.some((m, i) => readback.chain[i]?.module !== m);
+      case 'volume':
+        return readback.volume !== e.value;
+      case 'on':
+        return readback.chain.find((b) => b.module === e.module)?.on !== e.on;
+      case 'model':
+        return readback.chain.find((b) => b.module === e.module)?.code !== e.code || (e.module === AMP_MODULE && (readback.ampMode === 'clone') !== (e.clone === true));
+      case 'param': {
+        const block = readback.chain.find((b) => b.module === e.module);
+        const now = block?.params.find((p) => p.alg === e.alg);
+        if (!block || !now) return true;
+        try {
+          // The value as the editor would show it after this edit, rounded as the dump's is.
+          return (
+            applyEdit(readback, e)
+              .chain.find((b) => b.module === e.module)
+              ?.params.find((p) => p.alg === e.alg)?.value !== now.value
+          );
+        } catch {
+          return true; // the read-back model has no such parameter: the edit did not take
+        }
+      }
+    }
+  });
 }
 
 function mapBlock(preset: Preset, module: number, fn: (b: Block) => Block): Preset {
