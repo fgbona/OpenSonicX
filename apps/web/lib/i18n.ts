@@ -47,6 +47,8 @@ const PATTERNS: ReadonlyArray<[RegExp, MessageKey]> = [
   [/^saved, but (?<slot>P\d\d) is named "(?<got>.*)" instead of "(?<want>.*)"$/, 'error.savedOtherName'],
   [/^Matribox II PRO did not confirm the write \((?<what>[^)]*)\) within (?<ms>\d+) ms\. Is it on, and is the official editor closed\?$/, 'error.mbNoConfirm'],
   [/^Matribox II PRO took the write for parameter (?<got>\d+) instead of (?<want>\d+) \(slot (?<slot>\d+)\): the block's model has no such parameter\.$/, 'error.mbWrongParam'],
+  [/^The Matribox did not take every edit \((?<left>.*)\)\.$/s, 'error.mbNotTaken'],
+  [/^the pedal did not take every edit \((?<left>.*)\); nothing was saved$/s, 'error.pedalNotTaken'],
   [/^Could not download the reference DI for the conversion \(HTTP (?<status>\d+)\)\.$/, 'error.cloneDi'],
 ];
 

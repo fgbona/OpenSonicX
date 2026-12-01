@@ -90,3 +90,13 @@ test('a failed Matribox write and its rollback read in Portuguese, the reason to
   );
   assert.equal(translateError('pt', 'Block 4 (DLY Echo), move to 2: x'), 'Bloco 4 (DLY Echo), mover para 2: x');
 });
+
+test('translateError translates the edit-check errors of both pedals, also inside a rollback', () => {
+  assert.equal(translateError('pt', 'The Matribox did not take every edit (CAB model).'), 'A Matribox não aceitou todas as edições (CAB model).');
+  assert.equal(
+    translateError('pt', 'The Matribox did not take every edit (CAB model). Nothing was applied: the Matribox is back as it was.'),
+    'A Matribox não aceitou todas as edições (CAB model). Nada foi aplicado: a Matribox voltou a ser como era.',
+  );
+  assert.equal(translateError('pt', 'the pedal did not take every edit (preset volume); nothing was saved'), 'O pedal não aceitou todas as edições (preset volume); nada foi salvo.');
+  assert.equal(translateError('en', 'The Matribox did not take every edit (CAB model).'), 'The Matribox did not take every edit (CAB model).');
+});
