@@ -112,6 +112,9 @@ test('the save dialog names a preset by its bank role', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Set as the LEAD preset of the bank' }).click();
   await expect(name).toHaveValue('MTL-LEAD');
   await expect(dialog.getByRole('button', { name: 'Set as the LEAD preset of the bank' })).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: 'Set as the LEAD preset of the bank' }).click();
+  await expect(name).toHaveValue('MTL'); // pressing the active role again clears it
+  await expect(dialog.getByRole('button', { name: 'Set as the LEAD preset of the bank' })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('the shell fills a 1440×900 screen: no page scroll, the bank list and the panels scroll inside', async ({ page }) => {

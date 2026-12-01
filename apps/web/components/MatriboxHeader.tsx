@@ -33,7 +33,7 @@ interface Props {
   /** The workstation's view of the unit: the sync chip. */
   device?: DeviceView;
   /** The slot's place in its bank (CLEAN, RHY, LEAD or free), a hint shown beside the name. */
-  role?: PresetRole | 'free';
+  role?: PresetRole | 'free' | null;
   /** "Bank 17": the bank the slot is in. */
   bank?: string;
 }

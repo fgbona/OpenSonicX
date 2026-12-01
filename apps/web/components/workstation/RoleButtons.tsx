@@ -1,6 +1,6 @@
 'use client';
 
-import { type PresetRole, ROLES, presetRole, withRole } from '@/lib/workstation/banks';
+import { type PresetRole, ROLES, presetRole, withRole, bankPrefix } from '@/lib/workstation/banks';
 import { useI18n } from '../I18n';
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
   onName: (name: string) => void;
 }
 
-/** CLEAN / RHY / LEAD: renames the preset to that role of its bank, keeping the prefix ("MTL-RHY" → "MTL-LEAD"). */
+/** CLEAN / RHY / LEAD: renames the preset to that role of its bank, keeping the prefix ("MTL-RHY" → "MTL-LEAD"); the active one again removes the suffix. */
 export function RoleButtons({ name, max, disabled = false, onName }: Props) {
   const { t } = useI18n();
   const current = presetRole(name);
@@ -26,7 +26,7 @@ export function RoleButtons({ name, max, disabled = false, onName }: Props) {
           aria-pressed={current === role}
           aria-label={t('ws.roleAria', { role: role.toUpperCase() })}
           disabled={disabled}
-          onClick={() => onName(withRole(name, role, max))}
+          onClick={() => onName(current === role ? bankPrefix(name) : withRole(name, role, max))}
         >
           {role.toUpperCase()}
         </button>
