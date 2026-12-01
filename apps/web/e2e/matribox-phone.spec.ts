@@ -1,6 +1,6 @@
 import { devices, type Page } from '@playwright/test';
 import { parseMbPreset, writeMatriboxPrst } from '@pocket-master/core';
-import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, test, openTunerTempo } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, test, openTempo } from './matribox-fixtures.ts';
 
 // A phone: narrow, touch, no hover (the chain's move arrows stay visible).
 const { defaultBrowserType: _, ...pixel } = devices['Pixel 7'];
@@ -64,7 +64,7 @@ test('the model menu opens as a sheet inside the screen and the panels fit', asy
 
   await page.getByText('Expression pedal').tap();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
-  await openTunerTempo(page);
+  await openTempo(page);
   for (const control of [page.getByRole('switch', { name: 'CTRL 4 switches 6. VOL' }), page.getByRole('button', { name: 'Set BPM' })]) {
     await control.scrollIntoViewIfNeeded();
     const b = (await control.boundingBox())!;
@@ -78,21 +78,15 @@ test('tiles do not drag on touch, and a swipe on the chain scrolls the page', as
   await expect(page.locator('.tiles')).toHaveCSS('touch-action', 'auto');
 });
 
-/** Vertical overlap of two boxes: they sit on the same row. */
-const sameRow = (a: { y: number; height: number }, b: { y: number; height: number }) => a.y < b.y + b.height && b.y < a.y + a.height;
+const bar = (page: Page) => page.getByRole('group', { name: 'Preset actions' });
 
-test('the preset header fits one row: secondary actions fold into a More menu that works', async ({ page, unit }) => {
+test('the preset actions fold everything after Save… into a More menu that works', async ({ page, unit }) => {
   await connectMatribox(page);
-  const head = page.locator('.preset-head');
+  const head = bar(page);
   const more = head.getByRole('button', { name: 'More actions' });
-  const box = async (name: string) => (await head.getByRole('button', { name, exact: true }).boundingBox())!;
-  const save = await box('Save…');
-  expect(sameRow(await box('Undo'), save)).toBe(true);
-  expect(sameRow(save, (await more.boundingBox())!)).toBe(true);
-  expect(sameRow(save, (await head.getByRole('slider', { name: 'Patch volume' }).boundingBox())!)).toBe(true);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
+  for (const name of ['Undo', 'Redo', 'Read', 'Revert', 'Save…']) await expect(head.getByRole('button', { name, exact: true })).toBeVisible();
   await expect(head.getByRole('button', { name: 'Export preset' })).toBeHidden();
-  await expect(head.getByRole('button', { name: 'Read', exact: true })).toBeHidden();
 
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await more.tap();
@@ -102,10 +96,13 @@ test('the preset header fits one row: secondary actions fold into a More menu th
   expect((await download).suggestedFilename()).toBe('17C Drive AD.prst');
   await expect(head.getByRole('button', { name: 'Export preset' })).toBeHidden();
 
+  // Convert preset to… lists its targets in place, inside the folded menu, and a choice opens the report.
   await more.tap();
-  const reads = unit.received.length;
-  await head.getByRole('button', { name: 'Read', exact: true }).tap();
-  await expect.poll(() => unit.received.length).toBeGreaterThan(reads);
+  await head.getByRole('button', { name: 'Convert preset to…' }).tap();
+  await expect(head.getByRole('button', { name: 'Pocket Master' })).toBeVisible();
+  await head.getByRole('button', { name: 'Pocket Master' }).tap();
+  await expect(page.getByRole('dialog', { name: 'Convert to the Pocket Master' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(more).toHaveAttribute('aria-expanded', 'false');
 
   // Import picks its file from the folded menu; its dialog still opens.
@@ -123,10 +120,11 @@ test('the preset header fits one row: secondary actions fold into a More menu th
 
 test('the folded menu’s import is a button the keyboard reaches and opens the file picker', async ({ page }) => {
   await connectMatribox(page);
-  const head = page.locator('.preset-head');
-  await expect(head.getByRole('button', { name: 'Read', exact: true, includeHidden: true })).toBeEnabled(); // the editor is idle
+  const head = bar(page);
+  await expect(head.getByRole('button', { name: 'Read', exact: true })).toBeEnabled(); // the editor is idle
   await head.getByRole('button', { name: 'More actions' }).focus();
   await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab'); // Copy…
   await page.keyboard.press('Tab'); // Export preset
   await page.keyboard.press('Tab');
   await expect(head.getByRole('button', { name: 'Import preset…' })).toBeFocused();
@@ -140,8 +138,10 @@ test.describe('in Portuguese', () => {
   test('the More menu speaks Portuguese', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: '17C Drive AD' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ler', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Mais ações' }).tap();
     await expect(page.getByRole('button', { name: 'Exportar preset' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Ler', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Converter preset para…' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Opções globais' })).toBeVisible();
   });
 });

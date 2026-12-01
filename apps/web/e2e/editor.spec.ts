@@ -2,6 +2,7 @@ import { test, expect, connect, openDock } from './fixtures.ts';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
+const PM_PICK = 'Choose a Pocket Master preset file (.json or .prst)';
 const amp = (page: Page) => page.locator('section.block-amp');
 
 /** A synthetic .prst (the file Sonicake's app exports) holding the IRON-LEAD fixture's sound under `name`. */
@@ -146,12 +147,8 @@ test('undo and redo step through live edits, a knob turn counting as one step', 
 
 test('importing a preset file first shows what it changes from the loaded preset', async ({ page, pedal }) => {
   await connect(page, pedal);
-  await openDock(page, 'Library');
   await pickAmp(page, 'Calif DualM');
-  await page
-    .getByText('Import preset')
-    .locator('input[type=file]')
-    .setInputFiles(new URL('../../../packages/core/test/fixtures/preset-files/v1-iron-lead.json', import.meta.url).pathname);
+  await page.getByLabel(PM_PICK).setInputFiles(new URL('../../../packages/core/test/fixtures/preset-files/v1-iron-lead.json', import.meta.url).pathname);
   const dialog = page.getByRole('dialog', { name: 'Import a preset' });
   const changes = dialog.getByRole('region', { name: 'What changes from the loaded preset' });
   await expect(changes.getByRole('listitem').filter({ hasText: 'AMP Model' })).toContainText('Calif DualM → Brit 800');
@@ -161,9 +158,8 @@ test('importing a preset file first shows what it changes from the loaded preset
 
 test('a .prst from the Sonicake app imports like a preset file, compared first', async ({ page, pedal }) => {
   await connect(page, pedal);
-  await openDock(page, 'Library');
   await pickAmp(page, 'Calif DualM');
-  await page.getByText('Import preset').locator('input[type=file]').setInputFiles(prst('SONIC-LEAD'));
+  await page.getByLabel(PM_PICK).setInputFiles(prst('SONIC-LEAD'));
   const dialog = page.getByRole('dialog', { name: 'Import a preset' });
   await expect(dialog.getByText('Load “SONIC-LEAD” into the edit buffer?')).toBeVisible();
   await expect(dialog.getByRole('region', { name: 'What changes from the loaded preset' })).toContainText('Calif DualM → Brit 800');
@@ -172,10 +168,9 @@ test('a .prst from the Sonicake app imports like a preset file, compared first',
 
 test('the preset-file import is reachable by keyboard: Tab focuses it and Enter opens the file picker', async ({ page, pedal }) => {
   await connect(page, pedal);
-  await openDock(page, 'Library');
   await page.getByRole('button', { name: 'Export preset' }).focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByText('Import preset').locator('input[type=file]')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Import preset…' })).toBeFocused();
   const chooser = page.waitForEvent('filechooser');
   await page.keyboard.press('Enter');
   await chooser;
@@ -212,27 +207,20 @@ test('after a save the preset is no longer modified: loading another one does no
   await expect(page.getByRole('dialog', { name: 'Discard the changes?' })).toBeHidden();
 });
 
-test('an exported preset goes into the library, and loads from there with its comparison', async ({ page, pedal }) => {
+test('an exported preset file loads back through Import preset, with its comparison', async ({ page, pedal }) => {
   await connect(page, pedal);
-  await openDock(page, 'Library');
-  const library = page.getByRole('region', { name: 'Preset library' });
-  await expect(library.getByText(/Presets you export or import/)).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export preset' }).click();
-  await download;
-  await expect(library.getByText('IRON-LEAD')).toBeVisible();
+  const file = await (await download).path();
 
   await pickAmp(page, 'Calif DualM');
-  await library.getByRole('button', { name: 'Load IRON-LEAD' }).click();
+  await page.getByLabel(PM_PICK).setInputFiles(file);
   const dialog = page.getByRole('dialog', { name: 'Import a preset' });
   await expect(dialog.getByRole('listitem').filter({ hasText: 'AMP Model' })).toContainText('Calif DualM → Brit 800');
   await dialog.getByRole('button', { name: 'Load into the pedal' }).click();
   await expect(dialog.getByText(/is loaded into the edit buffer/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(amp(page).getByText('Brit 800')).toBeVisible();
-
-  await library.getByRole('button', { name: 'Remove IRON-LEAD from the library' }).click();
-  await expect(library.getByText('IRON-LEAD')).toBeHidden();
 });
 
 test('the firmware version shows in Global options, and a different one gets a notice', async ({ page, pedal }) => {

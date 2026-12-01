@@ -1,7 +1,7 @@
 import { mbReadPresetTempo, parseMbPreset, toHex, wrapMbMessage } from '@pocket-master/core';
 import { type FakeMatribox, replyFrames } from '../../../packages/core/test/fake-matribox.ts';
 import type { Page } from '@playwright/test';
-import { blockPanel, connectMatribox, expect, MODELS, openDock, optionName, settled, test, openTunerTempo } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, MODELS, openDock, optionName, settled, test, openTempo } from './matribox-fixtures.ts';
 
 /** Delivers a frame the simulated unit sends on its own (no request from the editor). */
 const fromUnit = (page: Page, frame: Uint8Array) => page.evaluate((bytes) => window.__midi.receive('Matribox II PRO', bytes), Array.from(frame));
@@ -127,7 +127,7 @@ test('the tempo tapped on the unit shows in the editor (mb-47: 04 00 05 01 + u32
   await connectMatribox(page);
   await openDock(page, 'Controls');
   await settled(unit); // reads from connecting are answered, so none lands after a tap with the old tempo
-  await openTunerTempo(page);
+  await openTempo(page);
   const bpm = page.getByRole('spinbutton', { name: 'BPM' });
   await expect(bpm).not.toHaveValue('142');
   for (const tapped of [50, 63, 142]) {

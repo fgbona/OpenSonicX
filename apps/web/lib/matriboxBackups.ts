@@ -1,3 +1,4 @@
+import { fromHex, parseMbPreset, type MbPreset } from '@pocket-master/core';
 import type { MbBackup } from './matribox.ts';
 
 const KEY = 'pocket-master-editor.matribox-backups.v1';
@@ -34,3 +35,11 @@ export function storeMbBackups(list: readonly MbBackup[]): boolean {
     return false;
   }
 }
+
+/** The preset a slot backup holds, to write back into a slot. */
+export const backupPreset = (backup: MbBackup): MbPreset => parseMbPreset(fromHex(backup.preset));
+
+const sameBackup = (a: MbBackup, b: MbBackup) => a.index === b.index && a.createdAt === b.createdAt;
+
+/** The list without `backup` (a backup is told apart by its slot and its time). */
+export const withoutMbBackup = (list: readonly MbBackup[], backup: MbBackup): MbBackup[] => list.filter((b) => !sameBackup(b, backup));

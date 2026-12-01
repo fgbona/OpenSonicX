@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PRESET_COUNT, presetLabel, USER_PRESETS, type Progress } from '@pocket-master/core';
+import type { MessageKey } from '@/lib/i18n';
 import { Dialog } from './Dialog';
 import { useI18n } from './I18n';
 import { ProgressBar } from './ProgressBar';
@@ -15,27 +16,37 @@ interface Props {
   error: string | null;
   onCopy: (destination: number, source: number) => Promise<boolean>;
   onClose: () => void;
+  /** The pedal's slots: how many can be copied from, how many written, and their labels. The Pocket Master's by default. */
+  slots?: { readonly sources: number; readonly destinations: number; readonly label: (index: number) => string };
+  /** What the copy leaves behind, when the pedal's differs from the Pocket Master's (it loads the slots). */
+  noteKey?: MessageKey;
 }
 
-const option = (names: readonly string[] | null, i: number) => `${presetLabel(i)}${names?.[i] ? ` · ${names[i]}` : ''}`;
+const POCKET_SLOTS = { sources: PRESET_COUNT, destinations: USER_PRESETS, label: presetLabel } as const;
+
+const option = (label: (i: number) => string, names: readonly string[] | null, i: number) => `${label(i)}${names?.[i] ? ` · ${names[i]}` : ''}`;
 
 /** Copies a stored preset (user or factory) over a user slot, without loading either. */
-export function CopyDialog({ open, presetIndex, names, busy, error, onCopy, onClose }: Props) {
+export function CopyDialog({ open, presetIndex, names, busy, error, onCopy, onClose, slots = POCKET_SLOTS, noteKey = 'copy.note' }: Props) {
   const { t, te } = useI18n();
   const [source, setSource] = useState(0);
   const [destination, setDestination] = useState(1);
   const [done, setDone] = useState(false);
 
-  // Every opening starts from the loaded preset, into the next user slot.
+  // Every opening starts from the loaded preset, into the next slot. Only an opening: a pedal that
+  // loads the slots it copies (the Matribox) changes the loaded preset meanwhile, which must not reset the dialog.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!open) return;
+    const opening = open && !wasOpen.current;
+    wasOpen.current = open;
+    if (!opening) return;
     const from = presetIndex ?? 0;
     setSource(from);
-    setDestination(from + 1 < USER_PRESETS ? from + 1 : 0);
+    setDestination(from + 1 < slots.destinations ? from + 1 : 0);
     setDone(false);
-  }, [open, presetIndex]);
+  }, [open, presetIndex, slots.destinations]);
 
-  const vars = { source: presetLabel(source), slot: presetLabel(destination), name: names?.[destination] ?? '', from: names?.[source] ?? '' };
+  const vars = { source: slots.label(source), slot: slots.label(destination), name: names?.[destination] ?? '', from: names?.[source] ?? '' };
   return (
     <Dialog open={open} title={t('copy.title')} onClose={onClose} locked={busy !== null}>
       {busy ? (
@@ -60,9 +71,9 @@ export function CopyDialog({ open, presetIndex, names, busy, error, onCopy, onCl
           <label className="field">
             <span>{t('copy.source')}</span>
             <select value={source} onChange={(e) => setSource(Number(e.target.value))}>
-              {Array.from({ length: PRESET_COUNT }, (_, i) => (
+              {Array.from({ length: slots.sources }, (_, i) => (
                 <option key={i} value={i}>
-                  {option(names, i)}
+                  {option(slots.label, names, i)}
                 </option>
               ))}
             </select>
@@ -70,9 +81,9 @@ export function CopyDialog({ open, presetIndex, names, busy, error, onCopy, onCl
           <label className="field">
             <span>{t('copy.destination')}</span>
             <select value={destination} onChange={(e) => setDestination(Number(e.target.value))}>
-              {Array.from({ length: USER_PRESETS }, (_, i) => (
+              {Array.from({ length: slots.destinations }, (_, i) => (
                 <option key={i} value={i} disabled={i === source}>
-                  {option(names, i)}
+                  {option(slots.label, names, i)}
                 </option>
               ))}
             </select>
@@ -86,7 +97,7 @@ export function CopyDialog({ open, presetIndex, names, busy, error, onCopy, onCl
             <p>
               <strong>{t('copy.overwrite', vars)}</strong>
             </p>
-            <p>{t('copy.note', vars)}</p>
+            <p>{t(noteKey, vars)}</p>
           </div>
           <div className="sheet-actions">
             <button type="button" className="btn" onClick={onClose}>

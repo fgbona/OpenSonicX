@@ -11,6 +11,7 @@ import {
   PEDAL_NAMES,
   parsePresetFile,
   parsePrstFile,
+  PEDAL_PRIORITY,
   presetFile,
   writeMatriboxPrst,
   type ConversionReport,
@@ -31,8 +32,8 @@ export interface Conversion {
   readonly file: { readonly text: string; readonly fileName: string; readonly type: string };
 }
 
-/** The pedal a preset of `kind` converts to (two pedals so far). */
-export const otherPedal = (kind: PedalKind): PedalKind => (kind === 'pocket-master' ? 'matribox' : 'pocket-master');
+/** The pedals a preset of `kind` converts to: every other supported pedal. */
+export const convertTargets = (kind: PedalKind): readonly PedalKind[] => PEDAL_PRIORITY.filter((k) => k !== kind);
 
 const POCKET_NAME_LENGTH = 10;
 /** A name the Pocket Master stores: printable ASCII, 1..10 characters, no outer spaces ('' when none is left). */
@@ -46,37 +47,57 @@ export const pocketName = (name: string) =>
 /** The Pocket Master preset file of a converted preset (what its Import and preset library take). */
 export const pocketFile = (preset: Preset, name: string): PresetFile => presetFile(encodePreset(preset), pocketName(name));
 
-export function convert(source: ConvertSource): Conversion {
-  if (source.kind === 'pocket-master') {
-    const { preset, report } = convertPreset('pocket-master', source.preset, source.name, 'matribox');
-    const file = { text: writeMatriboxPrst(preset), fileName: mbPrstFileName('Converted', preset.name), type: 'application/octet-stream' };
-    return { source, target: { kind: 'matribox', preset, name: preset.name }, report, file };
+/** The target pedal's preset and its own file format, for a converted preset. */
+function asTarget(to: PedalKind, preset: Preset | MbPreset, name: string): Pick<Conversion, 'target' | 'file'> {
+  if (to === 'matribox') {
+    const mb = preset as MbPreset;
+    return { target: { kind: 'matribox', preset: mb, name: mb.name }, file: { text: writeMatriboxPrst(mb), fileName: mbPrstFileName('Converted', mb.name), type: 'application/octet-stream' } };
   }
-  const { preset, report } = convertPreset('matribox', source.preset, source.name, 'pocket-master');
-  const name = pocketName(source.name);
-  const safe = (name || 'preset').replace(/[^A-Za-z0-9_-]+/g, '_');
-  const file = { text: JSON.stringify(pocketFile(preset, name), null, 2), fileName: `pocket-master-converted-${safe}.json`, type: 'application/json' };
-  return { source, target: { kind: 'pocket-master', preset, name }, report, file };
+  const pocketPreset = preset as Preset;
+  const short = pocketName(name);
+  const safe = (short || 'preset').replace(/[^A-Za-z0-9_-]+/g, '_');
+  return {
+    target: { kind: 'pocket-master', preset: pocketPreset, name: short },
+    file: { text: JSON.stringify(pocketFile(pocketPreset, short), null, 2), fileName: `pocket-master-converted-${safe}.json`, type: 'application/json' },
+  };
+}
+
+/** `source` rebuilt for pedal `to` (any other supported pedal), with the report of what changed. */
+export function convert(source: ConvertSource, to: PedalKind): Conversion {
+  if (source.kind === to) throw new Error('A preset converts to another pedal, not to the same pedal.');
+  const { preset, report } = convertPreset(source.kind, source.preset as never, source.name, to);
+  return { source, report, ...asTarget(to, preset, source.name) };
 }
 
 const POCKET_MASTER_MAGIC = 'Pocket Master';
 
-/**
- * A picked file of the pedal other than `editor`'s, as a conversion source; null when it is not one
- * (the editor's own import then reports the file as usual).
- */
-export function readOtherPedalFile(editor: PedalKind, bytes: Uint8Array): ConvertSource | null {
-  try {
-    if (editor === 'pocket-master') {
-      const preset = parseMbPresetFile(bytes);
-      return { kind: 'matribox', preset, name: preset.name };
-    }
+/** Reads a picked file as a preset of one pedal; throws when it is not one. Each pedal brings its reader. */
+const READERS: Record<PedalKind, (bytes: Uint8Array) => ConvertSource> = {
+  matribox: (bytes) => {
+    const preset = parseMbPresetFile(bytes);
+    return { kind: 'matribox', preset, name: preset.name };
+  },
+  'pocket-master': (bytes) => {
     const text = new TextDecoder().decode(bytes);
     const file = text.startsWith(POCKET_MASTER_MAGIC) ? parsePrstFile(bytes) : parsePresetFile(text);
     return { kind: 'pocket-master', preset: decodePreset(fromHex(file.payload)), name: file.name };
-  } catch {
-    return null;
+  },
+};
+
+/**
+ * A picked file of a pedal other than `editor`'s, as a conversion source; null when it is not one
+ * (the editor's own import then reports the file as usual).
+ */
+export function readOtherPedalFile(editor: PedalKind, bytes: Uint8Array): ConvertSource | null {
+  for (const kind of PEDAL_PRIORITY) {
+    if (kind === editor) continue;
+    try {
+      return READERS[kind](bytes);
+    } catch {
+      // not this pedal's file: try the next
+    }
   }
+  return null;
 }
 
 /** "Matribox II Pro". */

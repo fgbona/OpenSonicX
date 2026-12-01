@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Download, Page } from '@playwright/test';
 import { decodePreset, fromHex, MB_CATALOG, parseMatriboxPrst, parseMbPreset, parsePresetFile, resolveMbPreset, writeMatriboxPrst } from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
-import { connect, expect, openDock, test } from './fixtures.ts';
+import { connect, expect, test } from './fixtures.ts';
 import { connectMatribox, test as mbTest } from './matribox-fixtures.ts';
 
 const IRON_LEAD = new URL('../../../packages/core/test/fixtures/preset-files/v1-iron-lead.json', import.meta.url);
@@ -14,14 +14,15 @@ const pmModels = (payload: Uint8Array) => Object.fromEntries(decodePreset(payloa
 /** The simulated Matribox's own preset ("Drive AD") as a .prst: never a commercial one. */
 const driveAd = () => ({ name: 'drive.prst', mimeType: 'application/octet-stream', buffer: Buffer.from(writeMatriboxPrst(parseMbPreset(new FakeMatribox().editBuffer))) });
 
+/** The header's "Convert preset to…" menu, then the target pedal: opens that conversion's report. */
 async function convertLoaded(page: Page, pedal: string) {
-  await page.getByRole('button', { name: `Convert to ${pedal}…` }).click();
+  await page.getByRole('button', { name: 'Convert preset to…' }).click();
+  await page.locator('.act-convert-list').getByRole('button', { name: pedal, exact: true }).click();
   return page.getByRole('dialog', { name: `Convert to the ${pedal}` });
 }
 
 test('Pocket Master: the loaded preset converts to a Matribox .prst, with a report per block', async ({ page, pedal }) => {
   await connect(page, pedal);
-  await openDock(page, 'Library');
   const dialog = await convertLoaded(page, 'Matribox II Pro');
   await expect(dialog.getByText('“IRON-LEAD” from the Pocket Master, rebuilt for the Matribox II Pro.')).toBeVisible();
   const report = dialog.getByRole('region', { name: 'What changed' });
@@ -40,8 +41,7 @@ test('Pocket Master: the loaded preset converts to a Matribox .prst, with a repo
 
 test('Pocket Master: a Matribox file picked in Import converts and loads into the edit buffer, unsaved', async ({ page, pedal }) => {
   await connect(page, pedal);
-  await openDock(page, 'Library');
-  await page.getByText('Import preset').locator('input[type=file]').setInputFiles(driveAd());
+  await page.getByLabel('Choose a Pocket Master preset file (.json or .prst)').setInputFiles(driveAd());
   const dialog = page.getByRole('dialog', { name: 'Convert to the Pocket Master' });
   await expect(dialog.getByText('“Drive AD” from the Matribox II Pro, rebuilt for the Pocket Master.')).toBeVisible();
   const report = dialog.getByRole('region', { name: 'What changed' });

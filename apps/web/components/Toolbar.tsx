@@ -4,10 +4,9 @@ import type { Status } from '@/lib/usePocketMaster';
 import { PEDAL_NAMES, type PedalKind } from '@pocket-master/core';
 import type { MessageKey } from '@/lib/i18n';
 import { LanguageSwitch, useI18n } from './I18n';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { bluetoothAvailable } from '@/lib/ble';
 import { ThemeToggle } from './ThemeToggle';
-import { RedoIcon, UndoIcon } from './icons';
 
 interface Props {
   status: Status;
@@ -18,29 +17,13 @@ interface Props {
   /** MIDI access was refused or needs a click: offer the one button that asks again. */
   midiRefused: boolean;
   onEnable: () => void;
-  onRead: () => void;
-  modified: boolean;
-  onRevert: () => void;
-  onUndo: () => void;
-  onRedo: () => void;
-  canUndo: boolean;
-  canRedo: boolean;
-  onSave: () => void;
-  onCopy: () => void;
-  /** The tuner as the editor last set it. */
-  tuner: boolean;
-  onTuner: (on: boolean) => void;
-  busy: boolean;
-  /** Save needs a preset read from the pedal first. */
-  canSave: boolean;
-  onSettings: () => void;
+  /** The Pocket Master's preset actions (PresetActions); the Matribox editor portals its own into the same place. */
+  actions?: ReactNode;
   onBluetooth: () => void;
-  /** The Matribox II Pro has its own editor: the toolbar shows none of the Pocket Master's tools. */
-  matribox?: boolean;
 }
 
-/** The shortcut modifier as the keyboard labels it. */
-const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
+/** Where the connected pedal's editor puts its preset actions. */
+export const TOOLBAR_ACTIONS_ID = 'toolbar-actions';
 
 const STATUS_KEY: Record<Status, MessageKey> = {
   idle: 'status.idle',
@@ -88,36 +71,11 @@ export function Toolbar(p: Props) {
               </button>
             )}
           </>
-        ) : p.matribox ? null : (
-          <>
-            <button type="button" className="btn btn-icon" onClick={p.onUndo} disabled={!p.canUndo} aria-label={t('action.undo')} title={`${t('action.undo')} (${MOD}Z)`}>
-              <UndoIcon />
-            </button>
-            <button type="button" className="btn btn-icon" onClick={p.onRedo} disabled={!p.canRedo} aria-label={t('action.redo')} title={`${t('action.redo')} (${MOD}⇧Z)`}>
-              <RedoIcon />
-            </button>
-            <button type="button" className="btn" onClick={p.onRevert} disabled={!p.modified}>
-              {t('action.revert')}
-            </button>
-            <button type="button" className={p.modified ? 'btn is-unsaved' : 'btn'} onClick={p.onSave} disabled={p.busy || !p.canSave} title={p.modified ? t('ws.paramEdited') : undefined}>
-              {t('action.save')}
-            </button>
-            <button type="button" className="btn" onClick={p.onCopy} disabled={p.busy}>
-              {t('action.copy')}
-            </button>
-            <button type="button" className={`btn${p.tuner ? ' btn-primary' : ''}`} aria-pressed={p.tuner} onClick={() => p.onTuner(!p.tuner)} disabled={p.busy}>
-              {t('action.tuner')}
-            </button>
-            <button type="button" className="btn btn-primary" onClick={p.onRead} disabled={p.status === 'reading' || p.busy}>
-              {t('action.read')}
-            </button>
-            <button type="button" className="btn btn-icon" onClick={p.onSettings} disabled={p.busy} aria-label={t('settings.open')} title={t('settings.open')}>
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-              </svg>
-            </button>
-          </>
+        ) : (
+          // The Matribox editor puts its actions in here too (a portal): the same place on every pedal.
+          <div id={TOOLBAR_ACTIONS_ID} className="toolbar-slot">
+            {p.actions}
+          </div>
         )}
       </div>
     </header>

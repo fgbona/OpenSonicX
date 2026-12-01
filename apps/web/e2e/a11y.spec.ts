@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, connect, openDock } from './fixtures.ts';
+import { test, expect, connect } from './fixtures.ts';
 import { measure } from './contrast.ts';
 import { openAssistantChat } from './assistant-chat.ts';
 
@@ -138,12 +138,11 @@ test('in forced colors the LEDs keep their state and the knob and menu their foc
 // The import inputs are transparent overlays on their buttons: Tab must show where focus is.
 test('Tab onto a file import shows a focus ring on its button', async ({ page, pedal }) => {
   await connect(page, pedal);
-  await openDock(page, 'Library');
   await page.getByRole('button', { name: 'Export preset' }).focus();
   await page.keyboard.press('Tab');
-  const label = page.locator('label.file-button', { hasText: 'Import preset' });
-  await expect(label.locator('input')).toBeFocused();
-  const ring = await label.evaluate((e) => ({ style: getComputedStyle(e).outlineStyle, width: parseFloat(getComputedStyle(e).outlineWidth) }));
+  const button = page.getByRole('button', { name: 'Import preset…' });
+  await expect(button).toBeFocused();
+  const ring = await button.evaluate((e) => ({ style: getComputedStyle(e).outlineStyle, width: parseFloat(getComputedStyle(e).outlineWidth) }));
   expect(ring.style).not.toBe('none');
   expect(ring.width).toBeGreaterThanOrEqual(2);
   for (const key of ['Enter', 'Space']) {
@@ -157,8 +156,8 @@ for (const theme of ['dark', 'light'] as const) {
   test(`the convert dialog and its report have no WCAG A/AA violations (${theme} theme)`, async ({ page, pedal }) => {
     await connect(page, pedal);
     if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
-    await openDock(page, 'Library');
-    await page.getByRole('button', { name: 'Convert to Matribox II Pro…' }).click();
+    await page.getByRole('button', { name: 'Convert preset to…' }).click();
+    await page.getByRole('button', { name: 'Matribox II Pro', exact: true }).click();
     await expect(page.getByRole('region', { name: 'What changed' })).toBeVisible();
     expect(await violations(page)).toEqual([]);
   });

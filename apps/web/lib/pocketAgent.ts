@@ -6,7 +6,7 @@ import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatContext,
 import { askedToSave, type ToneAgent } from './assistant.ts';
 import { toneChanges } from './tone-changes.ts';
 
-const ACTS = new Set(['edit_preset', 'undo_edit', 'revert_preset', 'select_preset', 'save_preset', 'load_saved_tone', 'keep_tone']);
+const ACTS = new Set(['edit_preset', 'undo_edit', 'revert_preset', 'select_preset', 'save_preset']);
 
 export function pocketMasterAgent(host: ToneHost): ToneAgent {
   return {

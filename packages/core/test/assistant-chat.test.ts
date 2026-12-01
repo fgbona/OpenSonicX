@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatContext, runChatTool, type ToneHost } from '../src/assistant/chat.ts';
-import { toneGear } from '../src/assistant/format.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, type Edit } from '../src/edit.ts';
 import { realP08 } from './fake-pedal.ts';
@@ -118,8 +117,8 @@ test('unknown tools and malformed arguments are errors the model can read, never
 
 test('tools shared with the MCP server take the same parameters as its frozen contract', () => {
   const contract: Record<string, string> = JSON.parse(readFileSync(new URL('../../../apps/mcp/test/fixtures/tool-contract.json', import.meta.url), 'utf8'));
-  // Chat-only: saving as a proposal, and the editor's tone library.
-  const CHAT_ONLY = ['save_preset', 'list_saved_tones', 'load_saved_tone', 'keep_tone'];
+  // Chat-only: saving as a proposal.
+  const CHAT_ONLY = ['save_preset'];
   const shared = CHAT_TOOLS.filter((t) => !CHAT_ONLY.includes(t.name));
   assert.deepEqual(shared.map((t) => t.name).sort(), ['edit_preset', 'get_preset', 'list_models', 'list_presets', 'revert_preset', 'select_preset', 'undo_edit']);
   for (const t of shared) assert.equal(shape(t.parameters as Schema), contract[t.name], t.name);
@@ -160,58 +159,6 @@ test('loading a preset through the tool moves the guard to it', async () => {
   assert.equal(guard.index, 7, 'the fake host stays on P08, so the guard follows what is loaded');
 });
 
-/** A host with a tone library, as the editor has. */
-function libraryHost() {
-  const base = fakeHost();
-  const kept: string[] = [];
-  const tones = [{ name: 'BLACK RHY', notes: 'Metallica Black Album, rhythm' }];
-  const host: ToneHost = {
-    ...base.host,
-    savedTones: () => tones,
-    async loadSavedTone(name) {
-      base.calls.push(`load ${name}`);
-      return tones.some((t) => t.name.toLowerCase() === name.toLowerCase());
-    },
-    async keepTone(name, notes) {
-      kept.push(`${name} / ${notes}`);
-    },
-  };
-  return { host, calls: base.calls, kept };
-}
-
-test('saved tones: listed in the first message, loaded by name, and kept with the reference', async () => {
-  const { host, calls, kept } = libraryHost();
-  assert.match(chatContext(host), /\n\nSaved tones \(load_saved_tone\):\n- BLACK RHY: Metallica Black Album, rhythm$/);
-  assert.match((await runChatTool(host, 'list_saved_tones', {})).text, /^- BLACK RHY: Metallica Black Album, rhythm$/);
-  const loaded = await runChatTool(host, 'load_saved_tone', { name: 'black rhy' });
-  assert.equal(loaded.ok, true);
-  assert.match(loaded.text, /^Loaded the saved tone "black rhy"\.\n\nP08/);
-  assert.equal((await runChatTool(host, 'load_saved_tone', { name: 'NOPE' })).ok, false);
-  assert.deepEqual(calls, ['load black rhy', 'load NOPE']);
-  const keep = await runChatTool(host, 'keep_tone', { name: 'AND JUSTIC', notes: 'Metallica ...And Justice, rhythm' });
-  assert.equal(keep.ok, true);
-  assert.deepEqual(kept, ['AND JUSTIC / Metallica ...And Justice, rhythm']);
-  assert.equal((await runChatTool(host, 'keep_tone', { name: 'Way too long name', notes: 'x' })).ok, false, 'names follow the pedal rule');
-});
-
-test('without a library (the MCP server, a bare host) the library tools say so, and the context has none', async () => {
-  const { host } = fakeHost();
-  assert.doesNotMatch(chatContext(host), /Saved tones/);
-  assert.match((await runChatTool(host, 'load_saved_tone', { name: 'X' })).text, /no saved tones here/);
-});
-
-test('loading or keeping a tone also stops when the person loaded another preset mid-reply', async () => {
-  const { host } = libraryHost();
-  const snap = host.snapshot;
-  host.snapshot = () => ({ ...snap(), index: 9 });
-  for (const [tool, args] of [
-    ['load_saved_tone', { name: 'BLACK RHY' }],
-    ['keep_tone', { name: 'X', notes: 'y' }],
-  ] as const) {
-    assert.match((await runChatTool(host, tool, args, { index: 7 })).text, /preset changed to P10/, tool);
-  }
-});
-
 test('changing a block that stays off says it is not heard, so the model can turn it on', async () => {
   const { host } = fakeHost();
   const off = await runChatTool(host, 'edit_preset', { changes: [{ kind: 'parameter', block: 'dly', parameter: 'mix', value: 30 }] });
@@ -246,15 +193,6 @@ test('the first message fits a free Groq minute: models are listed compactly, wi
   // apps/web/lib/groq.ts). 15,500 characters of names, numbers and JSON are about 4,500 tokens.
   const total = CHAT_INSTRUCTIONS.length + JSON.stringify(CHAT_TOOLS).length + context.length;
   assert.ok(total < 15_500, `first request is ${total} characters`);
-});
-
-test('kept tones reach the model with their main gear, and are reused only when they really match', () => {
-  const { host } = fakeHost();
-  const p08 = host.snapshot().preset;
-  const withLibrary: ToneHost = { ...host, savedTones: () => [{ name: 'Pantera B', notes: 'Cowboys from Hell', gear: toneGear(p08) }] };
-  assert.match(toneGear(p08), /^DRV Scream \(Ibanez TS-808 Tube Screamer\), AMP Brit 800 \(Marshall JCM800\), IR BritGN 4x12/);
-  assert.match(chatContext(withLibrary), /- Pantera B: Cowboys from Hell \[DRV Scream/);
-  assert.match(CHAT_INSTRUCTIONS, /only when it matches the request: the same instrument \(guitar or bass\), part and reference/);
 });
 
 test('a paid request can carry the full model descriptions and a more thorough instruction', () => {

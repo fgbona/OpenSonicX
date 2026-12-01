@@ -117,9 +117,9 @@ export async function turnKnob(knob: Locator, value: number) {
   for (let i = 0; i < Math.round((value - min) % tenth); i++) await press('ArrowUp', 1);
 }
 
-/** Opens the Controls tab's "Tuner and tempo" panel, which starts folded. */
-export async function openTunerTempo(page: Page) {
-  const fold = page.getByRole('region', { name: 'Tuner and tempo' }).locator('details');
+/** Opens the Controls tab's "Tempo" panel, which starts folded. */
+export async function openTempo(page: Page) {
+  const fold = page.getByRole('region', { name: 'Tempo' }).locator('details');
   if ((await fold.getAttribute('open')) === null) await fold.locator('summary').click();
   await expect(fold).toHaveAttribute('open', '');
 }

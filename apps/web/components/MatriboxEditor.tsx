@@ -1,7 +1,8 @@
 'use client';
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { MB_CATALOG, mbAssignments, mbPresetLabel, resolveMbPreset, type MbResolvedBlock, type MidiPort } from '@pocket-master/core';
+import { createPortal } from 'react-dom';
+import { MB_CATALOG, MB_PRESET_COUNT, mbAssignments, mbPresetLabel, resolveMbPreset, type MbResolvedBlock, type MidiPort } from '@pocket-master/core';
 import { ccChannelOf } from '@/lib/matriboxGlobals';
 import { mbLookKey } from '@/lib/matriboxLook';
 import { publishMatriboxFormat, publishMatriboxPreset } from '@/lib/reportContext';
@@ -17,6 +18,11 @@ import { slotRole } from '@/lib/workstation/banks';
 import type { CloneSource } from '@/lib/cloneSource';
 import { MatriboxAssistant } from './MatriboxAssistant';
 import { MatriboxBackupAll } from './MatriboxBackupAll';
+import { MatriboxBackupList } from './MatriboxBackupList';
+import { CopyDialog } from './CopyDialog';
+import { PresetActions } from './PresetActions';
+import { TOOLBAR_ACTIONS_ID } from './Toolbar';
+import { MB_PRESET_FILE_ACCEPT } from '@/lib/matriboxPresetFile';
 import { MatriboxBlockPanel } from './MatriboxBlockPanel';
 import { MatriboxChain } from './MatriboxChain';
 import { type CloneProposal, MatriboxClones } from './MatriboxClones';
@@ -28,7 +34,7 @@ import { MatriboxFootswitches } from './MatriboxFootswitches';
 import { MatriboxGlobals } from './MatriboxGlobals';
 import { MatriboxHeader } from './MatriboxHeader';
 import { MatriboxIrs } from './MatriboxIrs';
-import { MatriboxPresetFile } from './MatriboxPresetFile';
+import { useMatriboxPresetFile } from './MatriboxPresetFile';
 import { MatriboxPresets } from './MatriboxPresets';
 import { MatriboxQuickKnobs } from './MatriboxQuickKnobs';
 import { MatriboxSaveDialog } from './MatriboxSaveDialog';
@@ -45,6 +51,11 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
   useUndoKeys(history.undo, history.redo);
   const [saveOpen, setSaveOpen] = useState(false);
   const [organizeOpen, setOrganizeOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const files = useMatriboxPresetFile(mb);
+  // The preset actions live in the page's toolbar, the same place as on the Pocket Master.
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
+  useEffect(() => setToolbar(document.getElementById(TOOLBAR_ACTIONS_ID)), []);
   // The assistant's save: the same dialog, filled in; it tells the assistant whether the person saved.
   const [proposal, setProposal] = useState<{ index: number; name: string; resolve: (r: 'saved' | 'cancelled') => void } | null>(null);
   const savedRef = useRef(false);
@@ -172,28 +183,58 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                 edited={device.edited}
                 volume={assignments.volume}
                 disabled={disabled}
-                busy={mb.busy !== null}
-                canUndo={history.canUndo}
-                canRedo={history.canRedo}
                 onVolume={mb.setVolume}
-                onUndo={() => void history.undo()}
-                onRedo={() => void history.redo()}
-                onRead={() => void mb.refresh()}
-                onSave={() => {
-                  mb.clearError();
-                  setSaveOpen(true);
-                }}
                 device={device}
                 role={slotRole(unit.current, 4)}
                 bank={t('ws.bank', { n: Math.floor(unit.current / 4) + 1 })}
-                files={
-                  <>
-                    <MatriboxPresetFile mb={mb} />
-                    <button type="button" className="btn" onClick={openGlobals}>
-                      {t('settings.open')}
-                    </button>
-                  </>
-                }
+              />
+              {toolbar &&
+                createPortal(
+                  <PresetActions
+                    pedal="matribox"
+                    canUndo={history.canUndo}
+                    canRedo={history.canRedo}
+                    onUndo={() => void history.undo()}
+                    onRedo={() => void history.redo()}
+                    readDisabled={mb.busy !== null}
+                    onRead={() => void mb.refresh()}
+                    edited={device.edited}
+                    onRevert={() => {
+                      mb.clearError();
+                      void mb.revert();
+                    }}
+                    saveDisabled={disabled}
+                    onSave={() => {
+                      mb.clearError();
+                      setSaveOpen(true);
+                    }}
+                    onCopy={() => {
+                      mb.clearError();
+                      setCopyOpen(true);
+                    }}
+                    onExport={() => void files.exportPreset()}
+                    onPickFile={(input) => void files.pick(input)}
+                    pickLabel={t('mb.importPick')}
+                    pickAccept={MB_PRESET_FILE_ACCEPT}
+                    onConvert={files.convertTo}
+                    tuner={mb.tuner}
+                    onTuner={(on) => void mb.setTuner(on)}
+                    onOptions={openGlobals}
+                    locked={disabled}
+                  />,
+                  toolbar,
+                )}
+              {files.dialogs}
+              <CopyDialog
+                open={copyOpen}
+                presetIndex={unit.current}
+                names={presetNames}
+                busy={mb.busy === 'Copying' ? { step: 'Loading', done: 0, total: 1 } : null}
+                error={mb.error}
+                onCopy={(destination, source) => mb.copyPreset(source, destination)}
+                onClose={() => setCopyOpen(false)}
+                slots={{ sources: MB_PRESET_COUNT, destinations: MB_PRESET_COUNT, label: mbPresetLabel }}
+                noteKey="mb.copyNote"
               />
               <MatriboxChain
                 chain={chain}
@@ -304,7 +345,12 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                 {
                   id: 'ws-backups',
                   label: 'ws.rack.backups',
-                  content: <MatriboxBackupAll mb={mb} loaded={mbPresetLabel(unit.current)} />,
+                  content: (
+                    <>
+                      <MatriboxBackupList mb={mb} />
+                      <MatriboxBackupAll mb={mb} loaded={mbPresetLabel(unit.current)} />
+                    </>
+                  ),
                 },
                 {
                   id: 'ws-global',
