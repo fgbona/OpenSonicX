@@ -56,6 +56,7 @@ export * from './matribox/edit.ts';
 export * from './matribox/globals.ts';
 export * from './matribox/drum.ts';
 export * from './pedals.ts';
+export * from './profile.ts';
 export * from './matribox/build.ts';
 export * from './tone/tone.ts';
 export * from './tone/match.ts';

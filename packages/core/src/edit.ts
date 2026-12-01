@@ -1,4 +1,4 @@
-import { findCloneModel, findModel, CLONE_MODULE, type ModelSpec } from './catalog.ts';
+import { catalogFor, findCloneModel, findModel, CLONE_MODULE, type ModelSpec } from './catalog.ts';
 import { setAmpMode, selectModel, setBlockOn, setChain, setParam, validateChain } from './commands.ts';
 import { modelOf, toParam, type Block, type Preset } from './dump.ts';
 import { setPresetVolume } from './slots.ts';
@@ -123,5 +123,5 @@ function mapBlock(preset: Preset, module: number, fn: (b: Block) => Block): Pres
 function findModelFor(preset: Preset, module: number, code: number, clone: boolean): ModelSpec | undefined {
   if (clone) return findCloneModel(code);
   const block = preset.chain.find((b) => b.module === module);
-  return block ? findModel(block.key, code) : undefined;
+  return block ? findModel(block.key, code, catalogFor(preset.pedal)) : undefined;
 }

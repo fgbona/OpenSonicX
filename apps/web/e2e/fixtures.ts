@@ -135,8 +135,9 @@ export const test = base.extend<{ plugged: readonly string[]; denials: number; p
   denials: [0, { option: true }],
   pedal: [
     async ({ page, plugged, denials }, use) => {
-      const pedal = new SysexPedal();
-      await wireMidi(page, { 'Pocket Master': (bytes) => pedal.receive(bytes) }, { plugged, denials });
+      // A Smart Box plugged in is simulated instead (the same protocol, its own models).
+      const pedal = new SysexPedal(plugged.includes('Smart Box'));
+      await wireMidi(page, { 'Pocket Master': (bytes) => pedal.receive(bytes), 'Smart Box': (bytes) => pedal.receive(bytes) }, { plugged, denials });
       // The price catalog the assistant reads for paid answers: a small fixed one, never the network.
       await page.route('https://openrouter.ai/api/v1/models', (route) => route.fulfill({ json: { data: [{ id: 'openai/gpt-9', pricing: { prompt: '0.000001', completion: '0.000004' } }] } }));
       await use(pedal);

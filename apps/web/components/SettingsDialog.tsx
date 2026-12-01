@@ -26,6 +26,8 @@ interface Props {
   inline?: boolean;
   /** Inline only: asks to read them (the tab shows them once asked, so connecting reads nothing extra). */
   onOpen?: () => void;
+  /** Why the pedal takes no writes (Smart Box): the settings show, every control is disabled with this reason. */
+  readOnly?: string | null;
 }
 
 type Values = { [K in GlobalSetting]: number | null };
@@ -59,8 +61,8 @@ export function Segmented({ label, value, options, disabled, onChange }: { label
 }
 
 /** Global Options: the Pocket Master's device-wide levels, display and boot anti-touch protection, factory reset. */
-export function SettingsDialog({ open, firmware, onClose, exclusive, writeGlobal, busy, error, factoryReset, onReset, inline = false, onOpen }: Props) {
-  const { t } = useI18n();
+export function SettingsDialog({ open, firmware, onClose, exclusive, writeGlobal, busy, error, factoryReset, onReset, inline = false, onOpen, readOnly = null }: Props) {
+  const { t, te } = useI18n();
   const [values, setValues] = useState<Values | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState('');
@@ -87,13 +89,18 @@ export function SettingsDialog({ open, firmware, onClose, exclusive, writeGlobal
       onReset();
     }
   };
-  const off = busy || values === null;
+  const off = busy || values === null || readOnly !== null;
   const content = (
     <>
       {values === null ? (
         <p className="muted">{busy ? t('settings.reading') : t('settings.unreadable')}</p>
       ) : (
         <div className="settings">
+          {readOnly && (
+            <p className="notice" role="status">
+              {te(readOnly)}
+            </p>
+          )}
           <section className="settings-group" aria-label={t('settings.levels')}>
             <h3>{t('settings.levels')}</h3>
             <div className="settings-knobs">
@@ -137,7 +144,7 @@ export function SettingsDialog({ open, firmware, onClose, exclusive, writeGlobal
           <section className="settings-group settings-danger">
             <h3>{t('settings.reset')}</h3>
             {!confirming ? (
-              <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setConfirming(true)}>
+              <button type="button" className="btn btn-danger" disabled={busy || readOnly !== null} title={readOnly ? te(readOnly) : undefined} onClick={() => setConfirming(true)}>
                 {t('settings.reset')}
               </button>
             ) : (

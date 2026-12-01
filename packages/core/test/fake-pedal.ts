@@ -56,7 +56,15 @@ export interface FakeOptions {
   saveKeepsName?: boolean;
   /** The BPM write is acknowledged but ignored, as firmware V1.3.3 does. */
   ignoresBpm?: boolean;
+  /** A Smart Box: every slot has a Smart Box-only AMP (Supero 2 OD) and DLY (Flash). */
+  smartBox?: boolean;
 }
+
+/** Smart Box-only model codes the simulated Smart Box's presets use (SonicMaster ids 326 and 710). */
+export const SMART_BOX_AMP = 0x07000028;
+export const SMART_BOX_DLY = 0x0b000018;
+const AMP_MODULE = 3;
+const DLY_MODULE = 7;
 
 /**
  * Simulated Pocket Master: 100 slots of dump bytes, an edit buffer, the loaded index and names.
@@ -77,6 +85,10 @@ export class FakePedal implements Pedal {
     this.slots = Array.from({ length: 100 }, (_, i) => {
       const p = base.slice();
       new DataView(p.buffer).setUint32(recordAt(p, TAG.VOLUME), i, true); // each slot is distinguishable
+      if (options.smartBox) {
+        new DataView(p.buffer).setUint32(recordAt(p, TAG.EFFECTS) + 4 * AMP_MODULE, SMART_BOX_AMP, true);
+        new DataView(p.buffer).setUint32(recordAt(p, TAG.EFFECTS) + 4 * DLY_MODULE, SMART_BOX_DLY, true);
+      }
       return p;
     });
     this.names = realNames();

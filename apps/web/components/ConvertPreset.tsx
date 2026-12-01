@@ -20,6 +20,8 @@ interface Options {
   readonly onLoad: (target: ConvertSource) => Promise<boolean>;
   readonly busy: boolean;
   readonly error: string | null;
+  /** This pedal takes no writes: a conversion to it is only downloaded, never loaded into it. */
+  readonly readOnly?: boolean;
 }
 
 const VIA: Record<'family' | 'closest', MessageKey> = { family: 'convert.family', closest: 'convert.closest' };
@@ -30,7 +32,7 @@ const VIA: Record<'family' | 'closest', MessageKey> = { family: 'convert.family'
  * targets); a file of another pedal picked in Import comes here too (`incoming`): converted to this
  * pedal, it can also go into the edit buffer, unsaved. Returns the report dialog to render.
  */
-export function useConvertPreset({ pedal, loaded, incoming, onIncomingClose, onLoad, busy, error }: Options) {
+export function useConvertPreset({ pedal, loaded, incoming, onIncomingClose, onLoad, busy, error, readOnly = false }: Options) {
   const { t, te } = useI18n();
   const [conversion, setConversion] = useState<Conversion | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -70,7 +72,7 @@ export function useConvertPreset({ pedal, loaded, incoming, onIncomingClose, onL
     if (o.kind === 'approximated') return `${o.target} · ${t(VIA[o.via])}`;
     return `${o.target} · ${t(o.kind === 'exact' ? 'convert.exact' : 'convert.generic')}`;
   };
-  const canLoad = conversion !== null && conversion.target.kind === pedal;
+  const canLoad = !readOnly && conversion !== null && conversion.target.kind === pedal;
 
   const dialog = (
     <>

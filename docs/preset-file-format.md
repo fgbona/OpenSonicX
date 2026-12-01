@@ -22,6 +22,7 @@ holds one preset exactly as the pedal sent it, so it can be kept, shared and loa
 | `createdAt` | When the file was made, ISO 8601. |
 | `payload` | The pedal's edit-buffer dump (reply to `12 41`), hex without spaces. Kept raw, so fields the editor does not decode yet survive a round trip. |
 | `notes` | Optional free text, e.g. which record the tone matches. |
+| `pedal` | Optional. `smart-box` for a Sonicake Smart Box preset (its models differ); absent for the Pocket Master, as in every older file. Each editor refuses the other pedal's file as its own and offers a conversion. |
 
 ## Matribox II Pro: backup-all file
 

@@ -52,7 +52,8 @@ clone-model converter, the .clo format and the profile upload
 (packages/core/src/clo/, pedal.ts), and the device-wide settings: dump offsets,
 setting addresses, EXP/FS target registers and factory reset
 (packages/core/src/globals.ts), and the Bluetooth LE MIDI service, characteristic
-and framing (apps/web/lib/ble.ts). The editor's block drawings are original and
+and framing (apps/web/lib/ble.ts), and the Smart Box models it adds to the Pocket
+Master's, with their codes and parameters (packages/core/src/catalog-smart-box.json). The editor's block drawings are original and
 do not use SonicMaster's or Sonicake's icons. Its license:
 
 MIT License

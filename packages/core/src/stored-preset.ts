@@ -5,6 +5,7 @@
  * 2026-11-22 (P42's record equals its edit buffer), so backups read slots this way.
  */
 import { decodePreset, type Preset } from './dump.ts';
+import type { PocketPedal } from './catalog.ts';
 import type { PocketMasterLink } from './link.ts';
 import { MessageType, Query, queryFrame } from './queries.ts';
 
@@ -29,17 +30,17 @@ export function storedAsEditBuffer(payload: Uint8Array): Uint8Array {
   return Uint8Array.from([MessageType.GET, Query.EDIT_BUFFER, ...payload.subarray(BODY_AT)]);
 }
 
-export function decodeStoredPreset(payload: Uint8Array): { name: string; preset: Preset } {
+export function decodeStoredPreset(payload: Uint8Array, pedal: PocketPedal = 'pocket-master'): { name: string; preset: Preset } {
   if (payload[0] !== MessageType.GET || payload[1] !== Query.STORED_PRESET || payload.length <= BODY_AT) {
     throw new Error('not a stored-preset reply (expected payload 12 4F …)');
   }
   const name = String.fromCharCode(...payload.subarray(NAME_AT, BODY_AT))
     .replace(/\0.*$/s, '')
     .trim();
-  return { name, preset: decodePreset(Uint8Array.from([MessageType.GET, Query.EDIT_BUFFER, ...payload.subarray(BODY_AT)])) };
+  return { name, preset: decodePreset(Uint8Array.from([MessageType.GET, Query.EDIT_BUFFER, ...payload.subarray(BODY_AT)]), pedal) };
 }
 
 export async function readStoredPreset(link: PocketMasterLink, index: number): Promise<{ name: string; preset: Preset; payload: Uint8Array }> {
   const { payload } = await link.request(Query.STORED_PRESET, storedPresetArgs(index));
-  return { ...decodeStoredPreset(payload), payload };
+  return { ...decodeStoredPreset(payload, link.profile.pedal), payload };
 }

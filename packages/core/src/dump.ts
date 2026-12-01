@@ -1,4 +1,4 @@
-import { blockByModule, findCloneModel, findModel, CLONE_MODULE, type ModelSpec, type ParamSpec } from './catalog.ts';
+import { blockByModule, catalogFor, findCloneModel, findModel, CLONE_MODULE, type ModelSpec, type ParamSpec, type PocketPedal } from './catalog.ts';
 import { MessageType, Query } from './queries.ts';
 import { toHex } from './hex.ts';
 
@@ -54,9 +54,12 @@ export interface Preset {
   readonly ampMode: 'normal' | 'clone';
   /** Blocks in signal-chain order. */
   readonly chain: readonly Block[];
+  /** Set for a Smart Box preset, whose models come from its own catalog; absent for the Pocket Master. */
+  readonly pedal?: 'smart-box';
 }
 
-export function decodePreset(payload: Uint8Array): Preset {
+/** A dump of `pedal` (the Pocket Master unless told), decoded with that pedal's catalog. */
+export function decodePreset(payload: Uint8Array, pedal: PocketPedal = 'pocket-master'): Preset {
   if (payload[0] !== MessageType.GET || payload[1] !== Query.EDIT_BUFFER || payload.length < 6) {
     throw new Error('not an edit-buffer dump (expected payload 12 41 …)');
   }
@@ -85,7 +88,7 @@ export function decodePreset(payload: Uint8Array): Preset {
     const spec = blockByModule(module);
     const key = spec?.key ?? `m${module}`;
     const code = codes.getUint32(4 * source, true);
-    const model = source === CLONE_MODULE ? findCloneModel(code) : findModel(key, code);
+    const model = source === CLONE_MODULE ? findCloneModel(code) : findModel(key, code, catalogFor(pedal));
     return {
       key,
       label: spec?.label ?? key.toUpperCase(),
@@ -96,7 +99,7 @@ export function decodePreset(payload: Uint8Array): Preset {
       params: decodeParams(model, params, source),
     };
   });
-  return { volume, bpm, ampMode, chain };
+  return { volume, bpm, ampMode, chain, ...(pedal === 'smart-box' ? { pedal } : {}) };
 }
 
 function decodeParams(model: ModelSpec | undefined, view: DataView, module: number): Param[] {
@@ -119,7 +122,7 @@ export function paramSpecFor(preset: Preset, block: Block, alg: number): ParamSp
 /** Catalog model of a block in a preset; AMP in clone mode resolves to a captured profile. */
 export function modelOf(preset: Preset, block: Block): ModelSpec | undefined {
   if (block.module === AMP_MODULE && preset.ampMode === 'clone') return findCloneModel(block.code);
-  return findModel(block.key, block.code);
+  return findModel(block.key, block.code, catalogFor(preset.pedal));
 }
 
 export function formatValue(p: ParamSpec, value: number): string {

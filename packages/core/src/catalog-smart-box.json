@@ -1,0 +1,2370 @@
+{
+  "_source": "Smart Box (Sonicake QME-20) differences from catalog.json. Added models and their parameters: SonicMaster (github.com/skyggedans/SonicMaster, MIT, commit 931a68f) effect library and prebaked model-swap frames. Sync/Trail switches, removed models and 0x0B000001 = Analog: the official Sonicake Manager 1.3.0 qme20 model data (facts only: names, slots, ranges, codes). Where the two disagree the official data wins; see docs/smart-box.md.",
+  "remove": {
+    "ir": [167772162],
+    "dly": [184549396]
+  },
+  "add": {
+    "fx1": [
+      {
+        "id": 119,
+        "name": "Fullchor",
+        "code": 67108868,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 120,
+        "name": "Phaser ST",
+        "code": 67108892,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 0,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 121,
+        "name": "Crystal Chorus",
+        "code": 67108867,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 122,
+        "name": "C-Wah",
+        "code": 83886088,
+        "params": [
+          {
+            "name": "Range",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Q",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 123,
+        "name": "Whirlcho",
+        "code": 67108865,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 124,
+        "name": "Jet",
+        "code": 67108882,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 125,
+        "name": "Flanser",
+        "code": 67108884,
+        "params": [
+          {
+            "name": "Rate",
+            "alg": 0,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "F-Depth",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "P-Depth",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 126,
+        "name": "Phaser M",
+        "code": 67108890,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 0,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 127,
+        "name": "Vibrato ST",
+        "code": 67108887,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 601,
+        "name": "BBD Phaser",
+        "code": 67108891,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 0,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 602,
+        "name": "Lofi Vibrato",
+        "code": 67108886,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 603,
+        "name": "Flanger ST",
+        "code": 67108883,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "P.Delay",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "F.Back",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Sync",
+            "alg": 5,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      }
+    ],
+    "amp": [
+      {
+        "id": 323,
+        "name": "Doctor CL",
+        "code": 117440539,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 324,
+        "name": "Flyman B1",
+        "code": 117440576,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 325,
+        "name": "Calif IIC+",
+        "code": 117440569,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 326,
+        "name": "Supero 2 OD",
+        "code": 117440552,
+        "params": [
+          {
+            "name": "Gain1",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Tone1",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Gain2",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Tone2",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 327,
+        "name": "Bog SV CL",
+        "code": 117440538,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 328,
+        "name": "Bog XT M",
+        "code": 117440622,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 329,
+        "name": "Superb CL",
+        "code": 117440533,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 330,
+        "name": "Brit 900",
+        "code": 117440590,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 331,
+        "name": "Calif Star CL",
+        "code": 117440537,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 332,
+        "name": "Dizzy VH+",
+        "code": 117440618,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 333,
+        "name": "Calif Bass",
+        "code": 117440631,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 334,
+        "name": "Calif IV LD",
+        "code": 117440597,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 335,
+        "name": "Tanger R100",
+        "code": 117440595,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 336,
+        "name": "Brit 50",
+        "code": 117440557,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 337,
+        "name": "Superb OD",
+        "code": 117440584,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 338,
+        "name": "Doctor OD",
+        "code": 117440585,
+        "params": [
+          {
+            "name": "Gain",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Pres",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Bass",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Middle",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Treble",
+            "alg": 5,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      }
+    ],
+    "ir": [
+      {
+        "id": 421,
+        "name": "Bass 4x10",
+        "code": 167772190,
+        "params": [
+          {
+            "name": "Vol",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      }
+    ],
+    "fx2": [
+      {
+        "id": 119,
+        "name": "Fullchor",
+        "code": 67108868,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 120,
+        "name": "Phaser ST",
+        "code": 67108892,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 0,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 121,
+        "name": "Crystal Chorus",
+        "code": 67108867,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 122,
+        "name": "C-Wah",
+        "code": 83886088,
+        "params": [
+          {
+            "name": "Range",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Q",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          }
+        ]
+      },
+      {
+        "id": 123,
+        "name": "Whirlcho",
+        "code": 67108865,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 124,
+        "name": "Jet",
+        "code": 67108882,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 125,
+        "name": "Flanser",
+        "code": 67108884,
+        "params": [
+          {
+            "name": "Rate",
+            "alg": 0,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "F-Depth",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "P-Depth",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 126,
+        "name": "Phaser M",
+        "code": 67108890,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 0,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 127,
+        "name": "Vibrato ST",
+        "code": 67108887,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 601,
+        "name": "BBD Phaser",
+        "code": 67108891,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 1,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 0,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 602,
+        "name": "Lofi Vibrato",
+        "code": 67108886,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "Sync",
+            "alg": 2,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 603,
+        "name": "Flanger ST",
+        "code": 67108883,
+        "params": [
+          {
+            "name": "Depth",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Rate",
+            "alg": 1,
+            "min": 0.1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "Hz",
+            "default": 0.5
+          },
+          {
+            "name": "P.Delay",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "F.Back",
+            "alg": 3,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Vol",
+            "alg": 4,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 50
+          },
+          {
+            "name": "Sync",
+            "alg": 5,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      }
+    ],
+    "dly": [
+      {
+        "id": 710,
+        "name": "Flash",
+        "code": 184549400,
+        "params": [
+          {
+            "name": "Mix",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 20
+          },
+          {
+            "name": "Time",
+            "alg": 1,
+            "min": 20,
+            "max": 1000,
+            "step": 1,
+            "unit": "ms",
+            "default": 500
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          },
+          {
+            "name": "Trail",
+            "alg": 4,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 711,
+        "name": "Damage",
+        "code": 184549394,
+        "params": [
+          {
+            "name": "Mix",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 20
+          },
+          {
+            "name": "Time",
+            "alg": 1,
+            "min": 20,
+            "max": 1000,
+            "step": 1,
+            "unit": "ms",
+            "default": 500
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          },
+          {
+            "name": "Trail",
+            "alg": 4,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 712,
+        "name": "Flutter",
+        "code": 184549388,
+        "params": [
+          {
+            "name": "Mix",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 20
+          },
+          {
+            "name": "Time",
+            "alg": 1,
+            "min": 20,
+            "max": 1000,
+            "step": 1,
+            "unit": "ms",
+            "default": 500
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          },
+          {
+            "name": "Trail",
+            "alg": 4,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 713,
+        "name": "Glost",
+        "code": 184549384,
+        "params": [
+          {
+            "name": "Mix",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 20
+          },
+          {
+            "name": "Time",
+            "alg": 1,
+            "min": 20,
+            "max": 1000,
+            "step": 1,
+            "unit": "ms",
+            "default": 500
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          },
+          {
+            "name": "Trail",
+            "alg": 4,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 714,
+        "name": "Dark",
+        "code": 184549392,
+        "params": [
+          {
+            "name": "Mix",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 20
+          },
+          {
+            "name": "Time",
+            "alg": 1,
+            "min": 20,
+            "max": 1000,
+            "step": 1,
+            "unit": "ms",
+            "default": 500
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          },
+          {
+            "name": "Trail",
+            "alg": 4,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 715,
+        "name": "Shiny",
+        "code": 184549390,
+        "params": [
+          {
+            "name": "Mix",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 20
+          },
+          {
+            "name": "Time",
+            "alg": 1,
+            "min": 20,
+            "max": 1000,
+            "step": 1,
+            "unit": "ms",
+            "default": 500
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          },
+          {
+            "name": "Trail",
+            "alg": 4,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "id": 716,
+        "name": "Analog",
+        "code": 184549377,
+        "params": [
+          {
+            "name": "Mix",
+            "alg": 0,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 20
+          },
+          {
+            "name": "Time",
+            "alg": 1,
+            "min": 20,
+            "max": 1000,
+            "step": 1,
+            "unit": "ms",
+            "default": 500
+          },
+          {
+            "name": "F.Back",
+            "alg": 2,
+            "min": 0,
+            "max": 100,
+            "step": 1,
+            "default": 30
+          },
+          {
+            "name": "Sync",
+            "alg": 3,
+            "type": "switch",
+            "default": 0
+          },
+          {
+            "name": "Trail",
+            "alg": 4,
+            "type": "switch",
+            "default": 0
+          }
+        ]
+      }
+    ]
+  },
+  "params": {
+    "fx1:16777237": [
+      {
+        "name": "Sync",
+        "alg": 6,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx1:67108864": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx1:67108872": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx1:67108881": [
+      {
+        "name": "Sync",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx1:67108889": [
+      {
+        "name": "Sync",
+        "alg": 1,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx1:67108895": [
+      {
+        "name": "Sync",
+        "alg": 2,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx1:67108885": [
+      {
+        "name": "Sync",
+        "alg": 2,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx1:67108897": [
+      {
+        "name": "Sync",
+        "alg": 2,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx1:67108902": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx1:67108904": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:16777237": [
+      {
+        "name": "Sync",
+        "alg": 6,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:67108864": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:67108872": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:67108881": [
+      {
+        "name": "Sync",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:67108889": [
+      {
+        "name": "Sync",
+        "alg": 1,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:67108895": [
+      {
+        "name": "Sync",
+        "alg": 2,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:67108885": [
+      {
+        "name": "Sync",
+        "alg": 2,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:67108897": [
+      {
+        "name": "Sync",
+        "alg": 2,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:67108902": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "fx2:67108904": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "dly:184549376": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      },
+      {
+        "name": "Trail",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "dly:184549381": [
+      {
+        "name": "Trail",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "dly:184549389": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      },
+      {
+        "name": "Trail",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "dly:184549378": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      },
+      {
+        "name": "Trail",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "dly:184549387": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      },
+      {
+        "name": "Trail",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "dly:184549395": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      },
+      {
+        "name": "Trail",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "dly:184549382": [
+      {
+        "name": "S-Sync",
+        "alg": 5,
+        "type": "switch",
+        "default": 0
+      },
+      {
+        "name": "D-Sync",
+        "alg": 6,
+        "type": "switch",
+        "default": 0
+      },
+      {
+        "name": "Trail",
+        "alg": 7,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "dly:184549380": [
+      {
+        "name": "Sync",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      },
+      {
+        "name": "Trail",
+        "alg": 4,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326603": [
+      {
+        "name": "Trail",
+        "alg": 6,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326592": [
+      {
+        "name": "Trail",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326593": [
+      {
+        "name": "Trail",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326594": [
+      {
+        "name": "Trail",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326608": [
+      {
+        "name": "Trail",
+        "alg": 6,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326607": [
+      {
+        "name": "Trail",
+        "alg": 6,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326596": [
+      {
+        "name": "Trail",
+        "alg": 3,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326598": [
+      {
+        "name": "Trail",
+        "alg": 2,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326599": [
+      {
+        "name": "Trail",
+        "alg": 2,
+        "type": "switch",
+        "default": 0
+      }
+    ],
+    "rvb:201326613": [
+      {
+        "name": "Trail",
+        "alg": 6,
+        "type": "switch",
+        "default": 0
+      }
+    ]
+  }
+}
