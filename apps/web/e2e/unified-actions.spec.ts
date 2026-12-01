@@ -176,11 +176,8 @@ pmTest('Pocket Master: the Backups tab has the per-backup list and back up all p
   await expect(list.getByText('Back up all presets keeps the 50 user presets')).toBeVisible();
 });
 
-// The red AI tab's contrast is a finding of its own (it predates the shared layout; the other a11y specs run below the width the dock's tabs show at).
 const violations = async (page: Page) =>
-  (await new AxeBuilder({ page }).exclude('#ws-assistant-tab').withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map(
-    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  );
+  (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 const light = (page: Page) => page.getByRole('button', { name: 'Switch to light theme' }).click();
 
 for (const theme of ['dark', 'light'] as const) {
