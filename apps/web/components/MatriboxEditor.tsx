@@ -14,7 +14,7 @@ import { useUndoKeys } from '@/lib/useUndoKeys';
 import { useMatriboxDevice } from '@/lib/workstation/useDevice';
 import { Dock } from './workstation/Dock';
 import { FootswitchStrip } from './workstation/FootswitchStrip';
-import { slotRole } from '@/lib/workstation/banks';
+import { chipRole } from '@/lib/workstation/banks';
 import type { CloneSource } from '@/lib/cloneSource';
 import { MatriboxAssistant } from './MatriboxAssistant';
 import { MatriboxBackupAll } from './MatriboxBackupAll';
@@ -185,7 +185,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                 disabled={disabled}
                 onVolume={mb.setVolume}
                 device={device}
-                role={slotRole(unit.current, 4)}
+                role={chipRole(unit.preset.name, unit.current, 4)}
                 bank={t('ws.bank', { n: Math.floor(unit.current / 4) + 1 })}
               />
               {toolbar &&

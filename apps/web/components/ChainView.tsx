@@ -2,7 +2,7 @@
 
 import { memo, useState } from 'react';
 import { presetLabel, USER_PRESETS, type Edit, type Preset } from '@pocket-master/core';
-import { slotRole } from '@/lib/workstation/banks';
+import { chipRole } from '@/lib/workstation/banks';
 import { RoleChip } from './workstation/RoleButtons';
 import type { DeviceView } from '@/lib/workstation/device';
 import { SyncStatus } from './workstation/SyncStatus';
@@ -46,7 +46,7 @@ export const ChainView = memo(function ChainView({ preset, presetIndex, presetNa
           {presetIndex !== null && presetIndex < USER_PRESETS && (
             <span className="ws-lcd-tags">
               <span className="ws-lcd-bank">{t('ws.bank', { n: Math.floor(presetIndex / 3) + 1 })}</span>
-              <RoleChip role={slotRole(presetIndex, 3)} />
+              <RoleChip role={chipRole(presetName ?? '', presetIndex, 3)} />
             </span>
           )}
           {device && <SyncStatus device={device} />}
