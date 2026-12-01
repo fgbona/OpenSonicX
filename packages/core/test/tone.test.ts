@@ -246,3 +246,26 @@ test('modules no block reaches keep their usual place in the Pocket Master chain
     catalog.blocks.map((b) => b.key),
   );
 });
+
+const PM_USUAL = ['nr', 'fx1', 'drv', 'amp', 'ir', 'eq', 'fx2', 'dly', 'rvb'];
+
+test('a modulation after the amp takes FX2, so the usual Pocket Master order holds', () => {
+  const { preset } = convertPreset('matribox', mb(mbBlock('AMP', 'EURO-C'), mbBlock('CAB', 'Green 4x12'), mbBlock('MOD', 'CHOR-WIDE'), mbBlock('DLY', 'Pure Digital')), '', 'pocket-master');
+  assert.deepEqual(preset.chain.map((b) => b.key), PM_USUAL);
+  assert.equal(pmBlock(preset, 'fx2').on, true);
+  assert.equal(pmBlock(preset, 'fx1').on, false);
+});
+
+test('a modulation before the amp takes FX1', () => {
+  const { preset } = convertPreset('matribox', mb(mbBlock('MOD', 'CHOR-WIDE'), mbBlock('AMP', 'EURO-C')), '', 'pocket-master');
+  assert.equal(pmBlock(preset, 'fx1').on, true);
+});
+
+test('blocks that cannot follow the usual order still leave unused modules in place', () => {
+  const { preset } = convertPreset('matribox', mb(mbBlock('DLY', 'Pure Digital'), mbBlock('AMP', 'BRIT-LD')), '', 'pocket-master');
+  const keys = preset.chain.map((b) => b.key);
+  assert.equal(keys[0], 'nr');
+  assert.equal(keys.at(-1), 'rvb');
+  assert.ok(keys.indexOf('dly') < keys.indexOf('amp'));
+  assert.deepEqual([...keys].sort(), [...PM_USUAL].sort());
+});

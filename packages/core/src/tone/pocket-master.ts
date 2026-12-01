@@ -158,10 +158,13 @@ interface Placed {
 /** Each block in a module, in signal order; on blocks claim modules before off ones. */
 function assign(tone: PedalTone): { placed: readonly Placed[]; reports: readonly (BlockReport & { index: number })[] } {
   const order = tone.blocks.map((block, index) => ({ block, index })).sort((a, b) => Number(b.block.on) - Number(a.block.on) || a.index - b.index);
+  const ampAt = tone.blocks.findIndex((b) => b.role === 'amp');
   const { placed, reports } = order.reduce<{ placed: Placed[]; reports: (BlockReport & { index: number })[] }>(
     (acc, { block, index }) => {
       const source = blockLabel(block.slot, block.model, block.gear);
-      const free = MODULE_KEYS.filter((k) => !acc.placed.some((p) => p.key === k));
+      const open = MODULE_KEYS.filter((k) => !acc.placed.some((p) => p.key === k));
+      // A block after the amp prefers FX2 on a tie, one before it FX1 (the default order).
+      const free = ampAt >= 0 && index > ampAt ? [...open].sort((a, b) => Number(b === 'fx2') - Number(a === 'fx2')) : open;
       const match = place(block, free);
       if (!match) {
         const anywhere = place(block, MODULE_KEYS);
@@ -188,24 +191,23 @@ function toPmBlock(key: string, spec: ModelSpec, on: boolean, params: ToneBlock[
 }
 
 /**
- * Module order: the usual one when the placed blocks already follow it; else placed modules where
- * their block was, the DRV-AMP-IR-EQ group where its first block was, unused ones after.
+ * Module order: start from the usual one. Used units (the DRV-AMP-IR-EQ group counts as one) take the
+ * positions used units have there, in source order; unused modules stay where they normally are.
  */
 function chainOrder(placed: readonly Placed[]): number[] {
   const at = (key: string) => placed.find((p) => p.key === key)?.index;
   const group = FIXED_GROUP.map((m) => catalog.blocks.find((b) => b.module === m)!.key);
   const units = catalog.blocks
     .filter((b) => !group.slice(1).includes(b.key))
-    .map((b, defaultIndex) => {
+    .map((b) => {
       const keys = b.key === group[0] ? group : [b.key];
       const used = keys.map(at).filter((i): i is number => i !== undefined);
-      return { keys, sort: used.length > 0 ? Math.min(...used) : Number.POSITIVE_INFINITY, defaultIndex };
+      return { keys, sort: used.length > 0 ? Math.min(...used) : null };
     });
-  const used = units.filter((u) => u.sort !== Number.POSITIVE_INFINITY);
-  // Blocks already in the usual order: the whole chain keeps it, so unused modules sit where they normally do.
-  const usual = used.every((u, i) => i === 0 || (used[i - 1] as (typeof used)[number]).sort < u.sort);
-  const sorted = usual ? units : [...units].sort((a, b) => a.sort - b.sort || a.defaultIndex - b.defaultIndex);
-  return sorted.flatMap((u) => u.keys.map((k) => catalog.blocks.find((b) => b.key === k)!.module));
+  const bySource = units.filter((u) => u.sort !== null).sort((a, b) => (a.sort as number) - (b.sort as number));
+  const queue = [...bySource];
+  const ordered = units.map((u) => (u.sort === null ? u : (queue.shift() as (typeof units)[number])));
+  return ordered.flatMap((u) => u.keys.map((k) => catalog.blocks.find((b) => b.key === k)!.module));
 }
 
 function fromTone(tone: PedalTone): { preset: Preset; report: ConversionReport } {
