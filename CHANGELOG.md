@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-01
+
 ### Added
 
 - Convert a preset to the other pedal (PT-BR "Converter para …"): "Convert preset to…" in the shared preset header (both pedals) rebuilds the loaded preset (unsaved edits included) for the other pedal. A report lists every block: kept on the same gear, approximated (same gear family, or the closest gear), a generic model of the same kind, or not converted and why (user IRs and captured profiles are files on the pedal, the Matribox's knob, footswitch, CTRL and expression assignments name its own blocks, a kind of effect the target lacks, no free place in the chain), plus the parameters that took the target's default. The result downloads as the target's own preset file (Matribox .prst, Pocket Master preset JSON). A file of the other pedal picked in Import opens the same conversion, and then "Load into the edit buffer" puts it on the connected pedal without saving it.
@@ -2160,7 +2162,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/fgbona/OpenSonicX/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/fgbona/OpenSonicX/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/fgbona/OpenSonicX/compare/v1.5.3...v1.6.0
 [1.5.3]: https://github.com/fgbona/OpenSonicX/compare/v1.5.2...v1.5.3
