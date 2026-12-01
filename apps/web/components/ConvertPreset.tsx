@@ -111,7 +111,7 @@ export function ConvertPreset({ pedal, disabled, loaded, incoming, onIncomingClo
                           <strong>{b.source}</strong>
                           {b.defaults.length > 0 && <span className="muted small convert-defaults"> {t('convert.defaults', { params: b.defaults.join(', ') })}</span>}
                         </span>
-                        <span className="changes-values">{outcome(b)}</span>
+                        <span className={`changes-values outcome-${b.outcome.kind}`}>{outcome(b)}</span>
                       </li>
                     ))}
                     {report.dropped.map((d, i) => (
@@ -119,7 +119,7 @@ export function ConvertPreset({ pedal, disabled, loaded, incoming, onIncomingClo
                         <span>
                           <strong>{d.what === 'assignments' ? t('convert.assignments') : d.what}</strong>
                         </span>
-                        <span className="changes-values">{t('convert.dropped', { reason: reason(d.reason) })}</span>
+                        <span className="changes-values outcome-dropped">{t('convert.dropped', { reason: reason(d.reason) })}</span>
                       </li>
                     ))}
                   </ul>
@@ -134,7 +134,14 @@ export function ConvertPreset({ pedal, disabled, loaded, incoming, onIncomingClo
                   <button type="button" className="btn" onClick={close} disabled={busy}>
                     {t(done ? 'action.done' : 'action.cancel')}
                   </button>
-                  <button type="button" className={canLoad ? 'btn' : 'btn btn-primary'} onClick={() => downloadText(conversion.file.text, conversion.file.fileName, conversion.file.type)}>
+                  <button
+                    type="button"
+                    className={canLoad ? 'btn' : 'btn btn-primary'}
+                    onClick={() => {
+                      downloadText(conversion.file.text, conversion.file.fileName, conversion.file.type);
+                      close();
+                    }}
+                  >
                     {t('convert.download', { pedal: report.to })}
                   </button>
                   {canLoad && (

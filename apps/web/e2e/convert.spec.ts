@@ -26,6 +26,7 @@ test('Pocket Master: the loaded preset converts to a Matribox .prst, with a repo
   await expect(dialog.getByText('“IRON-LEAD” from the Pocket Master, rebuilt for the Matribox II Pro.')).toBeVisible();
   const report = dialog.getByRole('region', { name: 'What changed' });
   await expect(report.getByRole('listitem').filter({ hasText: 'AMP Brit 800 (Marshall JCM800)' })).toContainText('BRIT-LD · same gear');
+  await expect(report.getByRole('listitem').filter({ hasText: 'AMP Brit 800 (Marshall JCM800)' }).locator('.changes-values')).toHaveClass(/outcome-exact/);
   await expect(dialog.getByRole('button', { name: 'Load into the edit buffer' })).toHaveCount(0); // the Matribox is not the connected pedal
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download for the Matribox II Pro' }).click();
@@ -33,8 +34,7 @@ test('Pocket Master: the loaded preset converts to a Matribox .prst, with a repo
   const prst = await text(download);
   expect(parseMatriboxPrst(prst).name).toBe('IRON-LEAD');
   expect(modules(prst)).toContain('AMP BRIT-LD');
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toBeHidden(); // downloading closes the dialog
   expect(pedal.pedal.received.filter((r) => !r.startsWith('stored'))).toEqual([]); // nothing sent to the pedal
 });
 
@@ -48,18 +48,23 @@ test('Pocket Master: a Matribox file picked in Import converts and loads into th
   await expect(report.getByRole('listitem').filter({ hasText: /^DRV CRSH-D/ })).toContainText('JP Dist · same gear');
   await expect(report.getByRole('listitem').filter({ hasText: /^VOL Volume/ })).toContainText('not converted: the Pocket Master has nothing like it');
 
+  await dialog.getByRole('button', { name: 'Load into the edit buffer' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Loaded into the Pocket Master’s edit buffer, not saved: save it as usual to keep it.');
+  expect(pmModels(pedal.pedal.editBuffer)).toMatchObject({ drv: 'JP Dist', amp: 'Dark Twin', ir: 'Bog 4x12' });
+  expect(pedal.pedal.received.some((r) => r.startsWith('save'))).toBe(false);
+  await expect(
+    report
+      .getByRole('listitem')
+      .filter({ hasText: /^VOL Volume/ })
+      .locator('.changes-values'),
+  ).toHaveClass(/outcome-dropped/);
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download for the Pocket Master' }).click();
   const file = parsePresetFile(await text(download));
   expect(file.name).toBe('Drive AD');
   expect(pmModels(fromHex(file.payload)).drv).toBe('JP Dist');
-
-  await dialog.getByRole('button', { name: 'Load into the edit buffer' }).click();
-  await expect(dialog.getByRole('status')).toHaveText('Loaded into the Pocket Master’s edit buffer, not saved: save it as usual to keep it.');
-  expect(pmModels(pedal.pedal.editBuffer)).toMatchObject({ drv: 'JP Dist', amp: 'Bog XT', ir: 'Bog 4x12' });
-  expect(pedal.pedal.received.some((r) => r.startsWith('save'))).toBe(false);
-  await dialog.getByRole('button', { name: 'Done' }).click();
-  await expect(page.locator('section.block-amp').getByText('Bog XT')).toBeVisible();
+  await expect(dialog).toBeHidden(); // downloading closes the dialog
+  await expect(page.locator('section.block-amp').getByText('Dark Twin')).toBeVisible();
 });
 
 mbTest('Matribox: the loaded preset converts to a Pocket Master preset file', async ({ page, unit }) => {
@@ -70,13 +75,13 @@ mbTest('Matribox: the loaded preset converts to a Pocket Master preset file', as
       .getByRole('region', { name: 'What changed' })
       .getByRole('listitem')
       .filter({ hasText: /^AMP EURO-C/ }),
-  ).toContainText('Bog XT · same family');
+  ).toContainText('Dark Twin · generic'); // a clean Bogner never lands on the driven Bog XT;
   await expect(dialog.getByRole('button', { name: 'Load into the edit buffer' })).toHaveCount(0);
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download for the Pocket Master' }).click();
   expect((await download).suggestedFilename()).toBe('pocket-master-converted-Drive_AD.json');
   const file = parsePresetFile(await text(download));
-  expect(pmModels(fromHex(file.payload))).toMatchObject({ nr: 'Gate', drv: 'JP Dist', amp: 'Bog XT' });
+  expect(pmModels(fromHex(file.payload))).toMatchObject({ nr: 'Gate', drv: 'JP Dist', amp: 'Dark Twin' });
   expect(unit.presetWrites).toHaveLength(0);
 });
 
