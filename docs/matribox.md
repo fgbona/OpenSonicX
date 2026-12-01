@@ -697,7 +697,10 @@ the tone assistant's `upload_clone` (the desktop app's AI connection offers it a
 `matribox_upload_clone`; it opens that panel and only the person's confirmation writes), and the
 MCP server's `matribox_upload_clone` (a file in `~/.pocket-master-editor/nams`, an https link or a
 TONE3000 tone; confirm `CLONE<slot>`, an occupied slot only with `replace: true`). All
-of them are checked on the unit: the owner's IR and clone uploads were verified, and our clone sounded the same as the official one.
+of them are checked on the unit: the owner's IR and clone uploads were verified. How close the
+clone sounds is a separate question: with the earlier Pocket-Master-converter fit (2026-11-25) the
+owner heard ours as "close, but much bassier" than the official CLONE at the same level; the
+`startClone` port (below) has not been heard on the unit.
 
 **User IR from the TONE3000 search.** In the Clones & IRs tab, the TONE3000 search (signed in; when
 the site has a key but the person is signed out, the panel shows a sign-in button instead) lists IR
@@ -804,11 +807,11 @@ Simulated on the reference DI, the faithful port plays the guitar and pink-noise
 0.7 dB per 1/3 octave and 0.1 dB in level of the official capture, and the -62 dBFS noise 2.2 dB
 quieter. The fit takes about 2 s; the model run is most of the ~35 s.
 
-**What would help from the owner:** (1) a yes/no on calling the installed editor's converter;
-(2) an A/B by ear on the unit of the official `.clo` vs ours for the same NAM (ours could be
-sent by our tool); (3) for an approximate port, a second real capture of the
-official upload of a different NAM (another architecture, e.g. a LSTM or a "lite" WaveNet), to
-check the port on more than one model.
+**By ear.** One A/B on the unit, 2026-11-25, with the earlier Pocket-Master-converter fit (not
+this port): ours was "close, but much bassier" than the official CLONE at the same level. The
+`startClone` port has not been heard on the unit. Calling the installed editor's converter and a
+second real capture of the official upload of another NAM (another architecture, e.g. a LSTM or a
+"lite" WaveNet) are not planned.
 
 ## Writes
 
@@ -1005,13 +1008,13 @@ The same gates as the Pocket Master: each phase is validated by the owner on his
 next one starts.
 
 1. **Read only:** connect, read device info, preset names, the current preset. Nothing sent but
-   the read requests the official editor sends. Done in the MCP server; waiting for the owner's
-   check on the unit.
-2. **Live edit:** parameter and block writes (`12` frames). Built and tested against the simulated
-   unit; waiting for the owner's check on the unit.
-3. **Save:** writing presets to slots, with a backup of every slot it overwrites. Built (cmd `05`,
-   unverified); waiting for the owner's check.
+   the read requests the official editor sends. Done and validated by the owner on his unit.
+2. **Live edit:** parameter and block writes (`12` frames). Done and validated on the unit.
+3. **Save:** writing presets to slots, with a backup of every slot it overwrites (cmd `05`). Done
+   and validated on the unit.
 4. **MCP tools:** describe a tone, the assistant builds it on the unit (`matribox_build_tone`).
+
+The owner validated Matribox II Pro support on 2026-11-30 and declared it stable (1.5.2).
 
 ## Tempo sync
 

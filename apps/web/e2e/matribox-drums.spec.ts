@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { connectMatribox, expect, test, openDock } from './matribox-fixtures.ts';
+import { connectMatribox, expect, openDock, settled, test } from './matribox-fixtures.ts';
 
 /** Types a value into a knob: the value button, the text field, Enter. */
 async function typeKnob(panel: Locator, label: string, value: string) {
@@ -39,6 +39,9 @@ test('the drum machine panel starts a rhythm, sets its tempo and volume, read ba
 
 test('the drum machine panel follows the changes made on the unit', async ({ page, unit }) => {
   const drums = await openPanel(page, 'Drum machine');
+  // The editor reads the unit twice on connect (the dev server's strict mode); a notice that lands
+  // between a read and its answer is overwritten by that older answer. Wait until it has stopped.
+  await settled(unit);
   await fromUnit(page, unit.onUnitDrum(0x84, 90));
   await expect(drums.getByRole('slider', { name: /^Drum tempo/ })).toHaveAttribute('aria-valuenow', '90');
   await fromUnit(page, unit.onUnitDrum(0x82, (7 << 16) | 3)); // Metronome, 4/4

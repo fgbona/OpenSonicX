@@ -43,7 +43,7 @@ test('the editor follows a model changed and a preset saved on the unit', async 
   await expect(page.getByRole('heading', { name: '17C SAVED ON UNIT' })).toBeVisible();
 });
 
-test('a knob turned on the unit shows within a few frames, and the editor lets held knob notices out until it stops', async ({ page, unit }) => {
+test('a knob turned on the unit shows before the held-notice delay, and the editor lets held knob notices out until it stops', async ({ page, unit }) => {
   await connectMatribox(page);
   const drive = await blockPanel(page, 2, 'DRV');
   const slot = parseMbPreset(unit.editBuffer).chain[1]!.slot;
@@ -51,31 +51,26 @@ test('a knob turned on the unit shows within a few frames, and the editor lets h
   const before = unit.received.length;
   const gain = [...new Uint8Array(Float32Array.of(58).buffer)];
   const notice = Array.from(unit.onUnit([0x01, 0x00, 0x05, 0x01, slot, 0, 0, 0, 0, 0, 0, 0, ...gain]));
-  // From the notice to the knob showing it, in the page's own clock.
+  // The notice must reach the knob before the firmware's held-notice delay (0.4 s before the flush
+  // reads, #238) would have: race the knob against a timer set to that delay, and assert who won.
+  // Not a frame count: a notice lands at a random phase of the 60 Hz frame, so "frames until shown"
+  // is 1 to 3 on an idle machine and more under CI load, while the ordering does not move with load.
   const shown = await page.evaluate(async (bytes) => {
     const knob = '[role="slider"][aria-valuenow="58"]';
-    let ms = Number.NaN;
     const start = performance.now();
-    const seen = new MutationObserver(() => {
-      if (Number.isNaN(ms) && document.querySelector(knob)) ms = performance.now() - start;
+    let seen!: MutationObserver;
+    const shownFirst = new Promise<string>((resolve) => {
+      seen = new MutationObserver(() => document.querySelector(knob) && resolve('knob'));
+      seen.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-valuenow'] });
     });
-    seen.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-valuenow'] });
+    const delayed = new Promise<string>((resolve) => setTimeout(() => resolve('timer'), 400));
     window.__midi.receive('Matribox II PRO', bytes);
-    for (let frames = 1; frames <= 60; frames++) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      if (document.querySelector(knob)) {
-        seen.disconnect();
-        return { frames, ms };
-      }
-    }
+    const winner = await Promise.race([shownFirst, delayed]);
     seen.disconnect();
-    return null;
+    return { winner, ms: performance.now() - start };
   }, notice);
-  expect(shown, 'the knob shows the unit value').not.toBeNull();
-  console.log(`knob notice to the knob's DOM: ${shown!.ms.toFixed(1)} ms, on screen by frame ${shown!.frames}`);
-  // Two frames locally; a shared CI runner sometimes drops one. Three (~50 ms) still rules out the
-  // firmware's held-notice delay this guards against (0.4 s before the flush reads, #238).
-  expect(shown!.frames).toBeLessThanOrEqual(3);
+  console.log(`knob notice to the knob's DOM: ${shown.ms.toFixed(1)} ms (${shown.winner} first)`);
+  expect(shown.winner, 'the knob shows the unit value before the 0.4 s held-notice delay').toBe('knob');
   await expect(drive.locator('[role="slider"][aria-valuenow="58"]')).toBeVisible();
 
   // Then only preset-tempo reads (no preset read), a few, and none once the knob stopped.
