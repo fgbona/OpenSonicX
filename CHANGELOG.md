@@ -12,6 +12,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Save dialogs (both pedals): the active role button (CLEAN / RHY / LEAD) can be pressed again to remove the role, which drops the suffix from the name. A slot is no longer given a chip by its position once it is named: a name without a role suffix shows no chip (a preset named "53A-MT" in slot A showed CLEAN and the tag could not be removed). Only a blank slot still shows its positional hint (CLEAN / RHY / LEAD, or LIVRE for the Matribox's D). The bank header of the loaded preset follows the same rule.
 - Preset lists (both pedals): the CLEAN / RHY / LEAD chip comes from the preset's name when it ends in one ("MTL-RHY"), so it moves with the preset when Organize reorders the slots; a name without a role still shows the role of its place in the bank.
 
 ## [1.7.0] - 2026-11-30

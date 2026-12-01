@@ -40,8 +40,9 @@ export function sharedPrefix(names: readonly string[]): string | null {
 
 /**
  * The chip a preset shows: the role its name ends with, so it follows the preset when Organize moves
- * it; a name without one shows the role of its place in the bank.
+ * it. A role is only a name suffix, so a named preset without one has no chip (the user cleared it);
+ * the role of the place in the bank is only a hint for a blank (empty) slot.
  */
-export function chipRole(name: string, index: number, bankSize: number): PresetRole | 'free' {
-  return presetRole(name) ?? slotRole(index, bankSize);
+export function chipRole(name: string, index: number, bankSize: number): PresetRole | 'free' | null {
+  return presetRole(name) ?? (name.trim() ? null : slotRole(index, bankSize));
 }
