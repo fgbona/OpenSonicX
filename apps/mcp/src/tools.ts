@@ -5,6 +5,8 @@ import { describePedals } from './devices.ts';
 import type { MatriboxSession } from './matribox-session.ts';
 import { registerMatriboxLive } from './matribox-live-tools.ts';
 import { fetchCapture } from './matribox-clone.ts';
+import { convertPresetFile } from './preset-convert.ts';
+import { PEDAL_NAMES } from '@pocket-master/core';
 import type { Session } from './session.ts';
 
 const { version: VERSION } = packageJson;
@@ -424,6 +426,26 @@ function registerMatriboxTools(server: McpServer, options: ServerOptions, sessio
       annotations: READ,
     },
     () => reply('which_pedal', options, async () => describePedals(await (options.midiPorts ?? noMatribox)())),
+  );
+
+  server.registerTool(
+    'convert_preset',
+    {
+      title: 'Convert a preset to the other pedal',
+      description:
+        'Rebuilds a preset file of one pedal for the other (Pocket Master <-> Matribox II Pro), offline: no pedal is involved. Each block goes to the model of the same real gear, else the same gear family or the closest, else a generic model of that kind; parameters carry over by meaning, unmatched ones take defaults. User IRs, captures/clones and Matribox assignments do not convert. Returns the converted file content (a Pocket Master preset JSON, or a Matribox .prst as base64 text) and a JSON report of every block. Tell the user what was approximated or dropped.',
+      inputSchema: {
+        from: z.enum(['pocket-master', 'matribox']).describe('The pedal the file is for'),
+        file: z.string().min(1).max(20000).describe('The file content: a Pocket Master preset JSON (export_preset), or a Matribox .prst (base64 text) or slot backup JSON'),
+        name: z.string().max(40).optional().describe("Name for the converted preset; default: the file's own"),
+      },
+      annotations: READ,
+    },
+    ({ from, file, name }) =>
+      reply('convert_preset', options, async () => {
+        const out = convertPresetFile(from, file, name);
+        return [`Converted to the ${PEDAL_NAMES[out.to]} (${out.format}):`, out.content, '', 'Report:', JSON.stringify(out.report, null, 1)].join('\n');
+      }),
   );
 
   server.registerTool(

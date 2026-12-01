@@ -1,5 +1,6 @@
 {
   "backup_all_presets": "{  }",
+  "convert_preset": "{ from: \"pocket-master\" | \"matribox\", file: string, name?: string }",
   "copy_preset": "{ source: string, destination: string, confirm: string }",
   "delete_slot": "{ kind: \"ir\" | \"profile\", slot: integer, confirm: string }",
   "edit_preset": "{ changes: ({ kind: \"parameter\", block: string, parameter: string, value: number | boolean | string } | { kind: \"block\", block: string, on: boolean } | { kind: \"model\", block: string, model: string } | { kind: \"move\", block: string, position: integer } | { kind: \"volume\", value: integer })[] }",

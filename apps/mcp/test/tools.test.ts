@@ -42,6 +42,7 @@ test('the server lists every tool, marking reads read-only and slot writes destr
   const byName = Object.fromEntries(tools.map((t) => [t.name, t]));
   assert.deepEqual(Object.keys(byName).sort(), [
     'backup_all_presets',
+    'convert_preset',
     'copy_preset',
     'delete_slot',
     'edit_preset',

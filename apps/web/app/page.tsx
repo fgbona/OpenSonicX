@@ -152,6 +152,7 @@ export default function EditorPage() {
     <PresetFiles
       connected={connected}
       current={pm.preset}
+      presetName={pm.presetIndex !== null ? (pm.names?.[pm.presetIndex] ?? null) : null}
       busy={pm.busy}
       error={pm.error}
       pending={importing}
