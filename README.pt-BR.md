@@ -129,8 +129,8 @@ No celular, o mesmo editor se empilha numa coluna só:
 ## A Pocket Master
 
 A Pocket Master tem o mesmo visual de estação de trabalho: a lista de presets (Factory e User), a
-cadeia, os knobs do bloco selecionado e um dock com o assistente de IA, Clones e IRs, Biblioteca,
-Backups e Global e EQ.
+cadeia, os knobs do bloco selecionado e o mesmo dock da Matribox II Pro (Clones e IRs, Controles,
+IA, Backups, Global e EQ; Controles fica desativado aqui) sob as mesmas ações do cabeçalho.
 
 ![A Pocket Master no editor estilo estação de trabalho](docs/media/pocket-master.jpg)
 

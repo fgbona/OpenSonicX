@@ -14,6 +14,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Conversion keeps an amp's channel: the amp's voicing (clean, drive or high gain) is read from the Matribox amp type and from the Pocket Master model description, and among models of the same gear the same voicing wins. A Soldano lead (Pocket Master "Sol 100 LD") no longer becomes a clean amp, and a clean amp never lands on a driven one (the generic fallback for a clean amp is Dark Twin / BLK-BIG).
 - A converted Pocket Master preset keeps the usual module order when the placed blocks already follow it, instead of moving the unused modules after the EQ.
 - The convert dialog closes after "Download for ..." and colors each outcome (same gear green, approximated yellow, generic orange, not converted red); the text label stays.
+- Same action layout on every pedal. Both editors share one header, in one order: Undo, Redo, Read, Revert, Save…, Copy…, Export preset, Import preset…, Convert preset to… ▾, Tuner and a gear for Global options (PT-BR: Desfazer, Refazer, Ler, Reverter, Salvar…, Copiar…, Exportar preset, Importar preset…, Converter preset para… ▾, Afinador, Opções globais). Everything after Save… folds into one "More actions" menu on a narrow screen, on both pedals. The Pocket Master's export, import and convert moved there from the Library tab.
+- "Convert preset to… ▾" lists every other supported pedal (taken from the pedal list, not a fixed pair) and a choice opens that conversion's report. A file of another pedal picked in Import still opens the conversion.
+- Matribox II Pro: Revert (loads the slot again, dropping unsaved edits), Copy… (copies one slot over another: the source is read, the target backed up first, written whole and read back, like an import; unsaved edits of the loaded preset are discarded and the dialog says so) and a Tuner in the header, which sends the same tuner Control Change the Controls tab's switch did. The switch is gone from the Controls tab so the tuner has one state (that fold is now just "Tempo").
+- Matribox II Pro: the Backups tab lists the slot backups kept in this browser (made before each save, import, copy and restore) with Restore, Download and Delete, above back up all and restore all, like the Pocket Master's list. A restore backs the slot up again first, so it can be undone from the same list.
+- The dock has the same tabs in the same order on both pedals: Clones & IRs, Controls, AI, Backups, Global & EQ. The Pocket Master's Controls tab stays in its place, disabled, with a tooltip saying the Pocket Master has nothing to set there. The AI tab shows once a preset is read, on both.
+
+### Changed
+
+- The Matribox II Pro's preset header keeps only the name, the sync chip and the patch volume; its actions moved to the shared toolbar row, the same place as the Pocket Master's.
+
+### Removed
+
+- The preset library (the Library tab, the list of exported and imported presets kept in this browser) and the Pocket Master assistant's saved-tone tools (`list_saved_tones`, `load_saved_tone`, `keep_tone`) that used it. Presets exported or imported earlier stay in the browser's storage under `pocket-master-editor.presetLibrary.v1`, unread; clearing the site's data removes them.
 
 ### Fixed
 
