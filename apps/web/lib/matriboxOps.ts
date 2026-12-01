@@ -106,27 +106,61 @@ export class MbApplyError extends Error {
   }
 }
 
+const MAX_LEFT_LISTED = 4;
+/** A value the unit holds as float32: equal when within this share of the target (or of 1). */
+const VALUE_TOLERANCE = 1e-4;
+
+/** What `held` still lacks of `target`, in short names ("CAB model", "AMP Gain"); empty when it took everything. */
+export function chainDifferences(catalog: MbCatalog, held: readonly MbChainBlock[], target: readonly MbChainBlock[]): string[] {
+  if (held.length !== target.length) return [`chain length (${held.length} instead of ${target.length})`];
+  return target.flatMap((to, i): string[] => {
+    const at = held[i]!;
+    const name = moduleName(catalog, to.moduleIndex);
+    if (at.moduleIndex !== to.moduleIndex || at.fxid !== to.fxid) return [`${name} model`];
+    const off = at.on === to.on ? [] : [`${name} on/off`];
+    // Only the values the catalog names: those are the ones written (matriboxPlan.ts blockWrites).
+    const params = (modelOf(catalog, to)?.params ?? []).filter((p) => Math.abs(at.values[p.id]! - to.values[p.id]!) > VALUE_TOLERANCE * Math.max(1, Math.abs(to.values[p.id]!)));
+    return [...off, ...params.map((p) => `${name} ${p.name}`)];
+  });
+}
+
 /**
- * Turns the loaded preset's chain into `target`, planned from the unit's own state. When a write
- * fails the unit is put back to the chain it had (planned again from what it holds then) and the
- * error says whether that worked; it carries the preset as the unit has it afterwards.
+ * Writes the edits from `from` to `target` and checks what the unit holds afterwards. With Auto CAB
+ * on (a global setting, on in the owner's captures), an AMP model change makes the unit put that
+ * amp's own cab in the CAB block, over the one the preset names (owner, 2026-12-01: Hot Rod 4x12 in
+ * place of US Metal 4x12). So what still differs is written once more from the unit's state (the
+ * CAB model again, then its values), and what is left after that is an error naming it.
+ */
+async function applyChecked(unit: MatriboxLink, catalog: MbCatalog, from: MbPreset, target: readonly MbChainBlock[]): Promise<MbPreset> {
+  let held = await applyOps(unit, catalog, transition(catalog, from.chain, target), from);
+  if (chainDifferences(catalog, held.chain, target).length > 0) held = await applyOps(unit, catalog, transition(catalog, held.chain, target), held);
+  const left = chainDifferences(catalog, held.chain, target);
+  if (left.length === 0) return held;
+  const listed = left.length > MAX_LEFT_LISTED ? `${left.slice(0, MAX_LEFT_LISTED).join(', ')}, …` : left.join(', ');
+  throw new Error(`The Matribox did not take every edit (${listed}).`);
+}
+
+/**
+ * Turns the loaded preset's chain into `target`, planned from the unit's own state, and checks it
+ * took (applyChecked). When a write fails or does not take, the unit is put back to the chain it had
+ * (planned again from what it holds then, and checked the same way) and the error says whether that
+ * worked; it carries the preset as the unit has it afterwards.
  */
 export async function applyChain(unit: MatriboxLink, catalog: MbCatalog, target: readonly MbChainBlock[]): Promise<MbPreset> {
   const before = (await readLoaded(unit)).preset;
   try {
-    return await applyOps(unit, catalog, transition(catalog, before.chain, target), before);
+    return await applyChecked(unit, catalog, before, target);
   } catch (error) {
     let now: MbPreset | null = null;
     try {
       now = (await readLoaded(unit)).preset;
-      now = await applyOps(unit, catalog, transition(catalog, now.chain, before.chain), now);
+      now = await applyChecked(unit, catalog, now, before.chain);
     } catch (rollback) {
       console.error('Matribox: could not put the chain back', rollback);
-      const held =
-        now ??
-        (await readLoaded(unit)
-          .then((l) => l.preset)
-          .catch(() => null));
+      // Read again: a rollback that wrote but did not take leaves `now` stale.
+      const held = await readLoaded(unit)
+        .then((l) => l.preset)
+        .catch(() => now);
       throw new MbApplyError(`${reasonOf(error)} The change stopped part way and could not be undone (${reasonOf(rollback)}): the screen shows what the Matribox holds now.`, held);
     }
     throw new MbApplyError(`${reasonOf(error)} Nothing was applied: the Matribox is back as it was.`, now);

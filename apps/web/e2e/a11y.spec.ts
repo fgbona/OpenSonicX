@@ -152,3 +152,14 @@ test('Tab onto a file import shows a focus ring on its button', async ({ page, p
     await chooser;
   }
 });
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`the convert dialog and its report have no WCAG A/AA violations (${theme} theme)`, async ({ page, pedal }) => {
+    await connect(page, pedal);
+    if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
+    await openDock(page, 'Library');
+    await page.getByRole('button', { name: 'Convert to Matribox II Pro…' }).click();
+    await expect(page.getByRole('region', { name: 'What changed' })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+}

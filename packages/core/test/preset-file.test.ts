@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { presetFile, parsePresetFile, parsePrstFile, loadIntoEditBuffer } from '../src/preset-file.ts';
 import { decodePreset } from '../src/dump.ts';
-import { applyEdit, diffPresets } from '../src/edit.ts';
+import { applyEdit, diffPresets, editToCommands } from '../src/edit.ts';
 import { modelsFor } from '../src/catalog.ts';
-import { fromHex } from '../src/hex.ts';
+import { fromHex, toHex } from '../src/hex.ts';
 import { FakePedal, realP08 } from './fake-pedal.ts';
 import { readFileSync } from 'node:fs';
 
@@ -111,4 +111,14 @@ test('the writer still produces version 1 byte for byte', () => {
 test('fields a later 1.x adds are ignored, so older 1.x readers keep working', () => {
   const later = JSON.stringify({ ...JSON.parse(V1), author: 'someone', tags: ['lead'] });
   assert.deepEqual(parsePresetFile(later), JSON.parse(V1));
+});
+
+test('loadIntoEditBuffer names what the pedal did not take', async () => {
+  const pedal = new FakePedal();
+  const target = applyEdit(decodePreset(realP08()), { kind: 'volume', value: 44 });
+  // The unit acknowledges every edit but ignores the volume command.
+  const volumeCommand = toHex(editToCommands(decodePreset(pedal.editBuffer), { kind: 'volume', value: 44 })[0]!);
+  const send = pedal.sendEdits.bind(pedal);
+  pedal.sendEdits = (commands) => send(commands.filter((c) => toHex(c) !== volumeCommand));
+  await assert.rejects(loadIntoEditBuffer(pedal, target), /did not take every edit \(preset volume\); nothing was saved/);
 });

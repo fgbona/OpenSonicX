@@ -70,9 +70,8 @@ export function MatriboxParam({ param, spec, disabled, dirty = false, sync, onCh
     return (
       <div className={`editor-toggle${dirty ? ' is-dirty' : ''}`}>
         {dirty && <DirtyMark />}
-        <span className="knob-value" aria-hidden="true">
-          {spec?.options?.[steps.indexOf(value)] ?? round(value)}
-        </span>
+        {/* The menu already shows the choice: an empty row keeps it level with the knobs. */}
+        <span className="knob-value-spacer" aria-hidden="true" />
         <select
           className="param-select"
           aria-label={param.name}

@@ -138,6 +138,51 @@ function round(value: number, digits: number): number {
   return Number(value.toFixed(digits));
 }
 
+const CHAIN_END = 9;
+const CODE_RECORDS = 10; // modules 0..8 and the captured-profile module 9
+
+function record(tag: number, data: Uint8Array): Uint8Array {
+  const out = new Uint8Array(RECORD_HEADER + data.length);
+  const view = dataView(out);
+  view.setUint16(0, tag, true);
+  view.setUint16(2, data.length, true);
+  out.set(data, RECORD_HEADER);
+  return out;
+}
+
+const concat = (parts: readonly Uint8Array[]) => Uint8Array.from(parts.flatMap((p) => Array.from(p)));
+const u32le = (v: number) => {
+  const b = new Uint8Array(4);
+  dataView(b).setUint32(0, v >>> 0, true);
+  return b;
+};
+
+/**
+ * An edit-buffer dump for `preset`: the records decodePreset reads (volume, BPM, block states, chain,
+ * effect codes, parameters) and no others, so a preset built by the editor (a converted one) can be
+ * a preset file. Loading such a file sends live edits for what differs (loadIntoEditBuffer); the
+ * pedal's own records are never replaced by these bytes. A captured-profile AMP is not written.
+ */
+export function encodePreset(preset: Preset): Uint8Array {
+  const mask = preset.chain.reduce((m, b) => (b.on ? m | (1 << b.module) : m), preset.ampMode === 'clone' ? 1 << AMP_MODE_BIT : 0);
+  const codes = new Uint8Array(4 * CODE_RECORDS);
+  const params = new Uint8Array(PARAM_STRIDE * CODE_RECORDS);
+  for (const block of preset.chain) {
+    dataView(codes).setUint32(4 * block.module, block.code >>> 0, true);
+    for (const p of block.params) dataView(params).setFloat32(PARAM_STRIDE * block.module + 4 * p.alg, p.value, true);
+  }
+  const header = concat([record(Tag.VOLUME, u32le(preset.volume ?? 50)), record(Tag.BPM, u32le(preset.bpm ?? 120))]);
+  const sound = concat([
+    record(Tag.STATES, u32le(mask)),
+    record(Tag.CHAIN, Uint8Array.from([...preset.chain.map((b) => b.module), CHAIN_END])),
+    record(Tag.EFFECTS, codes),
+    record(Tag.PARAMS, params),
+  ]);
+  const payload = concat([Uint8Array.from([MessageType.GET, Query.EDIT_BUFFER, 0xff, 0x00, 0x00, 0x00]), record(1, header), record(2, sound)]);
+  decodePreset(payload); // never hand out a dump the editor cannot read back
+  return payload;
+}
+
 function readChain(data: Uint8Array): number[] {
   const order = Array.from(data.subarray(0, MODULE_COUNT));
   const valid = [...order].sort((a, b) => a - b).every((m, i) => m === i);

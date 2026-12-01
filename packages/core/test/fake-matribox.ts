@@ -121,6 +121,8 @@ interface FakeChain {
   on: number[];
 }
 const NONE = 0xff;
+/** The AMP and CAB module indexes (models.json). */
+const [AMP, CAB] = [4, 5];
 
 /** The general table of the first sessions (docs/matribox.md), with a 0 dB input level. */
 const GENERAL = (() => {
@@ -194,6 +196,12 @@ export class FakeMatribox {
   acksPresetWrites = true;
   /** When true a chain past the simulated DSP switches every block off, as the unit's overload guard does. */
   cpuOverload = false;
+  /**
+   * Cab Match on (the global setting `autoCab`, "Auto CAB" in the manual): an AMP model change or an
+   * added AMP also sets every CAB in the chain to the cab this returns for the new AMP's fxid, its
+   * values cleared. Which cab the unit picks is its own; tests give any. null: off.
+   */
+  cabMatch: ((ampFxid: number) => number) | null = null;
   /** When true the unit answers the EQ switch without switching it (to test that the answer is checked). */
   ignoresEqSwitch = false;
   /**
@@ -550,9 +558,14 @@ export class FakeMatribox {
       this.#edit = patched(this.#edit, BODY_AT[5] + 4 + slot * 60, new Uint8Array(60));
     };
     const [op, from, to, type] = [data[0], data[4] as number, data[5] as number, data[6] as number];
+    const linkCab = (amp: number, fxid: number) => {
+      if (amp !== AMP || !this.cabMatch) return;
+      for (const s of chain.order) if (chain.types[s] === CAB) put(s, CAB, this.cabMatch(fxid));
+    };
     if (op === 0x02) {
       const slot = from; // change model names the storage slot
       put(slot, data[5] as number, u32(data, 6));
+      linkCab(data[5] as number, u32(data, 6));
       return this.#checkedChain(before, chain, slot, edit);
     }
     if (from === NONE) {
@@ -561,6 +574,7 @@ export class FakeMatribox {
       put(slot, type, u32(data, 7));
       chain.on[slot] = 1;
       chain.order.splice(to, 0, slot);
+      linkCab(type, u32(data, 7));
       return this.#checkedChain(before, chain, slot, edit);
     }
     const [slot] = chain.order.splice(from, 1) as [number];
