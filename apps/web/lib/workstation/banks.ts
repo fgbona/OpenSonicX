@@ -38,11 +38,14 @@ export function sharedPrefix(names: readonly string[]): string | null {
   return prefixes.size === 1 ? ([...prefixes][0] as string) || null : null;
 }
 
+const isDefaultName = (name: string) => ['', 'matribox ii pro'].includes(name.trim().toLowerCase());
+
 /**
  * The chip a preset shows: the role its name ends with, so it follows the preset when Organize moves
- * it. A role is only a name suffix, so a named preset without one has no chip (the user cleared it);
- * the role of the place in the bank is only a hint for a blank (empty) slot.
+ * it. A role is only a name suffix, so a renamed preset without one has no chip (the user cleared it);
+ * the role of the place in the bank is only a hint for a slot that is blank or still the Matribox's
+ * factory name. (No Pocket Master factory name is known, so only a blank one counts there.)
  */
 export function chipRole(name: string, index: number, bankSize: number): PresetRole | 'free' | null {
-  return presetRole(name) ?? (name.trim() ? null : slotRole(index, bankSize));
+  return presetRole(name) ?? (isDefaultName(name) ? slotRole(index, bankSize) : null);
 }

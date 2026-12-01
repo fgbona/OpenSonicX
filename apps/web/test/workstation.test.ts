@@ -88,6 +88,8 @@ test('a preset whose name ends in a role keeps that chip wherever it sits; a bla
   assert.equal(chipRole('MTL-CLEAN', 1, 3), 'clean');
   assert.equal(chipRole('', 66, 4), slotRole(66, 4));
   assert.equal(chipRole('   ', 3, 4), 'free');
+  assert.equal(chipRole('Matribox II PRO', 0, 4), 'clean'); // factory name
+  assert.equal(chipRole(' matribox ii pro ', 3, 4), 'free');
   assert.equal(chipRole('53A-MT', 0, 4), null); // the role was cleared: position must not bring it back
   assert.equal(chipRole('Lead Tone', 3, 4), null); // "Lead" inside a name is not a suffix
 });
