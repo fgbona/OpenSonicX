@@ -16,6 +16,7 @@ import {
   toneParams,
   type BlockReport,
   type ConversionReport,
+  type AmpVoice,
   type ParamRange,
   type PedalTone,
   type ToneAdapter,
@@ -59,6 +60,13 @@ const MODEL_ROLES: Readonly<Record<string, ToneRole>> = {
 };
 const MODULE_ROLES: Readonly<Record<string, ToneRole>> = { nr: 'gate', amp: 'amp', ir: 'cab', eq: 'eq', dly: 'delay', rvb: 'reverb' };
 
+/** An amp's voicing, from the manual's one-line description of it. */
+function voiceOf(key: string, model: string): { voice?: AmpVoice } {
+  const about = key === 'amp' ? (modelInfo(key, model)?.about ?? '') : '';
+  const voice: AmpVoice | undefined = /high gain/i.test(about) ? 'high-gain' : /crunch/i.test(about) ? 'drive' : /clean/i.test(about) ? 'clean' : undefined;
+  return voice ? { voice } : {};
+}
+
 const roleOf = (key: string, model: string): ToneRole | undefined => MODULE_ROLES[key] ?? MODEL_ROLES[model];
 
 /** The model a role falls back to when nothing closer exists. */
@@ -74,6 +82,8 @@ const GENERIC: Partial<Record<ToneRole, string>> = {
   delay: 'Pure',
   reverb: 'Room',
 };
+/** The generic amp for a clean one (the role's generic is a drive amp). */
+const CLEAN_AMP = 'Dark Twin';
 /** The Pocket Master has no pedal wah: a wah lands on its auto wah, as a generic one. */
 const ROLE_STAND_IN: Partial<Record<ToneRole, ToneRole>> = { wah: 'filter' };
 
@@ -92,7 +102,7 @@ function toBlock(preset: Preset, block: Block): ToneBlock | ToneDrop {
   if (!spec || !role) return { what, reason: 'unknown-model' };
   const gear = modelInfo(block.key, spec.name)?.basedOn;
   const values = spec.params.map((p) => [range(p), block.params.find((q) => q.alg === p.alg)?.value ?? Number.NaN] as const);
-  return { role, slot: block.label, model: spec.name, ...(gear ? { gear } : {}), code: spec.code, on: block.on, params: toneParams(values) };
+  return { role, slot: block.label, model: spec.name, ...(gear ? { gear } : {}), code: spec.code, ...voiceOf(block.key, spec.name), on: block.on, params: toneParams(values) };
 }
 
 const isDrop = (x: ToneBlock | ToneDrop): x is ToneDrop => 'reason' in x;
@@ -116,7 +126,7 @@ function candidates(key: string): ToneCandidate<Ref>[] {
     const role = roleOf(key, spec.name);
     if (!role || (key === 'ir' && userIrSlot(spec.code) !== null)) return [];
     const gear = modelInfo(key, spec.name)?.basedOn;
-    return [{ role, model: spec.name, ...(gear ? { gear } : {}), code: spec.code, ref: { key, spec } }];
+    return [{ role, model: spec.name, ...(gear ? { gear } : {}), code: spec.code, ...voiceOf(key, spec.name), ref: { key, spec } }];
   });
 }
 
@@ -129,7 +139,7 @@ function place(block: ToneBlock, free: readonly string[]): Match<Ref> | null {
   const wanted = { ...block, role };
   const matches = free.flatMap((key) => {
     const list = candidates(key);
-    const generic = (r: ToneRole) => list.find((c) => c.model === GENERIC[r]);
+    const generic = (r: ToneRole, voice?: AmpVoice) => list.find((c) => c.model === (r === 'amp' && voice === 'clean' ? CLEAN_AMP : GENERIC[r]));
     const m = chooseModel(wanted, list, generic);
     return m ? [m.kind === 'exact' && role !== block.role ? { ...m, kind: 'generic' as const } : m] : [];
   });
@@ -177,7 +187,10 @@ function toPmBlock(key: string, spec: ModelSpec, on: boolean, params: ToneBlock[
   return { key, label: meta.label, module: meta.module, on, model: spec.name, code: spec.code, params: spec.params.map((p) => toParam(p, values.get(p.name) ?? p.default ?? 0)) };
 }
 
-/** Module order: placed modules where their block was, the DRV-AMP-IR-EQ group where its first block was, unused ones after. */
+/**
+ * Module order: the usual one when the placed blocks already follow it; else placed modules where
+ * their block was, the DRV-AMP-IR-EQ group where its first block was, unused ones after.
+ */
 function chainOrder(placed: readonly Placed[]): number[] {
   const at = (key: string) => placed.find((p) => p.key === key)?.index;
   const group = FIXED_GROUP.map((m) => catalog.blocks.find((b) => b.module === m)!.key);
@@ -187,9 +200,12 @@ function chainOrder(placed: readonly Placed[]): number[] {
       const keys = b.key === group[0] ? group : [b.key];
       const used = keys.map(at).filter((i): i is number => i !== undefined);
       return { keys, sort: used.length > 0 ? Math.min(...used) : Number.POSITIVE_INFINITY, defaultIndex };
-    })
-    .sort((a, b) => a.sort - b.sort || a.defaultIndex - b.defaultIndex);
-  return units.flatMap((u) => u.keys.map((k) => catalog.blocks.find((b) => b.key === k)!.module));
+    });
+  const used = units.filter((u) => u.sort !== Number.POSITIVE_INFINITY);
+  // Blocks already in the usual order: the whole chain keeps it, so unused modules sit where they normally do.
+  const usual = used.every((u, i) => i === 0 || (used[i - 1] as (typeof used)[number]).sort < u.sort);
+  const sorted = usual ? units : [...units].sort((a, b) => a.sort - b.sort || a.defaultIndex - b.defaultIndex);
+  return sorted.flatMap((u) => u.keys.map((k) => catalog.blocks.find((b) => b.key === k)!.module));
 }
 
 function fromTone(tone: PedalTone): { preset: Preset; report: ConversionReport } {

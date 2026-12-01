@@ -32,6 +32,9 @@ export type ToneRole =
   | 'volume'
   | 'fxloop';
 
+/** An amp channel's voicing. */
+export type AmpVoice = 'clean' | 'drive' | 'high-gain';
+
 /**
  * One parameter. A number is `value` 0..1 over the model's own range, plus its real value when the
  * unit is known (a delay's 350 ms stays 350 ms on a pedal whose range is wider). A switch or list
@@ -52,6 +55,8 @@ export interface ToneBlock {
    * (a Pocket Master code and a Matribox fxid name the same model). Pedals of other platforms leave it out.
    */
   readonly code?: number;
+  /** An amp's channel voicing, when the source tells it: it picks between voicings of the same amp. */
+  readonly voice?: AmpVoice;
   readonly on: boolean;
   /** By semantic name (`semanticName`): "gain", "level", "treble", "time", … */
   readonly params: Readonly<Record<string, ToneParam>>;

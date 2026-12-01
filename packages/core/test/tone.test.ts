@@ -118,9 +118,9 @@ test('Pocket Master to Matribox: the same gear lands on the same gear', () => {
 });
 
 test('Matribox to Pocket Master: family, closest and generic fallbacks, each said in the report', () => {
-  const { preset, report } = convertPreset('matribox', mb(mbBlock('DRV', 'SKR2'), mbBlock('AMP', 'EURO-C'), mbBlock('CAB', 'Vintage 1x6')), '', 'pocket-master');
+  const { preset, report } = convertPreset('matribox', mb(mbBlock('DRV', 'SKR2'), mbBlock('AMP', 'EURO-D'), mbBlock('CAB', 'Vintage 1x6')), '', 'pocket-master');
   assert.deepEqual(reportFor(report, 'DRV SKR2').outcome, { kind: 'approximated', target: 'Scream', via: 'family' }); // TS9 → TS-808
-  assert.deepEqual(reportFor(report, 'AMP EURO-C').outcome, { kind: 'approximated', target: 'Bog XT', via: 'family' }); // Bogner
+  assert.deepEqual(reportFor(report, 'AMP EURO-D').outcome, { kind: 'approximated', target: 'Bog XT', via: 'family' }); // Bogner
   assert.deepEqual(reportFor(report, 'CAB Vintage 1x6').outcome, { kind: 'generic', target: 'BritGN 4x12' });
   assert.equal(pmBlock(preset, 'drv').model, 'Scream');
   const generic = convertPreset('matribox', mb(mbBlock('DRV', 'VELV-D'), mbBlock('AMP', 'PUNCH')), '', 'pocket-master').report;
@@ -211,4 +211,38 @@ test('converted presets are files the other pedal format reads back; conversions
 
 test('chooseModel returns null when the target has nothing of that role', () => {
   assert.equal(chooseModel({ role: 'fxloop', model: 'FX Loop' }, []), null);
+});
+
+test('an amp keeps its channel: an overdrive channel lands on the high-gain voicing, a crunch on the drive one', () => {
+  const pairs: [string, string][] = [
+    ['Sol 100 LD', 'SPIKE-HG'], // Soldano SLO-100 overdrive channel, not its clean SPIKE-C
+    ['Sol 100 OD', 'SPIKE-D'], // Soldano SLO-100 crunch channel
+  ];
+  for (const [model, expected] of pairs) {
+    const { report } = convertPreset('pocket-master', pmWith(p08, 'amp', model), 'P08', 'matribox');
+    assert.deepEqual(reportFor(report, `AMP ${model}`).outcome, { kind: 'exact', target: expected }, model);
+  }
+  const back = convertPreset('matribox', mb(mbBlock('AMP', 'SPIKE-HG')), '', 'pocket-master').report;
+  assert.deepEqual(reportFor(back, 'AMP SPIKE-HG').outcome, { kind: 'exact', target: 'Sol 100 LD' });
+});
+
+test('a clean amp never lands on a high-gain one: no same-gear clean goes to the generic clean amp', () => {
+  const cases: [string, string][] = [
+    ['EURO-C', 'Dark Twin'], // clean Bogner: the Pocket Master's only Bogner is high gain
+    ['DUAL-C', 'Dark Twin'], // clean Supro: no longer the closest Rectifier
+    ['BOUT-C', 'Dark Twin'], // clean Matchless: no kin at all
+  ];
+  for (const [model, expected] of cases) {
+    const { report } = convertPreset('matribox', mb(mbBlock('AMP', model)), '', 'pocket-master');
+    assert.deepEqual(reportFor(report, `AMP ${model}`).outcome, { kind: 'generic', target: expected }, model);
+  }
+  assert.deepEqual(reportFor(convertPreset('matribox', mb(mbBlock('AMP', 'PUNCH')), '', 'pocket-master').report, 'AMP PUNCH').outcome, { kind: 'generic', target: 'Brit 800' });
+});
+
+test('modules no block reaches keep their usual place in the Pocket Master chain', () => {
+  const { preset } = convertPreset('matribox', mb(mbBlock('DRV', 'SKR'), mbBlock('AMP', 'BRIT-LD'), mbBlock('CAB', 'Green 4x12')), '', 'pocket-master');
+  assert.deepEqual(
+    preset.chain.map((b) => b.key),
+    catalog.blocks.map((b) => b.key),
+  );
 });

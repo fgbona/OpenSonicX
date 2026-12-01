@@ -8,7 +8,7 @@
  *   4. else nothing: the block is dropped.
  * Ties go to the earlier candidate, so a conversion is deterministic.
  */
-import type { ToneBlock, ToneRole } from './tone.ts';
+import type { AmpVoice, ToneBlock, ToneRole } from './tone.ts';
 
 /** A model the target pedal could put in its chain. */
 export interface ToneCandidate<T> {
@@ -16,6 +16,7 @@ export interface ToneCandidate<T> {
   readonly model: string;
   readonly gear?: string;
   readonly code?: number;
+  readonly voice?: AmpVoice;
   /** The adapter's own handle on the model. */
   readonly ref: T;
 }
@@ -55,6 +56,7 @@ const SPELLINGS: readonly (readonly [RegExp, string])[] = [
   [/lone\s+star/g, 'lonestar'],
   [/\bnormal\b/g, 'norm'],
   [/\bjumped\b/g, 'jump'],
+  [/\boverdrive\b/g, 'od'],
   [/\bmk\s*ii\b/g, 'mk 2'],
   [/\biii\b/g, '3'],
   [/\bii\b/g, '2'],
@@ -131,18 +133,22 @@ const identity = (block: Pick<ToneBlock, 'gear' | 'model'>, c: ToneCandidate<unk
 
 /** The best target model for `block` among `candidates` (any role; only its role is used), or null. */
 export function chooseModel<T>(
-  block: Pick<ToneBlock, 'role' | 'gear' | 'model' | 'code'>,
+  block: Pick<ToneBlock, 'role' | 'gear' | 'model' | 'code' | 'voice'>,
   candidates: readonly ToneCandidate<T>[],
-  generic?: (role: ToneRole) => ToneCandidate<T> | undefined,
+  generic?: (role: ToneRole, voice?: AmpVoice) => ToneCandidate<T> | undefined,
 ): Match<T> | null {
   const same = candidates.filter((c) => c.role === block.role);
   const gear = block.gear;
   const sameCode = (c: ToneCandidate<T>) => block.code !== undefined && c.code === block.code;
+  // The same voicing outranks the code: an amp's clean, drive and high-gain channels are one gear.
+  const sameVoice = (c: ToneCandidate<T>) => (block.voice !== undefined && c.voice === block.voice ? 2 : 0);
+  // Other gear must not cross the clean line: a clean amp never becomes a driven one, nor the reverse.
+  const voiceFits = (c: ToneCandidate<T>) => block.voice === undefined || c.voice === undefined || (c.voice === 'clean') === (block.voice === 'clean');
   if (gear) {
     // The same code breaks a tie between models of the same gear (an amp's clean and drive voicings).
     const exact = best(
       same.filter((c) => c.gear && sameGear(gear, c.gear)),
-      (c) => (sameCode(c) ? 1 : 0) + closeness(gear, c.gear as string),
+      (c) => sameVoice(c) + (sameCode(c) ? 1 : 0) + closeness(gear, c.gear as string),
     );
     if (exact) return { candidate: exact, kind: 'exact' };
   }
@@ -152,17 +158,17 @@ export function chooseModel<T>(
   if (gear) {
     const family = gearFamily(gear);
     const kin = best(
-      same.filter((c) => family !== null && c.gear && gearFamily(c.gear) === family),
-      (c) => (sameCode(c) ? 1 : 0) + closeness(gear, c.gear as string),
+      same.filter((c) => family !== null && c.gear && gearFamily(c.gear) === family && voiceFits(c)),
+      (c) => sameVoice(c) + (sameCode(c) ? 1 : 0) + closeness(gear, c.gear as string),
     );
     if (kin) return { candidate: kin, kind: 'approximated', via: 'family' };
   }
   const close = best(
-    same.filter((c) => closeness(...identity(block, c)) > 0),
+    same.filter((c) => closeness(...identity(block, c)) > 0 && voiceFits(c)),
     (c) => (sameCode(c) ? 1 : 0) + closeness(...identity(block, c)),
   );
   if (close) return { candidate: close, kind: 'approximated', via: 'closest' };
-  const fallback = generic?.(block.role) ?? same[0];
+  const fallback = generic?.(block.role, block.voice) ?? same[0];
   return fallback ? { candidate: fallback, kind: 'generic' } : null;
 }
 

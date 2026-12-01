@@ -18,6 +18,7 @@ import {
   toneParams,
   type BlockReport,
   type ConversionReport,
+  type AmpVoice,
   type ParamRange,
   type PedalTone,
   type ToneAdapter,
@@ -78,6 +79,15 @@ const GENERIC: Partial<Record<ToneRole, string>> = {
   reverb: 'Room',
 };
 
+const AMP_VOICES: Readonly<Record<string, AmpVoice>> = { Clean: 'clean', Drive: 'drive', 'Hi Gain': 'high-gain' };
+const voiceOf = (module: MbModule, model: MbModel): { voice?: AmpVoice } => {
+  const voice = module.name === 'AMP' ? AMP_VOICES[model.type] : undefined;
+  return voice ? { voice } : {};
+};
+
+/** The generic amp for a clean one (the role's generic is a drive amp). */
+const CLEAN_AMP = 'BLK-BIG';
+
 const roleOf = (module: MbModule, model: MbModel): ToneRole | undefined => MODULE_ROLES[module.name] ?? TYPE_ROLES[model.type];
 
 const range = (p: MbParam): ParamRange => ({
@@ -108,7 +118,7 @@ function makeToTone(cat: MbCatalog) {
       if (!module || !model || !role) return { what, reason: 'unknown-model' };
       // A synced time or rate is a tempo division, not ms or Hz: it does not carry over.
       const values = model.params.filter((p) => !mbIsSynced(p, block.values)).map((p) => [range(p), block.values[p.id] ?? Number.NaN] as const);
-      return { role, slot: module.name, model: model.name, ...(model.basedOn ? { gear: model.basedOn } : {}), code: model.fxid, on: block.on, params: toneParams(values) };
+      return { role, slot: module.name, model: model.name, ...(model.basedOn ? { gear: model.basedOn } : {}), code: model.fxid, ...voiceOf(module, model), on: block.on, params: toneParams(values) };
     });
     const { volume, tempo } = mbAssignments(preset);
     return {
@@ -129,7 +139,7 @@ function candidatesOf(cat: MbCatalog): ToneCandidate<Ref>[] {
       ? []
       : module.models.flatMap((model) => {
           const role = roleOf(module, model);
-          return role ? [{ role, model: model.name, ...(model.basedOn ? { gear: model.basedOn } : {}), code: model.fxid, ref: { module, model } }] : [];
+          return role ? [{ role, model: model.name, ...(model.basedOn ? { gear: model.basedOn } : {}), code: model.fxid, ...voiceOf(module, model), ref: { module, model } }] : [];
         }),
   );
 }
@@ -168,7 +178,7 @@ function keep(chosen: readonly Chosen[]): ReadonlySet<number> {
 
 function makeFromTone(cat: MbCatalog) {
   const candidates = candidatesOf(cat);
-  const generic = (role: ToneRole) => candidates.find((c) => c.role === role && c.model === GENERIC[role]);
+  const generic = (role: ToneRole, voice?: AmpVoice) => candidates.find((c) => c.role === role && c.model === (role === 'amp' && voice === 'clean' ? CLEAN_AMP : GENERIC[role]));
   return (tone: PedalTone): { preset: MbPreset; report: ConversionReport } => {
     const chosen = tone.blocks.map((block, index): Chosen => ({ index, block, match: chooseModel(block, candidates, generic) }));
     const kept = keep(chosen);
