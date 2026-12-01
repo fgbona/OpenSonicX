@@ -18,6 +18,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Loading a preset into the Pocket Master's edit buffer, or restoring one, now names what the pedal did not take when its check fails ("the pedal did not take every edit (preset volume, DRV Gain, chain order); nothing was saved"), up to four items, instead of a bare message.
+- Matribox II Pro: a converted preset loaded into the edit buffer (and any whole chain: Undo, Redo, the assistant) kept the cab the unit picked for the amp instead of the preset's own, with no error. This happened when the unit's Cab Match / Auto CAB setting was on (Hot Rod 4x12 in place of US Metal 4x12 under a Soldano amp). After the writes the chain is now read back and compared with the target (models, on/off and values). What still differs is written once more from the unit's state, so the CAB model goes again after the AMP. Anything left after that is an error that names it ("The Matribox did not take every edit (CAB model)"), and the unit is put back as it was.
 
 ## [1.7.0] - 2026-11-30
 

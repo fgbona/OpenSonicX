@@ -21,6 +21,9 @@ export async function answer(unit: FakeMatribox, bytes: Uint8Array): Promise<Uin
 export function quietMatribox(): FakeMatribox {
   const unit = new FakeMatribox();
   unit.noise = [];
+  // The unit's own addressing (mb-46): a set param names the order in the model's list. Without it a
+  // CAB whose widget IDs skip took its values on other IDs, which the chain check now reports.
+  unit.catalog = MB_CATALOG;
   return unit;
 }
 

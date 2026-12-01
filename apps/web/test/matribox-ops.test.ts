@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MB_WRITE, matriboxLink, parseMbFrame, parseMbPreset, unwrapMbMessage } from '@pocket-master/core';
+import { MB_WRITE, matriboxLink, mbChangeModel, parseMbFrame, parseMbPreset, unwrapMbMessage } from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { FAKE_CATALOG } from '../../../packages/core/test/matribox-fake-catalog.ts';
 import { applyChain, applyOps, MbApplyError } from '../lib/matriboxOps.ts';
@@ -149,4 +149,62 @@ test('a write that fails names its block, model, parameter and value', async () 
     return true;
   });
   assert.deepEqual(shape(parseMbPreset(fake.editBuffer).chain), shape(before));
+});
+
+// Auto CAB (owner, 2026-12-01): a converted preset loaded with a Soldano amp came back with the
+// unit's Soldano 4x12 in place of the preset's cab, and no error.
+const LINKED_CAB = 0x0a000028;
+const OTHER_AMP = 0x07000099; // not in the fake catalog: an AMP model change with no value writes
+const AMP_CAB = () =>
+  planTone(catalog, [
+    { module: 'AMP', model: 'Fake Plexi' },
+    { module: 'CAB', model: 'Fake 4x12', params: [{ name: 'Volume', value: 80 }] },
+  ]);
+
+test('an AMP model change the unit follows with its own cab (Auto CAB) still lands on the CAB the target names', async () => {
+  const fake = new FakeMatribox();
+  fake.catalog = catalog; // the unit's own addressing: Fake 4x12's Volume is widget ID 1, its first parameter
+  const link = unitLink(fake);
+  const tone = AMP_CAB();
+  await applyChain(link, catalog, tone);
+  fake.cabMatch = () => LINKED_CAB;
+  const target = [{ ...tone[0]!, fxid: OTHER_AMP }, tone[1]!];
+  const after = await applyChain(link, catalog, target);
+  assert.deepEqual(shape(after.chain), shape(target));
+  assert.equal(after.chain[1]!.values[1], 80);
+  assert.deepEqual(parseMbPreset(fake.editBuffer).chain, after.chain);
+});
+
+test('a CAB model the unit never takes is an error that names it, and the unit is put back', async () => {
+  const fake = new FakeMatribox();
+  fake.catalog = catalog; // the unit's own addressing: Fake 4x12's Volume is widget ID 1, its first parameter
+  fake.cabMatch = () => LINKED_CAB;
+  // A unit that always keeps its own cab: every CAB model change lands on the linked one.
+  const send = (b: Uint8Array) => {
+    const frame = parseMbFrame(b);
+    const data = frame.type === MB_WRITE ? unwrapMbMessage(frame.payload).data : null;
+    const cabModel = data !== null && data[0] === 2 && data[1] === 0 && data[2] === 4 && data[3] === 1 && data[5] === 5;
+    fake.send(cabModel ? mbChangeModel(data[4]!, 5, LINKED_CAB) : b);
+  };
+  const link = matriboxLink({ send, listen: (r) => fake.listen(r ?? (() => undefined)) }, 500);
+  await applyChain(link, catalog, AMP_CAB());
+  const tone = AMP_CAB();
+  await assert.rejects(applyChain(link, catalog, [{ ...tone[0]!, fxid: OTHER_AMP }, tone[1]!]), (e: unknown) => {
+    assert.ok(e instanceof MbApplyError);
+    assert.match(e.message, /^The Matribox did not take every edit \(CAB model\)\./);
+    return true;
+  });
+});
+
+test('a single AMP model change comes back with the cab the unit picked (Cab Match): the chain is read again', async () => {
+  const fake = new FakeMatribox();
+  fake.catalog = catalog; // the unit's own addressing: Fake 4x12's Volume is widget ID 1, its first parameter
+  const link = unitLink(fake);
+  await applyChain(link, catalog, AMP_CAB());
+  fake.cabMatch = () => LINKED_CAB;
+  const after = await applyOps(link, catalog, [{ kind: 'model', position: 0, moduleIndex: 4, fxid: OTHER_AMP }]);
+  assert.deepEqual(shape(after.chain), [
+    [4, OTHER_AMP, true],
+    [5, LINKED_CAB, true],
+  ]);
 });
