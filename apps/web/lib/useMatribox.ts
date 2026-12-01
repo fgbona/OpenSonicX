@@ -35,6 +35,10 @@ import {
   mbUploadIr,
   mbWriteGlobalEqOn,
   mbDrumWith,
+  mbControlChange,
+  mbReadSlot,
+  mbSwitch,
+  MB_CC,
   mbReadDrumState,
   mbWriteDrum,
   mbWriteIrName,
@@ -57,9 +61,9 @@ import {
 import { backupFromSlot, readLoaded, readUnit, saveToSlot, serialQueue, withBlockOn, withNotice, withParam, type MbBackup, type MbUnit } from './matribox';
 import { applyChain, MbApplyError } from './matriboxOps';
 import { modelOf, type MbChainBlock } from './matriboxPlan';
-import { keepMbBackup, keepMbBackups, loadMbBackups, storeMbBackups } from './matriboxBackups';
+import { keepMbBackup, keepMbBackups, loadMbBackups, storeMbBackups, withoutMbBackup } from './matriboxBackups';
 import { importToSlot } from './matriboxPresetFile';
-import { readGlobals, TEMPO_NOT_ACCEPTED, withEqFrequency, withEqGain, withEqLevel, withEqOn, withEqQ, withGlobal } from './matriboxGlobals';
+import { ccChannelOf, readGlobals, TEMPO_NOT_ACCEPTED, withEqFrequency, withEqGain, withEqLevel, withEqOn, withEqQ, withGlobal } from './matriboxGlobals';
 
 export interface MatriboxState {
   readonly unit: MbUnit | null;
@@ -83,6 +87,8 @@ export interface MatriboxState {
   readonly formatReasons: readonly string[] | null;
   /** The person allowed writing to a unit with an unknown format, for this session only (never kept). */
   readonly writeAllowed: boolean;
+  /** The tuner as the editor last set it (the unit does not report it back). */
+  readonly tuner: boolean;
 }
 
 const INITIAL: MatriboxState = {
@@ -98,6 +104,7 @@ const INITIAL: MatriboxState = {
   drum: null,
   formatReasons: null,
   writeAllowed: false,
+  tuner: false,
 };
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** How long the expression pedal rests before the loaded preset is read again (it sends a notice about every 50 ms while moving). */
@@ -262,7 +269,7 @@ export function useMatribox(port: MidiPort | null) {
 
   useEffect(() => {
     if (link) void refresh();
-    else setState((s) => ({ ...s, unit: null, busy: null, error: null }));
+    else setState((s) => ({ ...s, unit: null, busy: null, error: null, tuner: false }));
   }, [link, refresh]);
 
   /** The person's "Allow editing anyway" (confirmed in the dialog): writes go through until the page closes. */
@@ -652,6 +659,50 @@ export function useMatribox(port: MidiPort | null) {
     [run],
   );
 
+  /** The tuner on or off: the manual's MIDI Control Change on the unit's channel, which sends no answer. */
+  const setTuner = useCallback(
+    async (on: boolean) => {
+      const channel = ccChannelOf(stateRef.current.globals) ?? 1;
+      if (await control(() => [mbControlChange(channel, MB_CC.tuner, mbSwitch(on))])) patch({ tuner: on });
+    },
+    [control, patch],
+  );
+
+  /** Revert: the loaded preset is loaded again from its slot, which drops its unsaved edits. */
+  const revert = useCallback(async (): Promise<boolean> => {
+    const index = stateRef.current.unit?.current;
+    return index === undefined ? false : select(index);
+  }, [select]);
+
+  /**
+   * Copies slot `source` over slot `destination` (user slots are all 240): the source is loaded and
+   * read, the destination backed up first, written whole and read back, as an import does. The
+   * loaded preset's unsaved edits are lost (a slot must be loaded to be read); the destination
+   * stays loaded. False when it failed.
+   */
+  const copyPreset = useCallback(
+    (source: number, destination: number) =>
+      run('Copying', async (unit) => {
+        try {
+          const preset = parseMbPreset(await mbReadSlot(unit, source));
+          await importToSlot(unit, destination, preset, keep);
+        } finally {
+          await settle(unit);
+        }
+      }),
+    [run, keep, settle],
+  );
+
+  /** Takes a backup out of the list kept in this browser (a file it was downloaded to stays); false when the browser would not keep the change. */
+  const deleteBackup = useCallback(
+    (backup: MbBackup) => {
+      backupsRef.current = withoutMbBackup(backupsRef.current, backup);
+      patch({ backups: backupsRef.current });
+      return storeMbBackups(backupsRef.current);
+    },
+    [patch],
+  );
+
   const readOnly = state.formatReasons !== null && !state.writeAllowed;
   return {
     ...state,
@@ -690,6 +741,10 @@ export function useMatribox(port: MidiPort | null) {
     save,
     readEditBuffer,
     importPreset,
+    setTuner,
+    revert,
+    copyPreset,
+    deleteBackup,
     backupAll,
     restoreAll,
     organize,

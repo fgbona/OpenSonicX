@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { comparePresets, decodePreset, fromHex, parsePresetFile, parsePrstFile, type Difference, type Preset, type PresetFile, type Progress } from '@pocket-master/core';
+import { type ReactNode, useEffect, useState } from 'react';
+import { comparePresets, decodePreset, fromHex, parsePresetFile, parsePrstFile, type Difference, type PedalKind, type Preset, type PresetFile, type Progress } from '@pocket-master/core';
 import { pocketFile, readOtherPedalFile, type ConvertSource } from '@/lib/convertPreset';
-import { ConvertPreset } from './ConvertPreset';
+import { useConvertPreset } from './ConvertPreset';
 import { Dialog } from './Dialog';
 import { ProgressBar } from './ProgressBar';
 import { useI18n } from './I18n';
 
-interface Props {
+interface Options {
   connected: boolean;
   /** The preset on the pedal now, to show what loading a file would change. */
   current: Preset | null;
@@ -16,10 +16,9 @@ interface Props {
   presetName?: string | null;
   busy: Progress | null;
   error: string | null;
-  /** The file waiting for confirmation, picked here or in the preset library. */
+  /** The file waiting for confirmation (picked in the header's Import, or in Backups). */
   pending: PresetFile | null;
   onPick: (file: PresetFile | null) => void;
-  onExport: () => void;
   onImport: (file: PresetFile) => Promise<boolean>;
   onError: (message: string) => void;
 }
@@ -32,8 +31,16 @@ export const isPrstFile = (file: File) => file.name.toLowerCase().endsWith('.prs
 export async function readPresetFile(file: File): Promise<PresetFile> {
   return isPrstFile(file) ? parsePrstFile(new Uint8Array(await file.arrayBuffer())) : parsePresetFile(await file.text());
 }
-/** Export the edit buffer as a file, or load a file into it after a confirmation. */
-export function PresetFiles({ connected, current, presetName, busy, error, pending, onPick, onExport, onImport, onError }: Props) {
+/**
+ * The Pocket Master's preset-file flow behind the header's Import and Convert: `pick` reads a chosen
+ * file (a Matribox one is offered as a conversion instead), `convertTo` opens the conversion report,
+ * and `dialogs` holds the import confirmation and the report to render once on the page.
+ */
+export function usePresetFiles({ connected, current, presetName, busy, error, pending, onPick, onImport, onError }: Options): {
+  pick: (input: HTMLInputElement) => Promise<void>;
+  convertTo: (target: PedalKind) => void;
+  dialogs: ReactNode;
+} {
   const { t, te } = useI18n();
   const label = (d: Difference) => (d.what === 'param' ? d.name : t(DIFF_KEY[d.what]));
   const [done, setDone] = useState(false);
@@ -42,7 +49,6 @@ export function PresetFiles({ connected, current, presetName, busy, error, pendi
   useEffect(() => {
     if (pending) setDone(false);
   }, [pending]);
-  const disabled = !connected || busy !== null;
 
   const pick = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
@@ -56,28 +62,20 @@ export function PresetFiles({ connected, current, presetName, busy, error, pendi
       else onError(e instanceof Error ? e.message : String(e));
     }
   };
+  const converter = useConvertPreset({
+    pedal: 'pocket-master',
+    loaded: async () => (connected && current ? { kind: 'pocket-master', preset: current, name: presetName ?? '' } : null),
+    incoming,
+    onIncomingClose: () => setIncoming(null),
+    onLoad: async (target) => target.kind === 'pocket-master' && onImport(pocketFile(target.preset, target.name)),
+    busy: busy !== null,
+    error: incoming ? error : null,
+  });
 
   const name = pending?.name || t('presetFile.unnamed');
-  return (
-    <div className="preset-files">
-      <button type="button" className="btn btn-small" onClick={onExport} disabled={disabled}>
-        {t('presetFile.export')}
-      </button>
-      <label className={`btn btn-small file-button${disabled ? ' is-disabled' : ''}`} aria-disabled={disabled}>
-        {t('presetFile.import')}
-        <input type="file" title="" accept={PRESET_FILE_ACCEPT} disabled={disabled} onChange={(e) => void pick(e.currentTarget)} />
-      </label>
-      <ConvertPreset
-        pedal="pocket-master"
-        buttonClass="btn btn-small"
-        disabled={disabled || current === null}
-        loaded={async () => current && { kind: 'pocket-master', preset: current, name: presetName ?? '' }}
-        incoming={incoming}
-        onIncomingClose={() => setIncoming(null)}
-        onLoad={async (target) => target.kind === 'pocket-master' && onImport(pocketFile(target.preset, target.name))}
-        busy={busy !== null}
-        error={incoming ? error : null}
-      />
+  const dialogs = (
+    <>
+      {converter.dialog}
       <Dialog open={pending !== null} title={t('presetFile.title')} onClose={() => onPick(null)} locked={busy !== null}>
         {busy ? (
           <ProgressBar progress={busy} />
@@ -121,8 +119,9 @@ export function PresetFiles({ connected, current, presetName, busy, error, pendi
           </>
         )}
       </Dialog>
-    </div>
+    </>
   );
+  return { pick, convertTo: converter.start, dialogs };
 }
 
 export const DIFF_KEY = { order: 'diff.order', model: 'diff.model', on: 'diff.onOff', volume: 'diff.volume' } as const;

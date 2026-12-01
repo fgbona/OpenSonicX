@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MB_BPM_MAX, MB_BPM_MIN, MB_CC, mbBpmControlChanges, mbControlChange, mbSwitch } from '@pocket-master/core';
+import { MB_BPM_MAX, MB_BPM_MIN, MB_CC, mbBpmControlChanges, mbControlChange } from '@pocket-master/core';
 import { Fold } from './Fold';
 import { useI18n } from './I18n';
 
@@ -17,13 +17,12 @@ interface Props {
 const CHANNELS = Array.from({ length: 16 }, (_, i) => i + 1);
 
 /**
- * Tuner and tempo, sent as the manual's MIDI Control Changes on the unit's MIDI channel. The unit
- * does not report its tuner or tempo back.
+ * Tempo, sent as the manual's MIDI Control Changes on the unit's MIDI channel. The unit does not
+ * report its tempo back. The tuner is in the header (PresetActions), the same on every pedal.
  */
 export function MatriboxControls({ tempo, unitChannel, onControl }: Props) {
   const { t } = useI18n();
   const [channel, setChannel] = useState(1);
-  const [tuner, setTuner] = useState(false);
   const [bpm, setBpm] = useState(tempo);
   useEffect(() => setBpm(tempo), [tempo]);
   // A unit listening on one channel ignores the others: follow its global setting.
@@ -35,22 +34,6 @@ export function MatriboxControls({ tempo, unitChannel, onControl }: Props) {
     <Fold title={t('mb.controls')} open={false}>
       <div className="mb-body">
         <div className="mb-row">
-          <span className="mb-control">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={tuner}
-              aria-label={t('mb.tuner')}
-              className={`switch${tuner ? ' switch-on' : ''}`}
-              onClick={() => {
-                setTuner(!tuner);
-                onControl(() => [mbControlChange(channel, MB_CC.tuner, mbSwitch(!tuner))]);
-              }}
-            >
-              <span className="switch-knob" />
-            </button>
-            <span aria-hidden="true">{t('mb.tuner')}</span>
-          </span>
           <span className="mb-control">
             <label htmlFor="mb-bpm">{t('mb.bpm')}</label>
             <input id="mb-bpm" className="bpm-input mb-number" type="number" min={MB_BPM_MIN} max={MB_BPM_MAX} step={1} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} />

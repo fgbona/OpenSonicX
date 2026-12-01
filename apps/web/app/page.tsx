@@ -7,9 +7,8 @@ import { ChainView } from '@/components/ChainView';
 import { SaveDialog } from '@/components/SaveDialog';
 import { CopyDialog } from '@/components/CopyDialog';
 import { SettingsDialog } from '@/components/SettingsDialog';
-import { PresetFiles } from '@/components/PresetFiles';
-import { PresetLibrary } from '@/components/PresetLibrary';
-import { addToLibrary } from '@/lib/presetLibrary';
+import { PRESET_FILE_ACCEPT, usePresetFiles } from '@/components/PresetFiles';
+import { PresetActions } from '@/components/PresetActions';
 import { PEDAL_NAMES, presetLabel, TESTED_FIRMWARE, USER_PRESETS, type PresetFile, type ToneHost } from '@pocket-master/core';
 import { AssistantPanel } from '@/components/AssistantPanel';
 import { pocketMasterAgent } from '@/lib/pocketAgent';
@@ -117,13 +116,6 @@ export default function EditorPage() {
     proposal?.resolve(savedRef.current ? 'saved' : 'cancelled');
     setProposal(null);
   };
-  // A preset file waiting for the import confirmation, picked from disk or from the library.
-  const [importing, setImporting] = useState<PresetFile | null>(null);
-  const importPreset = async (file: PresetFile) => {
-    const ok = await pm.importPreset(file);
-    if (ok) addToLibrary(file);
-    return ok;
-  };
   const linked = pm.status === 'connected' || pm.status === 'reading';
   // The Matribox II Pro has its own editor; everything below is the Pocket Master's.
   const matribox = linked && pm.pedal === 'matribox' ? pm.matribox : null;
@@ -144,24 +136,19 @@ export default function EditorPage() {
   // The workstation shell: once a preset is read, the chain and its block fill the screen and the rest sits in the dock.
   const shell = connected && pm.preset !== null;
   const [dock, setDock] = useState<string | null>(null);
-  // A preset file picked anywhere (Backups, the library) is confirmed in the Library tab: show it.
-  useEffect(() => {
-    if (importing) setDock('ws-library');
-  }, [importing]);
-  const presetFiles = pm.preset && (
-    <PresetFiles
-      connected={connected}
-      current={pm.preset}
-      presetName={pm.presetIndex !== null ? (pm.names?.[pm.presetIndex] ?? null) : null}
-      busy={pm.busy}
-      error={pm.error}
-      pending={importing}
-      onPick={setImporting}
-      onExport={pm.exportPreset}
-      onImport={importPreset}
-      onError={pm.showError}
-    />
-  );
+  // A preset file waiting for the import confirmation, picked in the header's Import or in Backups.
+  const [importing, setImporting] = useState<PresetFile | null>(null);
+  const files = usePresetFiles({
+    connected,
+    current: pm.preset,
+    presetName: pm.presetIndex !== null ? (pm.names?.[pm.presetIndex] ?? null) : null,
+    busy: pm.busy,
+    error: pm.error,
+    pending: importing,
+    onPick: setImporting,
+    onImport: pm.importPreset,
+    onError: pm.showError,
+  });
   const backups = (
     <>
       <BackupsPanel
@@ -184,7 +171,8 @@ export default function EditorPage() {
       />
     </>
   );
-  // Without a connected pedal only the files and the backups show, one after the other.
+  // The same tabs in the same order on every pedal; the Pocket Master has no Controls to show (disabled, with the reason).
+  // Without a connected pedal only the backups show.
   const dockTabs: DockTab[] = connected
     ? [
         {
@@ -197,6 +185,7 @@ export default function EditorPage() {
             </>
           ),
         },
+        { id: 'ws-controls', label: 'ws.rack.controls', content: null, unavailable: 'ws.controlsNone' },
         ...(pm.preset
           ? [
               {
@@ -211,22 +200,6 @@ export default function EditorPage() {
               } as const,
             ]
           : []),
-        {
-          id: 'ws-library',
-          label: 'ws.rack.library',
-          content: (
-            <>
-              {presetFiles}
-              <PresetLibrary
-                disabled={pm.busy !== null || !pm.preset}
-                onLoad={(file) => {
-                  pm.clearError();
-                  setImporting(file);
-                }}
-              />
-            </>
-          ),
-        },
         { id: 'ws-backups', label: 'ws.rack.backups', content: backups },
         {
           id: 'ws-global',
@@ -251,10 +224,7 @@ export default function EditorPage() {
           ),
         },
       ]
-    : [
-        { id: 'ws-library', label: 'ws.rack.library', content: presetFiles },
-        { id: 'ws-backups', label: 'ws.rack.backups', content: backups },
-      ];
+    : [{ id: 'ws-backups', label: 'ws.rack.backups', content: backups }];
   return (
     <>
       {/* React puts it in the head. It is the page's only <title> (a title in layout.tsx would come first and hide it); the exported HTML carries the search title. */}
@@ -265,35 +235,47 @@ export default function EditorPage() {
         pedal={pm.pedal}
         midiRefused={pm.midiRefused}
         onEnable={() => void pm.enable()}
-        onRead={pm.read}
-        modified={pm.modified}
-        onRevert={pm.revert}
-        onUndo={pm.undo}
-        onRedo={pm.redo}
-        canUndo={pm.canUndo}
-        canRedo={pm.canRedo}
-        onSave={() => {
-          pm.clearError();
-          setSaveOpen(true);
-          void pm.loadNames();
-        }}
-        onCopy={() => {
-          pm.clearError();
-          setCopyOpen(true);
-          void pm.loadNames();
-        }}
-        tuner={pm.tuner}
-        onTuner={pm.setTuner}
-        busy={pm.busy !== null}
-        canSave={pm.preset !== null}
-        onSettings={() => {
-          pm.clearError();
-          setSettingsOpen(true);
-          setDock('ws-global');
-          requestAnimationFrame(() => document.getElementById('ws-global')?.scrollIntoView({ block: 'start' }));
-        }}
+        actions={
+          pm.pedal === 'pocket-master' ? (
+            <PresetActions
+              pedal="pocket-master"
+              canUndo={pm.canUndo}
+              canRedo={pm.canRedo}
+              onUndo={pm.undo}
+              onRedo={pm.redo}
+              readDisabled={pm.status === 'reading' || pm.busy !== null}
+              onRead={pm.read}
+              edited={pm.modified}
+              onRevert={pm.revert}
+              saveDisabled={pm.busy !== null || pm.preset === null}
+              onSave={() => {
+                pm.clearError();
+                setSaveOpen(true);
+                void pm.loadNames();
+              }}
+              onCopy={() => {
+                pm.clearError();
+                setCopyOpen(true);
+                void pm.loadNames();
+              }}
+              onExport={pm.exportPreset}
+              onPickFile={(input) => void files.pick(input)}
+              pickLabel={t('act.pickPocket')}
+              pickAccept={PRESET_FILE_ACCEPT}
+              onConvert={files.convertTo}
+              tuner={pm.tuner}
+              onTuner={pm.setTuner}
+              onOptions={() => {
+                pm.clearError();
+                setSettingsOpen(true);
+                setDock('ws-global');
+                requestAnimationFrame(() => document.getElementById('ws-global')?.scrollIntoView({ block: 'start' }));
+              }}
+              locked={pm.busy !== null || pm.preset === null}
+            />
+          ) : undefined
+        }
         onBluetooth={pm.connectBle}
-        matribox={matribox !== null}
       />
       {matribox ? (
         <>
@@ -424,6 +406,7 @@ export default function EditorPage() {
                 </button>
               </div>
             </Dialog>
+            {files.dialogs}
             <CopyDialog open={copyOpen} presetIndex={pm.presetIndex} names={pm.names} busy={pm.busy} error={pm.error} onCopy={pm.copyPreset} onClose={() => setCopyOpen(false)} />
             <SaveDialog
               open={saveOpen}

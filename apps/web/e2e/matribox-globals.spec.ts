@@ -1,6 +1,6 @@
 import { MB_GLOBALS, readFloat32LE } from '@pocket-master/core';
 import type { Locator, Page } from '@playwright/test';
-import { connectMatribox, expect, test, openDock, openTunerTempo } from './matribox-fixtures.ts';
+import { connectMatribox, expect, test, openDock, openTempo } from './matribox-fixtures.ts';
 
 /** Types a value into a knob: the value button, the text field, Enter. */
 async function typeKnob(dialog: Locator, label: RegExp | string, value: string) {
@@ -143,7 +143,7 @@ test('Global options shows what the unit holds and writes each change to it', as
 
   // The tuner and tempo controls now go on the unit's channel.
   await openDock(page, 'Controls');
-  await openTunerTempo(page);
+  await openTempo(page);
   await expect(page.getByRole('combobox', { name: 'MIDI channel' })).toHaveValue('5');
 });
 

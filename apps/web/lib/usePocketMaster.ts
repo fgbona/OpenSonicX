@@ -33,20 +33,11 @@ import {
 } from '@pocket-master/core';
 import type { MidiPort, PedalKind } from '@pocket-master/core';
 import { tapPort } from './matriboxLog';
-import { copyStoredPreset, LinkClosedError, linkPedal, PocketMasterLink, readProfileNames, readUserIrNames, toneGear, type LogEntry } from '@pocket-master/core';
+import { copyStoredPreset, LinkClosedError, linkPedal, PocketMasterLink, readProfileNames, readUserIrNames, type LogEntry } from '@pocket-master/core';
 import { findPedal, openMidi, pedalPortsKey, webMidiPort, type FoundPedal } from './midi';
-import { addToLibrary, libraryNow } from './presetLibrary';
 import { EMPTY_HISTORY, record, redo as redoStep, undo as undoStep, type History } from './history';
 import { connectBluetooth } from './ble';
 
-/** A kept tone's main gear for the assistant; nothing when the file cannot be read. */
-function gearOf(payload: string): string | undefined {
-  try {
-    return toneGear(decodePreset(fromHex(payload)));
-  } catch {
-    return undefined;
-  }
-}
 import { downloadBackup, downloadJson, loadBackups, removeBackup, storeBackup } from './backupStore';
 
 export const LOG_LIMIT = 2000;
@@ -360,19 +351,6 @@ export function usePocketMaster() {
         ready();
         if (!(await revertRef.current())) throw new Error('The pedal did not reload the preset.');
       },
-      savedTones: () => libraryNow().map((f) => ({ name: f.name, notes: f.notes, gear: gearOf(f.payload) })),
-      async loadSavedTone(name: string) {
-        ready();
-        const file = libraryNow().find((f) => f.name.toLowerCase() === name.toLowerCase());
-        if (!file) return false;
-        if (!(await importRef.current(file))) throw new Error(stateRef.current.error ?? 'The pedal did not load the tone.');
-        return true;
-      },
-      async keepTone(name: string, notes: string) {
-        const payload = await exclusiveRef.current('Reading', (current) => linkPedal(current).readEditBuffer());
-        if (!payload) throw new Error('The edit buffer could not be read from the pedal.');
-        addToLibrary(presetFile(payload, name, undefined, notes));
-      },
     }),
     [send],
   );
@@ -584,8 +562,6 @@ export function usePocketMaster() {
     },
     [patch, read, refreshSlotNames],
   );
-  const exclusiveRef = useRef(exclusive);
-  exclusiveRef.current = exclusive;
 
   /**
    * Factory reset, then disconnect: the pedal reboots and drops the link, so there is nothing to
@@ -929,14 +905,12 @@ export function usePocketMaster() {
       const file = presetFile(payload, name);
       const safe = (name || presetLabel(index)).replace(/[^A-Za-z0-9_-]+/g, '_');
       downloadJson(file, `pocket-master-${presetLabel(index)}-${safe}.json`);
-      addToLibrary(file);
     } catch (e) {
       if (!(e instanceof LinkClosedError)) patch({ error: message(e) });
     }
   }, [patch]);
 
   /** Loads a preset file into the edit buffer (nothing is saved); Revert still brings back the old one. */
-  const importRef = useRef<(file: PresetFile) => Promise<boolean>>(async () => false);
   const importPreset = useCallback(
     async (file: PresetFile) => {
       const current = link.current;
@@ -964,7 +938,6 @@ export function usePocketMaster() {
     },
     [patch],
   );
-  importRef.current = importPreset;
 
   const loadNames = useCallback(async () => {
     const current = link.current;

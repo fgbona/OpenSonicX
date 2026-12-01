@@ -9,6 +9,8 @@ export interface DockTab {
   readonly id: string;
   readonly label: MessageKey;
   readonly content: ReactNode;
+  /** Why the tab has no content on this pedal: it stays in its place, disabled, and says why. */
+  readonly unavailable?: MessageKey;
 }
 
 interface Props {
@@ -32,10 +34,14 @@ export function Dock({ tabs, active, onActive }: Props) {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
-    const next = tabs[(index + step + tabs.length) % tabs.length] as DockTab;
+    let at = index;
+    do at = (at + step + tabs.length) % tabs.length;
+    while (tabs[at]?.unavailable && at !== index);
+    const next = tabs[at] as DockTab;
     onActive(next.id);
     list.current?.querySelector<HTMLElement>(`#${next.id}-tab`)?.focus();
   };
+  const first = tabs.findIndex((tab) => !tab.unavailable);
   return (
     <section className={`ws-dock${active ? ' is-open' : ''}`} aria-label={t('ws.dock')}>
       <div className="ws-dock-bar">
@@ -47,8 +53,10 @@ export function Dock({ tabs, active, onActive }: Props) {
               role="tab"
               id={`${tab.id}-tab`}
               aria-selected={active === tab.id}
-              aria-controls={tab.id}
-              tabIndex={active === tab.id || (active === null && i === 0) ? 0 : -1}
+              aria-controls={tab.unavailable ? undefined : tab.id}
+              disabled={tab.unavailable !== undefined}
+              title={tab.unavailable ? t(tab.unavailable) : undefined}
+              tabIndex={active === tab.id || (active === null && i === first) ? 0 : -1}
               onClick={() => onActive(active === tab.id ? null : tab.id)}
               onKeyDown={(e) => onKey(e, i)}
             >
@@ -56,15 +64,17 @@ export function Dock({ tabs, active, onActive }: Props) {
             </button>
           ))}
         </div>
-        <button type="button" className="ws-dock-fold" aria-expanded={active !== null} onClick={() => onActive(active ? null : (tabs[0]?.id ?? null))}>
+        <button type="button" className="ws-dock-fold" aria-expanded={active !== null} onClick={() => onActive(active ? null : (tabs[first]?.id ?? null))}>
           {t(active ? 'ws.dockFold' : 'ws.dockOpen')}
         </button>
       </div>
-      {tabs.map((tab) => (
-        <div key={tab.id} role="tabpanel" id={tab.id} aria-labelledby={`${tab.id}-tab`} className={`ws-dock-panel${active === tab.id ? ' is-active' : ''}`}>
-          {tab.content}
-        </div>
-      ))}
+      {tabs
+        .filter((tab) => !tab.unavailable)
+        .map((tab) => (
+          <div key={tab.id} role="tabpanel" id={tab.id} aria-labelledby={`${tab.id}-tab`} className={`ws-dock-panel${active === tab.id ? ' is-active' : ''}`}>
+            {tab.content}
+          </div>
+        ))}
     </section>
   );
 }

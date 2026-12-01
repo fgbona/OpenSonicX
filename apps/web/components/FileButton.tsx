@@ -23,7 +23,7 @@ export function FileButton({ className, accept, pickLabel, disabled, onPick, chi
       <button type="button" className={className} disabled={disabled} onClick={() => input.current?.click()}>
         {children}
       </button>
-      <input ref={input} type="file" hidden accept={accept} aria-label={pickLabel} disabled={disabled} onChange={(e) => onPick(e.currentTarget)} />
+      <input ref={input} type="file" title="" hidden accept={accept} aria-label={pickLabel} disabled={disabled} onChange={(e) => onPick(e.currentTarget)} />
     </>
   );
 }

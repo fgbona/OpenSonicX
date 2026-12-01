@@ -27,7 +27,6 @@ desktop app), and nowhere else, it keeps:
 | Today's estimated spend on paid AI providers | `pocket-master-editor.aiSpend.v1` |
 | The assistant's answer order and the rotation switch | `pocket-master-editor.aiOrder.v1`, `pocket-master-editor.aiRotate.v1` |
 | How many assistant requests were sent today | `pocket-master-editor.geminiUsage.v1` |
-| Your preset library | `pocket-master-editor.presetLibrary.v1` |
 | Notes on slots | `pocket-master-editor.slotNotes.v1` |
 | Your TONE3000 sign-in, if you signed in | `pocket-master-editor.tone3000` |
 | Theme, language, and whether the MIDI log is shown | `pocket-master-editor.theme`, `.lang`, `.showLog` |

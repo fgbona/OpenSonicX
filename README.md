@@ -126,8 +126,8 @@ On a phone the same editor stacks into one column:
 ## The Pocket Master
 
 The Pocket Master gets the same workstation look: the preset list (Factory and User), the chain,
-the selected block's knobs and a dock with the AI assistant, Clones & IRs, Library, Backups and
-Global & EQ.
+the selected block's knobs and the same dock as the Matribox II Pro (Clones & IRs, Controls, AI,
+Backups, Global & EQ; Controls stays disabled here) under the same header actions.
 
 ![The Pocket Master in the workstation editor](docs/media/pocket-master.jpg)
 

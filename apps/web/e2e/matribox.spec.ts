@@ -2,14 +2,14 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { MB_CATALOG, mbAssignments, parseMbPreset, toHex } from '@pocket-master/core';
 import { measure } from './contrast.ts';
-import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, settled, test, turnKnob, openDock, openTunerTempo } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, settled, test, turnKnob, openDock, openTempo } from './matribox-fixtures.ts';
 
 const loaded = (unit: { editBuffer: Uint8Array }) => parseMbPreset(unit.editBuffer);
 
 test('a Matribox is recognised by its port and gets its own editor, its models built in', async ({ page }) => {
   await connectMatribox(page);
-  // None of the Pocket Master's tools.
-  await expect(page.getByRole('button', { name: 'Tuner' })).toHaveCount(0);
+  // The same header actions as the Pocket Master.
+  await expect(page.getByRole('group', { name: 'Preset actions' }).getByRole('button', { name: 'Tuner', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Load 60D/ })).toBeAttached();
   await expectChain(page, 'DYN → DRV → AMP → CAB → RVB → VOL');
   await expect(page.locator('.tile.mb-drv')).toContainText(MODELS.drive.name);
@@ -217,10 +217,10 @@ test('patch volume, footswitch, CTRL, quick knob and expression assignments reac
     .click();
   await expect.poll(() => assigned().expression[3]).toEqual({ entry: 3, slot: 0, paramId: 1, min: 10, max: 90 });
 
-  // The tuner and tempo panel starts folded.
-  await expect(page.getByRole('region', { name: 'Tuner and tempo' }).locator('details')).not.toHaveAttribute('open', '');
-  await openTunerTempo(page);
-  await page.getByRole('switch', { name: 'Tuner' }).click();
+  // The tempo panel starts folded.
+  await expect(page.getByRole('region', { name: 'Tempo' }).locator('details')).not.toHaveAttribute('open', '');
+  await openTempo(page);
+  await page.getByRole('button', { name: 'Tuner', exact: true }).click();
   await page.getByRole('button', { name: 'Tap tempo' }).click();
   await page.getByRole('spinbutton', { name: 'BPM' }).fill('140');
   await page.getByRole('button', { name: 'Set BPM' }).click();
@@ -380,19 +380,16 @@ for (const theme of ['dark', 'light'] as const) {
   });
 }
 
-// Between the phone layout and the wide one the header keeps the patch volume beside its buttons.
+// Between the phone layout and the wide one the preset actions and the patch volume all fit on the screen.
 for (const locale of ['en-US', 'pt-BR']) {
   test.describe(locale, () => {
     test.use({ locale });
-    test('the patch volume stays on the button row at 721–900px, with no sideways scroll', async ({ page }) => {
-      const sameRow = (a: { y: number; height: number }, b: { y: number; height: number }) => a.y < b.y + b.height && b.y < a.y + a.height;
+    test('the preset actions and the patch volume fit at 721–900px, with no sideways scroll', async ({ page }) => {
       await connectMatribox(page);
-      const head = page.locator('.preset-head');
       for (const width of [721, 800, 900]) {
         await page.setViewportSize({ width, height: 800 });
-        const read = (await head.getByRole('button', { name: /^(Read|Ler)$/ }).boundingBox())!;
-        const knob = (await head.getByRole('slider').boundingBox())!;
-        expect(sameRow(read, knob), `at ${width}px`).toBe(true);
+        await expect(page.getByRole('button', { name: /^(Read|Ler)$/ })).toBeVisible();
+        await expect(page.locator('.preset-head').getByRole('slider')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `at ${width}px`).toBeLessThanOrEqual(0);
       }
     });

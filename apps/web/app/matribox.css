@@ -198,3 +198,20 @@ details.settings-group { display: block; }
 details.settings-group > summary { cursor: pointer; }
 details.settings-group > summary h3 { display: inline; }
 details.settings-group > * + * { margin-top: 10px; }
+
+/* "Convert preset to… ▾": the list of target pedals drops under its button; in the folded menu it opens in place. */
+.act-convert { position: relative; display: inline-flex; }
+.act-convert-list {
+  position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; min-width: 100%; margin: 0; padding: 8px; list-style: none;
+  display: flex; flex-direction: column; gap: 6px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+:root[data-theme='dark'] .act-convert-list { background: #191c21; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04); }
+.act-convert-list .btn { width: 100%; white-space: nowrap; }
+.act-options-label { display: none; }
+@media (max-width: 720px) {
+  .act-convert { display: flex; flex-direction: column; align-items: stretch; }
+  .act-convert-list { position: static; padding: 0 0 0 12px; box-shadow: none; background: none; }
+  .mb-more-menu .act-options { display: inline-flex; gap: 8px; align-items: center; }
+  .mb-more-menu .act-options-label { display: inline; }
+}
+.toolbar-slot { display: contents; }
