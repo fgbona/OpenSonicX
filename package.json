@@ -22,7 +22,8 @@
     "e2e:live": "npm run e2e:live -w @pocket-master/web"
   },
   "overrides": {
-    "minimatch@>=7.0.0 <11.0.1": "11.0.9"
+    "minimatch@>=7.0.0 <11.0.1": "11.0.9",
+    "tar": "8.0.5"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
