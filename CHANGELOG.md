@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- Dependencies: `cross-spawn` 7.0.6 to 7.1.2 (lockfile refresh within `^7`; fixes the Windows batch-file command injection, used by the MCP SDK and electron-builder) and `tar` 7.5.23 to 8.0.5 through a root `overrides` entry (fixes node-tar's `UnpackSync` never completing after a failing entry; build-time only, pulled by electron-builder's app-builder-lib and node-gyp, whose latest releases still depend on `^7`). tar 8 needs Node 22 or newer, which the repo already requires. Closes the two open Dependabot alerts.
+
 ### Fixed
 
 - Sonicake Smart Box (found on the unit, 2026-12-01): copying a preset (P01 to P32) failed once with "copied, but P32 does not hold the same preset as P01" and passed when repeated, because the destination was read back before the unit had committed it. `copyStoredPreset` (shared by both pedals) now reads the source once and, on a mismatch, waits 300 ms and reads only the destination again, up to 3 times (`COPY_READBACK_RETRIES`, `COPY_READBACK_RETRY_MS`), failing only if it still differs. That error and "the pedal reported that the copy failed" now reach the Portuguese UI translated ("Copiado, mas o P32 não tem o mesmo preset que o P01.").
