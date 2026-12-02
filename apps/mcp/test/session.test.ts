@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { decodePreset, modelsFor, parseBackupFile } from '@pocket-master/core';
+import { crc8, decodePreset, modelsFor, parseBackupFile } from '@pocket-master/core';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { Session, type PedalIO } from '../src/session.ts';
 
@@ -254,10 +254,11 @@ test('import refuses a file that is not a preset', async () => {
   await assert.rejects(session.importPreset('x.json'), /not a Pocket Master preset file/);
 });
 
-/** A synthetic .prst (the file Sonicake's app exports): magic, one unknown byte, FF x4, 16-byte name, dump without its 12 41. */
+/** A synthetic .prst (the file Sonicake's app exports): magic, CRC-8, FF x4, 16-byte name, dump without its 12 41. */
 function prst(name: string, payload: Uint8Array): Uint8Array {
   const field = (text: string, size: number) => Array.from({ length: size }, (_, i) => text.charCodeAt(i) || 0);
-  return Uint8Array.from([...field('Pocket Master', 20), 0x84, 0xff, 0xff, 0xff, 0xff, ...field(name, 16), ...payload.subarray(2)]);
+  const rest = [0xff, 0xff, 0xff, 0xff, ...field(name, 16), ...payload.subarray(2)];
+  return Uint8Array.from([...field('Pocket Master', 20), crc8(rest), ...rest]);
 }
 
 test('a .prst from the Sonicake app is listed and imported like a preset file', async () => {

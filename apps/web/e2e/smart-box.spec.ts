@@ -13,9 +13,13 @@ import {
   findModel,
   fromHex,
   parseFrame,
+  parseMatriboxPrst,
+  parsePrstFile,
+  parseSmartBoxPrst,
   presetFile,
   smartBoxCatalog,
   toHex,
+  writeSmartBoxPrst,
 } from '@pocket-master/core';
 import { expect, loadedPreset, openDock, test } from './fixtures.ts';
 import type { SysexPedal } from './sysex-pedal.ts';
@@ -553,6 +557,69 @@ test('Organize swaps two slots, each backed up first and read back', async ({ pa
   ]);
 });
 
+/** A synthetic SonicLink-style file: the simulated unit's loaded preset under `name`. */
+const prstFile = (pedal: SysexPedal, fileName: string, name: string) => ({
+  name: fileName,
+  mimeType: 'application/octet-stream',
+  buffer: Buffer.from(writeSmartBoxPrst(pedal.pedal.editBuffer, name)),
+});
+const backupsRegion = (page: Page) => page.getByRole('region', { name: 'Backups' });
+
+test('a Smart Box .prst picked in Backups opens as a preset import instead of "not a Pocket Master .prst"', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openDock(page, 'Backups');
+  await backupsRegion(page).locator('input[type=file]').setInputFiles(prstFile(pedal, 'P31-Creamy OD.prst', 'Creamy OD'));
+  await expect(page.getByRole('dialog', { name: 'Import a preset' })).toBeVisible();
+  await expect(backupsRegion(page).getByText(/“Creamy OD” is a preset file, not a backup/)).toBeVisible();
+  await expect(backupsRegion(page).getByRole('alert')).toHaveCount(0);
+});
+
+test('P31..P33 are exported together as one .prst each, named like SonicLink, read without loading and nothing written', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openDock(page, 'Backups');
+  await backupsRegion(page).getByRole('button', { name: 'Export .prst…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Export presets as .prst' });
+  await expect(dialog.getByRole('checkbox')).toHaveCount(50);
+  const export3 = dialog.getByRole('button', { name: 'Export 3 presets' });
+  await expect(dialog.getByRole('button', { name: 'Export 0 presets' })).toBeDisabled();
+  for (const slot of ['P31', 'P32', 'P33']) await dialog.getByRole('checkbox', { name: new RegExp(`^${slot} `) }).check();
+  const downloads: string[] = [];
+  page.on('download', (d) => downloads.push(d.suggestedFilename()));
+  const writes = pedal.writes.length;
+  await export3.click();
+  await expect.poll(() => downloads.length).toBe(3);
+  const names = pedal.pedal.names;
+  expect(downloads.sort()).toEqual([30, 31, 32].map((i) => `P${i + 1}-${names[i]!.trim() || 'preset'}.prst`).sort());
+  expect(pedal.writes.length).toBe(writes);
+});
+
+test('two .prst files are imported into chosen slots: each slot is backed up first, then written and read back', async ({ page, pedal }) => {
+  test.slow();
+  await open(page, pedal);
+  await openDock(page, 'Backups');
+  const first = prstFile(pedal, 'P31-Creamy OD.prst', 'Creamy OD');
+  const second = prstFile(pedal, 'lead.prst', 'Lead Two');
+  await backupsRegion(page).locator('input[type=file]').setInputFiles([first, second]);
+  const dialog = page.getByRole('dialog', { name: 'Import 2 .prst files' });
+  // The file named like an export goes back to its slot; the other waits for a choice.
+  await expect(dialog.getByLabel('Slot for P31-Creamy OD.prst')).toHaveValue('30');
+  await expect(dialog.getByRole('button', { name: 'Import 2 presets' })).toBeDisabled();
+  await dialog.getByLabel('Slot for lead.prst').selectOption('30');
+  await expect(dialog.getByRole('alert')).toContainText('same slot: P31');
+  await expect(dialog.getByRole('button', { name: 'Import 2 presets' })).toBeDisabled();
+  await dialog.getByLabel('Slot for lead.prst').selectOption('31');
+  await dialog.getByRole('button', { name: 'Import 2 presets' }).click();
+  await expect(dialog.getByText('2 presets written, each checked on the pedal.')).toBeVisible({ timeout: 30_000 });
+  expect(pedal.pedal.names[30]).toBe('Creamy OD');
+  expect(pedal.pedal.names[31]).toBe('Lead Two');
+  expect(saves(pedal)).toEqual(['30 Creamy OD', '31 Lead Two']);
+  const backups = await storedBackups(page);
+  expect(backups[0]?.slots.map((x) => [x.label, x.pedal])).toEqual([
+    ['P31', 'smart-box'],
+    ['P32', 'smart-box'],
+  ]);
+});
+
 test('a Pocket Master file goes through the conversion: TWD-P 1x10 is mapped, never sent, then saved to a slot', async ({ page, pedal }) => {
   await open(page, pedal);
   await page.getByLabel(PICK).setInputFiles(twdPFile());
@@ -624,8 +691,32 @@ test('the loaded preset converts from the Smart Box to the Pocket Master, downlo
   await expect(dialog.getByRole('button', { name: 'Load into the edit buffer' })).toHaveCount(0);
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download for the Pocket Master' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^pocket-master-converted-/);
+  expect((await download).suggestedFilename()).toMatch(/^pocket-master-converted-.*\.prst$/);
+  const file = parsePrstFile(new Uint8Array(readFileSync((await (await download).path())!))); // the official .prst, CRC checked
+  expect(file.pedal).toBeUndefined();
   expect(pedal.writes).toEqual([]);
+});
+
+test('the loaded preset converts from the Smart Box to a Matribox .prst, download only', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await page.getByRole('button', { name: 'Convert preset to…' }).click();
+  await page.locator('.act-convert-list').getByRole('button', { name: 'Matribox II Pro', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Convert to the Matribox II Pro' });
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download for the Matribox II Pro' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^Converted .*\.prst$/);
+  expect(parseMatriboxPrst(readFileSync((await (await download).path())!, 'utf8')).name).toBeTruthy();
+  expect(pedal.writes).toEqual([]);
+});
+
+test('the header has one Export preset: it downloads the official .prst, and the separate Export .prst button is gone', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await expect(page.getByRole('button', { name: 'Export .prst', exact: true })).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export preset' }).click();
+  const saved = await download;
+  expect(saved.suggestedFilename()).toMatch(/^P\d\d-.*\.prst$/);
+  expect(parseSmartBoxPrst(new Uint8Array(readFileSync((await saved.path())!))).pedal).toBe('smart-box');
 });
 
 /** A synthetic 16-bit mono 44.1 kHz WAV: a decaying click, generated here (no user file). */

@@ -28,8 +28,6 @@ export interface PresetActionsProps {
   readonly onSave: () => void;
   readonly onCopy: () => void;
   readonly onExport: () => void;
-  /** Smart Box only: also offers the .prst SonicLink opens. */
-  readonly onExportPrst?: () => void;
   readonly onPickFile: (input: HTMLInputElement) => void;
   /** The file picker's name ("Choose a … preset file"), the file types it takes. */
   readonly pickLabel: string;
@@ -89,11 +87,6 @@ export function PresetActions(p: PresetActionsProps) {
         <button type="button" className="btn" disabled={p.locked} onClick={p.onExport}>
           {t('act.exportPreset')}
         </button>
-        {p.onExportPrst && (
-          <button type="button" className="btn" disabled={p.locked} title={t('act.exportPrstHint')} onClick={p.onExportPrst}>
-            {t('act.exportPrst')}
-          </button>
-        )}
         <FileButton className="btn" accept={p.pickAccept} pickLabel={p.pickLabel} disabled={live} title={liveTitle} onPick={p.onPickFile}>
           {t('act.importPreset')}
         </FileButton>

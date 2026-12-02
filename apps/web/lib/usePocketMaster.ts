@@ -47,13 +47,14 @@ import {
 } from '@pocket-master/core';
 import type { MidiPort, PedalKind } from '@pocket-master/core';
 import { tapPort } from './matriboxLog';
-import { copyStoredPreset, writeSmartBoxPrst, LinkClosedError, linkPedal, PocketMasterLink, readProfileNames, readUserIrNames, type LogEntry } from '@pocket-master/core';
+import { copyStoredPreset, LinkClosedError, linkPedal, PocketMasterLink, readProfileNames, readUserIrNames, type LogEntry } from '@pocket-master/core';
 import { findPedal, openMidi, pedalPortsKey, webMidiPort, type FoundPedal } from './midi';
 import { EMPTY_HISTORY, record, redo as redoStep, undo as undoStep, type History } from './history';
 import { connectBluetooth } from './ble';
 import { en } from './messages';
 
-import { downloadBackup, downloadJson, downloadText, loadBackups, removeBackup, storeBackup } from './backupStore';
+import { batchBackup, prstFileName, prstWriter } from './prstBatch';
+import { downloadBackup, downloadText, loadBackups, removeBackup, storeBackup } from './backupStore';
 
 export const LOG_LIMIT = 2000;
 /** After a model or chain change the pedal applies defaults; re-read once it settles. */
@@ -1021,6 +1022,71 @@ export function usePocketMaster() {
     [patch, keepBackup],
   );
 
+  /** Reads the chosen user slots (12 4F, nothing is loaded) and downloads one .prst each ("P31-Creamy OD.prst"). */
+  const exportPrstSlots = useCallback(
+    async (indexes: readonly number[]) => {
+      const current = link.current;
+      if (!current || busyRef.current || indexes.length === 0) return false;
+      busyRef.current = true;
+      patch({ busy: { step: 'Preparing', done: 0, total: indexes.length }, error: null });
+      try {
+        await current.drained();
+        const pedal = linkPedal(current);
+        if (!pedal.readStoredPreset) throw new Error('this connection cannot read a stored preset without loading it');
+        const write = prstWriter(pedal.pedal);
+        const names = await pedal.readNames();
+        const files: { bytes: Uint8Array<ArrayBuffer>; fileName: string }[] = [];
+        for (const [done, index] of indexes.entries()) {
+          patch({ busy: { step: `Reading ${presetLabel(index)}`, done, total: indexes.length } });
+          const name = (names[index] ?? '').trim();
+          files.push({ bytes: write(await pedal.readStoredPreset(index), name), fileName: prstFileName(index, name) });
+        }
+        // Every read is done: the downloads go out in one burst, so the browser asks once to allow several files.
+        for (const { bytes, fileName } of files) downloadText(bytes, fileName, 'application/octet-stream');
+        busyRef.current = false;
+        patch({ busy: null });
+        return true;
+      } catch (e) {
+        busyRef.current = false;
+        patch({ busy: null, error: e instanceof LinkClosedError ? null : message(e) });
+        return false;
+      }
+    },
+    [patch],
+  );
+
+  /**
+   * Writes several .prst presets into chosen user slots. The slots are backed up first (when the browser
+   * will not keep the backup, nothing is written), then each is a checked restore; the pedal is re-read after.
+   */
+  const importPrstSlots = useCallback(
+    async (items: readonly { slot: number; preset: PresetFile }[]) => {
+      const current = link.current;
+      if (!current || busyRef.current || items.length === 0) return false;
+      busyRef.current = true;
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+      patch({ busy: { step: 'Preparing', done: 0, total: 1 }, error: null, flowBackups: [] });
+      try {
+        await current.drained();
+        const pedal = linkPedal(current);
+        const held = [];
+        for (const { slot } of items) held.push(await backupStoredSlot(pedal, slot));
+        if (!keepBackup({ ...held[0]!, slots: held.flatMap((b) => b.slots) })) throw new Error(en['smartBox.importBackup']);
+        await restoreAllFromBackup(pedal, batchBackup(items, pedal.pedal), { onProgress: (busy) => patch({ busy }), onBackup: keepBackup });
+        busyRef.current = false;
+        patch({ busy: null });
+        await read({ freshRestorePoint: true });
+        await refreshSlotNames();
+        return true;
+      } catch (e) {
+        busyRef.current = false;
+        patch({ busy: null, error: e instanceof LinkClosedError ? null : message(e) });
+        return false;
+      }
+    },
+    [patch, keepBackup, read, refreshSlotNames],
+  );
+
   /** Backs up all 50 user presets (read without loading them), keeps it in the list and downloads the file. */
   const backupAll = useCallback(async () => {
     const current = link.current;
@@ -1110,7 +1176,7 @@ export function usePocketMaster() {
 
   /** Re-reads the edit buffer from the pedal and hands it over as a preset file. */
   const exportPreset = useCallback(
-    async (format: 'json' | 'prst' = 'json') => {
+    async () => {
       const current = link.current;
       if (!current || busyRef.current) return;
       try {
@@ -1119,15 +1185,8 @@ export function usePocketMaster() {
         const [payload, index] = [await pedal.readEditBuffer(), await pedal.readCurrentIndex()];
         const names = await pedal.readNames();
         const name = (names[index] ?? '').trim();
-        if (format === 'prst') {
-          // The .prst SonicLink opens ("P33-Flicker.prst"); only the Smart Box has one here.
-          const fileName = `${presetLabel(index)}-${(name || 'preset').replace(/[\\/:*?"<>|]/g, '_')}.prst`;
-          downloadText(writeSmartBoxPrst(payload, name), fileName, 'application/octet-stream');
-          return;
-        }
-        const file = forPedal(presetFile(payload, name), current.profile.pedal);
-        const safe = (name || presetLabel(index)).replace(/[^A-Za-z0-9_-]+/g, '_');
-        downloadJson(file, `${current.profile.pedal}-${presetLabel(index)}-${safe}.json`);
+        // The official Sonicake .prst ("P33-Flicker.prst"), what the pedal's own app opens.
+        downloadText(prstWriter(current.profile.pedal)(payload, name), prstFileName(index, name), 'application/octet-stream');
       } catch (e) {
         if (!(e instanceof LinkClosedError)) patch({ error: message(e) });
       }
@@ -1234,7 +1293,8 @@ export function usePocketMaster() {
     importBackup,
     deleteBackup,
     exportPreset: () => void exportPreset(),
-    exportPrst: () => void exportPreset('prst'),
+    exportPrstSlots,
+    importPrstSlots,
     importPreset,
     downloadBackup,
     clearLog: () => patch({ log: [] }),

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crc8 } from '../src/frame.ts';
-import { parseSmartBoxPrst, SMART_BOX_PRST_LENGTH, writeSmartBoxPrst } from '../src/smart-box-prst.ts';
+import { isSmartBoxPrst, parseSmartBoxPrst, SMART_BOX_PRST_LENGTH, writeSmartBoxPrst } from '../src/smart-box-prst.ts';
 import { decodePreset } from '../src/dump.ts';
 import { fromHex } from '../src/hex.ts';
 import { FakePedal } from './fake-pedal.ts';
@@ -67,4 +67,19 @@ test("another pedal's .prst is refused as not a Smart Box file", () => {
 
 test('a name the pedal cannot store is refused on export', () => {
   assert.throws(() => writeSmartBoxPrst(payload(), 'A name that is far too long'));
+});
+
+test('isSmartBoxPrst recognises the magic by itself, whatever the size, and nothing else', () => {
+  const file = writeSmartBoxPrst(payload(), 'Flicker');
+  assert.equal(isSmartBoxPrst(file), true);
+  assert.equal(isSmartBoxPrst(file.subarray(0, 20)), true);
+  assert.equal(isSmartBoxPrst(new Uint8Array(0)), false);
+  assert.equal(isSmartBoxPrst(new TextEncoder().encode('Pocket Master'.padEnd(20, '\0'))), false);
+});
+
+test('a stored-preset body carries its own tail into the file; an edit buffer gets the constant', () => {
+  const extra = [0x04, 0x00, 0x08, 0x00, 0x09, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x00];
+  const stored = Uint8Array.from([...payload(), ...extra]);
+  assert.deepEqual([...writeSmartBoxPrst(stored, 'A').subarray(0x203)], extra);
+  assert.deepEqual([...writeSmartBoxPrst(payload(), 'A').subarray(0x203)], [4, 0, 8, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
 });

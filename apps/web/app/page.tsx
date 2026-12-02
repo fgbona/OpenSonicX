@@ -177,6 +177,8 @@ export default function EditorPage() {
         onRestore={pm.restore}
         onBackupAll={pm.backupAll}
         onRestoreAll={pm.restoreAll}
+        pedal={pocketPedal}
+        prstBatch={{ names: pm.names, onExport: pm.exportPrstSlots, onImport: pm.importPrstSlots }}
       />
     </>
   );
@@ -280,7 +282,6 @@ export default function EditorPage() {
                 void pm.loadNames();
               }}
               onExport={pm.exportPreset}
-              onExportPrst={pocketPedal === 'smart-box' ? pm.exportPrst : undefined}
               onPickFile={(input) => void files.pick(input)}
               pickLabel={t('act.pickPocket')}
               pickAccept={PRESET_FILE_ACCEPT}
