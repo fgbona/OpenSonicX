@@ -14,7 +14,7 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | A knob on the edit buffer: `11 48` module 0..9, alg 0..7, f32 (module 9: the knobs of a capture) | IR clear `11 23`, capture clear `11 27`, any firmware or bootloader message (never) |
 | Block on/off: `11 49` module 0..8, 0/1; amp-mode switch: `11 49` module 9, 0 (normal) / 1 (capture mode) | Factory reset (`11 3F`, never) |
 | Model swap within a module: `11 47` module, module, code, the code a model of that block in the Smart Box catalog; module 9: the code of a capture (the AMP picker lists the occupied capture slots by name) | Battery-only and unidentified globals records |
-| Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | TONE3000 installs (the panel's Install stays disabled) |
+| Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | |
 | Preset volume: `11 42 01 20 01 00` v, v 0..100 | |
 | Loading a preset slot: `11 43` index 0..99, with the "Discard and load" question over unsaved edits | Sync/Trail switches not yet checked on the unit (below) |
 | Save to a user slot and rename: `11 4A` index 0..49, a 1..10 character printable name, `00 00 00` | The tone assistant |
@@ -29,11 +29,18 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Tuner: the Control Change `B0 3A 7F` / `B0 3A 00`; not read back (the unit does not report it) | Any other Control Change |
 
 The editor shows the notice "Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia,
-volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar e carregar ou renomear slots
-de IR e captura liberados para teste; apagar slot, instalar do TONE3000, restaurar fábrica e o resto ainda
-bloqueados." (EN "Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches,
-settings, EXP/FS, tuner, Organize, import and loading or renaming IR and capture slots enabled for testing;
-deleting a slot, TONE3000 installs, factory reset and the rest still blocked.").
+volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar, carregar ou renomear slots
+de IR e captura e instalar do TONE3000 liberados para teste; apagar slot, restaurar fábrica e o resto
+ainda bloqueados." (EN "Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches,
+settings, EXP/FS, tuner, Organize, import, loading or renaming IR and capture slots and TONE3000 installs
+enabled for testing; deleting a slot, factory reset and the rest still blocked.").
+
+TONE3000 installs use the Pocket Master's flow (search, pick a model, pick the slot and name, "Replace"
+confirmation over an occupied slot) and add no write: the downloaded WAV or converted `.nam` goes out
+as the same `11 21` / `11 25` upload blob through `isSmartBoxUpload`, with session `12 30` and the names
+read back. Like the Pocket Master, nothing is selected afterwards: pick the IR on the IR block, or the
+capture in the AMP model list (which switches to capture mode). Unconfirmed on the unit until the
+checklist in the PR is run.
 
 ### Confirmed on the unit (2026-12-02, checklist I0-I9)
 

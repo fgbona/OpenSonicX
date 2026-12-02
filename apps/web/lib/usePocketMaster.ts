@@ -59,7 +59,7 @@ const SETTLE_MS = 250;
 /** A Smart Box edit is read back once the editor has been quiet this long (a knob drag sends many). */
 const VERIFY_MS = 400;
 
-/** Why the Smart Box's remaining writes (slot deletes, TONE3000 installs, factory reset, the assistant) are disabled (messages.ts smartBox.readOnly). */
+/** Why the Smart Box's remaining writes (slot deletes, factory reset, the assistant) are disabled (messages.ts smartBox.readOnly). */
 export const SMART_BOX_PARTIAL = en['smartBox.readOnly'];
 
 /** One pending Smart Box read-back check per thing an edit sets; a later edit of it replaces the earlier. */

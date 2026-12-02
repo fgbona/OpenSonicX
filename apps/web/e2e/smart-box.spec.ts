@@ -24,7 +24,7 @@ import type { SysexPedal } from './sysex-pedal.ts';
 test.use({ plugged: ['Smart Box'] });
 
 const BLOCKED =
-  'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import and loading or renaming IR and capture slots enabled for testing; deleting a slot, TONE3000 installs, factory reset and the rest still blocked.';
+  'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import, loading or renaming IR and capture slots and TONE3000 installs enabled for testing; deleting a slot, factory reset and the rest still blocked.';
 const EDIT_BUFFER = 0x41;
 const NAMES = 0x40;
 const STORED = 0x4f;
@@ -701,4 +701,144 @@ test('capture mode: the unit switches the AMP, the picker names the capture and 
   await page.keyboard.press('ArrowUp');
   await expect.poll(() => payloads().slice(knobs)[0]?.startsWith('11 48 09 00 00 00')).toBe(true);
   await expect(page.locator('p.alert')).toHaveCount(0);
+});
+
+const API = 'https://www.tone3000.com/api/v1';
+const REFERENCE_DI_SHA = '301399b1faba968f9e9e5d63056bea9bafddcbc1700f3f68bc9ca9c8f39a453a';
+/** A tiny WaveNet capture (the shape of the core's ref_input fixture, 131 made-up weights), built here so no .nam file is needed. */
+const TINY_NAM = JSON.stringify({
+  version: '0.5.4',
+  architecture: 'WaveNet',
+  sample_rate: 48000,
+  metadata: { name: 'Tiny' },
+  config: {
+    layers: [
+      { input_size: 1, condition_size: 1, head_size: 2, channels: 3, kernel_size: 3, dilations: [1, 2], activation: 'Tanh', gated: false, head_bias: false },
+      { input_size: 3, condition_size: 1, head_size: 1, channels: 2, kernel_size: 3, dilations: [8], activation: 'Tanh', gated: false, head_bias: true },
+    ],
+    head: null,
+    head_scale: 0.02,
+  },
+  weights: Array.from({ length: 131 }, () => 0.01),
+});
+
+const tone = (id: number, title: string, format: string) => ({
+  id,
+  title,
+  gear: format === 'ir' ? 'ir' : 'amp',
+  format,
+  makes: [],
+  user: { username: 'tester' },
+  models_count: 2,
+  downloads_count: 7,
+  url: `https://www.tone3000.com/tones/${id}`,
+  images: [],
+  description: '',
+});
+
+/**
+ * The TONE3000 API answered here (nothing leaves the machine, no real token). The capture
+ * conversion's 12 MB reference signal and its web workers are replaced too: a 16-byte signal that
+ * passes the checksum, and a worker that answers each pass with fixed arrays of the right size.
+ */
+async function mockTone3000(page: Page) {
+  await page.addInitScript(
+    ({ sha }) => {
+      localStorage.setItem('pocket-master-editor.tone3000', JSON.stringify({ accessToken: 'mock-token', refreshToken: null, expiresAt: Date.now() + 3_600_000 }));
+      const digest = crypto.subtle.digest.bind(crypto.subtle);
+      crypto.subtle.digest = ((algorithm: AlgorithmIdentifier, data: BufferSource) =>
+        data.byteLength === 16 ? Promise.resolve(Uint8Array.from(sha.match(/../g)!.map((h) => parseInt(h, 16))).buffer) : digest(algorithm, data)) as typeof crypto.subtle.digest;
+      class FakeWorker {
+        onmessage: ((e: { data: unknown }) => void) | null = null;
+        onerror: (() => void) | null = null;
+        postMessage(job: { kind: string }) {
+          const reply =
+            job.kind === 'resample'
+              ? { ok: true, di48: new Float64Array(4) }
+              : job.kind === 'probe'
+                ? { ok: true, response: new Float64Array(4) }
+                : { ok: true, arrays: { arrayA: new Float32Array(128).fill(0.01), arrayB: new Float32Array(2048).fill(0.001), gains: [1, 1, 1, 1] } };
+          setTimeout(() => this.onmessage?.({ data: reply }), 0);
+        }
+        terminate() {}
+      }
+      (window as unknown as { Worker: unknown }).Worker = FakeWorker;
+    },
+    { sha: REFERENCE_DI_SHA },
+  );
+  await page.route(`${API}/tones/search**`, (route) => {
+    const ir = new URL(route.request().url()).searchParams.get('format') === 'ir';
+    const tones = ir ? [tone(7, 'Big Cab IR', 'ir')] : [tone(1, 'Mock Plexi Lead', 'nam')];
+    return route.fulfill({ json: { data: tones, page: 1, total_pages: 1, total: tones.length } });
+  });
+  await page.route(`${API}/models**`, (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          { id: 11, name: 'Clean', size: 'standard', model_url: 'https://www.tone3000.com/files/clean', architecture_version: '1' },
+          { id: 12, name: 'Crunch', size: 'standard', model_url: 'https://www.tone3000.com/files/crunch', architecture_version: '1' },
+        ],
+      },
+    }),
+  );
+  await page.route('https://raw.githubusercontent.com/skyggedans/SonicMaster/**', (route) => route.fulfill({ body: Buffer.alloc(16) }));
+}
+
+async function searchTone3000(page: Page, format: 'Amp captures (NAM)' | 'Cabinet IRs', query: string) {
+  const panel = page.getByRole('region', { name: 'TONE3000' });
+  await panel.getByRole('combobox').selectOption({ label: format });
+  await panel.getByRole('searchbox', { name: 'Search' }).fill(query);
+  await panel.getByRole('button', { name: 'Search', exact: true }).click();
+  return panel.getByRole('listitem').first();
+}
+
+test('TONE3000: Install is enabled on the Smart Box; an IR goes into an occupied slot after the confirmation, over 11 21 and the 12 30 session only', async ({ page, pedal }) => {
+  await mockTone3000(page);
+  await page.route('https://www.tone3000.com/files/**', (route) => route.fulfill({ body: syntheticWav('cab.wav').buffer }));
+  await open(page, pedal);
+  await openDock(page, 'Clones & IRs');
+  const result = await searchTone3000(page, 'Cabinet IRs', 'cab');
+  await expect(result).toContainText('Big Cab IR');
+  await expect(result.getByRole('button', { name: 'Install' })).toBeEnabled();
+  await result.getByRole('button', { name: 'Install' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Install on the pedal' });
+  await dialog.getByLabel('Model').selectOption({ label: 'Crunch (standard)' });
+  await dialog.getByLabel('User IR slot').selectOption({ label: 'Slot 1: Marshal 80' });
+  const install = dialog.getByRole('button', { name: 'Install' });
+  await expect(install).toBeDisabled(); // occupied: nothing goes out until the overwrite is confirmed
+  await dialog.getByLabel(/Replace “Marshal 80”/).check();
+  const readsBefore = pedal.reads.length;
+  await install.click();
+  await expect(dialog.getByText('“Crunch” is in user IR slot 1. Pick it on the IR block.')).toBeVisible({ timeout: 20_000 });
+  expect(pedal.uploads).toEqual(['11 21 0 Crunch']);
+  expect(pedal.irNames[0]).toBe('Crunch');
+  expect(pedal.reads.slice(readsBefore).slice(0, 2)).toEqual([0x30, 0x20]); // session, then the names
+  expect(pedal.writes.filter((h) => parseFrame(fromHex(h)).total > 1)).toHaveLength(112);
+  expect(commands(pedal)).toEqual([]);
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('region', { name: 'Pedal slots' }).getByText('Crunch')).toBeVisible();
+});
+
+test('TONE3000: a capture is converted and installed into an empty capture slot over 11 25; an occupied one needs the confirmation', async ({ page, pedal }) => {
+  await mockTone3000(page);
+  await page.route('https://www.tone3000.com/files/**', (route) => route.fulfill({ body: TINY_NAM }));
+  await open(page, pedal);
+  await openDock(page, 'Clones & IRs');
+  const result = await searchTone3000(page, 'Amp captures (NAM)', 'plexi');
+  await result.getByRole('button', { name: 'Install' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Install on the pedal' });
+  await dialog.getByLabel('Model').selectOption({ label: 'Clean (standard)' });
+  const install = dialog.getByRole('button', { name: 'Install' });
+  await dialog.getByLabel('Profile slot').selectOption({ label: 'Slot 1: Randall SA' });
+  await expect(install).toBeDisabled(); // occupied
+  await dialog.getByLabel('Profile slot').selectOption({ label: 'Slot 3: empty' });
+  await expect(install).toBeEnabled();
+  await install.click();
+  await expect(dialog.getByText('“Clean” is in profile slot 3. Pick it on the AMP block.')).toBeVisible({ timeout: 30_000 });
+  expect(pedal.uploads).toEqual(['11 25 2 Clean']);
+  expect(pedal.profileNames[2]).toBe('Clean');
+  expect(pedal.writes.filter((h) => parseFrame(fromHex(h)).total > 1)).toHaveLength(146);
+  expect(commands(pedal)).toEqual([]); // no mode switch or model pick is sent: the capture is picked on the AMP block
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('region', { name: 'Pedal slots' }).getByText('Clean')).toBeVisible();
 });

@@ -189,7 +189,7 @@ export default function EditorPage() {
           label: 'ws.rack.clones',
           content: (
             <>
-              <Tone3000Panel connected={connected} busy={pm.busy !== null || readOnly !== null} irNames={pm.irNames} profileNames={pm.profileNames} exclusive={pm.exclusive} error={pm.error} />
+              <Tone3000Panel connected={connected} busy={pm.busy !== null} irNames={pm.irNames} profileNames={pm.profileNames} exclusive={pm.exclusive} error={pm.error} />
               <SlotsPanel
                 connected={connected}
                 busy={pm.busy !== null}

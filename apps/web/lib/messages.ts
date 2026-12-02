@@ -54,7 +54,7 @@ export const en = {
   'act.group': 'Preset actions',
   'ws.controlsNone': 'The Pocket Master has nothing to set here: this tab holds the Matribox’s footswitch, knob, expression and drum settings.',
   'smartBox.readOnly':
-    'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import and loading or renaming IR and capture slots enabled for testing; deleting a slot, TONE3000 installs, factory reset and the rest still blocked.',
+    'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import, loading or renaming IR and capture slots and TONE3000 installs enabled for testing; deleting a slot, factory reset and the rest still blocked.',
   'smartBox.captureHint': 'To play a capture, pick it in the model list of the AMP block.',
   'smartBox.noSlotClear': 'Smart Box: deleting an IR or capture slot is never sent (it can stop the unit saving slots until it is switched off and on). Load over the slot or rename it instead.',
   'smartBox.globalsNotTaken': 'Smart Box: not applied: {left}. The screen shows what the unit holds now; nothing was sent again.',
@@ -827,7 +827,7 @@ export const pt: Record<MessageKey, string> = {
   'act.group': 'Ações do preset',
   'ws.controlsNone': 'A Pocket Master não tem nada para ajustar aqui: esta aba guarda os ajustes de footswitch, knobs, expressão e bateria da Matribox.',
   'smartBox.readOnly':
-    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar e carregar ou renomear slots de IR e captura liberados para teste; apagar slot, instalar do TONE3000, restaurar fábrica e o resto ainda bloqueados.',
+    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar, carregar ou renomear slots de IR e captura e instalar do TONE3000 liberados para teste; apagar slot, restaurar fábrica e o resto ainda bloqueados.',
   'smartBox.captureHint': 'Para tocar uma captura, escolha-a na lista de modelos do bloco AMP.',
   'smartBox.noSlotClear': 'Smart Box: apagar um slot de IR ou captura nunca é enviado (pode impedir a unidade de gravar slots até ser desligada e ligada). Carregue por cima do slot ou renomeie-o.',
   'smartBox.globalsNotTaken': 'Smart Box: não aplicado: {left}. A tela mostra o que a unidade tem agora; nada foi reenviado.',
