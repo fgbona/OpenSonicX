@@ -62,8 +62,9 @@ truth. Design notes: [docs/design/workstation-ui.md](docs/design/workstation-ui.
   A report lists every block: kept on the same gear, approximated, a generic model of the same
   kind, or not converted and why (user IRs, captured profiles and the Matribox's knob, footswitch,
   CTRL and expression assignments are not carried over). It downloads as the target's own preset
-  file. Importing the other pedal's file opens the same conversion, and "Load into the edit
-  buffer" puts the result on the connected pedal without saving it.
+  file. Importing another pedal's file (Import, or dropped on Backups) needs no conversion step:
+  it is converted in memory and opens the same import dialog as a native file, with a collapsed
+  conversion report and an optional "Download converted (.prst)"; confirming loads it as usual.
 - **Organize…** (both pedals, in the preset list) reorders slots, for example for a setlist. Drag
   rows, use the arrows or Alt+Up/Down, or swap two; Apply lists every slot change and asks first.
   The slots that change are backed up first, then each is written and read back; it stops at the

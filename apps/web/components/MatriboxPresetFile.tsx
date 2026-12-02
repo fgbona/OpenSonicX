@@ -6,8 +6,8 @@ import { MB_CATALOG, MB_PRESET_COUNT, mbAssignments, mbPresetLabel, resolveMbPre
 import { downloadJson, downloadText } from '@/lib/backupStore';
 import { mbBackupFileName } from '@/lib/matriboxBackups';
 import { mbPrstFileName, parseMbPresetFile } from '@/lib/matriboxPresetFile';
-import { readOtherPedalFile, type ConvertSource } from '@/lib/convertPreset';
-import { useConvertPreset } from './ConvertPreset';
+import { convertOtherPedalFile, type Conversion } from '@/lib/convertPreset';
+import { ConversionNotice, useConvertPreset } from './ConvertPreset';
 import type { Matribox } from '@/lib/useMatribox';
 import { Dialog } from './Dialog';
 import { useI18n } from './I18n';
@@ -32,29 +32,17 @@ export function useMatriboxPresetFile(mb: Matribox): {
   const [target, setTarget] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
   const [done, setDone] = useState(false);
-  // A preset file of another pedal picked in Import: offered as a conversion instead.
-  const [incoming, setIncoming] = useState<ConvertSource | null>(null);
+  // The conversion of a file of another pedal waiting in the import dialog (null for a Matribox file).
+  const [conversion, setConversion] = useState<Conversion | null>(null);
   const unit = mb.unit;
   const importing = mb.busy === 'Importing';
   const label = mbPresetLabel(target);
   const converter = useConvertPreset({
-    pedal: 'matribox',
     loaded: async () => {
       const preset = await mb.readEditBuffer();
       return preset && { kind: 'matribox', preset, name: preset.name };
     },
-    incoming,
-    onIncomingClose: () => setIncoming(null),
-    onLoad: async (converted) => {
-      if (converted.kind !== 'matribox') return false;
-      mb.clearError();
-      const result = await mb.apply(converted.preset.chain.map(({ slot: _, ...block }) => block));
-      if ('error' in result) return false;
-      mb.setVolume(mbAssignments(converted.preset).volume);
-      return true;
-    },
     busy: mb.busy !== null,
-    error: mb.error,
   });
 
   const exportPreset = async () => {
@@ -69,13 +57,23 @@ export function useMatriboxPresetFile(mb: Matribox): {
     setTarget(unit?.current ?? 0);
     setConfirmed(false);
     setDone(false);
+    setConversion(null);
     const bytes = new Uint8Array(await chosen.arrayBuffer());
     try {
       setPicked({ file: chosen.name, preset: parseMbPresetFile(bytes) });
     } catch (e) {
-      const other = readOtherPedalFile('matribox', bytes);
-      if (other) setIncoming(other);
-      else setPicked({ file: chosen.name, error: e instanceof Error ? e.message : String(e) });
+      // A file of another pedal is converted in memory and goes to the same import dialog (slot, backup, confirmation).
+      let error = e;
+      try {
+        const converted = convertOtherPedalFile('matribox', bytes);
+        if (converted) {
+          setConversion(converted);
+          return setPicked({ file: chosen.name, preset: converted.target.preset as MbPreset });
+        }
+      } catch (conversionError) {
+        error = conversionError;
+      }
+      setPicked({ file: chosen.name, error: error instanceof Error ? error.message : String(error) });
     }
   };
   const close = () => setPicked(null);
@@ -154,6 +152,7 @@ export function useMatriboxPresetFile(mb: Matribox): {
                     ))}
                   </select>
                 </label>
+                {conversion && <ConversionNotice conversion={conversion} />}
                 {mb.edited && <p className="small">{t('mb.importEdited', { slot: mbPresetLabel(unit.current) })}</p>}
                 <label className="mb-confirm">
                   <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} disabled={importing} />

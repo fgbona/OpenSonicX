@@ -16,11 +16,16 @@ import {
   parseMatriboxPrst,
   parsePrstFile,
   parseSmartBoxPrst,
+  parseMbPreset,
   presetFile,
   smartBoxCatalog,
   toHex,
+  writeMatriboxPrst,
+  writePocketMasterPrst,
   writeSmartBoxPrst,
 } from '@pocket-master/core';
+import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
+import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { expect, loadedPreset, openDock, test } from './fixtures.ts';
 import type { SysexPedal } from './sysex-pedal.ts';
 
@@ -624,13 +629,14 @@ test('two .prst files are imported into chosen slots: each slot is backed up fir
   ]);
 });
 
-test('a Pocket Master file goes through the conversion: TWD-P 1x10 is mapped, never sent, then saved to a slot', async ({ page, pedal }) => {
+test('a Pocket Master file picked in Import converts in one step: TWD-P 1x10 is mapped, never sent, then saved to a slot', async ({ page, pedal }) => {
   await open(page, pedal);
   await page.getByLabel(PICK).setInputFiles(twdPFile());
-  const dialog = page.getByRole('dialog', { name: 'Convert to the Smart Box' });
+  const dialog = page.getByRole('dialog', { name: 'Import a preset' });
+  await dialog.locator('.convert-notice summary').click();
   await expect(dialog.getByRole('listitem').filter({ hasText: /^IR TWD-P 1x10/ })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Load into the edit buffer' }).click();
-  await expect(dialog.getByRole('status')).toHaveText('Loaded into the Smart Box’s edit buffer, not saved: save it as usual to keep it.');
+  await dialog.getByRole('button', { name: 'Load into the pedal' }).click();
+  await expect(dialog.getByText(/is loaded into the edit buffer/)).toBeVisible();
   const ir = onUnit(pedal).chain.find((b) => b.key === 'ir')!;
   expect(ir.code).not.toBe(TWD_P_1X10);
   expect(findModel('ir', ir.code, smartBoxCatalog)?.code).toBe(ir.code);
@@ -644,6 +650,39 @@ test('a Pocket Master file goes through the conversion: TWD-P 1x10 is mapped, ne
   await save.getByRole('button', { name: 'Save to P50' }).click();
   await expect(page.getByText('Saved to P50 as “TWD LEAD” and checked on the pedal.')).toBeVisible();
   expect(decodePreset(pedal.pedal.slots[49]!, 'smart-box').chain.find((b) => b.key === 'ir')!.code).toBe(ir.code);
+});
+
+test('Smart Box: a Matribox .prst picked in Import loads in one step, converted, never saved', async ({ page, pedal }) => {
+  await open(page, pedal);
+  const mb = Buffer.from(writeMatriboxPrst(parseMbPreset(new FakeMatribox().editBuffer)));
+  await page.getByLabel(PICK).setInputFiles({ name: 'mb.prst', mimeType: 'application/octet-stream', buffer: mb });
+  const dialog = page.getByRole('dialog', { name: 'Import a preset' });
+  await expect(page.getByRole('dialog', { name: 'Convert to the Smart Box' })).toHaveCount(0);
+  await expect(dialog.locator('.convert-notice')).toContainText('Matribox II Pro preset, converted for the Smart Box');
+  await expect(dialog.getByRole('button', { name: 'Download converted (.prst)' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Load into the pedal' }).click();
+  await expect(dialog.getByText(/is loaded into the edit buffer/)).toBeVisible();
+  expect(saves(pedal)).toEqual([]);
+});
+
+test('Smart Box: a Pocket Master .prst picked in Import loads in one step, converted', async ({ page, pedal }) => {
+  await open(page, pedal);
+  const pm = Buffer.from(writePocketMasterPrst(new FakePedal().editBuffer, 'Lead'));
+  await page.getByLabel(PICK).setInputFiles({ name: 'pm.prst', mimeType: 'application/octet-stream', buffer: pm });
+  const dialog = page.getByRole('dialog', { name: 'Import a preset' });
+  await expect(dialog.locator('.convert-notice')).toContainText('Pocket Master preset, converted for the Smart Box');
+  await dialog.getByRole('button', { name: 'Load into the pedal' }).click();
+  await expect(dialog.getByText('“Lead” is loaded into the edit buffer')).toBeVisible();
+  expect(saves(pedal)).toEqual([]);
+});
+
+test('Smart Box: a Pocket Master .prst dropped on Backups opens the same converted import dialog', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openDock(page, 'Backups');
+  const pm = Buffer.from(writePocketMasterPrst(new FakePedal().editBuffer, 'Lead'));
+  await backupsRegion(page).locator('input[type=file]').setInputFiles({ name: 'pm.prst', mimeType: 'application/octet-stream', buffer: pm });
+  const dialog = page.getByRole('dialog', { name: 'Import a preset' });
+  await expect(dialog.locator('.convert-notice')).toContainText('Pocket Master preset, converted for the Smart Box');
 });
 
 test('a save the unit did not store as edited is named, in English', async ({ page, pedal }) => {
