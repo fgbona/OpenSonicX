@@ -100,3 +100,10 @@ test('translateError translates the edit-check errors of both pedals, also insid
   assert.equal(translateError('pt', 'the pedal did not take every edit (preset volume); nothing was saved'), 'O pedal não aceitou todas as edições (preset volume); nada foi salvo.');
   assert.equal(translateError('en', 'The Matribox did not take every edit (CAB model).'), 'The Matribox did not take every edit (CAB model).');
 });
+
+test('translateError translates the copy and footswitch-limit errors of the core', () => {
+  assert.equal(translateError('pt', 'copied, but P32 does not hold the same preset as P01'), 'Copiado, mas o P32 não tem o mesmo preset que o P01.');
+  assert.equal(translateError('pt', 'the pedal reported that the copy failed; P32 was not changed'), 'O pedal informou que a cópia falhou; o P32 não foi alterado.');
+  assert.equal(translateError('pt', 'FS1 already controls 3 blocks (the Smart Box maximum); nothing was sent'), 'FS1 já controla 3 blocos (máximo da Smart Box); nada foi enviado.');
+  assert.equal(translateError('en', 'copied, but P32 does not hold the same preset as P01'), 'Copied, but P32 does not hold the same preset as P01.');
+});

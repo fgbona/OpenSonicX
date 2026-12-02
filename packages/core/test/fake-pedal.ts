@@ -2,6 +2,7 @@ import { parseFrame } from '../src/frame.ts';
 import { Reassembler } from '../src/reassembler.ts';
 import { catalogFor, findCloneModel, findModel, blockByModule, CLONE_MODULE } from '../src/catalog.ts';
 import { decodePresetNames } from '../src/slots.ts';
+import { SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH } from '../src/profile.ts';
 import type { Pedal } from '../src/backup.ts';
 import { readCapture } from './capture.ts';
 
@@ -37,6 +38,13 @@ function recordAt(payload: Uint8Array, tag: number): number {
   throw new Error(`record 0x${tag.toString(16)} not found`);
 }
 
+/** Offset of the footswitch masks (group 0x0003: u32 FS1, u32 FS2): the top-level records are walked, not searched. */
+function footswitchAt(payload: Uint8Array): number {
+  const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+  for (let o = 6 + view.getUint16(4, true); o + 4 <= payload.length; o += 4 + view.getUint16(o + 2, true)) if (view.getUint16(o, true) === 3) return o + 4;
+  throw new Error('footswitch group not found');
+}
+
 export interface FakeOptions {
   /** Selecting index i loads i + 1 instead (a wrong-slot bug). */
   wrongSelect?: boolean;
@@ -65,6 +73,7 @@ export interface FakeOptions {
 /** Smart Box-only model codes the simulated Smart Box's presets use (SonicMaster ids 326 and 710). */
 export const SMART_BOX_AMP = 0x07000028;
 export const SMART_BOX_DLY = 0x0b000018;
+const popcount = (n: number) => n.toString(2).replace(/0/g, '').length;
 const AMP_MODULE = 3;
 const DLY_MODULE = 7;
 
@@ -169,6 +178,13 @@ export class FakePedal implements Pedal {
         const spec = model?.params.find((s) => s.alg === alg);
         v.setFloat32(params + 4 * alg, spec ? (spec.default ?? spec.min ?? 0) : 0, true);
       }
+    } else if (cmd === 0x4d) {
+      // 11 4D switch module on: one bit of FS1's (switch 0) or FS2's (switch 1) mask.
+      const at = footswitchAt(this.editBuffer) + 4 * p[2]!;
+      const mask = v.getUint32(at, true);
+      // Like the unit (2026-12-01): a fourth block on one footswitch is acknowledged and not taken.
+      if (p[4] && this.options.smartBox && !(mask & (1 << p[3]!)) && popcount(mask) >= SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH) return;
+      v.setUint32(at, p[4] ? mask | (1 << p[3]!) : mask & ~(1 << p[3]!), true);
     } else if (cmd === 0x44) {
       this.editBuffer.set(p.subarray(2, 11), recordAt(this.editBuffer, TAG.CHAIN));
     } else if (cmd === 0x42) {

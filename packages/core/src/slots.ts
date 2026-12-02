@@ -25,12 +25,15 @@ export function setPresetVolume(value: number): Uint8Array {
 
 export const BPM_RANGE = { min: 40, max: 260 } as const;
 
-/*
- * No BPM write: SonicMaster's `11 42 02 20 01 00 lo hi` (and length 2/4, u8, u32 and float32
- * variants) is ignored by the owner's unit (V1.3.3, 2026-11-19): the dump keeps 120 and the
- * modified flag stays clear, while a volume write on the same path sets both. The BPM is read
- * from the dump's 0x2002 record only.
+/**
+ * The preset's BPM: SonicMaster's `11 42 02 20 01 00 lo hi` (u16, little endian). Firmware V1.3.3
+ * of the Pocket Master ignores it (the dump keeps 120 and the modified flag stays clear), so only
+ * the Smart Box's allowlist lets it out, and every one is read back from the edit buffer's 0x2002.
  */
+export function setPresetBpm(bpm: number): Uint8Array {
+  if (!Number.isInteger(bpm) || bpm < BPM_RANGE.min || bpm > BPM_RANGE.max) throw new Error(`BPM must be a whole number ${BPM_RANGE.min}..${BPM_RANGE.max}`);
+  return buildFrame([MessageType.SET, PresetCommand.VOLUME, 0x02, 0x20, 0x01, 0x00, bpm & 0xff, bpm >>> 8]);
+}
 
 /** 1..10 printable ASCII characters, zero padded to 10 bytes. */
 export function encodeName(name: string): number[] {

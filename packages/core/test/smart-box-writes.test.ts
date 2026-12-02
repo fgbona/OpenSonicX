@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isUnconfirmedParam, findModel, smartBoxCatalog } from '../src/catalog.ts';
 import { profileClearBlob, profileRenameBlob } from '../src/clo/codec.ts';
-import { selectModel, setAmpMode, setBlockOn, setChain, setParam } from '../src/commands.ts';
+import { selectModel, setAmpMode, setBlockOn, setChain, setFootswitch, setParam } from '../src/commands.ts';
 import { decodePreset } from '../src/dump.ts';
 import { applyEdit, describeEdits, editsNotTaken, type Edit } from '../src/edit.ts';
 import { buildFrame, parseFrame } from '../src/frame.ts';
@@ -11,7 +11,7 @@ import { toHex } from '../src/hex.ts';
 import { chunkFrames, irClearBlob, irRenameBlob } from '../src/ir-upload.ts';
 import { PocketMasterLink, type MidiPort } from '../src/link.ts';
 import { isSmartBoxWrite, SMART_BOX_WRITE_REFUSED } from '../src/profile.ts';
-import { copyPreset, savePreset, selectPreset, setPresetVolume, tunerMessage } from '../src/slots.ts';
+import { copyPreset, savePreset, selectPreset, setPresetBpm, setPresetVolume } from '../src/slots.ts';
 import { FakePedal, SMART_BOX_DLY } from './fake-pedal.ts';
 
 /** A link over a port that records what it sends and acknowledges every write with 14 08 00. */
@@ -46,6 +46,10 @@ const ALLOWED = {
   'model 11 47': selectModel(7, SMART_BOX_DLY),
   'chain 11 44': setChain([8, 7, 6, 2, 3, 4, 5, 1, 0]),
   'preset volume 11 42 01': setPresetVolume(100),
+  'BPM 11 42 02': setPresetBpm(120),
+  'footswitch 11 4D': setFootswitch('fs1', 2, true),
+  'global 11 11': setGlobal('masterVolume', 50),
+  'EXP/FS target 11 17': setExpFsTarget('exp', 1),
 };
 const ALLOWED_PRESET_OPS = {
   'select 11 43': selectPreset(49),
@@ -55,20 +59,18 @@ const ALLOWED_PRESET_OPS = {
 };
 
 const REFUSED = {
-  'BPM 11 42 02': buildFrame([0x11, 0x42, 0x02, 0x20, 0x01, 0x00, 120, 0]),
-  'footswitch 11 4D': buildFrame([0x11, 0x4d, 0, 0, 0, 0, 7, 0, 0, 0, 1, 0, 0, 0]),
-  'global 11 11': setGlobal('masterVolume', 50),
-  'EXP/FS target 11 17': setExpFsTarget('exp', 1),
+  'global 11 11, an unidentified record 08 04': buildFrame([0x11, 0x11, 0x08, 0x04, 0, 0, 1, 0, 0, 0]),
+  'global 11 11, master volume 101': buildFrame([0x11, 0x11, 0x02, 0x02, 0, 0, 101, 0, 0, 0]),
+  'footswitch 11 4D, module 9': buildFrame([0x11, 0x4d, 0, 9, 1]),
   'factory reset 11 3F': factoryReset(),
   'IR clear 11 23': chunkFrames(irClearBlob(0))[0]!,
   'IR rename 11 22': chunkFrames(irRenameBlob(0, 'x'))[0]!,
   'capture clear 11 27': chunkFrames(profileClearBlob(0))[0]!,
   'capture rename 11 26': chunkFrames(profileRenameBlob(0, 'x'))[0]!,
   'amp mode 11 49 module 9': setAmpMode(true),
-  'tuner CC 58': tunerMessage(true),
 };
 
-test('the Smart Box allowlist takes live edits, chain, volume, select, save and copy only', () => {
+test('the Smart Box allowlist takes live edits, chain, volume, BPM, footswitch, settings, select, save and copy only', () => {
   for (const [what, bytes] of Object.entries({ ...ALLOWED, ...ALLOWED_PRESET_OPS })) assert.ok(isSmartBoxWrite(bytes), what);
   for (const [what, bytes] of Object.entries(REFUSED)) assert.equal(isSmartBoxWrite(bytes), false, what);
 });
@@ -136,19 +138,18 @@ test('a Smart Box link sends the allowed writes, each once', async () => {
 
 test('a Smart Box link refuses every other write, before anything is queued, and sends nothing', async () => {
   const { sent, link } = recordingLink('smart-box');
-  for (const what of ['BPM 11 42 02', 'global 11 11', 'EXP/FS target 11 17', 'amp mode 11 49 module 9'] as const) {
+  for (const what of ['global 11 11, an unidentified record 08 04', 'footswitch 11 4D, module 9', 'amp mode 11 49 module 9'] as const) {
     assert.throws(() => link.edit(REFUSED[what]), { message: SMART_BOX_WRITE_REFUSED }, what);
   }
   await assert.rejects(link.presetOperation(raw(0x4a, ...u32(50), ...name10('Scratch'), 0, 0, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'save to F01');
   await assert.rejects(link.presetOperation(raw(0x4b, 50, 0, 3, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'copy over F01');
-  await assert.rejects(link.setTuner(true), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(link.factoryReset(), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(link.upload(irRenameBlob(0, 'x'), 4), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(link.upload(irClearBlob(0), 4), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(link.upload(profileClearBlob(0), 3), { message: SMART_BOX_WRITE_REFUSED });
   assert.deepEqual(sent, []);
   assert.equal(toHex((await link.request(0x43)).payload), '12 43 01 00', 'reads still work');
-  assert.equal(link.allows(REFUSED['BPM 11 42 02']), false);
+  assert.equal(link.allows(REFUSED['global 11 11, an unidentified record 08 04']), false);
   assert.equal(link.allows(ALLOWED['param 11 48']), true);
   link.close();
 });

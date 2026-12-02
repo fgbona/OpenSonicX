@@ -1,4 +1,4 @@
-import { buildFrame } from './frame.ts';
+import { buildFrame, parseFrame } from './frame.ts';
 import { MessageType, Query } from './queries.ts';
 
 /**
@@ -93,6 +93,50 @@ export function setExpFsTarget(slot: 'exp' | 'fs' | 'fs1' | 'fs2', value: number
   return buildFrame([MessageType.SET, register, sub, value]);
 }
 
+/**
+ * What the Smart Box's allowlist lets `11 11` write (firmware V1.0.6, probe 2026-12-01): the records
+ * identified there, each with its range. Left out: battery-only (06 02, meaning from SonicMaster only),
+ * the firmware record and the records nothing names (02 01, 01 02, 03 04, 08 04, 09 04): those are
+ * only ever read, and a per-field write never touches them. Backlight is 0..10: the unit reports 5.
+ */
+export const SMART_BOX_GLOBAL_LIMITS: { readonly [K in GlobalSetting]?: { readonly min: number; readonly max: number } } = {
+  masterVolume: { min: 0, max: 100 },
+  inputLevel: LEVEL,
+  fxRecLevel: LEVEL,
+  monitorLevel: LEVEL,
+  btRecLevel: LEVEL,
+  mode: FLAG,
+  reamp: FLAG,
+  expFsType: { min: 0, max: 2 },
+  backlight: { min: 0, max: 10 },
+  eco: FLAG,
+  bootProtection: FLAG,
+};
+
+/** The setting and signed value an `11 11` frame writes, or null for another payload or an unknown address. */
+export function decodeGlobalWrite(payload: Uint8Array): { readonly setting: GlobalSetting; readonly value: number } | null {
+  if (payload[0] !== MessageType.SET || payload[1] !== SET_GLOBAL || payload.length !== SETTING_LENGTH) return null;
+  const setting = (Object.keys(GLOBAL_SETTINGS) as GlobalSetting[]).find((k) => GLOBAL_SETTINGS[k].address[0] === payload[2] && GLOBAL_SETTINGS[k].address[1] === payload[3]);
+  if (!setting) return null;
+  return { setting, value: new DataView(payload.buffer, payload.byteOffset, payload.byteLength).getInt32(6, true) };
+}
+
+/**
+ * True for a settings or EXP/FS target write the Smart Box may receive: `11 11 a0 a1 00 00 <int32>`
+ * for an identified record with its value in range, `11 17 01 v` (v 0..7) or `11 16 00|02|04 v`
+ * (v 0..17). Never the factory reset: `11 3F` is not here.
+ */
+export function isSmartBoxGlobalWrite(payload: Uint8Array): boolean {
+  if (payload[0] !== MessageType.SET) return false;
+  if (payload[1] === SET_GLOBAL) {
+    const write = decodeGlobalWrite(payload);
+    const limits = write ? SMART_BOX_GLOBAL_LIMITS[write.setting] : undefined;
+    return write !== null && limits !== undefined && payload[4] === 0 && payload[5] === 0 && write.value >= limits.min && write.value <= limits.max;
+  }
+  if (!isGlobalWrite(payload)) return false;
+  return (payload[3] as number) <= (payload[1] === EXP_REGISTER ? EXP_TARGETS : FS_TARGETS).length - 1;
+}
+
 const TARGET_LENGTH = 4;
 const SETTING_LENGTH = 10;
 
@@ -106,6 +150,32 @@ export function isGlobalWrite(payload: Uint8Array): boolean {
   if (payload[1] === EXP_REGISTER) return payload.length === TARGET_LENGTH && payload[2] === 0x01;
   if (payload[1] === FS_REGISTER) return payload.length === TARGET_LENGTH && [0x00, 0x02, 0x04].includes(payload[2] as number);
   return false;
+}
+
+const hexPair = (key: string) =>
+  key
+    .split(':')
+    .map((n) => Number(n).toString(16).toUpperCase().padStart(2, '0'))
+    .join(' ');
+
+/**
+ * Checks a re-read settings reply against the one before the writes: every written setting holds
+ * its value, and every other record is byte for byte as it was (the unit changed nothing on its own).
+ * `notTaken` names the settings that did not take; `changedElsewhere` the records ("08 04") that
+ * moved, appeared or vanished without being written. The later write to a setting is the one checked.
+ */
+export function globalsNotTaken(before: Uint8Array, after: Uint8Array, writes: readonly Uint8Array[]): { readonly notTaken: GlobalSetting[]; readonly changedElsewhere: string[] } {
+  const wanted = new Map<string, { setting: GlobalSetting; value: number }>();
+  for (const frame of writes) {
+    const w = decodeGlobalWrite(parseFrame(frame).payload);
+    if (w) wanted.set(GLOBAL_SETTINGS[w.setting].address.join(':'), w);
+  }
+  const was = globalRecords(before) ?? new Map<string, Uint8Array>();
+  const now = globalRecords(after) ?? new Map<string, Uint8Array>();
+  const notTaken = [...wanted].filter(([key, w]) => now.get(key)?.[0] !== (w.value & 0xff)).map(([, w]) => w.setting);
+  const same = (a?: Uint8Array, b?: Uint8Array) => a !== undefined && b !== undefined && a.length === b.length && a.every((x, i) => x === b[i]);
+  const changedElsewhere = [...new Set([...was.keys(), ...now.keys()])].filter((key) => !wanted.has(key) && !same(was.get(key), now.get(key))).map(hexPair);
+  return { notTaken, changedElsewhere };
 }
 
 /** Restores every setting and preset to factory state; the pedal reboots and drops the link. */

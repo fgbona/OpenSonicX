@@ -4,6 +4,7 @@
  * It runs in the Playwright process; e2e/fixtures.ts bridges it to the page's fake Web MIDI.
  */
 import { buildFrame, fromHex, parseFrame } from '@pocket-master/core';
+import { applyGlobalWrite, SMART_BOX_GLOBALS } from '../../../packages/core/test/fake-globals.ts';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 
 const GET = 0x12;
@@ -15,17 +16,6 @@ const GLOBALS = fromHex(
   '12 10 01 01 04 00 03 03 01 01 02 01 04 00 02 00 00 00 02 02 04 00 3C 00 00 00 01 02 01 00 00 03 ' +
     '02 01 00 64 01 03 01 00 FD 01 04 01 00 00 02 04 01 00 00 03 04 01 00 01 04 04 01 00 01 05 04 01 ' +
     '00 00 05 02 01 00 01',
-);
-
-/**
- * A Smart Box settings reply as firmware V1.0.6 sends it (107 bytes): the Pocket Master's records plus
- * 06 04 re-amp, 04 02 ECO, 01 05 EXP/FS type, 08 04, 09 04 and 06 02 (shape from the 2026-12-01 probe).
- */
-const SMART_BOX_GLOBALS = fromHex(
-  '12 10 01 01 04 00 06 00 01 01 02 01 04 00 01 00 00 00 02 02 04 00 3C 00 00 00 01 02 01 00 00 03 ' +
-    '02 01 00 05 01 03 01 00 00 01 04 01 00 00 02 04 01 00 00 03 04 01 00 01 04 04 01 00 01 05 04 01 ' +
-    '00 00 06 04 01 00 00 04 02 01 00 00 01 05 01 00 00 08 04 06 00 02 00 0C 00 0D 00 09 04 02 00 00 ' +
-    '00 05 02 01 00 01 06 02 01 00 00',
 );
 
 const u32 = (v: number) => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff];
@@ -42,6 +32,10 @@ export class SysexPedal {
   readonly pedal: FakePedal;
   /** The 12 10 reply; tests can change the firmware version in it. */
   globals: Uint8Array;
+  /** The unit acknowledges settings writes but keeps its values (a write that did not take). */
+  ignoresGlobals = false;
+  /** The EXP/FS target writes received (11 16 / 11 17), as hex: the unit does not report them. */
+  readonly targets: string[] = [];
   /** Every message received that was not a read query (a set, an acknowledged write, a Control Change), as hex. */
   readonly writes: string[] = [];
   /** `smartBox`: a simulated Smart Box (its own models in every slot, its settings reply). */
@@ -72,7 +66,9 @@ export class SysexPedal {
     if (p[1] === 0x43) await this.pedal.selectPreset(p[2]!);
     else if (p[1] === 0x4b) this.#copy(p[2]! | (p[3]! << 8), p[4]! | (p[5]! << 8));
     else if (p[1] === 0x4a) await this.pedal.savePreset(p[2]!, String.fromCharCode(...p.subarray(6, 16)).replace(/\0.*$/, ''));
-    else if ([0x42, 0x44, 0x47, 0x48, 0x49].includes(p[1]!)) await this.pedal.sendEdits([sysex]);
+    else if ([0x42, 0x44, 0x47, 0x48, 0x49, 0x4d].includes(p[1]!)) await this.pedal.sendEdits([sysex]);
+    else if (p[1] === 0x11 && !this.ignoresGlobals) this.globals = applyGlobalWrite(this.globals, sysex);
+    else if (p[1] === 0x16 || p[1] === 0x17) this.targets.push(hex);
     else if (p[1] === 0x23 || p[1] === 0x27) {
       // 11 23 / 11 27: one-chunk clear of a user IR / profile slot, then the flash-write notice.
       (p[1] === 0x23 ? this.irNames : this.profileNames)[p[2]!] = '';

@@ -22,13 +22,24 @@ test("the link's refusal, the notice and a read-back mismatch read in Portuguese
   assert.match(translateError('pt', SMART_BOX_WRITE_REFUSED), /^Smart Box: esta gravação ainda está bloqueada nesta versão de testes/);
   assert.equal(
     translateError('pt', SMART_BOX_PARTIAL),
-    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, Organizar e importar liberados para teste; ajustes, afinador, slots de IR e captura e o resto ainda bloqueados.',
+    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar e importar liberados para teste; slots de IR e captura, restaurar fábrica e o resto ainda bloqueados.',
   );
   assert.equal(
     translateError('pt', 'Smart Box: the unit did not take DLY Time, AMP model. The screen shows what it holds now; nothing was sent again.'),
     'Smart Box: a unidade não aceitou DLY Time, AMP model. A tela mostra o que ela tem agora; nada foi reenviado.',
   );
   assert.equal(translateError('pt', 'Smart Box: the unit did not load P50 (it is on P03). Nothing was sent again.'), 'Smart Box: a unidade não carregou P50 (está em P03). Nada foi reenviado.');
+});
+
+test('a settings read-back mismatch reads in Portuguese', () => {
+  assert.equal(
+    translateError('pt', 'Smart Box: not applied: Master, Backlight. The screen shows what the unit holds now; nothing was sent again.'),
+    'Smart Box: não aplicado: Master, Backlight. A tela mostra o que a unidade tem agora; nada foi reenviado.',
+  );
+  assert.equal(
+    translateError('pt', 'Smart Box: the unit also changed settings that were not written (08 04). The screen shows what it holds now.'),
+    'Smart Box: a unidade também mudou ajustes que não foram gravados (08 04). A tela mostra o que ela tem agora.',
+  );
 });
 
 test('Convert lists the Smart Box, and its own files convert to the other pedals', () => {
