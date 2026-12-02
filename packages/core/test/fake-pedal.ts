@@ -2,6 +2,7 @@ import { parseFrame } from '../src/frame.ts';
 import { Reassembler } from '../src/reassembler.ts';
 import { catalogFor, findCloneModel, findModel, blockByModule, CLONE_MODULE } from '../src/catalog.ts';
 import { decodePresetNames } from '../src/slots.ts';
+import { SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH } from '../src/profile.ts';
 import type { Pedal } from '../src/backup.ts';
 import { readCapture } from './capture.ts';
 
@@ -72,6 +73,7 @@ export interface FakeOptions {
 /** Smart Box-only model codes the simulated Smart Box's presets use (SonicMaster ids 326 and 710). */
 export const SMART_BOX_AMP = 0x07000028;
 export const SMART_BOX_DLY = 0x0b000018;
+const popcount = (n: number) => n.toString(2).replace(/0/g, '').length;
 const AMP_MODULE = 3;
 const DLY_MODULE = 7;
 
@@ -180,6 +182,8 @@ export class FakePedal implements Pedal {
       // 11 4D switch module on: one bit of FS1's (switch 0) or FS2's (switch 1) mask.
       const at = footswitchAt(this.editBuffer) + 4 * p[2]!;
       const mask = v.getUint32(at, true);
+      // Like the unit (2026-12-01): a fourth block on one footswitch is acknowledged and not taken.
+      if (p[4] && this.options.smartBox && !(mask & (1 << p[3]!)) && popcount(mask) >= SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH) return;
       v.setUint32(at, p[4] ? mask | (1 << p[3]!) : mask & ~(1 << p[3]!), true);
     } else if (cmd === 0x44) {
       this.editBuffer.set(p.subarray(2, 11), recordAt(this.editBuffer, TAG.CHAIN));

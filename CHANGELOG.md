@@ -9,6 +9,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Sonicake Smart Box (found on the unit, 2026-12-01): copying a preset (P01 to P32) failed once with "copied, but P32 does not hold the same preset as P01" and passed when repeated, because the destination was read back before the unit had committed it. `copyStoredPreset` (shared by both pedals) now reads the source once and, on a mismatch, waits 300 ms and reads only the destination again, up to 3 times (`COPY_READBACK_RETRIES`, `COPY_READBACK_RETRY_MS`), failing only if it still differs. That error and "the pedal reported that the copy failed" now reach the Portuguese UI translated ("Copiado, mas o P32 não tem o mesmo preset que o P01.").
+- Sonicake Smart Box: a footswitch takes at most 3 blocks (confirmed on the unit: with DRV, AMP and DLY on FS1, adding RVB was acknowledged and not taken). `POCKET_PROFILES['smart-box'].maxBlocksPerFootswitch` is 3; the core refuses a fourth block before any frame is built, and a block's FS1/FS2 toggle is disabled when that footswitch is full, with the tooltip "FS1 já controla 3 blocos (máximo da Smart Box)". The simulated Smart Box refuses a fourth too.
 
 ### Added
 

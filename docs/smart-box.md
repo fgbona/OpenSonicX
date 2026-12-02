@@ -61,6 +61,13 @@ this test version. Nothing was sent to the pedal.` The Pocket Master's profile h
   DLY Time, AMP model. A tela mostra o que ela tem agora; nada foi reenviado." Nothing is retried.
 - **Chain order, preset volume, BPM and footswitches.** Checked like the live edits: the whole order,
   the volume value, the BPM (record `0x2002`), and the block's bit in the FS1 / FS2 mask (group `0x0003`).
+- **At most 3 blocks per footswitch (confirmed on the unit, 2026-12-01).** With FS1 already on DRV, AMP and
+  DLY, `11 4D 00 08 01` (RVB on FS1) was acknowledged and not taken (readback showed it unset). The limit is
+  `SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH` (`POCKET_PROFILES['smart-box'].maxBlocksPerFootswitch`, 3). The core
+  refuses a fourth block before building any frame (`editToCommands` / `applyEdit`, "FS1 already controls 3
+  blocks (the Smart Box maximum); nothing was sent"), and the block's FS1/FS2 toggle is disabled with a tooltip
+  when that footswitch is full and the block is not on it. Taking a block off, or using the other footswitch,
+  is unaffected.
 - **Copy readback.** After `11 4B` the unit can still be committing the slot when it is first read back (P01 to
   P32 failed the check once; pressing Copy again passed). The source is read once; if the destination differs
   it is read again up to 3 times, 300 ms apart (`COPY_READBACK_RETRIES`, `COPY_READBACK_RETRY_MS`), and

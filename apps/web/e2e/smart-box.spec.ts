@@ -206,6 +206,30 @@ test('a block is put on a footswitch and read back; a footswitch write the unit 
   expect(onUnit(pedal).footswitch).toEqual({ fs1: 1 << 2, fs2: 0 });
 });
 
+test('a footswitch holds at most three blocks: the fourth toggle is disabled and sends nothing', async ({ page, pedal }) => {
+  await open(page, pedal);
+  for (const block of ['DRV', 'AMP', 'DLY']) {
+    await page.getByRole('button', { name: new RegExp(`^Edit ${block}:`) }).click();
+    await page.getByRole('button', { name: `FS1 toggles ${block}` }).click();
+    await expect(page.getByRole('button', { name: `FS1 toggles ${block}` })).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(page.locator('p.alert')).toHaveCount(0);
+  expect(onUnit(pedal).footswitch?.fs1).toBe((1 << 2) | (1 << 3) | (1 << 7));
+  // The fourth block cannot be added to FS1 from the UI; FS2 is still free; a block on FS1 can be taken off.
+  await page.getByRole('button', { name: /^Edit RVB:/ }).click();
+  const full = page.getByRole('button', { name: 'FS1 toggles RVB' });
+  await expect(full).toBeDisabled();
+  await expect(full).toHaveAttribute('title', 'FS1 already controls 3 blocks (the Smart Box maximum)');
+  await expect(page.getByRole('button', { name: 'FS2 toggles RVB' })).toBeEnabled();
+  await page.getByRole('button', { name: /^Edit DLY:/ }).click();
+  await expect(page.getByRole('button', { name: 'FS1 toggles DLY' })).toBeEnabled();
+  const writes = pedal.writes.length;
+  await page.getByRole('button', { name: /^Edit RVB:/ }).click();
+  await full.click({ force: true });
+  expect(pedal.writes.length).toBe(writes);
+  expect(onUnit(pedal).footswitch?.fs1).toBe((1 << 2) | (1 << 3) | (1 << 7));
+});
+
 test('Global options: a setting is written and read back, a setting the unit kept is named, and there is no factory reset', async ({ page, pedal }) => {
   await open(page, pedal);
   await openSettings(page);

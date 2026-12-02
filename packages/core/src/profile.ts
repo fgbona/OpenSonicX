@@ -98,8 +98,13 @@ export function isSmartBoxWrite(bytes: Uint8Array): boolean {
   }
 }
 
+/** Confirmed on the unit 2026-12-01: FS1 held DRV, AMP and DLY and the unit refused RVB (11 4D 00 08 01). */
+export const SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH = 3;
+
 export interface PocketProfile {
   readonly pedal: PocketPedal;
+  /** Most blocks one footswitch may toggle; null where the pedal has no footswitch masks (the Pocket Master). */
+  readonly maxBlocksPerFootswitch: number | null;
   readonly catalog: Catalog;
   /**
    * The only writes this pedal may receive (read queries always pass), and the reason given for
@@ -109,6 +114,11 @@ export interface PocketProfile {
 }
 
 export const POCKET_PROFILES: Readonly<Record<PocketPedal, PocketProfile>> = {
-  'pocket-master': { pedal: 'pocket-master', catalog: catalogFor('pocket-master'), writes: null },
-  'smart-box': { pedal: 'smart-box', catalog: catalogFor('smart-box'), writes: { allows: isSmartBoxWrite, refused: SMART_BOX_WRITE_REFUSED } },
+  'pocket-master': { pedal: 'pocket-master', maxBlocksPerFootswitch: null, catalog: catalogFor('pocket-master'), writes: null },
+  'smart-box': {
+    pedal: 'smart-box',
+    maxBlocksPerFootswitch: SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH,
+    catalog: catalogFor('smart-box'),
+    writes: { allows: isSmartBoxWrite, refused: SMART_BOX_WRITE_REFUSED },
+  },
 };

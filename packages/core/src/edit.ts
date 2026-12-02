@@ -1,6 +1,7 @@
 import { blockByModule, catalogFor, findCloneModel, findModel, CLONE_MODULE, type ModelSpec } from './catalog.ts';
 import { setAmpMode, selectModel, setBlockOn, setChain, setFootswitch, setParam, validateChain, type Footswitch } from './commands.ts';
 import { modelOf, toParam, type Block, type Preset } from './dump.ts';
+import { POCKET_PROFILES } from './profile.ts';
 import { BPM_RANGE, setPresetBpm, setPresetVolume } from './slots.ts';
 
 const AMP_MODULE = 3;
@@ -26,8 +27,28 @@ export function onFootswitch(preset: Preset, footswitch: Footswitch, module: num
   return (((preset.footswitch?.[footswitch] ?? 0) >>> module) & 1) === 1;
 }
 
+/** How many blocks the footswitch toggles in the preset's masks. */
+export function footswitchBlockCount(preset: Preset, footswitch: Footswitch): number {
+  return Array.from({ length: FOOTSWITCH_MODULES }, (_, m) => m).filter((m) => onFootswitch(preset, footswitch, m)).length;
+}
+
+/** True when `module` cannot be added to `footswitch`: it is not there yet and the pedal's limit is reached. */
+export function footswitchIsFull(preset: Preset, footswitch: Footswitch, module: number): boolean {
+  const max = POCKET_PROFILES[preset.pedal ?? 'pocket-master'].maxBlocksPerFootswitch;
+  return max !== null && !onFootswitch(preset, footswitch, module) && footswitchBlockCount(preset, footswitch) >= max;
+}
+
+/** Refuses a block beyond the limit, before any frame is built. */
+function checkFootswitchRoom(preset: Preset, edit: Extract<Edit, { kind: 'footswitch' }>): void {
+  if (edit.on && footswitchIsFull(preset, edit.footswitch, edit.module)) {
+    const max = POCKET_PROFILES[preset.pedal ?? 'pocket-master'].maxBlocksPerFootswitch;
+    throw new Error(`${edit.footswitch.toUpperCase()} already controls ${max} blocks (the Smart Box maximum); nothing was sent`);
+  }
+}
+
 function withFootswitch(preset: Preset, edit: Extract<Edit, { kind: 'footswitch' }>): Preset {
   setFootswitch(edit.footswitch, edit.module, edit.on); // validates module 0..8
+  checkFootswitchRoom(preset, edit);
   const masks = preset.footswitch ?? { fs1: 0, fs2: 0 };
   const bit = 1 << edit.module;
   const mask = edit.on ? masks[edit.footswitch] | bit : masks[edit.footswitch] & ~bit;
@@ -87,8 +108,10 @@ export function editToCommands(preset: Preset, edit: Edit): Uint8Array[] {
       return [setPresetVolume(edit.value)];
     case 'bpm':
       return [setPresetBpm(edit.value)];
-    case 'footswitch':
+    case 'footswitch': {
+      checkFootswitchRoom(preset, edit);
       return [setFootswitch(edit.footswitch, edit.module, edit.on)];
+    }
     case 'chain':
       return [setChain(edit.order)];
     case 'on':
