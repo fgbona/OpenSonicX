@@ -17,8 +17,8 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
 - **Sonicake Pocket Master**: full editor over USB MIDI or Bluetooth.
 - **Coming soon:** Sonicake Smart Box, Matribox and Matribox II. The Smart Box is in testing,
   experimental: the editor reads it and sends live edits, chain order, volume, preset loads, save,
-  rename, copy, Organize, import, BPM, footswitch blocks (up to 3 per footswitch), global settings,
-  EXP/FS and the tuner, each read back where the unit allows; IR and capture uploads and renames work
+  rename, copy, Organize, import and export (`.json` and SonicLink `.prst`), BPM, footswitch blocks (up to 3 per footswitch), global settings,
+  EXP/FS and the tuner, each read back where the unit allows, and it follows chain reorders and footswitch block toggles made on the unit; IR and capture uploads and renames work
   (confirmed on the unit), the AMP block switches to capture mode, TONE3000 captures and IRs install
   through the same slot uploads, and the tone assistant (the AI tab and the `smart_box_` MCP tools,
   over the Smart Box's own models) builds a tone on it

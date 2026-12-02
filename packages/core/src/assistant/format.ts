@@ -1,7 +1,7 @@
 /** Text the assistant reads: the loaded preset, and the models a block offers. */
 import { catalogFor, findCloneModel, modelsFor, type ParamSpec, type PocketPedal } from '../catalog.ts';
 import type { Preset } from '../dump.ts';
-import { modelInfo } from '../model-info.ts';
+import { ampVoice, modelInfo } from '../model-info.ts';
 import { blockModelLabel } from '../model-label.ts';
 import { presetLabel } from '../presets.ts';
 import { modelChoices, type SlotNames } from '../resolve.ts';
@@ -42,11 +42,26 @@ export function formatModels(blockKey: string, label: string, slots: SlotNames, 
 export function formatModelsCompact(blockKey: string, label: string, slots: SlotNames, pedal?: PocketPedal): string {
   const lines = modelChoices(blockKey, slots, pedal).map((choice) => {
     const catalogModel = choice.clone ? findCloneModel(choice.code) : modelsFor(blockKey, catalogFor(pedal)).find((m) => m.code === choice.code);
-    const about = choice.clone ? 'captured profile' : (choice.basedOn ?? firstSentence(catalogModel ? modelInfo(blockKey, catalogModel.name)?.about : undefined));
+    const about = choice.clone
+      ? 'captured profile'
+      : choice.basedOn
+        ? [choice.basedOn, gainTag(blockKey, catalogModel?.name)].filter(Boolean).join('; ')
+        : firstSentence(catalogModel ? modelInfo(blockKey, catalogModel.name)?.about : undefined);
     const params = (catalogModel?.params ?? []).map(compactParam).join(', ');
     return `- ${choice.name}${about ? ` (${about.replace(/\.$/, '')})` : ''}${params ? `: ${params}` : ''}`;
   });
   return `${label} models:\n${lines.join('\n')}`;
+}
+
+const GAIN_TAGS = { clean: 'clean', drive: 'crunch', 'high-gain': 'high gain' } as const;
+
+/**
+ * An amp's gain character next to its gear ("Marshall JCM800; crunch"), so a model stages gain for a
+ * style without knowing every amp. A model without gear shows its description, which already says it.
+ */
+function gainTag(blockKey: string, model: string | undefined): string | undefined {
+  const voice = blockKey === 'amp' && model ? ampVoice(model) : undefined;
+  return voice && GAIN_TAGS[voice];
 }
 
 /** "Bass overdrive with clean blend. Added after…" → "Bass overdrive with clean blend". */
