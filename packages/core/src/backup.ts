@@ -7,8 +7,7 @@
  * loaded and sends the diff that brings the edit buffer back to the edited preset.
  */
 import { decodePreset, modelOf, type Preset } from './dump.ts';
-import { blockByModule } from './catalog.ts';
-import { diffPresets, editToCommands, applyEdit, type Edit } from './edit.ts';
+import { describeEdits, diffPresets, editToCommands, applyEdit } from './edit.ts';
 import { fromHex, toHex } from './hex.ts';
 import { presetLabel, USER_PRESETS } from './presets.ts';
 import { savePreset } from './slots.ts';
@@ -98,32 +97,7 @@ export async function applyPreset(pedal: Pedal, target: Preset): Promise<void> {
   await pedal.sendEdits(commands);
   const check = decodePreset(await pedal.readEditBuffer());
   const left = diffPresets(check, target);
-  if (left.length > 0) throw new Error(`the pedal did not take every edit (${describeLeft(left, target)}); nothing was saved`);
-}
-
-const MAX_LEFT_LISTED = 4;
-
-/** Short names for the edits the pedal did not take, so a failure on real hardware says what stuck. */
-function describeLeft(left: readonly Edit[], target: Preset): string {
-  const labelOf = (module: number) => blockByModule(module)?.label ?? `module ${module}`;
-  const name = (e: Edit): string => {
-    switch (e.kind) {
-      case 'chain':
-        return 'chain order';
-      case 'volume':
-        return 'preset volume';
-      case 'model':
-        return `${labelOf(e.module)} model`;
-      case 'on':
-        return `${labelOf(e.module)} on/off`;
-      case 'param': {
-        const p = target.chain.find((b) => b.module === e.module)?.params.find((x) => x.alg === e.alg);
-        return `${labelOf(e.module)} ${p?.name ?? `parameter ${e.alg}`}`;
-      }
-    }
-  };
-  const names = left.map(name);
-  return names.length > MAX_LEFT_LISTED ? `${names.slice(0, MAX_LEFT_LISTED).join(', ')}, …` : names.join(', ');
+  if (left.length > 0) throw new Error(`the pedal did not take every edit (${describeEdits(left, target)}); nothing was saved`);
 }
 
 /** Runs `fn` (which may select other slots), then returns to `original` and restores `edited`. */

@@ -1,29 +1,70 @@
-# Sonicake Smart Box (QME-20): read-only support
+# Sonicake Smart Box (QME-20): live edits with readback
 
-Status: **experimental, read-only** (2.0 phase "read-only support"). The web editor opens a Smart
-Box, reads it and follows it, and writes nothing to it. The plan and the desk research that came
-before the unit are in [smart-box-2.0.md](smart-box-2.0.md).
+Status: **experimental** (2.0 phase "live edits with readback", after "read-only support"). The web
+editor opens a Smart Box, reads it, follows it, and sends it only four kinds of write, each read
+back from the unit. Everything else stays refused. The plan and the desk research that came before
+the unit are in [smart-box-2.0.md](smart-box-2.0.md).
 
-## What works and what is refused
+## What is allowed and what is refused
 
-| Works (reads only) | Refused, disabled in place with the reason |
+| Allowed (each read back) | Refused, disabled in place with the reason |
 |---|---|
-| Detection by the USB MIDI port name `Smart Box` (and `Smart Box BLE` over Bluetooth) | Every live edit: knobs, models, on/off, chain order, preset volume |
-| Loaded preset: chain, blocks, models (Smart Box catalog), parameters | Undo, Redo, Revert, Save…, Copy…, Import preset…, Organize… |
-| Preset names (100), current preset, the unit's "modified" flag | Loading another preset from the list (it is a set command, `11 43`) |
-| Global settings and firmware version (shown, controls disabled) | Global-setting writes, factory reset |
-| User IR and captured-profile names | IR / capture upload, rename, delete; TONE3000 install |
-| Following the unit: knob, block switch, preset switch, modified flag | Tuner (a Control Change to the unit; untested on the Smart Box) |
-| Export preset (a JSON file marked `"pedal": "smart-box"`) | Backups (backup files carry no pedal yet, so none are made from a Smart Box) |
-| Convert preset to… the Pocket Master or the Matribox II Pro | Converting to the Smart Box only downloads a file; it never loads into the unit |
-| | The tone assistant (it edits the sound) |
+| A knob on the edit buffer: `11 48` module, alg, f32 | Save…, rename, Copy…, Import preset…, Organize… (`11 4A`, `11 4B`) |
+| Block on/off: `11 49` module 0..8, 0/1 | Chain order (`11 44`): no drag, no move arrows |
+| Model swap within a module: `11 47` module, module, code (module 0..8) | Preset volume and BPM (`11 42`) |
+| Loading a preset slot: `11 43` index 0..99, with the "Discard and load" question over unsaved edits | Global settings (`11 11`), EXP/FS targets (`11 16/17`), factory reset (`11 3F`, never) |
+| Undo / Redo (they send only the three live edits above; a step needing anything else is refused whole) | Footswitch per block (`11 4D`), tuner (CC 58) |
+| Revert (it is a `11 43` of the current slot) | IR / capture upload and rename (`11 21/22/25/26`); IR clear `11 23` and capture clear `11 27` (never) |
+| | Amp-mode switch to a captured profile (`11 49` module 9): the AMP picker lists no profiles |
+| | Sync/Trail switches not yet checked on the unit (below) |
+| | The tone assistant, backups |
 
-The refusal is enforced in the core, not only in the UI: `PocketMasterLink` takes the pedal
-(`new PocketMasterLink(port, onLog, onNotify, 'smart-box')`), and for the Smart Box profile
-(`packages/core/src/profile.ts`) every write path (`edit`, `presetOperation`, `upload`, `setTuner`,
-`factoryReset`) throws `Smart Box: read-only in this test version. Nothing was sent to the pedal.`
-before anything is queued, and the transmit path refuses any frame that is not a `12 xx` read query.
-The editor shows it in Portuguese as "Smart Box: leitura apenas nesta versão de testes".
+The editor shows the notice "Smart Box: edições ao vivo liberadas para teste; salvar e o resto ainda
+bloqueados" (EN "Smart Box: live edits enabled for testing; save and the rest still blocked.").
+
+### The guard is an allowlist in the core
+
+`POCKET_PROFILES['smart-box'].writes.allows` is `isSmartBoxWrite` (`packages/core/src/profile.ts`):
+a frame passes only when it is a single-packet set command with a good CRC whose type is one of
+`11 48`, `11 49`, `11 47`, `11 43`, with that type's exact payload length and in-range module, alg,
+on/off or preset index. Anything not listed is refused, so a new builder elsewhere in the code can
+never reach the unit by accident. `PocketMasterLink` checks it at every write path (`edit`,
+`presetOperation`, `upload`, `setTuner`, `factoryReset`) before anything is queued, and again in the
+transmit path as the last line of defence. The refusal is `Smart Box: this write is still blocked in
+this test version (only live edits and preset selection are enabled). Nothing was sent to the
+pedal.` The Pocket Master's profile has no allowlist (`writes: null`) and behaves as before.
+`link.allows(bytes)` lets the editor check a whole Undo step before it queues any of it.
+
+### Readback
+
+- **Live edits.** Every knob, on/off and model edit sent to a Smart Box is remembered (the latest
+  per parameter, block or model; a model swap drops the knob edits of that block before it). Once the
+  editor has been quiet for 400 ms (a knob drag sends many values) it reads the edit buffer (`12 41`)
+  and checks each remembered edit on its own field: the parameter's value, the block's on/off, the
+  module's model code (`editsNotTaken` in `packages/core/src/edit.ts`). A model swap is not failed by
+  the unit's own defaults for the new model's parameters. If an edit went out while the read was in
+  flight, that read is dropped and the next one checks everything. On a mismatch the screen takes
+  what the unit holds and the error names what did not take, e.g. "Smart Box: a unidade não aceitou
+  DLY Time, AMP model. A tela mostra o que ela tem agora; nada foi reenviado." Nothing is retried.
+- **Preset load and Revert.** After `11 43` and its acknowledge, the editor reads the current preset
+  (`12 43`) and must find the requested slot, then reads the edit buffer and the stored slot (`12 4F`)
+  and compares them (`diffPresets`). Either failure names the slot and what differs; nothing is sent
+  again.
+
+### Unconfirmed Sync/Trail switches: refused until checked
+
+The overlay's Sync and Trail switches came from SonicMaster and the official QME-20 data. Only the
+reverbs' Trail and Sweep's S-Sync/D-Sync/Trail were checked on the unit (2026-12-01). Every other
+Sync/Trail switch, including the Analog delay's (`0x0B000014`, added by analogy), is listed as
+unconfirmed (`isUnconfirmedParam`, from `confirmedSwitches` in `catalog-smart-box.json`): the switch
+shows disabled with "Smart Box: esta chave ainda não foi confirmada na unidade, então não é gravada",
+and the editor refuses the edit before anything is sent. They are refused rather than only listed
+because a wrong alg writes another parameter of the model (the Pocket Master's #55). To confirm one,
+add its `block:code` to `confirmedSwitches` after checking it on a scratch slot.
+
+Unconfirmed models: of the 36 models the overlay adds, the unit has shown Supero 2 OD (P02), Echo
+and Bass 4x10. Swapping to the others is allowed (the frames are SonicMaster's, captured on a Smart
+Box) and read back, so a model the unit lacks shows as "did not take AMP model".
 
 The MCP server recognises the Smart Box (`which_pedal` names it) but no MCP tool drives it; the
 Pocket Master tools match only "Pocket Master" ports and never open it.
@@ -95,7 +136,7 @@ A decoded preset carries `pedal: 'smart-box'`, so its models and parameters reso
 catalog everywhere (notices, edits, conversion). Preset files carry it too (`"pedal": "smart-box"`);
 the Pocket Master editor refuses such a file as its own and offers the conversion instead.
 
-## Never sent (this phase and until each is checked on a test slot)
+## Never sent (refused by the allowlist until each is checked on a test slot)
 
 | Command | Why |
 |---|---|
@@ -104,7 +145,7 @@ the Pocket Master editor refuses such a file as its own and offers the conversio
 | Capture clear `11 27` | same mechanism, assume it latches |
 | Firmware update / bootloader | the official app's native library (`deviceStartBoot`, `deviceStartUpdate`); could brick the unit |
 | IR / capture upload and rename `11 21/22/25/26`, save `11 4A`, copy `11 4B` | flash writes |
-| Select `11 43`, live edits `11 42/44/47/48/49`, globals `11 11`, EXP/FS `11 16/17`, BPM `11 42 02`, footswitch `11 4D` | not verified on the Smart Box |
+| Chain `11 44`, preset volume `11 42 01`, globals `11 11`, EXP/FS `11 16/17`, BPM `11 42 02`, footswitch `11 4D`, amp mode `11 49` module 9 | not verified on the Smart Box (select `11 43` and live edits `11 47/48/49` are allowed in this phase, read back) |
 
 Owner's experience (2026-12-01): importing a Pocket Master preset into the Smart Box with the
 official app froze the unit; the factory reset over Bluetooth hung; the physical reset button
@@ -122,4 +163,6 @@ underneath the unit recovered it. This is why conversion to the Smart Box only d
 5. Does the tuner Control Change (CC 58) work on the Smart Box? Is there a notice for the tuner,
    the drum machine or the looper?
 6. Bluetooth MIDI name (`Smart Box BLE`?), and does the Bluetooth link behave like USB?
-7. Then, one write at a time on a test slot with read-back (phase 3 of smart-box-2.0.md).
+7. Live edits with read-back (this phase): owner's checklist E1-E8 on a scratch slot (P50). Then chain
+   order, Sync/Trail, save, copy, one at a time.
+8. Does the Smart Box acknowledge `11 43` with `14 08` like the Pocket Master? The editor waits for it.

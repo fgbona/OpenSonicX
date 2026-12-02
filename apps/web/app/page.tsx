@@ -120,8 +120,9 @@ export default function EditorPage() {
   // The Matribox II Pro has its own editor; everything below is the Pocket Master's.
   const matribox = linked && pm.pedal === 'matribox' ? pm.matribox : null;
   const connected = linked && !matribox;
-  // The Smart Box speaks the Pocket Master's protocol and uses this editor, read-only for now:
-  // every write action stays in its place, disabled, with this reason (the link refuses them too).
+  // The Smart Box speaks the Pocket Master's protocol and uses this editor. In this test version it
+  // takes live edits (knob, on/off, model, Undo/Redo of those) and preset loads, each read back;
+  // every other write action stays in its place, disabled, with this reason (the link refuses them too).
   const readOnly = pm.readOnly;
   const pocketPedal = pm.pedal === 'smart-box' ? 'smart-box' : 'pocket-master';
   // The desktop app's AI connection drives the same assistant tools once a preset is read.
@@ -255,6 +256,7 @@ export default function EditorPage() {
             <PresetActions
               pedal={pocketPedal}
               readOnly={readOnly}
+              liveEdits
               canUndo={pm.canUndo}
               canRedo={pm.canRedo}
               onUndo={pm.undo}
@@ -311,7 +313,8 @@ export default function EditorPage() {
               names={pm.names}
               current={pm.presetIndex}
               modified={pm.modified}
-              disabled={pm.busy !== null || readOnly !== null}
+              disabled={pm.busy !== null}
+              organizeBlocked={readOnly}
               onReadNames={() => void pm.loadNames()}
               onLoad={pm.loadPreset}
               onOrganize={() => {
@@ -355,7 +358,8 @@ export default function EditorPage() {
                 preset={pm.preset}
                 presetIndex={pm.presetIndex}
                 presetName={pm.presetIndex !== null ? (pm.names?.[pm.presetIndex] ?? null) : null}
-                editable={pm.busy === null && !readOnly}
+                editable={pm.busy === null}
+                layoutLocked={readOnly}
                 modified={pm.modified}
                 onEdit={pm.edit}
                 irNames={pm.irNames}

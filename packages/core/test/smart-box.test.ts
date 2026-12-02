@@ -3,17 +3,10 @@ import assert from 'node:assert/strict';
 import { catalog, findModel, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
 import { decodePreset, encodePreset } from '../src/dump.ts';
 import { applyEdit } from '../src/edit.ts';
-import { buildFrame } from '../src/frame.ts';
-import { toHex } from '../src/hex.ts';
-import { irRenameBlob } from '../src/ir-upload.ts';
-import { PocketMasterLink, type MidiPort } from '../src/link.ts';
 import { decodeNotification } from '../src/notify.ts';
 import { PEDAL_NAMES, pedalOfPort } from '../src/pedals.ts';
 import { forPedal, parsePresetFile, presetFile } from '../src/preset-file.ts';
-import { POCKET_PROFILES, SMART_BOX_READ_ONLY } from '../src/profile.ts';
-import { selectPreset } from '../src/slots.ts';
 import { convertPreset, TONE_ADAPTERS } from '../src/tone/convert.ts';
-import { setBlockOn } from '../src/commands.ts';
 import { FakePedal, SMART_BOX_AMP, SMART_BOX_DLY } from './fake-pedal.ts';
 
 const sbDump = () => new FakePedal({ smartBox: true }).editBuffer;
@@ -82,50 +75,6 @@ test('a knob turned on the Smart Box follows on a Smart Box-only model', () => {
   const next = applyEdit(preset, change as never);
   assert.equal(next.chain.find((b) => b.key === 'amp')!.params.find((p) => p.name === 'Gain2')?.value, 77);
   assert.equal(next.pedal, 'smart-box');
-});
-
-function recordingLink(pedal?: 'smart-box') {
-  const sent: string[] = [];
-  let receiver: ((b: Uint8Array) => void) | null = null;
-  const port: MidiPort = {
-    send: (b) => {
-      sent.push(toHex(b));
-      if (b[0] === 0xf0) setTimeout(() => receiver?.(buildFrame([0x12, 0x43, 1, 0])), 1);
-    },
-    listen: (r) => {
-      receiver = r;
-    },
-  };
-  return {
-    sent,
-    link: new PocketMasterLink(
-      port,
-      () => undefined,
-      () => undefined,
-      pedal,
-    ),
-  };
-}
-
-test('the link refuses every write to a Smart Box and sends nothing; reads still work', async () => {
-  const { sent, link } = recordingLink('smart-box');
-  assert.equal(link.profile, POCKET_PROFILES['smart-box']);
-  assert.equal(toHex((await link.request(0x43)).payload), '12 43 01 00');
-  assert.throws(() => link.edit(setBlockOn(1, true)), { message: SMART_BOX_READ_ONLY });
-  await assert.rejects(link.presetOperation(selectPreset(4)), { message: SMART_BOX_READ_ONLY });
-  await assert.rejects(link.setTuner(true), { message: SMART_BOX_READ_ONLY });
-  await assert.rejects(link.factoryReset(), { message: SMART_BOX_READ_ONLY });
-  await assert.rejects(link.upload(irRenameBlob(0, 'x'), 4), { message: SMART_BOX_READ_ONLY });
-  assert.equal(sent.length, 1, 'only the read query went out');
-  link.close();
-});
-
-test('the Pocket Master link still sends edits', () => {
-  const { sent, link } = recordingLink();
-  assert.equal(link.profile.readOnly, null);
-  link.edit(setBlockOn(1, true));
-  assert.equal(sent.length, 1);
-  link.close();
 });
 
 test('a preset converts from the Smart Box to the other pedals, and to it', () => {

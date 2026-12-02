@@ -51,6 +51,8 @@ export class SysexPedal {
   }
   irNames = ['Marshal 80', 'Brutal Pri', '', '', ''];
   profileNames = ['Randall SA', '', '', '', ''];
+  /** The read queries received, by kind (0x41 the edit buffer…). */
+  readonly reads: number[] = [];
   /** Control changes received (the tuner), as hex. */
   readonly controls: string[] = [];
 
@@ -63,6 +65,7 @@ export class SysexPedal {
       return [];
     }
     const p = parseFrame(sysex).payload;
+    if (p[0] === GET) this.reads.push(p[1]!);
     if (p[0] === GET && p[1] === 0x4f) return packets(this.#stored(p[2]! | (p[3]! << 8)));
     if (p[0] === GET) return packets(this.#answer(p[1]!));
     if (p[0] !== SET) return [];
