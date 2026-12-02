@@ -35,6 +35,17 @@ bloqueados." (EN "Smart Box: live edits, save, rename, copy, chain order, volume
 settings, EXP/FS, tuner, Organize, import and loading or renaming IR and capture slots enabled for testing;
 deleting a slot, TONE3000 installs, factory reset and the rest still blocked.").
 
+### Confirmed on the unit (2026-12-02, checklist I0-I9)
+
+- IR upload (`11 21`, 112 packets, notice `12 1B 04`) and rename (`11 22`), capture upload (`11 25`, 146
+  packets, notice `12 1B 03`) and rename (`11 26`) work and persist after a power cycle; the IR plays and
+  the capture name list updates (`12 24`).
+- A stored capture is played only when the AMP block is in capture mode (edit-buffer on/off mask bit 9,
+  module 9 = `0x0F00000N` for capture N+1). Switch it in the AMP block page on the unit: the unit sends the
+  notice `12 49` module 9 (value 1), the editor follows it and shows the capture. The editor cannot switch
+  it yet: `11 49` module 9 stays refused. The Clones & IRs panel says so.
+- The exported log held no `11 23`, `11 27`, `11 3F` or firmware/bootloader frames.
+
 ### The guard is an allowlist in the core
 
 `POCKET_PROFILES['smart-box'].writes.allows` is `isSmartBoxWrite` (`packages/core/src/profile.ts`):

@@ -113,6 +113,7 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
             </label>
           </div>
           {list('profile', profileNames)}
+          {noClear && <p className="muted small">{t('smartBox.captureHint')}</p>}
         </div>
         <div>
           <div className="slots-head">
