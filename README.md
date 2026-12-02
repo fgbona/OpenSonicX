@@ -19,7 +19,8 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
   experimental: the editor reads it and sends live edits, chain order, volume, preset loads, save,
   rename, copy, Organize, import, BPM, footswitch blocks (up to 3 per footswitch), global settings,
   EXP/FS and the tuner, each read back where the unit allows; IR and capture uploads and renames work
-  (confirmed on the unit), and capture mode is switched on the unit itself
+  (confirmed on the unit), the AMP block switches to capture mode, and TONE3000 captures and IRs install
+  through the same slot uploads (awaiting a test on the unit)
   ([docs/smart-box.md](docs/smart-box.md)). The Matribox and Matribox II are planned.
 
 No driver and no Connect button: open the page in Chrome, Edge or Opera and plug the pedal in;
