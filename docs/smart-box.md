@@ -237,6 +237,7 @@ pinned by e2e tests that count the frames the simulated unit receives:
 | `12 43` preset switch | one re-read after 250 ms of quiet (`12 43`, `12 41`, `12 45`); a burst of switches is one re-read | 3 |
 | `12 47` model swap, `12 49` on the capture module | one re-read (the unit applies model defaults) | 3 |
 | `12 44` chain reordered on the unit, `12 1B 01` (or any `12 1B` kind other than the flash-write notices `02`/`03`/`04`) | one re-read of the edit buffer (`12 41`) after 250 ms of quiet; a burst is one read. The `12 44` payload layout is unconfirmed (assumed as the `11 44` write: nine block ids and `09`); it is written to the debug console as `chain order ...` and the raw frame is in the SysEx log | 1 |
+| `12 4E mask` footswitch toggle in stomp mode (FS1/FS2 flipping the blocks assigned to them) | one re-read of the edit buffer (`12 41`) after 250 ms of quiet; a burst is one read. The u32 LE is the whole block on/off mask, laid out like the dump's `0x3001` record (bit n = module n): on the unit (2026-12-02) FS1 flipped bit 1 (FX1, `BF 01` to `BD 01`) and FS2 flipped bits 6, 7, 8 together (FX2, DLY, RVB, `BD 01` to `7D 00`) | 1 |
 | `12 1B 02`/`03`/`04` flash-write notices, anything else | ignored (the IR and capture flows consume `03`/`04`) | none |
 
 The re-reads of the editor's own writes (the 400 ms `12 41` read-back, plus the re-read after its own

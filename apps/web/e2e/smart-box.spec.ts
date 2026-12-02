@@ -166,6 +166,20 @@ test('12 1B 01 is re-read once; the flash-write notices 12 1B 03 and 04 cause no
   expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
 });
 
+test('a footswitch toggle in stomp mode (12 4E, on/off mask) is re-read once, and a burst of them once', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  let reads = pedal.reads.length;
+  await fromUnit(page, [0x12, 0x4e, 0xbd, 0x01, 0, 0]);
+  await settle(page);
+  expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
+  reads = pedal.reads.length;
+  for (let i = 0; i < 5; i += 1) await fromUnit(page, [0x12, 0x4e, 0x7d, 0, 0, 0]);
+  await settle(page);
+  expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
+  expect(pedal.reads.slice(reads).includes(STORED)).toBe(false);
+});
+
 test('a knob turn is sent and read back', async ({ page, pedal }) => {
   await open(page, pedal);
   const gain = amp(page).getByRole('slider', { name: /gain1/i });

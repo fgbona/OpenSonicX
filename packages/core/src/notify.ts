@@ -6,6 +6,7 @@ import { EditCommand } from './commands.ts';
 
 const AMP_MODULE = 3;
 const MODULE_COUNT = 9;
+const FOOTSWITCH_STATES = 0x4e;
 const FLASH_NOTICES = [0x02, 0x03, 0x04]; // 12 1B kinds the IR and capture flows consume themselves
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join(' ');
 
@@ -28,6 +29,9 @@ export function decodeNotification(payload: Uint8Array, preset: Preset): Notific
   if (command === EditCommand.CHAIN) return { kind: 'reread' };
   if (command === 0x1b && !FLASH_NOTICES.includes(payload[2] ?? -1)) return { kind: 'reread' };
   if (command === EditCommand.MODEL) return { kind: 'reread' }; // the pedal applies model defaults; read them
+  // 12 4E mask: a footswitch toggled blocks in stomp mode (Smart Box). The u32 is the whole on/off mask, laid out
+  // like the dump's 0x3001 record (bit n = module n); re-read so the screen follows the unit with nothing assumed.
+  if (command === FOOTSWITCH_STATES) return { kind: 'reread' };
 
   if (command === EditCommand.BLOCK_ON && payload.length >= 10) {
     const module = view.getUint32(2, true);
