@@ -6,6 +6,7 @@
  * discards unsaved edits. Every flow therefore carries the edits: it returns to the slot that was
  * loaded and sends the diff that brings the edit buffer back to the edited preset.
  */
+import type { PocketPedal } from './catalog.ts';
 import { decodePreset, modelOf, type Preset } from './dump.ts';
 import { describeEdits, diffPresets, editToCommands, applyEdit } from './edit.ts';
 import { fromHex, toHex } from './hex.ts';
@@ -14,6 +15,8 @@ import { savePreset } from './slots.ts';
 import { applySetlist, type SlotWrite } from './setlist.ts';
 
 export interface Pedal {
+  /** The pedal of the Pocket Master family on the other end (its catalog decodes the dumps); absent: the Pocket Master. */
+  readonly pedal?: PocketPedal;
   readCurrentIndex(): Promise<number>;
   /** Edit-buffer dump payload (reply to 12 41). */
   readEditBuffer(): Promise<Uint8Array>;
@@ -37,6 +40,8 @@ export interface SlotBackup {
   readonly name: string;
   /** Raw edit-buffer dump payload in hex: everything the pedal reported, decoded or not. */
   readonly payload: string;
+  /** Read from a Smart Box (its models differ); absent for the Pocket Master, as in every older backup. */
+  readonly pedal?: 'smart-box';
 }
 
 export interface BackupFile {
@@ -71,31 +76,36 @@ const backupFile = (kind: BackupFile['kind'], slots: SlotBackup[], now: () => Da
   slots,
 });
 
+/** A dump of `pedal`, decoded in its own catalog. */
+const decodeFrom = (pedal: Pedal, payload: Uint8Array) => decodePreset(payload, pedal.pedal);
+
+const pedalName = (pedal: PocketPedal | undefined) => (pedal === 'smart-box' ? 'Smart Box' : 'Pocket Master');
+
+function slotBackup(pedal: Pedal, index: number, name: string, payload: Uint8Array): SlotBackup {
+  decodeFrom(pedal, payload); // refuse to keep a dump the editor cannot read
+  const slot = { index, label: presetLabel(index), name, payload: toHex(payload).replace(/ /g, '') };
+  return pedal.pedal === 'smart-box' ? { ...slot, pedal: 'smart-box' } : slot;
+}
+
 async function readSlot(pedal: Pedal, index: number, name: string): Promise<SlotBackup> {
-  if (pedal.readStoredPreset) {
-    const payload = await pedal.readStoredPreset(index);
-    decodePreset(payload); // refuse to keep a dump the editor cannot read
-    return { index, label: presetLabel(index), name, payload: toHex(payload).replace(/ /g, '') };
-  }
+  if (pedal.readStoredPreset) return slotBackup(pedal, index, name, await pedal.readStoredPreset(index));
   await pedal.selectPreset(index);
   const loaded = await pedal.readCurrentIndex();
   if (loaded !== index) {
     throw new Error(`asked for ${presetLabel(index)} but the pedal loaded ${presetLabel(loaded)}; backup stopped`);
   }
-  const payload = await pedal.readEditBuffer();
-  decodePreset(payload); // refuse to keep a dump the editor cannot read
-  return { index, label: presetLabel(index), name, payload: toHex(payload).replace(/ /g, '') };
+  return slotBackup(pedal, index, name, await pedal.readEditBuffer());
 }
 
 /** Brings the edit buffer to `target` by diff and checks it took. */
 export async function applyPreset(pedal: Pedal, target: Preset): Promise<void> {
-  const fresh = decodePreset(await pedal.readEditBuffer());
+  const fresh = decodeFrom(pedal, await pedal.readEditBuffer());
   const { commands } = diffPresets(fresh, target).reduce((acc, e) => ({ state: applyEdit(acc.state, e), commands: [...acc.commands, ...editToCommands(acc.state, e)] }), {
     state: fresh,
     commands: [] as Uint8Array[],
   });
   await pedal.sendEdits(commands);
-  const check = decodePreset(await pedal.readEditBuffer());
+  const check = decodeFrom(pedal, await pedal.readEditBuffer());
   const left = diffPresets(check, target);
   if (left.length > 0) throw new Error(`the pedal did not take every edit (${describeEdits(left, target)}); nothing was saved`);
 }
@@ -198,7 +208,7 @@ export function requireKnownModels(preset: Preset): void {
 export async function saveToSlot(pedal: Pedal, options: SaveOptions & { edited: Preset | null }): Promise<SaveResult> {
   savePreset(options.target, options.name); // validates slot and name before anything is sent
   const original = await pedal.readCurrentIndex();
-  const onPedal = decodePreset(await pedal.readEditBuffer());
+  const onPedal = decodeFrom(pedal, await pedal.readEditBuffer());
   if (options.edited && diffPresets(onPedal, options.edited).length > 0) {
     throw new Error("the pedal's preset differs from the screen (a knob turned on the unit?); click Read, check, then save");
   }
@@ -233,8 +243,13 @@ async function saveEdited(pedal: Pedal, options: SaveOptions, original: number, 
   }
   if (savedName !== name) throw new Error(`saved, but ${presetLabel(target)} is named "${savedName}" instead of "${name}"`);
   await pedal.selectPreset(target);
-  const saved = decodePreset(await pedal.readEditBuffer());
+  const saved = decodeFrom(pedal, await pedal.readEditBuffer());
   if (diffPresets(saved, edited).length > 0) throw new Error(`saved, but ${presetLabel(target)} differs from what was edited`);
+  // The Smart Box's save is new to this editor: the stored slot (12 4F) must hold the buffer too.
+  if (pedal.pedal === 'smart-box' && pedal.readStoredPreset) {
+    const left = diffPresets(decodeFrom(pedal, await pedal.readStoredPreset(target)), saved);
+    if (left.length > 0) throw new Error(`Smart Box: saved, but the stored ${presetLabel(target)} differs from the edit buffer (${describeEdits(left, saved)}).`);
+  }
   options.onProgress?.({ step: `Saved ${presetLabel(target)}`, done: 3, total: 3 });
   return { saved, targetBackup };
 }
@@ -252,7 +267,10 @@ export async function restoreFromBackup(pedal: Pedal, slot: SlotBackup, options:
 async function restoreSlot(pedal: Pedal, slot: SlotBackup, options: FlowOptions & { pause?: (ms: number) => Promise<void> }, backup: boolean): Promise<SaveResult> {
   const name = slot.name || slot.label;
   savePreset(slot.index, name); // validates before the selection discards anything
-  const preset = decodePreset(fromHex(slot.payload));
+  if (slot.pedal !== (pedal.pedal === 'smart-box' ? 'smart-box' : undefined)) {
+    throw new Error(`${slot.label} is a backup of a ${pedalName(slot.pedal)}, not of this pedal; nothing was restored.`);
+  }
+  const preset = decodePreset(fromHex(slot.payload), slot.pedal);
   requireKnownModels(preset);
   await pedal.selectPreset(slot.index);
   const loaded = await pedal.readCurrentIndex();
@@ -268,7 +286,7 @@ async function restoreSlot(pedal: Pedal, slot: SlotBackup, options: FlowOptions 
  */
 export async function restoreAllFromBackup(pedal: Pedal, file: BackupFile, options: FlowOptions & { pause?: (ms: number) => Promise<void> }): Promise<{ restored: number }> {
   const original = await pedal.readCurrentIndex();
-  file.slots.forEach((slot) => requireKnownModels(decodePreset(fromHex(slot.payload)))); // refuse before anything changes
+  file.slots.forEach((slot) => requireKnownModels(decodePreset(fromHex(slot.payload), slot.pedal))); // refuse before anything changes
   const count = file.slots.length;
   const total = count;
   for (const [i, slot] of file.slots.entries()) {
@@ -300,7 +318,7 @@ export async function reorderPresets(
     {
       label: presetLabel,
       read: (index) => readSlot(pedal, index, names[index] ?? ''),
-      check: (slot) => requireKnownModels(decodePreset(fromHex(slot.payload))),
+      check: (slot) => requireKnownModels(decodePreset(fromHex(slot.payload), slot.pedal)),
       keep: (held) => options.onBackup(backupFile('slot', [...held.values()], now)),
       write: async (index, slot) => {
         await restoreFromBackup(pedal, { ...slot, index, label: presetLabel(index) }, { pause: options.pause });
@@ -331,9 +349,9 @@ export function parseBackupFile(text: string): BackupFile {
   for (const s of file.slots) {
     const label = Number.isInteger(s?.index) && s.index >= 0 && s.index < USER_PRESETS ? presetLabel(s.index) : '?';
     try {
-      if (label === '?' || typeof s.name !== 'string' || typeof s.payload !== 'string') throw new Error('bad fields');
+      if (label === '?' || typeof s.name !== 'string' || typeof s.payload !== 'string' || (s.pedal !== undefined && s.pedal !== 'smart-box')) throw new Error('bad fields');
       if (s.name !== '') savePreset(s.index, s.name); // the name must be one the pedal accepts
-      decodePreset(fromHex(s.payload));
+      decodePreset(fromHex(s.payload), s.pedal);
     } catch {
       throw new Error(`backup file is damaged: slot ${label} cannot be read`);
     }

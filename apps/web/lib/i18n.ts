@@ -37,6 +37,7 @@ const EXACT: ReadonlyArray<[string, MessageKey]> = [
   // usePocketMaster: why the Smart Box's other writes are disabled, and an unconfirmed switch.
   [en['smartBox.readOnly'], 'smartBox.readOnly'],
   [en['smartBox.unconfirmed'], 'smartBox.unconfirmed'],
+  [en['smartBox.copyBackup'], 'smartBox.copyBackup'],
   ['the .prst file is damaged and cannot be read', 'error.damagedPresetFile'],
   // Raised by lib/matriboxPresetFile.ts when a picked file is read.
   ['not a Matribox II Pro preset file (.prst)', 'error.notMbPreset'],
@@ -58,6 +59,10 @@ const PATTERNS: ReadonlyArray<[RegExp, MessageKey]> = [
   [/^Smart Box: the unit did not load (?<want>[PF]\d\d) \(it is on (?<got>[PF]\d\d)\)\. Nothing was sent again\.$/, 'smartBox.notLoaded'],
   [/^Smart Box: (?<slot>[PF]\d\d) loaded, but the unit's edit buffer differs from the stored preset \((?<left>.*)\)\.$/s, 'smartBox.loadDiffers'],
   [/^Smart Box: the edit could not be read back \((?<reason>.*)\); press Read to see what the unit holds\.$/s, 'smartBox.noReadback'],
+  [/^saved, but (?<slot>P\d\d) differs from what was edited$/, 'error.savedDiffers'],
+  [/^Smart Box: saved, but the stored (?<slot>P\d\d) differs from the edit buffer \((?<left>.*)\)\.$/s, 'smartBox.storedDiffers'],
+  [/^(?<slot>P\d\d) is a backup of a (?<pedal>Smart Box|Pocket Master), not of this pedal; nothing was restored\.$/, 'smartBox.otherPedalBackup'],
+  [/^this is a (?<from>Smart Box|Pocket Master) preset; convert it to the (?<to>Smart Box|Pocket Master) first \(Convert preset to…\)$/, 'smartBox.otherPedalPreset'],
   [/^the pedal did not take every edit \((?<left>.*)\); nothing was saved$/s, 'error.pedalNotTaken'],
   [/^Could not download the reference DI for the conversion \(HTTP (?<status>\d+)\)\.$/, 'error.cloneDi'],
 ];

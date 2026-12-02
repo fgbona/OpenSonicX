@@ -44,14 +44,17 @@ const ALLOWED = {
   'param 11 48': setParam(3, 0, 55),
   'on/off 11 49': setBlockOn(7, false),
   'model 11 47': selectModel(7, SMART_BOX_DLY),
+  'chain 11 44': setChain([8, 7, 6, 2, 3, 4, 5, 1, 0]),
+  'preset volume 11 42 01': setPresetVolume(100),
+};
+const ALLOWED_PRESET_OPS = {
   'select 11 43': selectPreset(49),
+  'save 11 4A': savePreset(49, 'Scratch'),
+  'copy 11 4B': copyPreset(49, 3),
+  'copy from a factory slot 11 4B': copyPreset(47, 99),
 };
 
 const REFUSED = {
-  'save 11 4A': savePreset(49, 'Scratch'),
-  'copy 11 4B': copyPreset(49, 3),
-  'chain 11 44': setChain([0, 1, 2, 3, 4, 5, 6, 7, 8]),
-  'preset volume 11 42 01': setPresetVolume(50),
   'BPM 11 42 02': buildFrame([0x11, 0x42, 0x02, 0x20, 0x01, 0x00, 120, 0]),
   'footswitch 11 4D': buildFrame([0x11, 0x4d, 0, 0, 0, 0, 7, 0, 0, 0, 1, 0, 0, 0]),
   'global 11 11': setGlobal('masterVolume', 50),
@@ -65,8 +68,8 @@ const REFUSED = {
   'tuner CC 58': tunerMessage(true),
 };
 
-test('the Smart Box allowlist takes knob, on/off, model swap and preset select only', () => {
-  for (const [what, bytes] of Object.entries(ALLOWED)) assert.ok(isSmartBoxWrite(bytes), what);
+test('the Smart Box allowlist takes live edits, chain, volume, select, save and copy only', () => {
+  for (const [what, bytes] of Object.entries({ ...ALLOWED, ...ALLOWED_PRESET_OPS })) assert.ok(isSmartBoxWrite(bytes), what);
   for (const [what, bytes] of Object.entries(REFUSED)) assert.equal(isSmartBoxWrite(bytes), false, what);
 });
 
@@ -79,24 +82,65 @@ test('the Smart Box allowlist refuses a malformed frame of an allowed type', () 
   assert.equal(isSmartBoxWrite(bad), false, 'bad CRC');
 });
 
+/** A set frame built by hand (the builders refuse these shapes). */
+const raw = (...payload: number[]) => buildFrame([0x11, ...payload]);
+const u32 = (v: number) => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff];
+const name10 = (s: string) => Array.from({ length: 10 }, (_, i) => s.charCodeAt(i) || 0);
+
+test('save, copy, chain and volume pass only in their exact shape; factory slots are never written', () => {
+  const malformed: Record<string, Uint8Array> = {
+    'save to F01 (index 50)': raw(0x4a, ...u32(50), ...name10('Scratch'), 0, 0, 0),
+    'save to F50 (index 99)': raw(0x4a, ...u32(99), ...name10('Scratch'), 0, 0, 0),
+    'save, empty name': raw(0x4a, ...u32(49), ...name10(''), 0, 0, 0),
+    'save, name with a control byte': raw(0x4a, ...u32(49), 0x41, 0x07, ...name10('').slice(2), 0, 0, 0),
+    'save, name with a byte after its end': raw(0x4a, ...u32(49), 0x41, 0, 0x42, ...name10('').slice(3), 0, 0, 0),
+    'save, leading space': raw(0x4a, ...u32(49), ...name10(' Lead'), 0, 0, 0),
+    'save, non-zero tail': raw(0x4a, ...u32(49), ...name10('Scratch'), 0, 0, 1),
+    'save, one byte short': raw(0x4a, ...u32(49), ...name10('Scratch'), 0, 0),
+    'copy over F01': raw(0x4b, 50, 0, 3, 0),
+    'copy from index 100': raw(0x4b, 49, 0, 100, 0),
+    'copy onto itself': raw(0x4b, 49, 0, 49, 0),
+    'copy, one byte long': raw(0x4b, 49, 0, 3, 0, 0),
+    'chain without a module': raw(0x44, 0, 1, 2, 3, 4, 5, 6, 7, 7, 9),
+    'chain with DRV-AMP-IR-EQ split': raw(0x44, 0, 2, 1, 3, 4, 5, 6, 7, 8, 9),
+    'chain without its terminator': raw(0x44, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0),
+    'chain, short': raw(0x44, 0, 1, 2, 3, 4, 5, 6, 7, 8),
+    'volume 101': raw(0x42, 0x01, 0x20, 0x01, 0x00, 101),
+    'volume with a two-byte value': raw(0x42, 0x01, 0x20, 0x01, 0x00, 50, 0),
+    'volume, other record tag': raw(0x42, 0x01, 0x21, 0x01, 0x00, 50),
+  };
+  for (const [what, bytes] of Object.entries(malformed)) assert.equal(isSmartBoxWrite(bytes), false, what);
+  // The builders refuse a factory slot before a frame exists at all.
+  assert.throws(() => savePreset(50, 'Scratch'), /only user presets/);
+  assert.throws(() => copyPreset(50, 3), /destination must be a user preset/);
+});
+
+test('a model swap passes only to a code the Smart Box catalog lists for that block', () => {
+  const TWD_P_1X10 = 0x0a000002; // the Pocket Master's IR, absent on the Smart Box
+  const BASS_4X10 = 0x0a00001e;
+  assert.ok(isSmartBoxWrite(selectModel(4, BASS_4X10)), 'Bass 4x10');
+  assert.ok(isSmartBoxWrite(selectModel(4, 0x0a100000)), 'user IR 1');
+  assert.equal(isSmartBoxWrite(selectModel(4, TWD_P_1X10)), false, 'TWD-P 1x10');
+  assert.equal(isSmartBoxWrite(selectModel(4, 0x0a0000ff)), false, 'unknown IR code');
+  assert.equal(isSmartBoxWrite(selectModel(7, 0x07000028)), false, 'an AMP code in the DLY module');
+  assert.equal(isSmartBoxWrite(selectModel(0, 0x12345678)), false, 'NR has one model and no other code');
+});
+
 test('a Smart Box link sends the allowed writes, each once', async () => {
   const { sent, link } = recordingLink('smart-box');
-  link.edit(ALLOWED['param 11 48']);
-  link.edit(ALLOWED['on/off 11 49']);
-  link.edit(ALLOWED['model 11 47']);
-  assert.equal(await link.presetOperation(ALLOWED['select 11 43']), true);
-  assert.deepEqual(sent, Object.values(ALLOWED).map(toHex));
+  for (const bytes of Object.values(ALLOWED)) link.edit(bytes);
+  for (const bytes of Object.values(ALLOWED_PRESET_OPS)) assert.equal(await link.presetOperation(bytes), true);
+  assert.deepEqual(sent, [...Object.values(ALLOWED), ...Object.values(ALLOWED_PRESET_OPS)].map(toHex));
   link.close();
 });
 
 test('a Smart Box link refuses every other write, before anything is queued, and sends nothing', async () => {
   const { sent, link } = recordingLink('smart-box');
-  for (const what of ['chain 11 44', 'preset volume 11 42 01', 'BPM 11 42 02', 'global 11 11', 'EXP/FS target 11 17', 'amp mode 11 49 module 9'] as const) {
+  for (const what of ['BPM 11 42 02', 'global 11 11', 'EXP/FS target 11 17', 'amp mode 11 49 module 9'] as const) {
     assert.throws(() => link.edit(REFUSED[what]), { message: SMART_BOX_WRITE_REFUSED }, what);
   }
-  for (const what of ['save 11 4A', 'copy 11 4B'] as const) {
-    await assert.rejects(link.presetOperation(REFUSED[what]), { message: SMART_BOX_WRITE_REFUSED }, what);
-  }
+  await assert.rejects(link.presetOperation(raw(0x4a, ...u32(50), ...name10('Scratch'), 0, 0, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'save to F01');
+  await assert.rejects(link.presetOperation(raw(0x4b, 50, 0, 3, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'copy over F01');
   await assert.rejects(link.setTuner(true), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(link.factoryReset(), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(link.upload(irRenameBlob(0, 'x'), 4), { message: SMART_BOX_WRITE_REFUSED });
@@ -104,7 +148,7 @@ test('a Smart Box link refuses every other write, before anything is queued, and
   await assert.rejects(link.upload(profileClearBlob(0), 3), { message: SMART_BOX_WRITE_REFUSED });
   assert.deepEqual(sent, []);
   assert.equal(toHex((await link.request(0x43)).payload), '12 43 01 00', 'reads still work');
-  assert.equal(link.allows(REFUSED['save 11 4A']), false);
+  assert.equal(link.allows(REFUSED['BPM 11 42 02']), false);
   assert.equal(link.allows(ALLOWED['param 11 48']), true);
   link.close();
 });

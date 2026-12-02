@@ -43,8 +43,8 @@ export interface PresetActionsProps {
    * its place, disabled, with this reason as its tooltip. Read, Export, Convert and Options still work.
    */
   readonly readOnly?: string | null;
-  /** Under `readOnly`, Undo, Redo and Revert still work: they send only live edits and a preset load. */
-  readonly liveEdits?: boolean;
+  /** Under `readOnly`, the preset actions still work (Undo, Redo, Revert, Save…, Copy…, Import): only the Tuner stays blocked. */
+  readonly presetWrites?: boolean;
 }
 
 /**
@@ -56,8 +56,8 @@ export function PresetActions(p: PresetActionsProps) {
   const { t, te } = useI18n();
   const ro = p.readOnly ? te(p.readOnly) : undefined;
   const writes = p.locked || ro !== undefined;
-  const live = p.locked || (ro !== undefined && !p.liveEdits);
-  const liveTitle = p.liveEdits ? undefined : ro;
+  const live = p.locked || (ro !== undefined && !p.presetWrites);
+  const liveTitle = p.presetWrites ? undefined : ro;
   return (
     <div className="mb-head-actions" role="group" aria-label={t('act.group')}>
       <button type="button" className="btn btn-icon" disabled={live || !p.canUndo} aria-label={t('action.undo')} title={liveTitle ?? `${t('action.undo')} (${MOD}Z)`} onClick={p.onUndo}>
@@ -72,17 +72,23 @@ export function PresetActions(p: PresetActionsProps) {
       <button type="button" className="btn" disabled={live || !p.edited} title={liveTitle ?? (p.edited ? undefined : t('act.revertNone'))} onClick={p.onRevert}>
         {t('action.revert')}
       </button>
-      <button type="button" className={p.edited ? 'btn is-unsaved' : 'btn'} disabled={p.saveDisabled || ro !== undefined} title={ro ?? (p.edited ? t('ws.paramEdited') : undefined)} onClick={p.onSave}>
+      <button
+        type="button"
+        className={p.edited ? 'btn is-unsaved' : 'btn'}
+        disabled={p.saveDisabled || (ro !== undefined && !p.presetWrites)}
+        title={liveTitle ?? (p.edited ? t('ws.paramEdited') : undefined)}
+        onClick={p.onSave}
+      >
         {t('action.save')}
       </button>
       <MatriboxMore>
-        <button type="button" className="btn" disabled={writes} title={ro} onClick={p.onCopy}>
+        <button type="button" className="btn" disabled={live} title={liveTitle} onClick={p.onCopy}>
           {t('action.copy')}
         </button>
         <button type="button" className="btn" disabled={p.locked} onClick={p.onExport}>
           {t('act.exportPreset')}
         </button>
-        <FileButton className="btn" accept={p.pickAccept} pickLabel={p.pickLabel} disabled={writes} title={ro} onPick={p.onPickFile}>
+        <FileButton className="btn" accept={p.pickAccept} pickLabel={p.pickLabel} disabled={live} title={liveTitle} onPick={p.onPickFile}>
           {t('act.importPreset')}
         </FileButton>
         <ConvertMenu pedal={p.pedal} disabled={p.locked} onConvert={p.onConvert} />

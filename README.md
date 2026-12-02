@@ -16,8 +16,9 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
   ([docs/matribox.md](docs/matribox.md)).
 - **Sonicake Pocket Master**: full editor over USB MIDI or Bluetooth.
 - **Coming soon:** Sonicake Smart Box, Matribox and Matribox II. The Smart Box is in testing,
-  experimental: the editor reads it and sends live edits and preset loads, each read back; saving
-  is not enabled yet
+  experimental: the editor reads it and sends live edits, chain order, volume, preset loads, save,
+  rename, copy, Organize and import, each read back; settings, the tuner and IR/capture slots are
+  not enabled yet
   ([docs/smart-box.md](docs/smart-box.md)). The Matribox and Matribox II are planned.
 
 No driver and no Connect button: open the page in Chrome, Edge or Opera and plug the pedal in;

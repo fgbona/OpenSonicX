@@ -31,9 +31,13 @@ interface Options {
 export const PRESET_FILE_ACCEPT = 'application/json,.json,.prst';
 export const isPrstFile = (file: File) => file.name.toLowerCase().endsWith('.prst');
 
-/** Reads a picked preset file of either kind; throws the core's readable error for anything else. */
-export async function readPresetFile(file: File): Promise<PresetFile> {
-  return isPrstFile(file) ? parsePrstFile(new Uint8Array(await file.arrayBuffer())) : parsePresetFile(await file.text());
+/**
+ * Reads a picked preset file of `pedal` (the official app's .prst is a Pocket Master one); throws the
+ * core's readable error for anything else, another pedal's file included (it is offered as a conversion).
+ */
+export async function readPresetFile(file: File, pedal: 'pocket-master' | 'smart-box' = 'pocket-master'): Promise<PresetFile> {
+  if (isPrstFile(file) && pedal === 'pocket-master') return parsePrstFile(new Uint8Array(await file.arrayBuffer()));
+  return parsePresetFile(await file.text(), pedal);
 }
 /**
  * The Pocket Master's preset-file flow behind the header's Import and Convert: `pick` reads a chosen
@@ -59,7 +63,7 @@ export function usePresetFiles({ connected, current, presetName, busy, error, pe
     input.value = '';
     if (!file) return;
     try {
-      onPick(await readPresetFile(file));
+      onPick(await readPresetFile(file, pedal));
     } catch (e) {
       const other = readOtherPedalFile(pedal, new Uint8Array(await file.arrayBuffer()));
       if (other) setIncoming(other);
@@ -101,7 +105,7 @@ export function usePresetFiles({ connected, current, presetName, busy, error, pe
               </p>
               <p>{t('presetFile.note')}</p>
             </div>
-            {current && pending && <Changes differences={comparePresets(current, decodePreset(fromHex(pending.payload)))} label={label} />}
+            {current && pending && <Changes differences={comparePresets(current, decodePreset(fromHex(pending.payload), pending.pedal))} label={label} />}
             {error && (
               <p className="alert" role="alert">
                 {te(error)}

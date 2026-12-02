@@ -95,6 +95,9 @@ function prstName(field: Uint8Array): string {
  * Nothing is selected and nothing is saved; the user can save it afterwards.
  */
 export async function loadIntoEditBuffer(pedal: Pedal, preset: Preset): Promise<Preset> {
+  // Every model code is checked in the connected pedal's own catalog: another pedal's preset is converted first.
+  const pedalName = (p: PocketPedal | undefined) => (p === 'smart-box' ? 'Smart Box' : 'Pocket Master');
+  if (pedalName(preset.pedal) !== pedalName(pedal.pedal)) throw new Error(`this is a ${pedalName(preset.pedal)} preset; convert it to the ${pedalName(pedal.pedal)} first (Convert preset to…)`);
   requireKnownModels(preset);
   await applyPreset(pedal, preset);
   return decodePreset(await pedal.readEditBuffer());

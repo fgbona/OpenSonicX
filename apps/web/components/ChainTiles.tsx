@@ -11,8 +11,6 @@ import { gearHex, pedalTint } from '@/lib/pedalColors';
 interface Props {
   chain: readonly Block[];
   editable: boolean;
-  /** Drag and the move arrows; off where the chain order is not written (the Smart Box for now). */
-  reorderable?: boolean;
   selected: number;
   onSelect: (module: number) => void;
   onEdit: (edit: Edit) => void;
@@ -28,7 +26,7 @@ interface Props {
  * click selects the block for the editor; in live edit units drag (or move with the arrows), and
  * DRV-AMP-IR-EQ move together.
  */
-export function ChainTiles({ chain, editable, reorderable = editable, selected, onSelect, onEdit, irNames, profileNames, ampMode, dirty }: Props) {
+export function ChainTiles({ chain, editable, selected, onSelect, onEdit, irNames, profileNames, ampMode, dirty }: Props) {
   const { t } = useI18n();
   const order = chain.map((b) => b.module);
   const byModule = new Map(chain.map((b) => [b.module, b]));
@@ -37,10 +35,10 @@ export function ChainTiles({ chain, editable, reorderable = editable, selected, 
     const next = moveInChain(order, module, to);
     if (next.some((m, i) => m !== order[i])) onEdit({ kind: 'chain', order: next });
   };
-  const drag = useTileDrag(reorderable, move);
+  const drag = useTileDrag(editable, move);
 
   return (
-    <TileStrip deps={[chain.length]} editable={reorderable}>
+    <TileStrip deps={[chain.length]} editable={editable}>
       {units.map((unit, index) => {
         const lead = unit[0] as number;
         const name = unit.map((m) => byModule.get(m)?.label).join('-');
@@ -70,7 +68,7 @@ export function ChainTiles({ chain, editable, reorderable = editable, selected, 
                 />
               );
             })}
-            {reorderable && (
+            {editable && (
               <TileMove
                 earlierLabel={t('chain.earlier', { name })}
                 laterLabel={t('chain.later', { name })}

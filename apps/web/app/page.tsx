@@ -121,8 +121,9 @@ export default function EditorPage() {
   const matribox = linked && pm.pedal === 'matribox' ? pm.matribox : null;
   const connected = linked && !matribox;
   // The Smart Box speaks the Pocket Master's protocol and uses this editor. In this test version it
-  // takes live edits (knob, on/off, model, Undo/Redo of those) and preset loads, each read back;
-  // every other write action stays in its place, disabled, with this reason (the link refuses them too).
+  // takes live edits, chain order, volume, preset loads, save, rename, copy, Organize and import, each
+  // read back; the other writes (settings, tuner, IR and capture slots, the assistant) stay in their
+  // place, disabled, with this reason (the link refuses them too).
   const readOnly = pm.readOnly;
   const pocketPedal = pm.pedal === 'smart-box' ? 'smart-box' : 'pocket-master';
   // The desktop app's AI connection drives the same assistant tools once a preset is read.
@@ -154,19 +155,13 @@ export default function EditorPage() {
     onImport: pm.importPreset,
     onError: pm.showError,
     pedal: pocketPedal,
-    readOnly: readOnly !== null,
   });
   const backups = (
     <>
-      {readOnly && connected && (
-        <p className="notice small" role="status">
-          {te(readOnly)}
-        </p>
-      )}
-      {/* Backup files carry no pedal yet, so a Smart Box's could be restored into a Pocket Master: none are made from it. */}
+      {/* A Smart Box's slot backups are marked as its own; the core refuses to restore one into the other pedal. */}
       <BackupsPanel
         backups={pm.backups}
-        connected={connected && !readOnly}
+        connected={connected}
         busy={pm.busy}
         error={pm.error}
         flowBackups={pm.flowBackups}
@@ -256,7 +251,7 @@ export default function EditorPage() {
             <PresetActions
               pedal={pocketPedal}
               readOnly={readOnly}
-              liveEdits
+              presetWrites
               canUndo={pm.canUndo}
               canRedo={pm.canRedo}
               onUndo={pm.undo}
@@ -314,7 +309,6 @@ export default function EditorPage() {
               current={pm.presetIndex}
               modified={pm.modified}
               disabled={pm.busy !== null}
-              organizeBlocked={readOnly}
               onReadNames={() => void pm.loadNames()}
               onLoad={pm.loadPreset}
               onOrganize={() => {
@@ -359,7 +353,6 @@ export default function EditorPage() {
                 presetIndex={pm.presetIndex}
                 presetName={pm.presetIndex !== null ? (pm.names?.[pm.presetIndex] ?? null) : null}
                 editable={pm.busy === null}
-                layoutLocked={readOnly}
                 modified={pm.modified}
                 onEdit={pm.edit}
                 irNames={pm.irNames}
