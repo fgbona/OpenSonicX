@@ -3,6 +3,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { LogEntry } from '@pocket-master/core';
 import { clearMatriboxLog, useMatriboxLog } from '@/lib/matriboxLog';
+import { copyText } from '@/lib/clipboard';
 import { useI18n } from './I18n';
 
 const time = (ms: number) => {
@@ -38,13 +39,9 @@ export function SysexLog({ log, onClear }: { log: readonly LogEntry[]; onClear: 
   }, [log.length]);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(log.map(formatLogLine).join('\n'));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch (error) {
-      console.error('clipboard write failed', error);
-    }
+    if (!(await copyText(log.map(formatLogLine).join('\n')))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   };
 
   return (
