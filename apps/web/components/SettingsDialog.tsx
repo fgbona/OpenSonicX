@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { type GlobalSetting, type GlobalSettings, readGlobals, setGlobal, type PocketMasterLink } from '@pocket-master/core';
+import { decodeGlobals, EXP_TARGETS, FS_TARGETS, type GlobalSetting, type GlobalSettings, readGlobals, setExpFsTarget, setGlobal, type PocketMasterLink } from '@pocket-master/core';
 import { Dialog } from './Dialog';
 import { Knob } from './Knob';
 import { useI18n } from './I18n';
@@ -28,9 +28,18 @@ interface Props {
   onOpen?: () => void;
   /** Why the pedal takes no writes (Smart Box): the settings show, every control is disabled with this reason. */
   readOnly?: string | null;
+  /**
+   * The Smart Box has more settings (USB recording mode, re-amp, ECO, the EXP/FS jack and its targets), a
+   * 0..10 backlight and no factory reset at all. The Pocket Master's dialog is unchanged.
+   */
+  pedal?: 'pocket-master' | 'smart-box';
+  /** The settings reply a write's read-back found differing from what was written: shown instead of the typed values. */
+  readback?: Uint8Array | null;
 }
 
-type Values = { [K in GlobalSetting]: number | null };
+/** Values the unit does not report (the EXP/FS targets) start unset (null) until written here. */
+type Values = { [K in GlobalSetting]: number | null } & { target1: number | null; target2: number | null };
+const SMART_BOX_BACKLIGHT_MAX = 10;
 
 const LEVELS: readonly { key: GlobalSetting; label: MessageKey }[] = [
   { key: 'inputLevel', label: 'settings.input' },
@@ -41,7 +50,7 @@ const LEVELS: readonly { key: GlobalSetting; label: MessageKey }[] = [
 const RESET_WORD = 'RESET';
 
 function fromDump(g: GlobalSettings): Values {
-  return { ...g, battOnly: null };
+  return { ...g, battOnly: null, target1: null, target2: null };
 }
 
 /** One choice of a few, as a row of the Global options (shared with the Matribox's). */
@@ -61,7 +70,23 @@ export function Segmented({ label, value, options, disabled, onChange }: { label
 }
 
 /** Global Options: the Pocket Master's device-wide levels, display and boot anti-touch protection, factory reset. */
-export function SettingsDialog({ open, firmware, onClose, exclusive, writeGlobal, busy, error, factoryReset, onReset, inline = false, onOpen, readOnly = null }: Props) {
+export function SettingsDialog({
+  open,
+  firmware,
+  onClose,
+  exclusive,
+  writeGlobal,
+  busy,
+  error,
+  factoryReset,
+  onReset,
+  inline = false,
+  onOpen,
+  readOnly = null,
+  pedal = 'pocket-master',
+  readback = null,
+}: Props) {
+  const smart = pedal === 'smart-box';
   const { t, te } = useI18n();
   const [values, setValues] = useState<Values | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -77,10 +102,23 @@ export function SettingsDialog({ open, firmware, onClose, exclusive, writeGlobal
     });
   }, [open, exclusive]);
 
+  // A write the unit did not take: the dialog shows what it holds, keeping the targets typed here (the unit does not report them).
+  useEffect(() => {
+    const g = readback && decodeGlobals(readback);
+    if (g) setValues((v) => ({ ...fromDump(g), target1: v?.target1 ?? null, target2: v?.target2 ?? null }));
+  }, [readback]);
+
   const set = (key: GlobalSetting, value: number) => {
     if (!values) return;
     setValues({ ...values, [key]: value });
     writeGlobal(setGlobal(key, value));
+  };
+  const setTarget = (which: 'target1' | 'target2', value: number) => {
+    if (!values) return;
+    const type = values.expFsType ?? 0;
+    const slot = type === 0 ? 'exp' : type === 1 ? 'fs' : which === 'target1' ? 'fs1' : 'fs2';
+    setValues({ ...values, [which]: value });
+    writeGlobal(setExpFsTarget(slot, value));
   };
   const reset = async () => {
     const sent = await factoryReset();
@@ -90,6 +128,23 @@ export function SettingsDialog({ open, firmware, onClose, exclusive, writeGlobal
     }
   };
   const off = busy || values === null || readOnly !== null;
+  const targets = (values?.expFsType ?? 0) === 0 ? EXP_TARGETS : FS_TARGETS;
+  const targetSelect = (which: 'target1' | 'target2', label: string) => (
+    <label className="settings-row">
+      <span className="settings-label">{label}</span>
+      <select className="param-select" value={values?.[which] ?? ''} disabled={off} onChange={(e) => setTarget(which, Number(e.target.value))}>
+        <option value="" disabled>
+          {t('settings.unset')}
+        </option>
+        {targets.map((name, i) => (
+          <option key={name} value={i}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const flag = [t('block.off'), t('block.on')];
   const content = (
     <>
       {values === null ? (
@@ -128,10 +183,49 @@ export function SettingsDialog({ open, firmware, onClose, exclusive, writeGlobal
               ))}
             </div>
           </section>
+          {smart && (
+            <>
+              <section className="settings-group">
+                <h3>{t('settings.usb')}</h3>
+                <Segmented label={t('settings.mode')} value={values.mode} options={[t('settings.dry'), t('settings.wet')]} disabled={off} onChange={(v) => set('mode', v)} />
+                <Segmented label={t('settings.reamp')} value={values.reamp} options={flag} disabled={off} onChange={(v) => set('reamp', v)} />
+              </section>
+              <section className="settings-group">
+                <h3>{t('settings.expFs')}</h3>
+                <Segmented
+                  label={t('settings.type')}
+                  value={values.expFsType}
+                  options={['EXP', 'Single FS', 'Dual FS']}
+                  disabled={off}
+                  onChange={(v) => {
+                    setValues({ ...values, expFsType: v, target1: null, target2: null });
+                    writeGlobal(setGlobal('expFsType', v));
+                  }}
+                />
+                {values.expFsType === 2 ? (
+                  <>
+                    {targetSelect('target1', t('settings.func1'))}
+                    {targetSelect('target2', t('settings.func2'))}
+                  </>
+                ) : (
+                  targetSelect('target1', t('settings.target'))
+                )}
+                <p className="muted small">{t('settings.noReadback')}</p>
+              </section>
+            </>
+          )}
           <section className="settings-group">
             <h3>{t('settings.device')}</h3>
             <div className="settings-row">
-              <Knob label={t('settings.backlight')} value={values.backlight ?? 0} min={0} max={100} display={String(values.backlight ?? '—')} disabled={off} onChange={(v) => set('backlight', v)} />
+              <Knob
+                label={t('settings.backlight')}
+                value={values.backlight ?? 0}
+                min={0}
+                max={smart ? SMART_BOX_BACKLIGHT_MAX : 100}
+                display={String(values.backlight ?? '—')}
+                disabled={off}
+                onChange={(v) => set('backlight', v)}
+              />
             </div>
             {firmware && (
               <div className="settings-row">
@@ -139,36 +233,40 @@ export function SettingsDialog({ open, firmware, onClose, exclusive, writeGlobal
                 <span className="param-value">{firmware}</span>
               </div>
             )}
-            <Segmented label={t('settings.bootProtection')} value={values.bootProtection} options={[t('block.off'), t('block.on')]} disabled={off} onChange={(v) => set('bootProtection', v)} />
+            <Segmented label={t('settings.bootProtection')} value={values.bootProtection} options={flag} disabled={off} onChange={(v) => set('bootProtection', v)} />
+            {smart && <Segmented label={t('settings.eco')} value={values.eco} options={flag} disabled={off} onChange={(v) => set('eco', v)} />}
           </section>
-          <section className="settings-group settings-danger">
-            <h3>{t('settings.reset')}</h3>
-            {!confirming ? (
-              <button type="button" className="btn btn-danger" disabled={busy || readOnly !== null} title={readOnly ? te(readOnly) : undefined} onClick={() => setConfirming(true)}>
-                {t('settings.reset')}
-              </button>
-            ) : (
-              <>
-                <p className="small">{t('settings.resetWarning', { word: RESET_WORD })}</p>
-                <div className="sheet-actions">
-                  <input value={typed} aria-label={t('settings.resetType', { word: RESET_WORD })} placeholder={RESET_WORD} onChange={(e) => setTyped(e.target.value)} />
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => {
-                      setConfirming(false);
-                      setTyped('');
-                    }}
-                  >
-                    {t('action.cancel')}
-                  </button>
-                  <button type="button" className="btn btn-danger" disabled={busy || typed !== RESET_WORD} onClick={() => void reset()}>
-                    {t('settings.resetConfirm')}
-                  </button>
-                </div>
-              </>
-            )}
-          </section>
+          {/* The factory reset is never offered for the Smart Box: no button, no typed word. */}
+          {!smart && (
+            <section className="settings-group settings-danger">
+              <h3>{t('settings.reset')}</h3>
+              {!confirming ? (
+                <button type="button" className="btn btn-danger" disabled={busy || readOnly !== null} title={readOnly ? te(readOnly) : undefined} onClick={() => setConfirming(true)}>
+                  {t('settings.reset')}
+                </button>
+              ) : (
+                <>
+                  <p className="small">{t('settings.resetWarning', { word: RESET_WORD })}</p>
+                  <div className="sheet-actions">
+                    <input value={typed} aria-label={t('settings.resetType', { word: RESET_WORD })} placeholder={RESET_WORD} onChange={(e) => setTyped(e.target.value)} />
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        setConfirming(false);
+                        setTyped('');
+                      }}
+                    >
+                      {t('action.cancel')}
+                    </button>
+                    <button type="button" className="btn btn-danger" disabled={busy || typed !== RESET_WORD} onClick={() => void reset()}>
+                      {t('settings.resetConfirm')}
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
         </div>
       )}
     </>

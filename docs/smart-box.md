@@ -1,7 +1,7 @@
-# Sonicake Smart Box (QME-20): live edits and storing presets, with readback
+# Sonicake Smart Box (QME-20): live edits, storing presets and settings, with readback
 
-Status: **experimental** (2.0 phase "storing presets", after "read-only support" and "live edits
-with readback"). The web editor opens a Smart Box, reads it, follows it, and sends it only the
+Status: **experimental** (2.0 phase "settings", after "read-only support", "live edits with
+readback" and "storing presets"). The web editor opens a Smart Box, reads it, follows it, and sends it only the
 writes below, each read back from the unit, through the same frames and flows the Pocket Master
 editor uses. Everything else stays refused. The plan and the desk research that came before the
 unit are in [smart-box-2.0.md](smart-box-2.0.md).
@@ -10,9 +10,9 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 
 | Allowed (each read back) | Refused, disabled in place with the reason |
 |---|---|
-| A knob on the edit buffer: `11 48` module, alg, f32 | BPM (`11 42 02`): needs its own unit check |
-| Block on/off: `11 49` module 0..8, 0/1 | Global settings (`11 11`), EXP/FS targets (`11 16/17`), factory reset (`11 3F`, never) |
-| Model swap within a module: `11 47` module, module, code, the code a model of that block in the Smart Box catalog | Footswitch per block (`11 4D`), tuner (CC 58) |
+| A knob on the edit buffer: `11 48` module, alg, f32 | IR clear `11 23`, capture clear `11 27`, any firmware or bootloader message (never) |
+| Block on/off: `11 49` module 0..8, 0/1 | Factory reset (`11 3F`, never) |
+| Model swap within a module: `11 47` module, module, code, the code a model of that block in the Smart Box catalog | Battery-only and unidentified globals records |
 | Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | IR / capture upload and rename (`11 21/22/25/26`); IR clear `11 23` and capture clear `11 27` (never) |
 | Preset volume: `11 42 01 20 01 00` v, v 0..100 | Amp-mode switch to a captured profile (`11 49` module 9): the AMP picker lists no profiles |
 | Loading a preset slot: `11 43` index 0..99, with the "Discard and load" question over unsaved edits | Sync/Trail switches not yet checked on the unit (below) |
@@ -21,22 +21,28 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Organize (setlist reorder) and Restore from a Backup: the save path above, slot by slot | |
 | Import a preset file into the edit buffer (then Save…): the live edits above | |
 | Undo / Redo / Revert (live edits and a `11 43`) | |
+| Preset BPM: `11 42 02 20 01 00 lo hi`, 40..260; read back from the edit buffer's record `0x2002` | |
+| Global settings: `11 11 a0 a1 00 00 int32` for master 0..100, input / FX rec / monitor / BT rec -20..20, USB recording 0/1, re-amp 0/1, ECO 0/1, boot protection 0/1, EXP/FS type 0..2, backlight 0..10; read back from `12 10` | Battery-only (`06 02`) and every unidentified globals record (`02 01`, `01 02`, `03 04`, `08 04`, `09 04`, the firmware record) |
+| EXP/FS targets: `11 17 01 v` (0..7), `11 16 00|02|04 v` (0..17); sent, **not** read back (not in `12 10`) | Factory reset (`11 3F`, never; the dialog has no reset button and no typed word for this pedal) |
+| Footswitch per block: `11 4D switch module on`, switch 0/1, module 0..8, on 0/1; read back from the edit buffer's group `0x0003` | Footswitch for module 9 (amp mode) |
+| Tuner: the Control Change `B0 3A 7F` / `B0 3A 00`; not read back (the unit does not report it) | Any other Control Change |
 
 The editor shows the notice "Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia,
-volume, Organizar e importar liberados para teste; ajustes, afinador, slots de IR e captura e o resto
-ainda bloqueados." (EN "Smart Box: live edits, save, rename, copy, chain order, volume, Organize and
-import enabled for testing; settings, tuner, IR and capture slots and the rest still blocked.").
+volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar e importar liberados para teste; slots
+de IR e captura, restaurar fábrica e o resto ainda bloqueados." (EN "Smart Box: live edits, save, rename,
+copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize and import enabled for
+testing; IR and capture slots, factory reset and the rest still blocked.").
 
 ### The guard is an allowlist in the core
 
 `POCKET_PROFILES['smart-box'].writes.allows` is `isSmartBoxWrite` (`packages/core/src/profile.ts`):
 a frame passes only when it is a single-packet set command with a good CRC whose type is one of
-`11 48`, `11 49`, `11 47`, `11 44`, `11 42 01`, `11 43`, `11 4A`, `11 4B`, with that type's exact
+`11 48`, `11 49`, `11 47`, `11 44`, `11 42 01`, `11 42 02`, `11 43`, `11 4A`, `11 4B`, `11 4D`, `11 11`, `11 16`, `11 17`, with that type's exact
 payload length and in-range values: module, alg, on/off, a model code the Smart Box catalog lists for
 that block (so TWD-P 1x10 or any unknown code is refused), a valid chain, volume 0..100, preset
 index, a user-slot destination (P01..P50) for a save or copy, and a name exactly as `encodeName`
 writes it. Anything not listed is refused, so a new builder elsewhere in the code can
-never reach the unit by accident. `PocketMasterLink` checks it at every write path (`edit`,
+never reach the unit by accident. The tuner's Control Change is matched byte for byte (`B0 3A 7F` / `B0 3A 00`). `PocketMasterLink` checks it at every write path (`edit`,
 `presetOperation`, `upload`, `setTuner`, `factoryReset`) before anything is queued, and again in the
 transmit path as the last line of defence. The refusal is `Smart Box: this write is still blocked in
 this test version. Nothing was sent to the pedal.` The Pocket Master's profile has no allowlist (`writes: null`) and behaves as before.
@@ -53,7 +59,27 @@ this test version. Nothing was sent to the pedal.` The Pocket Master's profile h
   flight, that read is dropped and the next one checks everything. On a mismatch the screen takes
   what the unit holds and the error names what did not take, e.g. "Smart Box: a unidade não aceitou
   DLY Time, AMP model. A tela mostra o que ela tem agora; nada foi reenviado." Nothing is retried.
-- **Chain order and preset volume.** Checked like the live edits: the whole order, the volume value.
+- **Chain order, preset volume, BPM and footswitches.** Checked like the live edits: the whole order,
+  the volume value, the BPM (record `0x2002`), and the block's bit in the FS1 / FS2 mask (group `0x0003`).
+- **At most 3 blocks per footswitch (confirmed on the unit, 2026-12-01).** With FS1 already on DRV, AMP and
+  DLY, `11 4D 00 08 01` (RVB on FS1) was acknowledged and not taken (readback showed it unset). The limit is
+  `SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH` (`POCKET_PROFILES['smart-box'].maxBlocksPerFootswitch`, 3). The core
+  refuses a fourth block before building any frame (`editToCommands` / `applyEdit`, "FS1 already controls 3
+  blocks (the Smart Box maximum); nothing was sent"), and the block's FS1/FS2 toggle is disabled with a tooltip
+  when that footswitch is full and the block is not on it. Taking a block off, or using the other footswitch,
+  is unaffected.
+- **Copy readback.** After `11 4B` the unit can still be committing the slot when it is first read back (P01 to
+  P32 failed the check once; pressing Copy again passed). The source is read once; if the destination differs
+  it is read again up to 3 times, 300 ms apart (`COPY_READBACK_RETRIES`, `COPY_READBACK_RETRY_MS`), and
+  the copy is named as failed only if it still differs.
+- **Settings.** Before the first write of a batch the editor reads `12 10`; once it has been quiet
+  400 ms it reads it again and `globalsNotTaken` checks that every written setting holds its value and
+  that every other record is byte for byte as it was. Settings are written one record at a time (`11 11`
+  carries one record), so the 107-byte reply round-trips unchanged except the edited fields by
+  construction, and the check proves it on the unit. A setting that did not take is named ("Smart Box:
+  não aplicado: Master."), a record that moved on its own is named by address ("08 04"), the open dialog
+  shows what the unit holds, nothing is sent again. The EXP/FS targets are not in the reply and the
+  tuner is not reported, so those two are sent and cannot be read back.
 - **Save and rename** (`saveToSlot`, the Pocket Master's flow): the target slot is read without
   loading it (`12 4F`) and kept in Backups first (a backup the browser will not keep stops the save),
   then `11 4A`, then the names are read until the slot has the new one, the slot is loaded and its
@@ -161,7 +187,7 @@ A decoded preset carries `pedal: 'smart-box'`, so its models and parameters reso
 catalog everywhere (notices, edits, conversion). Preset files carry it too (`"pedal": "smart-box"`);
 the Pocket Master editor refuses such a file as its own and offers the conversion instead.
 
-## Never sent (refused by the allowlist until each is checked on a test slot)
+## Never sent (refused by the allowlist; the tests assert `11 3F`, `11 23` and `11 27` by frame)
 
 | Command | Why |
 |---|---|
@@ -170,7 +196,7 @@ the Pocket Master editor refuses such a file as its own and offers the conversio
 | Capture clear `11 27` | same mechanism, assume it latches |
 | Firmware update / bootloader | the official app's native library (`deviceStartBoot`, `deviceStartUpdate`); could brick the unit |
 | IR / capture upload and rename `11 21/22/25/26` | flash writes of another kind |
-| Globals `11 11`, EXP/FS `11 16/17`, BPM `11 42 02`, footswitch `11 4D`, amp mode `11 49` module 9 | not verified on the Smart Box |
+| Battery-only `11 11 06 02` and the unidentified globals records, amp mode `11 49` module 9 | meaning not confirmed on the Smart Box |
 
 Owner's experience (2026-12-01): importing a Pocket Master preset into the Smart Box with the
 official app froze the unit; the factory reset over Bluetooth hung; the physical reset button
@@ -186,9 +212,12 @@ live edits of known models are sent.
    Still open: are all 36 SonicMaster models on the unit (P02's Supero 2 OD is)?
 3. ~~`0x0003` record~~ Confirmed: P02's record `0x0003` = FS1 DRV, FS2 DLY+RVB, so the masks decode as suspected. Still open: the stored preset's extra `0x0004` record.
    The owner's S1-S10 checklist passed and the SysEx log showed only `12 xx` reads.
-4. What do globals `08 04` and `09 04` hold? Is backlight 0..5 on the Smart Box?
-5. Does the tuner Control Change (CC 58) work on the Smart Box? Is there a notice for the tuner,
-   the drum machine or the looper?
+4. What do globals `08 04` and `09 04` hold (they stay read-only; they could be the EXP/FS targets)?
+   The allowlist takes backlight 0..10 because the unit reports 5, a guess to confirm (H3).
+5. Does the tuner Control Change (CC 58) work on the Smart Box? Not confirmed: it is the Pocket Master's
+   message and the unit sends nothing back. Is there a notice for the tuner, the drum machine or the looper?
+   Do `11 42 02` (BPM), `11 4D` (footswitch), USB recording mode and re-amp take on the Smart Box (the
+   Pocket Master ignores all four)? All of it is in the owner's checklist H0-H9 (PR for this phase).
 6. Bluetooth MIDI name (`Smart Box BLE`?), and does the Bluetooth link behave like USB?
 7. ~~Live edits with read-back~~ Owner's checklist E1-E8 passed on the unit (2026-12-01). Storing presets
    (save, rename, copy, chain order, volume, Organize, import): owner's checklist G1-G8 on scratch slots

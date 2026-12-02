@@ -121,9 +121,10 @@ export default function EditorPage() {
   const matribox = linked && pm.pedal === 'matribox' ? pm.matribox : null;
   const connected = linked && !matribox;
   // The Smart Box speaks the Pocket Master's protocol and uses this editor. In this test version it
-  // takes live edits, chain order, volume, preset loads, save, rename, copy, Organize and import, each
-  // read back; the other writes (settings, tuner, IR and capture slots, the assistant) stay in their
-  // place, disabled, with this reason (the link refuses them too).
+  // takes live edits, chain order, volume, BPM, footswitches, settings, EXP/FS, the tuner, preset loads,
+  // save, rename, copy, Organize and import, each read back where the unit reports it; the other writes
+  // (IR and capture slots, the assistant) stay in their place, disabled, with this reason (the link
+  // refuses them too), and the factory reset is not offered at all.
   const readOnly = pm.readOnly;
   const pocketPedal = pm.pedal === 'smart-box' ? 'smart-box' : 'pocket-master';
   // The desktop app's AI connection drives the same assistant tools once a preset is read.
@@ -230,7 +231,8 @@ export default function EditorPage() {
               error={pm.error}
               factoryReset={pm.factoryReset}
               onReset={pm.reconnect}
-              readOnly={readOnly}
+              pedal={pocketPedal}
+              readback={pm.globalsReadback}
             />
           ),
         },

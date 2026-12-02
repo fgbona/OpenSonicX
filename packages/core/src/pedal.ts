@@ -13,6 +13,9 @@ import { readStoredPreset, storedAsEditBuffer, storedPresetArgs } from './stored
 /** After its acknowledge the pedal still needs a moment before it reports the new preset (V1.3.3: ~250 ms works). */
 const SELECT_SETTLE_MS = 250;
 const EDIT_SETTLE_MS = 100;
+/** The unit can answer the destination's first read before it has committed the copy (seen once on P01 to P32). */
+const COPY_READBACK_RETRIES = 3;
+const COPY_READBACK_RETRY_MS = 300;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -32,12 +35,18 @@ export async function readGlobals(link: PocketMasterLink): Promise<GlobalSetting
  * Copies stored preset `source` over user slot `destination` (the loaded preset is untouched),
  * then reads both back without loading them and checks the destination holds the source's sound.
  */
-export async function copyStoredPreset(link: PocketMasterLink, destination: number, source: number): Promise<void> {
+export async function copyStoredPreset(link: PocketMasterLink, destination: number, source: number, pause: (ms: number) => Promise<unknown> = wait): Promise<void> {
   const ok = await link.presetOperation(copyPreset(destination, source));
   if (!ok) throw new Error(`the pedal reported that the copy failed; ${presetLabel(destination)} was not changed`);
   const from = await readStoredPreset(link, source);
-  const to = await readStoredPreset(link, destination);
-  if (diffPresets(to.preset, from.preset).length > 0) throw new Error(`copied, but ${presetLabel(destination)} does not hold the same preset as ${presetLabel(source)}`);
+  const holdsSource = async () => diffPresets((await readStoredPreset(link, destination)).preset, from.preset).length === 0;
+  let same = await holdsSource();
+  // Only the destination is read again: the source did not change.
+  for (let retry = 0; !same && retry < COPY_READBACK_RETRIES; retry++) {
+    await pause(COPY_READBACK_RETRY_MS);
+    same = await holdsSource();
+  }
+  if (!same) throw new Error(`copied, but ${presetLabel(destination)} does not hold the same preset as ${presetLabel(source)}`);
 }
 
 /** Names of the five captured-profile (clone) slots (read only). */

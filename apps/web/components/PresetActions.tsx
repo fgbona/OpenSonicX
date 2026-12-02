@@ -43,7 +43,7 @@ export interface PresetActionsProps {
    * its place, disabled, with this reason as its tooltip. Read, Export, Convert and Options still work.
    */
   readonly readOnly?: string | null;
-  /** Under `readOnly`, the preset actions still work (Undo, Redo, Revert, Save…, Copy…, Import): only the Tuner stays blocked. */
+  /** Under `readOnly`, the preset actions and the Tuner still work (Undo, Redo, Revert, Save…, Copy…, Import, Tuner). */
   readonly presetWrites?: boolean;
 }
 
@@ -55,7 +55,6 @@ export interface PresetActionsProps {
 export function PresetActions(p: PresetActionsProps) {
   const { t, te } = useI18n();
   const ro = p.readOnly ? te(p.readOnly) : undefined;
-  const writes = p.locked || ro !== undefined;
   const live = p.locked || (ro !== undefined && !p.presetWrites);
   const liveTitle = p.presetWrites ? undefined : ro;
   return (
@@ -92,7 +91,7 @@ export function PresetActions(p: PresetActionsProps) {
           {t('act.importPreset')}
         </FileButton>
         <ConvertMenu pedal={p.pedal} disabled={p.locked} onConvert={p.onConvert} />
-        <button type="button" className={`btn${p.tuner ? ' btn-primary' : ''}`} aria-pressed={p.tuner} disabled={writes} title={ro} onClick={() => p.onTuner(!p.tuner)}>
+        <button type="button" className={`btn${p.tuner ? ' btn-primary' : ''}`} aria-pressed={p.tuner} disabled={live} title={liveTitle} onClick={() => p.onTuner(!p.tuner)}>
           {t('action.tuner')}
         </button>
         <button type="button" className="btn btn-icon act-options" aria-label={t('settings.open')} title={t('settings.open')} disabled={p.locked} onClick={p.onOptions}>

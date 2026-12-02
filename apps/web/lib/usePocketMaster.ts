@@ -12,6 +12,10 @@ import {
   diffPresets,
   editToCommands,
   editsNotTaken,
+  decodeGlobalWrite,
+  globalsNotTaken,
+  parseFrame,
+  type GlobalSetting,
   isUnconfirmedParam,
   modelOf,
   MessageType,
@@ -55,14 +59,34 @@ const SETTLE_MS = 250;
 /** A Smart Box edit is read back once the editor has been quiet this long (a knob drag sends many). */
 const VERIFY_MS = 400;
 
-/** Why the Smart Box's remaining writes (settings, tuner, IR and capture slots, assistant) are disabled (messages.ts smartBox.readOnly). */
+/** Why the Smart Box's remaining writes (IR and capture slots, factory reset, the assistant) are disabled (messages.ts smartBox.readOnly). */
 export const SMART_BOX_PARTIAL = en['smartBox.readOnly'];
 
 /** Why a Smart Box parameter is not written: a Sync/Trail switch not yet checked on the unit. */
 export const SMART_BOX_UNCONFIRMED = en['smartBox.unconfirmed'];
 
 /** One pending Smart Box read-back check per thing an edit sets; a later edit of it replaces the earlier. */
-const checkKey = (e: Edit) => (e.kind === 'param' ? `param:${e.module}:${e.alg}` : e.kind === 'on' || e.kind === 'model' ? `${e.kind}:${e.module}` : e.kind);
+const checkKey = (e: Edit) =>
+  e.kind === 'param' ? `param:${e.module}:${e.alg}` : e.kind === 'on' || e.kind === 'model' ? `${e.kind}:${e.module}` : e.kind === 'footswitch' ? `footswitch:${e.footswitch}:${e.module}` : e.kind;
+
+/** Names of the Smart Box settings in the "not applied" message. */
+const GLOBAL_LABELS: Readonly<Record<GlobalSetting, string>> = {
+  masterVolume: 'Master',
+  inputLevel: 'Input',
+  fxRecLevel: 'FX rec',
+  monitorLevel: 'Monitor',
+  btRecLevel: 'BT rec',
+  mode: 'Recording',
+  reamp: 'Re-amp',
+  expFsType: 'EXP / FS type',
+  backlight: 'Backlight',
+  eco: 'ECO',
+  bootProtection: 'Boot anti-touch protection',
+  battOnly: 'Battery only',
+};
+
+/** True for an `11 11` setting write (the EXP/FS targets, 11 16 / 11 17, are not read back). */
+const isSettingWrite = (bytes: Uint8Array) => decodeGlobalWrite(parseFrame(bytes).payload) !== null;
 
 /** After a factory reset, look for the pedal again once it has had time to reboot. */
 const REBOOT_MS = 5000;
@@ -108,6 +132,8 @@ export interface PocketMasterState {
   readonly pedal: PedalKind | null;
   /** The Matribox II Pro's open ports while it is the connected pedal (its editor drives them). */
   readonly matribox: MidiPort | null;
+  /** The settings reply (12 10) a Smart Box read-back found differing from what was written: the open Global options show it. */
+  readonly globalsReadback: Uint8Array | null;
 }
 
 const INITIAL: PocketMasterState = {
@@ -132,6 +158,7 @@ const INITIAL: PocketMasterState = {
   tuner: false,
   pedal: null,
   matribox: null,
+  globalsReadback: null,
 };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -146,7 +173,7 @@ const stepKey = (edits: readonly Edit[]): string | null => {
   const [e] = edits;
   if (edits.length !== 1 || !e) return null;
   if (e.kind === 'param') return `param:${e.module}:${e.alg}`;
-  return e.kind === 'volume' ? 'volume' : null;
+  return e.kind === 'volume' || e.kind === 'bpm' ? e.kind : null;
 };
 
 /** A parameter edit of a Smart Box switch not yet checked on the unit (catalog isUnconfirmedParam). */
@@ -192,6 +219,12 @@ export function usePocketMaster() {
   const pendingChecks = useRef<ReadonlyMap<string, Edit>>(new Map());
   const verifyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const verifyRef = useRef<() => Promise<void>>(async () => undefined);
+  /** Smart Box settings: the frames sent since the last check, the 12 10 reply from before the first, and the check's timer. */
+  const pendingGlobals = useRef<readonly Uint8Array[]>([]);
+  const globalsBase = useRef<Promise<Uint8Array> | null>(null);
+  const globalsGeneration = useRef(0);
+  const globalsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const verifyGlobalsRef = useRef<() => Promise<void>>(async () => undefined);
   const busyRef = useRef(false);
   const backupsRef = useRef<BackupFile[]>([]);
   /** The USB ports the open connection runs over, to notice them being unplugged. */
@@ -311,6 +344,44 @@ export function usePocketMaster() {
     }
   }, [patch]);
   verifyRef.current = verify;
+
+  /**
+   * Smart Box settings: once the editor is quiet, re-reads the settings (12 10) and checks every
+   * written setting took and no other record moved. On a mismatch the open Global options re-read
+   * and the error names what did not apply; nothing is sent again.
+   */
+  const verifyGlobals = useCallback(async () => {
+    const current = link.current;
+    if (!current || pendingGlobals.current.length === 0) return;
+    if (busyRef.current) {
+      globalsTimer.current = setTimeout(() => void verifyGlobalsRef.current(), VERIFY_MS);
+      return;
+    }
+    try {
+      await current.drained();
+      const generation = globalsGeneration.current;
+      const before = await globalsBase.current;
+      const after = (await current.request(Query.GLOBALS)).payload;
+      if (link.current !== current || globalsGeneration.current !== generation) return; // the newer write's check follows
+      const writes = pendingGlobals.current;
+      pendingGlobals.current = [];
+      globalsBase.current = null;
+      const { notTaken, changedElsewhere } = globalsNotTaken(before ?? after, after, writes);
+      if (notTaken.length === 0 && changedElsewhere.length === 0) return;
+      const left = [...notTaken.map((k) => GLOBAL_LABELS[k]), ...(notTaken.length > 0 && changedElsewhere.length > 0 ? [`also changed on its own: ${changedElsewhere.join(', ')}`] : [])].join(', ');
+      const error =
+        notTaken.length > 0
+          ? `Smart Box: not applied: ${left}. The screen shows what the unit holds now; nothing was sent again.`
+          : `Smart Box: the unit also changed settings that were not written (${changedElsewhere.join(', ')}). The screen shows what it holds now.`;
+      patch({ error, globalsReadback: after });
+    } catch (e) {
+      if (e instanceof LinkClosedError || link.current !== current) return;
+      pendingGlobals.current = [];
+      globalsBase.current = null;
+      patch({ error: `Smart Box: the edit could not be read back (${message(e)}); press Read to see what the unit holds.` });
+    }
+  }, [patch]);
+  verifyGlobalsRef.current = verifyGlobals;
 
   /**
    * Smart Box: after a preset load (or Revert), checks the unit is on `index` and its edit buffer
@@ -617,16 +688,32 @@ export function usePocketMaster() {
     }
   }, [patch, appendLog, read, refreshSlotNames, readFirmware, lookAgain]);
 
-  /** A device-wide setting write (setGlobal / setExpFsTarget bytes); queued like an edit. */
+  /**
+   * A device-wide setting write (setGlobal / setExpFsTarget bytes); queued like an edit. On the
+   * Smart Box each setting is read back (12 10, compared with the reply from before the writes);
+   * the EXP/FS targets are not in that reply, so they are sent and not checked.
+   */
   const writeGlobal = useCallback(
-    (bytes: Uint8Array) => {
+    async (bytes: Uint8Array) => {
       const current = link.current;
       if (!current || busyRef.current) return;
       try {
+        const checked = current.profile.writes !== null && isSettingWrite(bytes);
+        if (checked) {
+          globalsGeneration.current += 1;
+          if (!globalsBase.current) globalsBase.current = current.request(Query.GLOBALS).then((f) => f.payload);
+          await globalsBase.current;
+        }
         current.edit(bytes);
+        if (checked) {
+          pendingGlobals.current = [...pendingGlobals.current, bytes];
+          if (globalsTimer.current) clearTimeout(globalsTimer.current);
+          globalsTimer.current = setTimeout(() => void verifyGlobalsRef.current(), VERIFY_MS);
+        }
       } catch (e) {
         if (e instanceof LinkClosedError) return;
         console.error('global setting write failed', e);
+        globalsBase.current = null;
         patch({ error: message(e) });
       }
     },
