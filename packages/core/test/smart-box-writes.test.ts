@@ -43,9 +43,7 @@ function recordingLink(pedal?: 'smart-box') {
 const ALLOWED = {
   'param 11 48': setParam(3, 0, 55),
   'on/off 11 49': setBlockOn(7, false),
-  'amp mode to capture 11 49 module 9': setAmpMode(true),
   'amp mode to normal 11 49 module 9': setAmpMode(false),
-  'capture model 11 47 module 9': selectModel(9, 0x0f000001),
   'capture 1 model 11 47 module 9': selectModel(9, 0x07000000),
   'model 11 47': selectModel(7, SMART_BOX_DLY),
   'chain 11 44': setChain([8, 7, 6, 2, 3, 4, 5, 1, 0]),
@@ -121,6 +119,12 @@ test('save, copy, chain and volume pass only in their exact shape; factory slots
   // The builders refuse a factory slot before a frame exists at all.
   assert.throws(() => savePreset(50, 'Scratch'), /only user presets/);
   assert.throws(() => copyPreset(50, 3), /destination must be a user preset/);
+});
+
+test('the amp-mode switch and a capture model pass on the Smart Box', () => {
+  assert.ok(isSmartBoxWrite(setAmpMode(true)), 'capture mode');
+  assert.ok(isSmartBoxWrite(setAmpMode(false)), 'normal mode');
+  assert.ok(isSmartBoxWrite(selectModel(9, 0x0f000001)), 'capture 2');
 });
 
 test('a model swap passes only to a code the Smart Box catalog lists for that block', () => {

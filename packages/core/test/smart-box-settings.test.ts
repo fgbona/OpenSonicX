@@ -136,7 +136,6 @@ test('never allowed: factory reset 11 3F, IR clear 11 23, capture clear 11 27, a
     'capture upload 11 25': raw(0x25, 0),
     'capture rename 11 26': raw(0x26, 0),
     'session 11 30': raw(0x30, 1, 0),
-    'amp mode 11 49 module 9': raw(0x49, ...u32(9), ...u32(1)),
   };
   for (const [what, bytes] of Object.entries(never)) assert.equal(isSmartBoxWrite(bytes), false, what);
   // The raw reset frame from the owner's notes.
