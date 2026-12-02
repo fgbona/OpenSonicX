@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatContext, runChatTool, type ToneHost } from '../src/assistant/chat.ts';
+import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatContext, runChatTool, TONE_STYLE_GUIDE, type ToneHost } from '../src/assistant/chat.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, type Edit } from '../src/edit.ts';
 import { realP08 } from './fake-pedal.ts';
@@ -187,7 +187,9 @@ test('the first message fits a free Groq minute: models are listed compactly, wi
   const { host } = fakeHost();
   const context = chatContext(host);
   assert.match(context, /^- A-Chorus \(Arion SCH-1 Stereo Chorus\): Depth, Rate 0\.1\.\.10 Hz, Tone$/m);
-  assert.match(context, /^- Brit 800 \(Marshall JCM800\): /m);
+  assert.match(context, /^- Brit 800 \(Marshall JCM800; crunch\): /m);
+  assert.match(context, /^- Halen 51 \(Peavey 5150, Lead channel; high gain\): /m);
+  assert.match(context, /^- Dark Twin \(Fender '65 Twin Reverb; clean\): /m);
   assert.doesNotMatch(context, /Chorus with depth, rate and tone/, 'descriptions are left to list_models');
   // Groq's free plan allows 8,000 tokens a minute, counting the answer it may write (2,500 at most,
   // apps/web/lib/groq.ts). 15,500 characters of names, numbers and JSON are about 4,500 tokens.
@@ -200,4 +202,14 @@ test('a paid request can carry the full model descriptions and a more thorough i
   assert.doesNotMatch(chatContext(host), /Chorus with depth, rate and tone/);
   assert.match(chatContext(host, 'full'), /A-Chorus: based on Arion SCH-1 Stereo Chorus\. Chorus with depth, rate and tone\./);
   assert.match(CHAT_INSTRUCTIONS_THOROUGH, /actual rig/);
+});
+
+test('the instructions say how to stage gain for a style, on a 0..100 scale, without dropping the drive it needs', () => {
+  assert.ok(CHAT_INSTRUCTIONS.includes(TONE_STYLE_GUIDE));
+  assert.match(TONE_STYLE_GUIDE, /0\.\.100/);
+  assert.match(TONE_STYLE_GUIDE, /high-gain amp/);
+  assert.match(TONE_STYLE_GUIDE, /drive on/);
+  assert.match(TONE_STYLE_GUIDE, /[Dd]elay off/);
+  // Every request pays for it, and the owner sees the cost per answer: keep it about 200 tokens.
+  assert.ok(TONE_STYLE_GUIDE.length < 900, `guide is ${TONE_STYLE_GUIDE.length} characters`);
 });

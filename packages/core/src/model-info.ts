@@ -4,6 +4,8 @@
  * no gear for have none, and models added after V1.3.0 say so instead of guessing. Product names are
  * trademarks of their owners, used (as in the manual) only to identify the sound character.
  */
+import type { AmpVoice } from './tone/tone.ts';
+
 export interface ModelInfo {
   readonly basedOn?: string;
   readonly about: string;
@@ -12,6 +14,8 @@ export interface ModelInfo {
 type Table = Readonly<Record<string, ModelInfo>>;
 
 const NOT_IN_MANUAL = 'Added after firmware V1.3.0; the manuals do not describe it.';
+/** Smart Box-only amps: no source names their gear, so only the character, read from the name and its family. */
+const SMART_BOX_ONLY = 'Smart Box model; no source names its gear, so this is read from its name and family.';
 
 /** FX1 and FX2 share most models; `without` drops the ones a block lacks. */
 const FX: Table = {
@@ -56,10 +60,10 @@ export const MODEL_INFO: Readonly<Record<string, Table>> = {
     'Bass Drive': { about: `Bass overdrive with clean blend and bass/treble. ${NOT_IN_MANUAL}` },
   },
   amp: {
-    'TWD Deluxe': { basedOn: 'Fender Tweed Deluxe', about: 'Small vintage Fender combo; breaks up early.' },
+    'TWD Deluxe': { basedOn: 'Fender Tweed Deluxe', about: 'Small vintage Fender combo; breaks up early into crunch.' },
     'B-Man N': { basedOn: "Fender '59 Bassman, Normal channel", about: 'Vintage Fender, warm clean to crunch.' },
     'Dark Twin': { basedOn: "Fender '65 Twin Reverb", about: 'Loud, sparkling Fender clean.' },
-    'Voks 30N': { basedOn: 'VOX AC30HW, Normal channel', about: 'British class-A chime.' },
+    'Voks 30N': { basedOn: 'VOX AC30HW, Normal channel', about: 'British class-A chime: clean to light breakup.' },
     'Jazz 120': { basedOn: 'Roland JC-120 "Jazz Chorus" solid-state combo', about: 'Very clean, hi-fi solid-state.' },
     'Brit 45': { basedOn: 'Marshall JTM45, Normal channel', about: 'Early Marshall: warm, bluesy crunch.' },
     'Brit 50JP': { basedOn: 'Marshall JTM50 with jumped channels', about: 'Plexi-era Marshall rock crunch; two gain controls.' },
@@ -78,6 +82,22 @@ export const MODEL_INFO: Readonly<Record<string, Table>> = {
     'Bog XT': { basedOn: 'Bogner Ecstasy (XTC), red channel', about: 'Fiery boutique high gain.' },
     'A BassVT': { about: `Bass amp with 3-band EQ and selectable mid frequency. ${NOT_IN_MANUAL}` },
     'Voks Bass': { about: `Bass amp with bass and treble. ${NOT_IN_MANUAL}` },
+    'Doctor CL': { about: `Clean channel, paired with Doctor OD. ${SMART_BOX_ONLY}` },
+    'Doctor OD': { about: `Crunch to lead, the overdrive channel paired with Doctor CL. ${SMART_BOX_ONLY}` },
+    'Flyman B1': { about: `High gain, the Flyman B1+ family. ${SMART_BOX_ONLY}` },
+    'Calif IIC+': { about: `Focused high gain lead amp of the Calif family. ${SMART_BOX_ONLY}` },
+    'Supero 2 OD': { about: `Gritty crunch, a two-channel vintage combo. ${SMART_BOX_ONLY}` },
+    'Bog SV CL': { about: `Clean channel of the Bog family. ${SMART_BOX_ONLY}` },
+    'Bog XT M': { about: `High gain, the Bog XT family. ${SMART_BOX_ONLY}` },
+    'Superb CL': { about: `Clean channel, paired with Superb OD. ${SMART_BOX_ONLY}` },
+    'Superb OD': { about: `Crunch, the overdrive channel paired with Superb CL. ${SMART_BOX_ONLY}` },
+    'Brit 900': { about: `Hard rock to high gain, the Brit family with more gain than Brit 800. ${SMART_BOX_ONLY}` },
+    'Calif Star CL': { about: `Clean channel of the Calif family. ${SMART_BOX_ONLY}` },
+    'Dizzy VH+': { about: `High gain, the Dizzy VH family. ${SMART_BOX_ONLY}` },
+    'Calif Bass': { about: `Bass amp of the Calif family. ${SMART_BOX_ONLY}` },
+    'Calif IV LD': { about: `High gain lead channel of the Calif family. ${SMART_BOX_ONLY}` },
+    'Tanger R100': { about: `Thick crunch to high gain. ${SMART_BOX_ONLY}` },
+    'Brit 50': { about: `Brit family crunch like Brit 50JP, the classic hard-rock sound when cranked. ${SMART_BOX_ONLY}` },
   },
   ir: {
     'TWD 1x8': { basedOn: 'Fender Champ 1x8 cabinet', about: 'Tiny vintage combo speaker.' },
@@ -128,4 +148,10 @@ export const MODEL_INFO: Readonly<Record<string, Table>> = {
 
 export function modelInfo(blockKey: string, modelName: string): ModelInfo | undefined {
   return MODEL_INFO[blockKey]?.[modelName];
+}
+
+/** An amp's gain character, from its description (high gain, crunch or clean); none for bass amps and other blocks. */
+export function ampVoice(model: string): AmpVoice | undefined {
+  const about = modelInfo('amp', model)?.about ?? '';
+  return /high gain/i.test(about) ? 'high-gain' : /crunch/i.test(about) ? 'drive' : /clean/i.test(about) ? 'clean' : undefined;
 }

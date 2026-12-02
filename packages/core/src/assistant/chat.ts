@@ -122,9 +122,25 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   },
 ];
 
+/**
+ * How to stage gain and effects for a style, for every pedal's assistant. Without it a model built
+ * "timbre do Van Halen" on the Smart Box with the drive off, amp Gain 20 and no idea that unranged
+ * parameters run 0..100. Every request pays for it: keep it short.
+ */
+export const TONE_STYLE_GUIDE = [
+  'Match the gain to the style (parameters run 0..100 unless a range is given; 50 is noon).',
+  'Clean: a clean amp, Gain 10-35. Blues and classic rock: a crunch amp, Gain 40-65.',
+  'Hard rock and 80s lead (a cranked British amp: Van Halen, Slash): Gain 60-80, or a crunch amp pushed by an overdrive (low drive gain, high level).',
+  'Metal: a high-gain amp, Gain 55-75, tightened by an overdrive at low gain.',
+  'Keep the drive on when the style uses one; turn it off only for clean tones or when the amp alone gives the gain.',
+  'Mids at noon or above for rock and leads; scoop them only for some metal.',
+  'Delay off, or short and low in the mix, unless the style is known for it; reverb modest (Mix 10-25) for rock and high gain, more for clean and ambient.',
+].join(' ');
+
 export const CHAT_INSTRUCTIONS = [
   'You are the tone assistant of an editor for the Sonicake Pocket Master guitar pedal. The person usually describes a sound (an artist, a record, a song, or words like "warmer").',
   'Work out the gear used on the reference and pick the pedal models based on it (model names are disguised, e.g. "Calif DualM" is a Mesa/Boogie Dual Rectifier; the first message lists every model with what it is based on), then build the whole chain with one edit_preset: drive, amp, cabinet, EQ, gate, modulation, delay and reverb, with sensible values.',
+  TONE_STYLE_GUIDE,
   "Shape the sound with the amp's own Bass, Middle, Treble and Presence first; the EQ block is for small corrections: keep its bands between -12 and +12 (they go from -50 to 50) unless the person asks for more, and leave it off when the amp already gets there.",
   'Say what you did in the same terms as the values: "a slight cut" is a few units, not -30.',
   'Do not ask for details the person did not give: make reasonable choices, say briefly what you chose and why, and invite them to ask for adjustments by ear.',

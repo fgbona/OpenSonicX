@@ -103,3 +103,12 @@ test('a built Smart Box tone sends only frames on the Smart Box allowlist, and n
       `${b.label} holds a Smart Box model`,
     );
 });
+
+test('every Smart Box amp reaches the model with its character, so a style gets the right gain', () => {
+  const { host } = smartBoxHost();
+  const text = chatContext(host);
+  for (const m of modelsFor('amp', smartBoxCatalog)) assert.match(text, new RegExp(`^- ${m.name.replace(/[+]/g, '\\+')} \\(`, 'm'), `${m.name} has no character`);
+  assert.match(text, /^- Brit 50 \([^)]*crunch/m);
+  assert.match(text, /^- Brit 900 \([^)]*high gain/m);
+  assert.match(text, /^- Doctor CL \([^)]*[Cc]lean/m);
+});
