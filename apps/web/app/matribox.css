@@ -150,6 +150,8 @@
   display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #1b1d21; font-size: 0.8125rem; font-weight: 800;
   background: radial-gradient(circle at 35% 30%, #fff, #c9ccd1 45%, #8c9097 80%); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.25);
 }
+/* The Smart Box has two footswitches, not four. */
+.sb-fs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mb-fs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .mb-fs-functions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .mb-fs-functions .param-select { width: 100%; }
