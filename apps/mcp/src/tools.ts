@@ -55,7 +55,7 @@ async function reply(tool: string, options: ServerOptions, run: () => Promise<st
     return { content: [{ type: 'text', text }] };
   } catch (error) {
     timed(false);
-    console.error('[pocket-master-mcp]', error);
+    console.error('[opensonicx-mcp]', error);
     return { content: [{ type: 'text', text: `Error: ${error instanceof Error ? error.message : String(error)}` }], isError: true };
   }
 }
@@ -67,7 +67,7 @@ const WRITE_SLOT_OPEN = { ...WRITE_SLOT, openWorldHint: true } as const;
 
 export function createServer(session: Session, options: ServerOptions = {}): McpServer {
   const server = new McpServer(
-    { name: 'pocket-master', version: VERSION },
+    { name: 'opensonicx', version: VERSION },
     {
       instructions: [
         'Controls Sonicake guitar pedals over USB: the Pocket Master (the tools without a prefix) and the Matribox II Pro (the matribox_ tools). If you do not know which pedal the user has, call which_pedal first.',

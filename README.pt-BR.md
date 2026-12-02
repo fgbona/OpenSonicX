@@ -276,7 +276,7 @@ com a pedaleira por USB, então a pedaleira precisa estar ligada na máquina ond
 macOS e Linux (x64, arm64) são suportados.
 
 ```sh
-claude mcp add pocket-master -- npx -y sonicake-opensonicx-mcp
+claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 ```
 
 O pacote é o [`sonicake-opensonicx-mcp`](https://www.npmjs.com/package/sonicake-opensonicx-mcp)
