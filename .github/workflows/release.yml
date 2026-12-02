@@ -38,9 +38,10 @@ jobs:
       - name: Tag matches every package.json version
         run: |
           v="${GITHUB_REF_NAME#v}"
-          for f in package.json packages/core/package.json apps/web/package.json apps/mcp/package.json apps/desktop/package.json; do
+          for f in package.json packages/core/package.json apps/web/package.json apps/mcp/package.json apps/mcp-legacy/package.json apps/desktop/package.json; do
             test "$(node -p "require('./$f').version")" = "$v" || { echo "::error::$f version is not $v"; exit 1; }
           done
+          test "$(node -p "require('./apps/mcp-legacy/package.json').dependencies['sonicake-opensonicx-mcp']")" = "$v" || { echo "::error::apps/mcp-legacy must depend on sonicake-opensonicx-mcp $v exactly"; exit 1; }
       - name: CHANGELOG.md has a section for this version
         run: |
           v="${GITHUB_REF_NAME#v}"
@@ -164,6 +165,9 @@ jobs:
     # Trusted publishing (OIDC): no npm token is stored. Off until the repository variable
     # NPM_PUBLISH is "true", which is set once the package exists on npm and this workflow is
     # registered as its trusted publisher.
+    # sonicake-opensonicx-mcp must exist on npm and have this workflow registered as its trusted
+    # publisher before NPM_PUBLISH works for it (sonicake-pocket-master-mcp already is).
+    # The main package is published first: the compat package depends on it at the same version.
     name: Publish the MCP server to npm
     needs: verify
     if: vars.NPM_PUBLISH == 'true'
@@ -182,6 +186,7 @@ jobs:
       - run: npm ci
       - run: scripts/mcp-pack-smoke.sh
       # prepack rebuilds with the editor's publishable TONE3000 key (an app id, not a secret).
-      - run: npm publish -w sonicake-pocket-master-mcp --provenance --access public
+      - run: npm publish -w sonicake-opensonicx-mcp --provenance --access public
         env:
           TONE3000_CLIENT_ID: ${{ vars.TONE3000_CLIENT_ID }}
+      - run: npm publish -w sonicake-pocket-master-mcp --provenance --access public

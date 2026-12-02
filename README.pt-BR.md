@@ -276,11 +276,11 @@ com a pedaleira por USB, então a pedaleira precisa estar ligada na máquina ond
 macOS e Linux (x64, arm64) são suportados.
 
 ```sh
-claude mcp add pocket-master -- npx -y sonicake-pocket-master-mcp
+claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 ```
 
-O pacote é o [`sonicake-pocket-master-mcp`](https://www.npmjs.com/package/sonicake-pocket-master-mcp)
-(não oficial). Para outros clientes MCP, rode `npx -y sonicake-pocket-master-mcp` como servidor
+O pacote é o [`sonicake-opensonicx-mcp`](https://www.npmjs.com/package/sonicake-opensonicx-mcp)
+(não oficial). O nome antigo `sonicake-pocket-master-mcp` continua funcionando e é o mesmo servidor. Para outros clientes MCP, rode `npx -y sonicake-opensonicx-mcp` como servidor
 stdio. A partir de um clone deste repositório, use `node apps/mcp/src/server.ts`. Feche antes a
 conexão do editor web se os dois forem falar com a pedaleira ao mesmo tempo.
 

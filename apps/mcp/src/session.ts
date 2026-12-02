@@ -407,7 +407,7 @@ export class Session {
     const done = api
       .pollDeviceToken({ clientId, start })
       .then((tokens) => store.save(tokens))
-      .catch((error) => console.error('[pocket-master-mcp] TONE3000 sign-in:', error))
+      .catch((error) => console.error('[opensonicx-mcp] TONE3000 sign-in:', error))
       .finally(() => {
         this.#login = null;
       });
