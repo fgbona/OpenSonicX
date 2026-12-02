@@ -251,8 +251,12 @@ export function ProjectPage() {
                 <External href={`${REPO}/blob/main/LICENSE`}>{t('site.oss.license')}</External>
                 <External href={`${REPO}/blob/main/CONTRIBUTING.md`}>{t('site.oss.contribute')}</External>
                 <External href={`${REPO}/blob/main/CHANGELOG.md`}>{t('site.oss.changelog')}</External>
-                <External href="https://www.buymeacoffee.com/fgbona">{t('site.oss.coffee')}</External>
               </p>
+              <div className="site-cta">
+                <External href="https://www.buymeacoffee.com/fgbona" className="site-btn site-btn-primary">
+                  ☕ {t('site.oss.coffee')}
+                </External>
+              </div>
             </div>
             <div>
               <h2>{t('site.credits.title')}</h2>
