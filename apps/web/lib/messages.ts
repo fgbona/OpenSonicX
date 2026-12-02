@@ -57,7 +57,9 @@ export const en = {
   'act.pickPocket': 'Choose a Pocket Master preset file (.json or .prst)',
   'act.revertNone': 'Nothing to revert: the preset has no unsaved edits.',
   'act.group': 'Preset actions',
-  'ws.controlsNone': 'The Pocket Master has nothing to set here: this tab holds the Matribox’s footswitch, knob, expression and drum settings.',
+  'ws.controlsNone': 'The Pocket Master has nothing to set here: this tab holds the footswitch, EXP and FS settings of the Smart Box and the Matribox.',
+  'sb.footswitches': 'Footswitches FS1 and FS2',
+  'sb.fsHint': 'The blocks each footswitch switches on and off in this preset; a footswitch holds at most {max}.',
   'smartBox.readOnly':
     'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import, loading or renaming IR and capture slots and TONE3000 installs enabled for testing; deleting a slot, factory reset and the rest still blocked.',
   'smartBox.captureHint': 'To play a capture, pick it in the model list of the AMP block.',
@@ -836,7 +838,9 @@ export const pt: Record<MessageKey, string> = {
   'act.pickPocket': 'Escolher um arquivo de preset da Pocket Master (.json ou .prst)',
   'act.revertNone': 'Nada para reverter: o preset não tem edições não salvas.',
   'act.group': 'Ações do preset',
-  'ws.controlsNone': 'A Pocket Master não tem nada para ajustar aqui: esta aba guarda os ajustes de footswitch, knobs, expressão e bateria da Matribox.',
+  'ws.controlsNone': 'A Pocket Master não tem nada para ajustar aqui: esta aba guarda os ajustes de footswitch, EXP e FS da Smart Box e da Matribox.',
+  'sb.footswitches': 'Footswitches FS1 e FS2',
+  'sb.fsHint': 'Os blocos que cada footswitch liga e desliga neste preset; cada footswitch guarda no máximo {max}.',
   'smartBox.readOnly':
     'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar, carregar ou renomear slots de IR e captura e instalar do TONE3000 liberados para teste; apagar slot, restaurar fábrica e o resto ainda bloqueados.',
   'smartBox.captureHint': 'Para tocar uma captura, escolha-a na lista de modelos do bloco AMP.',

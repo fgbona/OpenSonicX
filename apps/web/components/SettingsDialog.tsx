@@ -35,6 +35,11 @@ interface Props {
   pedal?: 'pocket-master' | 'smart-box';
   /** The settings reply a write's read-back found differing from what was written: shown instead of the typed values. */
   readback?: Uint8Array | null;
+  /**
+   * Smart Box, inline only: 'expfs' shows just the EXP / FS jack (the workstation's Controls tab), 'global'
+   * (the default) everything else (the Global tab). The jack lives in one place only.
+   */
+  section?: 'global' | 'expfs';
 }
 
 /** Values the unit does not report (the EXP/FS targets) start unset (null) until written here. */
@@ -85,8 +90,10 @@ export function SettingsDialog({
   readOnly = null,
   pedal = 'pocket-master',
   readback = null,
+  section = 'global',
 }: Props) {
   const smart = pedal === 'smart-box';
+  const expOnly = smart && section === 'expfs';
   const { t, te } = useI18n();
   const [values, setValues] = useState<Values | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -145,6 +152,30 @@ export function SettingsDialog({
     </label>
   );
   const flag = [t('block.off'), t('block.on')];
+  const expFsGroup = values && (
+    <section className="settings-group">
+      {!expOnly && <h3>{t('settings.expFs')}</h3>}
+      <Segmented
+        label={t('settings.type')}
+        value={values.expFsType}
+        options={['EXP', 'Single FS', 'Dual FS']}
+        disabled={off}
+        onChange={(v) => {
+          setValues({ ...values, expFsType: v, target1: null, target2: null });
+          writeGlobal(setGlobal('expFsType', v));
+        }}
+      />
+      {values.expFsType === 2 ? (
+        <>
+          {targetSelect('target1', t('settings.func1'))}
+          {targetSelect('target2', t('settings.func2'))}
+        </>
+      ) : (
+        targetSelect('target1', t('settings.target'))
+      )}
+      <p className="muted small">{t('settings.noReadback')}</p>
+    </section>
+  );
   const content = (
     <>
       {values === null ? (
@@ -156,125 +187,109 @@ export function SettingsDialog({
               {te(readOnly)}
             </p>
           )}
-          <section className="settings-group" aria-label={t('settings.levels')}>
-            <h3>{t('settings.levels')}</h3>
-            <div className="settings-knobs">
-              <Knob
-                label={t('settings.master')}
-                value={values.masterVolume ?? 0}
-                min={0}
-                max={100}
-                display={String(values.masterVolume ?? 0)}
-                disabled={off}
-                onChange={(v) => set('masterVolume', v)}
-              />
-              {LEVELS.map(({ key, label }) => (
-                <Knob
-                  key={key}
-                  label={t(label)}
-                  value={values[key] ?? 0}
-                  min={-20}
-                  max={20}
-                  defaultValue={0}
-                  display={`${(values[key] ?? 0) > 0 ? '+' : ''}${values[key] ?? 0} dB`}
-                  disabled={off}
-                  onChange={(v) => set(key, v)}
-                />
-              ))}
-            </div>
-          </section>
-          {smart && (
+          {expOnly ? (
+            expFsGroup
+          ) : (
             <>
-              <section className="settings-group">
-                <h3>{t('settings.usb')}</h3>
-                <Segmented label={t('settings.mode')} value={values.mode} options={[t('settings.dry'), t('settings.wet')]} disabled={off} onChange={(v) => set('mode', v)} />
-                <Segmented label={t('settings.reamp')} value={values.reamp} options={flag} disabled={off} onChange={(v) => set('reamp', v)} />
+              <section className="settings-group" aria-label={t('settings.levels')}>
+                <h3>{t('settings.levels')}</h3>
+                <div className="settings-knobs">
+                  <Knob
+                    label={t('settings.master')}
+                    value={values.masterVolume ?? 0}
+                    min={0}
+                    max={100}
+                    display={String(values.masterVolume ?? 0)}
+                    disabled={off}
+                    onChange={(v) => set('masterVolume', v)}
+                  />
+                  {LEVELS.map(({ key, label }) => (
+                    <Knob
+                      key={key}
+                      label={t(label)}
+                      value={values[key] ?? 0}
+                      min={-20}
+                      max={20}
+                      defaultValue={0}
+                      display={`${(values[key] ?? 0) > 0 ? '+' : ''}${values[key] ?? 0} dB`}
+                      disabled={off}
+                      onChange={(v) => set(key, v)}
+                    />
+                  ))}
+                </div>
               </section>
-              <section className="settings-group">
-                <h3>{t('settings.expFs')}</h3>
-                <Segmented
-                  label={t('settings.type')}
-                  value={values.expFsType}
-                  options={['EXP', 'Single FS', 'Dual FS']}
-                  disabled={off}
-                  onChange={(v) => {
-                    setValues({ ...values, expFsType: v, target1: null, target2: null });
-                    writeGlobal(setGlobal('expFsType', v));
-                  }}
-                />
-                {values.expFsType === 2 ? (
-                  <>
-                    {targetSelect('target1', t('settings.func1'))}
-                    {targetSelect('target2', t('settings.func2'))}
-                  </>
-                ) : (
-                  targetSelect('target1', t('settings.target'))
-                )}
-                <p className="muted small">{t('settings.noReadback')}</p>
-              </section>
-            </>
-          )}
-          <section className="settings-group">
-            <h3>{t('settings.device')}</h3>
-            <div className="settings-row">
-              <Knob
-                label={t('settings.backlight')}
-                value={values.backlight ?? 0}
-                min={0}
-                max={smart ? SMART_BOX_BACKLIGHT_MAX : 100}
-                display={String(values.backlight ?? '—')}
-                disabled={off}
-                onChange={(v) => set('backlight', v)}
-              />
-            </div>
-            {firmware && (
-              <div className="settings-row">
-                <span className="settings-label">{t('settings.firmware')}</span>
-                <span className="param-value">{firmware}</span>
-              </div>
-            )}
-            <Segmented label={t('settings.bootProtection')} value={values.bootProtection} options={flag} disabled={off} onChange={(v) => set('bootProtection', v)} />
-            {smart && <Segmented label={t('settings.eco')} value={values.eco} options={flag} disabled={off} onChange={(v) => set('eco', v)} />}
-          </section>
-          {/* The factory reset is never offered for the Smart Box: no button, no typed word. */}
-          {!smart && (
-            <section className="settings-group settings-danger">
-              <h3>{t('settings.reset')}</h3>
-              {!confirming ? (
-                <button type="button" className="btn btn-danger" disabled={busy || readOnly !== null} title={readOnly ? te(readOnly) : undefined} onClick={() => setConfirming(true)}>
-                  {t('settings.reset')}
-                </button>
-              ) : (
+              {smart && (
                 <>
-                  <p className="small">{t('settings.resetWarning', { word: RESET_WORD })}</p>
-                  <div className="sheet-actions">
-                    <input value={typed} aria-label={t('settings.resetType', { word: RESET_WORD })} placeholder={RESET_WORD} onChange={(e) => setTyped(e.target.value)} />
-                    <button
-                      type="button"
-                      className="btn"
-                      onClick={() => {
-                        setConfirming(false);
-                        setTyped('');
-                      }}
-                    >
-                      {t('action.cancel')}
-                    </button>
-                    <button type="button" className="btn btn-danger" disabled={busy || typed !== RESET_WORD} onClick={() => void reset()}>
-                      {t('settings.resetConfirm')}
-                    </button>
-                  </div>
+                  <section className="settings-group">
+                    <h3>{t('settings.usb')}</h3>
+                    <Segmented label={t('settings.mode')} value={values.mode} options={[t('settings.dry'), t('settings.wet')]} disabled={off} onChange={(v) => set('mode', v)} />
+                    <Segmented label={t('settings.reamp')} value={values.reamp} options={flag} disabled={off} onChange={(v) => set('reamp', v)} />
+                  </section>
                 </>
               )}
-            </section>
+              <section className="settings-group">
+                <h3>{t('settings.device')}</h3>
+                <div className="settings-row">
+                  <Knob
+                    label={t('settings.backlight')}
+                    value={values.backlight ?? 0}
+                    min={0}
+                    max={smart ? SMART_BOX_BACKLIGHT_MAX : 100}
+                    display={String(values.backlight ?? '—')}
+                    disabled={off}
+                    onChange={(v) => set('backlight', v)}
+                  />
+                </div>
+                {firmware && (
+                  <div className="settings-row">
+                    <span className="settings-label">{t('settings.firmware')}</span>
+                    <span className="param-value">{firmware}</span>
+                  </div>
+                )}
+                <Segmented label={t('settings.bootProtection')} value={values.bootProtection} options={flag} disabled={off} onChange={(v) => set('bootProtection', v)} />
+                {smart && <Segmented label={t('settings.eco')} value={values.eco} options={flag} disabled={off} onChange={(v) => set('eco', v)} />}
+              </section>
+              {/* The factory reset is never offered for the Smart Box: no button, no typed word. */}
+              {!smart && (
+                <section className="settings-group settings-danger">
+                  <h3>{t('settings.reset')}</h3>
+                  {!confirming ? (
+                    <button type="button" className="btn btn-danger" disabled={busy || readOnly !== null} title={readOnly ? te(readOnly) : undefined} onClick={() => setConfirming(true)}>
+                      {t('settings.reset')}
+                    </button>
+                  ) : (
+                    <>
+                      <p className="small">{t('settings.resetWarning', { word: RESET_WORD })}</p>
+                      <div className="sheet-actions">
+                        <input value={typed} aria-label={t('settings.resetType', { word: RESET_WORD })} placeholder={RESET_WORD} onChange={(e) => setTyped(e.target.value)} />
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => {
+                            setConfirming(false);
+                            setTyped('');
+                          }}
+                        >
+                          {t('action.cancel')}
+                        </button>
+                        <button type="button" className="btn btn-danger" disabled={busy || typed !== RESET_WORD} onClick={() => void reset()}>
+                          {t('settings.resetConfirm')}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </section>
+              )}
+            </>
           )}
         </div>
       )}
     </>
   );
   return inline ? (
-    <section className="panel ws-globals" aria-label={t('settings.title')}>
+    <section className="panel ws-globals" aria-label={expOnly ? t('settings.expFs') : t('settings.title')}>
       <div className="panel-head">
-        <h2>{t('settings.title')}</h2>
+        <h2>{expOnly ? t('settings.expFs') : t('settings.title')}</h2>
       </div>
       <div className="ws-globals-body">
         {open ? (

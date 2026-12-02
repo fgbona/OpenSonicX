@@ -10,9 +10,6 @@ import {
   modelInfo,
   modelLabel,
   modelOf,
-  onFootswitch,
-  footswitchIsFull,
-  POCKET_PROFILES,
   catalogFor,
   modelsFor,
   type ModelSpec,
@@ -124,29 +121,6 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
           <span className="editor-model editor-model-static">{shown}</span>
         )}
         <span className="editor-end">
-          {preset.pedal === 'smart-box' && preset.footswitch && (
-            // Which footswitch toggles this block (record 0x0003): Smart Box only, each press one 11 4D write.
-            <span className="segmented" role="group" aria-label={t('fs.group')}>
-              {(['fs1', 'fs2'] as const).map((fs) => {
-                const on = onFootswitch(preset, fs, block.module);
-                const full = footswitchIsFull(preset, fs, block.module);
-                return (
-                  <button
-                    key={fs}
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={t('fs.toggle', { fs: fs.toUpperCase(), block: block.label })}
-                    className={on ? 'is-on' : ''}
-                    disabled={!editable || full}
-                    title={full ? t('fs.full', { fs: fs.toUpperCase(), max: POCKET_PROFILES['smart-box'].maxBlocksPerFootswitch ?? 0 }) : undefined}
-                    onClick={() => onEdit({ kind: 'footswitch', footswitch: fs, module: block.module, on: !on })}
-                  >
-                    {fs.toUpperCase()}
-                  </button>
-                );
-              })}
-            </span>
-          )}
           <button
             type="button"
             role="switch"

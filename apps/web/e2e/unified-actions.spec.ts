@@ -45,7 +45,7 @@ pmTest('Pocket Master: the header actions and the dock tabs are in the shared or
   // Controls has nothing here: it keeps its place, disabled, and says why.
   const controls = page.locator('.ws-dock-tabs').getByRole('tab', { name: 'Controls' });
   await expect(controls).toBeDisabled();
-  await expect(controls).toHaveAttribute('title', /Pocket Master has nothing to set here/);
+  await expect(controls).toHaveAttribute('title', /Pocket Master has nothing to set here.*Smart Box/);
 });
 
 mbTest('Matribox: the header actions and the dock tabs are in the shared order', async ({ page }) => {
