@@ -3,7 +3,7 @@
  * differs between them: the model catalog, and which writes the editor may send to the unit yet.
  */
 import { CLO_UPLOAD_SIZE, crc16Modbus, PROFILE_NAME_LENGTH, UPLOAD_ARRAY_B_TAPS } from './clo/codec.ts';
-import { blockByModule, catalogFor, CLONE_MODULE, findModel, smartBoxCatalog, type Catalog, type PocketPedal } from './catalog.ts';
+import { blockByModule, catalogFor, CLONE_MODULE, findCloneModel, findModel, smartBoxCatalog, type Catalog, type PocketPedal } from './catalog.ts';
 import { EditCommand, FOOTSWITCH_COMMAND, validateChain } from './commands.ts';
 import { parseFrame } from './frame.ts';
 import { isSmartBoxGlobalWrite } from './globals.ts';
@@ -36,6 +36,7 @@ function isChain(order: Uint8Array): boolean {
 
 /** A model the Smart Box catalog lists for the module's block, by its exact code. */
 function isSmartBoxModel(module: number, code: number): boolean {
+  if (module === CLONE_MODULE) return findCloneModel(code)?.code === code;
   const key = blockByModule(module)?.key;
   return key !== undefined && findModel(key, code, smartBoxCatalog)?.code === code;
 }
@@ -56,18 +57,18 @@ const SAVE_PAYLOAD = 2 + 4 + NAME_LENGTH + 3;
  * The Smart Box's allowlist (2.0 phases "live edits with readback", "storing presets" and
  * "settings"): the only set commands it may receive, each as the Pocket Master editor builds it, and
  * the tuner's Control Change. Anything not listed (the chunked slot uploads and renames go through
- * SMART_BOX_UPLOADS; the clears 11 23 / 11 27 never), factory reset 11 3F, the amp-mode switch 11 49 module 9, any other Control Change or message) is refused.
+ * SMART_BOX_UPLOADS; the clears 11 23 / 11 27 never), factory reset 11 3F, any other Control Change or message) is refused.
  * Payload lengths are exact and every value is range-checked, so a malformed frame of an allowed
  * type is refused too; factory slots F01..F50 are never a save or copy destination.
  */
 const SMART_BOX_WRITES: Readonly<Record<number, (payload: Uint8Array, view: DataView) => boolean>> = {
-  // 11 48 module, alg, f32: a parameter of a block's model.
-  [EditCommand.PARAM]: (p, v) => p.length === 14 && v.getUint32(2, true) < CLONE_MODULE && v.getUint32(6, true) < 8,
-  // 11 49 module, 0/1: a block on or off (module 9 there is the amp-mode switch: refused).
-  [EditCommand.BLOCK_ON]: (p, v) => p.length === 10 && v.getUint32(2, true) < CLONE_MODULE && v.getUint32(6, true) <= 1,
-  // 11 47 module, module, code: a swap within the module to a model the Smart Box catalog lists.
+  // 11 48 module, alg, f32: a parameter of a block's model; module 9 holds the knobs of a capture.
+  [EditCommand.PARAM]: (p, v) => p.length === 14 && v.getUint32(2, true) <= CLONE_MODULE && v.getUint32(6, true) < 8,
+  // 11 49 module, 0/1: a block on or off; module 9 is the amp-mode switch (1 = capture mode), same frame as on the Pocket Master.
+  [EditCommand.BLOCK_ON]: (p, v) => p.length === 10 && v.getUint32(2, true) <= CLONE_MODULE && v.getUint32(6, true) <= 1,
+  // 11 47 module, module, code: a swap within the module to a model the Smart Box catalog lists; module 9 picks a capture.
   [EditCommand.MODEL]: (p, v) =>
-    p.length === 14 && v.getUint32(2, true) < CLONE_MODULE && v.getUint32(2, true) === v.getUint32(6, true) && isSmartBoxModel(v.getUint32(2, true), v.getUint32(10, true)),
+    p.length === 14 && v.getUint32(2, true) <= CLONE_MODULE && v.getUint32(2, true) === v.getUint32(6, true) && isSmartBoxModel(v.getUint32(2, true), v.getUint32(10, true)),
   // 11 44 nine modules, 09: the chain order, DRV-AMP-IR-EQ together.
   [EditCommand.CHAIN]: (p) => p.length === 12 && p[11] === CHAIN_END && isChain(p.subarray(2, 11)),
   // 11 42 01 20 01 00 v: the preset volume 0..100; 11 42 02 20 01 00 lo hi: the preset BPM 40..260.

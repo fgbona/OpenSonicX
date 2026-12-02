@@ -43,6 +43,8 @@ function recordingLink(pedal?: 'smart-box') {
 const ALLOWED = {
   'param 11 48': setParam(3, 0, 55),
   'on/off 11 49': setBlockOn(7, false),
+  'amp mode to normal 11 49 module 9': setAmpMode(false),
+  'capture 1 model 11 47 module 9': selectModel(9, 0x07000000),
   'model 11 47': selectModel(7, SMART_BOX_DLY),
   'chain 11 44': setChain([8, 7, 6, 2, 3, 4, 5, 1, 0]),
   'preset volume 11 42 01': setPresetVolume(100),
@@ -67,7 +69,9 @@ const REFUSED = {
   'IR rename 11 22': chunkFrames(irRenameBlob(0, 'x'))[0]!,
   'capture clear 11 27': chunkFrames(profileClearBlob(0))[0]!,
   'capture rename 11 26': chunkFrames(profileRenameBlob(0, 'x'))[0]!,
-  'amp mode 11 49 module 9': setAmpMode(true),
+  'amp mode 11 49 module 9, value 2': buildFrame([0x11, 0x49, 9, 0, 0, 0, 2, 0, 0, 0]),
+  'amp mode 11 49 module 10': buildFrame([0x11, 0x49, 10, 0, 0, 0, 1, 0, 0, 0]),
+  'model 11 47 module 9, a code that is no capture': selectModel(9, 0x07100000),
 };
 
 test('the Smart Box allowlist takes live edits, chain, volume, BPM, footswitch, settings, select, save and copy only', () => {
@@ -117,6 +121,15 @@ test('save, copy, chain and volume pass only in their exact shape; factory slots
   assert.throws(() => copyPreset(50, 3), /destination must be a user preset/);
 });
 
+test('the amp-mode switch, a capture model and a capture knob pass on the Smart Box', () => {
+  assert.ok(isSmartBoxWrite(setParam(9, 0, 55)), 'capture knob 11 48 module 9');
+  assert.equal(isSmartBoxWrite(setParam(10, 0, 55)), false, 'module 10');
+  assert.equal(isSmartBoxWrite(setParam(9, 8, 55)), false, 'alg 8');
+  assert.ok(isSmartBoxWrite(setAmpMode(true)), 'capture mode');
+  assert.ok(isSmartBoxWrite(setAmpMode(false)), 'normal mode');
+  assert.ok(isSmartBoxWrite(selectModel(9, 0x0f000001)), 'capture 2');
+});
+
 test('a model swap passes only to a code the Smart Box catalog lists for that block', () => {
   const TWD_P_1X10 = 0x0a000002; // the Pocket Master's IR, absent on the Smart Box
   const BASS_4X10 = 0x0a00001e;
@@ -138,7 +151,7 @@ test('a Smart Box link sends the allowed writes, each once', async () => {
 
 test('a Smart Box link refuses every other write, before anything is queued, and sends nothing', async () => {
   const { sent, link } = recordingLink('smart-box');
-  for (const what of ['global 11 11, an unidentified record 08 04', 'footswitch 11 4D, module 9', 'amp mode 11 49 module 9'] as const) {
+  for (const what of ['global 11 11, an unidentified record 08 04', 'footswitch 11 4D, module 9', 'amp mode 11 49 module 9, value 2'] as const) {
     assert.throws(() => link.edit(REFUSED[what]), { message: SMART_BOX_WRITE_REFUSED }, what);
   }
   await assert.rejects(link.presetOperation(raw(0x4a, ...u32(50), ...name10('Scratch'), 0, 0, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'save to F01');
@@ -179,6 +192,18 @@ test('only the Smart Box Sync/Trail switches not checked on the unit are unconfi
   assert.equal(isUnconfirmedParam('smart-box', 'rvb', HALL, spec('rvb', HALL, 'Trail')), false);
   assert.equal(isUnconfirmedParam('smart-box', 'dly', ANALOG, spec('dly', ANALOG, 'Time')), false);
   assert.equal(isUnconfirmedParam(undefined, 'dly', ANALOG, spec('dly', ANALOG, 'Sync')), false);
+});
+
+test('a capture the unit reports as 0x0F00000N is the capture the editor sent as 0x07000000', () => {
+  const before = decodePreset(new FakePedal({ smartBox: true }).editBuffer, 'smart-box');
+  const pick: Edit = { kind: 'model', module: 3, code: 0x07000000, clone: true };
+  const echoed = (code: number) => {
+    const after = applyEdit(before, pick);
+    return { ...after, chain: after.chain.map((b) => (b.module === 3 ? { ...b, code } : b)) };
+  };
+  assert.deepEqual(editsNotTaken(echoed(0x0f000000), [pick]), [], 'capture 1 echoed as 0x0F000000');
+  assert.deepEqual(editsNotTaken(echoed(0x0f000001), [pick]), [pick], 'another capture is still not taken');
+  assert.deepEqual(editsNotTaken(echoed(0x07000003), [{ ...pick, clone: false }]), [{ ...pick, clone: false }], 'a normal amp is compared whole');
 });
 
 test('editsNotTaken names what the read-back edit buffer does not hold', () => {

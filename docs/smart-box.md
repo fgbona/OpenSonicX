@@ -11,11 +11,11 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Allowed (each read back) | Refused, disabled in place with the reason |
 |---|---|
 | User IR upload `11 21` and rename `11 22`, capture upload `11 25` and rename `11 26`, slots 1..5; names read back (below) | Deleting a slot: IR clear `11 23`, capture clear `11 27` (never; Delete is disabled with the reason) |
-| A knob on the edit buffer: `11 48` module, alg, f32 | IR clear `11 23`, capture clear `11 27`, any firmware or bootloader message (never) |
-| Block on/off: `11 49` module 0..8, 0/1 | Factory reset (`11 3F`, never) |
-| Model swap within a module: `11 47` module, module, code, the code a model of that block in the Smart Box catalog | Battery-only and unidentified globals records |
+| A knob on the edit buffer: `11 48` module 0..9, alg 0..7, f32 (module 9: the knobs of a capture) | IR clear `11 23`, capture clear `11 27`, any firmware or bootloader message (never) |
+| Block on/off: `11 49` module 0..8, 0/1; amp-mode switch: `11 49` module 9, 0 (normal) / 1 (capture mode) | Factory reset (`11 3F`, never) |
+| Model swap within a module: `11 47` module, module, code, the code a model of that block in the Smart Box catalog; module 9: the code of a capture (the AMP picker lists the occupied capture slots by name) | Battery-only and unidentified globals records |
 | Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | TONE3000 installs (the panel's Install stays disabled) |
-| Preset volume: `11 42 01 20 01 00` v, v 0..100 | Amp-mode switch to a captured profile (`11 49` module 9): the AMP picker lists no profiles |
+| Preset volume: `11 42 01 20 01 00` v, v 0..100 | |
 | Loading a preset slot: `11 43` index 0..99, with the "Discard and load" question over unsaved edits | Sync/Trail switches not yet checked on the unit (below) |
 | Save to a user slot and rename: `11 4A` index 0..49, a 1..10 character printable name, `00 00 00` | The tone assistant |
 | Copy: `11 4B` destination 0..49, source 0..99, not the same | Any save or copy into F01..F50 (factory slots are never written) |
@@ -41,9 +41,11 @@ deleting a slot, TONE3000 installs, factory reset and the rest still blocked.").
   packets, notice `12 1B 03`) and rename (`11 26`) work and persist after a power cycle; the IR plays and
   the capture name list updates (`12 24`).
 - A stored capture is played only when the AMP block is in capture mode (edit-buffer on/off mask bit 9,
-  module 9 = `0x0F00000N` for capture N+1). Switch it in the AMP block page on the unit: the unit sends the
-  notice `12 49` module 9 (value 1), the editor follows it and shows the capture. The editor cannot switch
-  it yet: `11 49` module 9 stays refused. The Clones & IRs panel says so.
+  module 9 = `0x0F00000N` for capture N+1). Switching it on the unit sends the notice `12 49` module 9
+  (value 1), confirmed reachable; the editor follows it and shows the capture by its slot name, with the
+  capture icon. The editor switches it too: `11 49` module 9 (0/1) and `11 47` module 9 are allowed (2026-12-02,
+  owner's approval), picking a capture in the AMP picker sends the mode switch, then the capture's code, read
+  back; picking a normal amp switches back to normal mode.
 - The exported log held no `11 23`, `11 27`, `11 3F` or firmware/bootloader frames.
 
 ### The guard is an allowlist in the core
@@ -268,7 +270,7 @@ the Pocket Master editor refuses such a file as its own and offers the conversio
 | User IR clear `11 23` | latching on the Pocket Master: the unit stops committing IR writes until a power cycle |
 | Capture clear `11 27` | same mechanism, assume it latches |
 | Firmware update / bootloader | the official app's native library (`deviceStartBoot`, `deviceStartUpdate`); could brick the unit |
-| Battery-only `11 11 06 02` and the unidentified globals records, amp mode `11 49` module 9 | meaning not confirmed on the Smart Box |
+| Battery-only `11 11 06 02` and the unidentified globals records | meaning not confirmed on the Smart Box |
 
 Owner's experience (2026-12-01): importing a Pocket Master preset into the Smart Box with the
 official app froze the unit; the factory reset over Bluetooth hung; the physical reset button

@@ -1,6 +1,21 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { applyEdit, buildFrame, decodeGlobals, decodePreset, encodePreset, factoryReset, findModel, fromHex, parseFrame, presetFile, smartBoxCatalog, toHex } from '@pocket-master/core';
+import {
+  applyEdit,
+  buildFrame,
+  selectModel,
+  setAmpMode,
+  decodeGlobals,
+  decodePreset,
+  encodePreset,
+  factoryReset,
+  findModel,
+  fromHex,
+  parseFrame,
+  presetFile,
+  smartBoxCatalog,
+  toHex,
+} from '@pocket-master/core';
 import { expect, loadedPreset, openDock, test } from './fixtures.ts';
 import type { SysexPedal } from './sysex-pedal.ts';
 
@@ -585,4 +600,44 @@ test('a capture slot and an IR slot are renamed and read back; Delete is never o
   expect(pedal.uploads).toEqual(['11 26 0 Randall Lead', '11 22 1 Brutal 2']);
   expect([pedal.profileNames[0], pedal.irNames[1]]).toEqual(['Randall Lead', 'Brutal 2']);
   expect(commands(pedal)).toEqual([]); // no 11 23, 11 27 or 11 3F: no single-packet set at all
+});
+
+test('capture mode: the unit switches the AMP, the picker names the capture and the switch is sent both ways', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  // The unit's AMP block page switched to capture 1 (mask bit 9, module 9 = 0x0F000000) and says so: 12 49 module 9 = 1.
+  await pedal.pedal.sendEdits([setAmpMode(true), selectModel(9, 0x0f000000)]);
+  await expect(page.locator('.tile.block-amp svg.rig-icon:not([data-category="clone"])')).toHaveCount(1); // a normal amp is no capture drawing
+  await fromUnit(page, [0x12, 0x49, 9, 0, 0, 0, 1, 0, 0, 0]);
+  const picker = amp(page).locator('.picker-button');
+  await expect(picker).toContainText('Randall SA');
+  await expect(picker).not.toContainText('clone:');
+  await expect(amp(page).locator('.editor-head svg.rig-icon[data-category="clone"]')).toHaveCount(1); // the capture icon, as on the tile
+  await expect(page.locator('.tile.block-amp svg.rig-icon[data-category="clone"]')).toHaveCount(1);
+  await picker.click();
+  await expect(page.getByRole('option', { name: /Randall SA/ })).toHaveAttribute('aria-selected', 'true');
+  expect(pedal.writes).toEqual([]);
+  // A normal amp switches the AMP back to normal mode (11 49 module 9 = 0), then picks the model; read back.
+  const payloads = () => pedal.writes.filter((h) => h.startsWith('F0')).map((h) => toHex(parseFrame(fromHex(h)).payload));
+  await page.getByRole('option', { name: /^Brit 800\b/ }).click();
+  await expect(amp(page).getByText('Brit 800')).toBeVisible();
+  expect(payloads()[0]).toBe('11 49 09 00 00 00 00 00 00 00');
+  expect(ampOnUnit(pedal).model).toBe('Brit 800');
+  // And a capture again: capture mode (11 49 module 9 = 1), then the capture's code in module 9.
+  const before = payloads().length;
+  await picker.click();
+  await page.getByRole('option', { name: /Randall SA/ }).click();
+  await expect.poll(() => payloads().slice(before)[0]).toBe('11 49 09 00 00 00 01 00 00 00');
+  await expect.poll(() => payloads().slice(before)[1]).toBe('11 47 09 00 00 00 09 00 00 00 00 00 00 07');
+  await expect.poll(() => onUnit(pedal).ampMode).toBe('clone');
+  expect(ampOnUnit(pedal).code).toBe(0x0f000000); // the unit echoes its own code for capture 1
+  await settle(page);
+  await expect(page.locator('p.alert')).toHaveCount(0); // no "the unit did not take it" banner
+  // A capture knob is the same 11 48 frame, in module 9.
+  const knobs = payloads().length;
+  const slider = amp(page).getByRole('slider').first();
+  await slider.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => payloads().slice(knobs)[0]?.startsWith('11 48 09 00 00 00')).toBe(true);
+  await expect(page.locator('p.alert')).toHaveCount(0);
 });

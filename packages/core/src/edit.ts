@@ -101,6 +101,8 @@ export function applyEdit(preset: Preset, edit: Edit): Preset {
   }
 }
 
+const CAPTURE_MASK = 0xffffff;
+
 /** The SysEx messages that perform an edit on the pedal, in order. */
 export function editToCommands(preset: Preset, edit: Edit): Uint8Array[] {
   switch (edit.kind) {
@@ -225,8 +227,12 @@ export function editsNotTaken(readback: Preset, edits: readonly Edit[]): Edit[] 
         return onFootswitch(readback, e.footswitch, e.module) !== e.on;
       case 'on':
         return readback.chain.find((b) => b.module === e.module)?.on !== e.on;
-      case 'model':
-        return readback.chain.find((b) => b.module === e.module)?.code !== e.code || (e.module === AMP_MODULE && (readback.ampMode === 'clone') !== (e.clone === true));
+      case 'model': {
+        const code = readback.chain.find((b) => b.module === e.module)?.code;
+        // A capture is told by its low 24 bits: the unit reports 0x0F00000N where the catalog has 0x07000000 for capture 1.
+        const same = e.module === AMP_MODULE && e.clone === true ? code !== undefined && (code & CAPTURE_MASK) === (e.code & CAPTURE_MASK) : code === e.code;
+        return !same || (e.module === AMP_MODULE && (readback.ampMode === 'clone') !== (e.clone === true));
+      }
       case 'param': {
         const block = readback.chain.find((b) => b.module === e.module);
         const now = block?.params.find((p) => p.alg === e.alg);

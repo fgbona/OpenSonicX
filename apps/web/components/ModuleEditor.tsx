@@ -21,7 +21,7 @@ import {
   type Preset,
 } from '@pocket-master/core';
 import { Knob } from './Knob';
-import { pmRigCategory, rigIconSpec } from '@/lib/rigIcon';
+import { pmRigSpec } from '@/lib/rigIcon';
 import { RigIcon } from './rig/RigIcon';
 import { DirtyMark } from './workstation/DirtyMark';
 import { AmpDecor } from './AmpDecor';
@@ -70,8 +70,8 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
   const clone = block.key === 'amp' && preset.ampMode === 'clone';
   const skin = block.key === 'amp' && !clone ? ampSkin(model?.name) : null;
   const choices = SINGLE_MODEL.has(block.key) ? [] : modelsFor(block.key, catalogFor(preset.pedal));
-  // A captured profile is picked with the amp-mode switch (11 49 module 9), not yet written to a Smart Box.
-  const profiles = block.key === 'amp' && preset.pedal !== 'smart-box' ? profileChoices(profileNames) : [];
+  // A captured profile is picked with the amp-mode switch (11 49 module 9), on both pedals.
+  const profiles = block.key === 'amp' ? profileChoices(profileNames) : [];
   const shown = blockModelLabel(block, preset.ampMode, irNames, profileNames);
   const info = model && !clone ? modelInfo(block.key, model.name) : undefined;
   const send = (alg: number, input: number | boolean | string) => {
@@ -86,7 +86,12 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
       aria-label={t('editor.aria', { block: block.label })}
     >
       <header className="editor-head">
-        <ModuleIcon blockKey={block.key} size={36} />
+        {clone ? (
+          // The same drawing as the chain tile, from the same state.
+          <RigIcon spec={pmRigSpec(block, preset.ampMode, block.params.length, gearHex(modelInfo(block.key, block.model)?.basedOn))} size={36} />
+        ) : (
+          <ModuleIcon blockKey={block.key} size={36} />
+        )}
         <span className="editor-label">{block.label}</span>
         {editable && block.key === 'amp' ? (
           <ModelPicker
@@ -165,10 +170,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
             {/* Beside the knobs: the block's gear drawing and model (the AMP has its faceplate). */}
             {block.key !== 'amp' && (
               <div className="ws-face-visual">
-                <RigIcon
-                  spec={rigIconSpec(pmRigCategory(block, preset.ampMode), `${block.key}:${block.code}`, block.params.length, block.model, gearHex(modelInfo(block.key, block.model)?.basedOn))}
-                  size={96}
-                />
+                <RigIcon spec={pmRigSpec(block, preset.ampMode, block.params.length, gearHex(modelInfo(block.key, block.model)?.basedOn))} size={96} />
                 <span className="ws-face-model">{shown}</span>
               </div>
             )}
