@@ -7,7 +7,7 @@
 import { catalog, catalogFor, modelsFor, type Catalog, type ModelSpec, type ParamSpec, type PocketPedal } from '../catalog.ts';
 import { FIXED_GROUP } from '../commands.ts';
 import { modelOf, specsFor, toParam, type Block, type Preset } from '../dump.ts';
-import { modelInfo } from '../model-info.ts';
+import { ampVoice, modelInfo } from '../model-info.ts';
 import { userIrSlot } from '../slots.ts';
 import { chooseModel, type Match, type ToneCandidate } from './match.ts';
 import {
@@ -75,8 +75,7 @@ const MODULE_ROLES: Readonly<Record<string, ToneRole>> = { nr: 'gate', amp: 'amp
 
 /** An amp's voicing, from the manual's one-line description of it. */
 function voiceOf(key: string, model: string): { voice?: AmpVoice } {
-  const about = key === 'amp' ? (modelInfo(key, model)?.about ?? '') : '';
-  const voice: AmpVoice | undefined = /high gain/i.test(about) ? 'high-gain' : /crunch/i.test(about) ? 'drive' : /clean/i.test(about) ? 'clean' : undefined;
+  const voice = key === 'amp' ? ampVoice(model) : undefined;
   return voice ? { voice } : {};
 }
 

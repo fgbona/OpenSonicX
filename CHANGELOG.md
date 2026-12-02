@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Tone assistant (Pocket Master, Smart Box, Matribox II Pro): tones for a well-known artist or style get the gain they need. Seen on the Smart Box (2026-12-02, Groq gpt-oss-120b, "timbre do Van Halen"): the model built the tone with DRV off, AMP Gain 20, delay off and a light reverb. Two causes in what the model was sent: the 16 Smart Box-only amps (Doctor CL/OD, Flyman B1, Calif IIC+/Star CL/IV LD/Bass, Supero 2 OD, Bog SV CL, Bog XT M, Superb CL/OD, Brit 900/50, Dizzy VH+, Tanger R100) reached it as bare names, with no gear and no description, so it could not tell a clean amp from a high-gain one; and nothing said that a parameter listed without a range runs 0..100, or how to stage gain for a style. Now `MODEL_INFO` describes those amps by their character only (clean, crunch or high gain, read from the name and its catalog family; no source names their gear, so `basedOn` stays empty and no brand is guessed), core's `ampVoice` gives every guitar amp's gain character (the tone adapter's own rule, now shared), the compact model list adds it next to the gear ("Marshall JCM800; crunch"), and a short `TONE_STYLE_GUIDE` (about 180 tokens) in the Pocket Master/Smart Box and Matribox instructions says how to stage gain per style on the 0..100 scale, to keep the drive the style uses, mids forward for rock, and delay and reverb modest unless the style is known for them. The Smart Box's instructions also named the wrong pedal ("...an editor for the Sonicake Pocket Master guitar pedal"): core's new `chatInstructions(pedal)` names the pedal the preset comes from, and the web editor's agent uses it (`CHAT_INSTRUCTIONS` stays the Pocket Master text). Display names are unchanged. Tests: the Smart Box instructions name the Smart Box and never the Pocket Master, every guitar amp on both pedals has a gain character and the Smart Box-only ones name no gear, every Smart Box amp reaches the first message with its character, the compact tags, the guide in both instruction sets and its length bound.
+
 ## [1.10.0] - 2026-12-02
 
 ### Added

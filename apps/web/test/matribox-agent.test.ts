@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matriboxLink, mbAssignments, mbReadDrumState, mbWriteDrum, parseMbPreset, type MbPreset, type TonePage } from '@pocket-master/core';
+import { matriboxLink, mbAssignments, mbReadDrumState, mbWriteDrum, parseMbPreset, TONE_STYLE_GUIDE, type MbPreset, type TonePage } from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { FAKE_CATALOG } from '../../../packages/core/test/matribox-fake-catalog.ts';
 import { askedToSaveMb, matriboxAgent, type MbAgentHost } from '../lib/matriboxAgent.ts';
@@ -127,6 +127,10 @@ test("the instructions tell the model about the unit's System overloaded warning
   const instructions = matriboxAgent(host().h).instructions(false);
   assert.match(instructions, /System overloaded/);
   assert.doesNotMatch(instructions, /estimated DSP/);
+});
+
+test('the Matribox instructions carry the same gain staging for a style as the Pocket Master and Smart Box', () => {
+  assert.ok(matriboxAgent(host().h).instructions(false).includes(TONE_STYLE_GUIDE));
 });
 
 test('edit_preset, undo_edit, list_models and get_preset', async () => {

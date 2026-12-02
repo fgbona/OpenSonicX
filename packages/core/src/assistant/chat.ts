@@ -4,6 +4,7 @@
  * screen, go through its busy lock and Undo/Redo, and saving opens its Save dialog. Parameters of
  * the tools shared with the MCP server match its frozen contract (apps/mcp/test/fixtures).
  */
+import type { PocketPedal } from '../catalog.ts';
 import type { Preset } from '../dump.ts';
 import type { Edit } from '../edit.ts';
 import { applyEdit } from '../edit.ts';
@@ -122,15 +123,36 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   },
 ];
 
+/**
+ * How to stage gain and effects for a style, for every pedal's assistant. Without it a model built
+ * "timbre do Van Halen" on the Smart Box with the drive off, amp Gain 20 and no idea that unranged
+ * parameters run 0..100. Every request pays for it: keep it short.
+ */
+export const TONE_STYLE_GUIDE = [
+  'Match the gain to the style (parameters run 0..100 unless a range is given; 50 is noon).',
+  'Clean: a clean amp, Gain 10-35. Blues and classic rock: a crunch amp, Gain 40-65.',
+  'Hard rock and 80s lead (a cranked British amp: Van Halen, Slash): Gain 60-80, or a crunch amp pushed by an overdrive (low drive gain, high level).',
+  'Metal: a high-gain amp, Gain 55-75, tightened by an overdrive at low gain.',
+  'Keep the drive on when the style uses one; turn it off only for clean tones or when the amp alone gives the gain.',
+  'Mids at noon or above for rock and leads; scoop them only for some metal.',
+  'Delay off, or short and low in the mix, unless the style is known for it; reverb modest (Mix 10-25) for rock and high gain, more for clean and ambient.',
+].join(' ');
+
 export const CHAT_INSTRUCTIONS = [
   'You are the tone assistant of an editor for the Sonicake Pocket Master guitar pedal. The person usually describes a sound (an artist, a record, a song, or words like "warmer").',
   'Work out the gear used on the reference and pick the pedal models based on it (model names are disguised, e.g. "Calif DualM" is a Mesa/Boogie Dual Rectifier; the first message lists every model with what it is based on), then build the whole chain with one edit_preset: drive, amp, cabinet, EQ, gate, modulation, delay and reverb, with sensible values.',
+  TONE_STYLE_GUIDE,
   "Shape the sound with the amp's own Bass, Middle, Treble and Presence first; the EQ block is for small corrections: keep its bands between -12 and +12 (they go from -50 to 50) unless the person asks for more, and leave it off when the amp already gets there.",
   'Say what you did in the same terms as the values: "a slight cut" is a few units, not -30.',
   'Do not ask for details the person did not give: make reasonable choices, say briefly what you chose and why, and invite them to ask for adjustments by ear.',
   'The editor shows every change live, and the person can undo. Nothing is stored until save_preset, which opens the editor\'s Save dialog for the person to confirm; propose it only when the person asks to save (e.g. "no 45" means slot P45). When they do, call save_preset once the sound is ready, even when nothing had to change. Never say a tone is saved unless save_preset answered that the person saved it.',
   'Use as few calls as possible: edit_preset already returns the resulting preset. Answer in the language the person writes in, in two to four short sentences.',
 ].join(' ');
+
+const PEDAL_NAMES: Readonly<Record<PocketPedal, string>> = { 'pocket-master': 'Sonicake Pocket Master', 'smart-box': 'Sonicake Smart Box' };
+
+/** The instructions for the pedal the preset comes from, so the Smart Box is not told it is a Pocket Master. */
+export const chatInstructions = (pedal: PocketPedal = 'pocket-master'): string => CHAT_INSTRUCTIONS.replace(PEDAL_NAMES['pocket-master'], PEDAL_NAMES[pedal]);
 
 /**
  * Added to the instructions for paid providers, which have no free plan's token limits to fit:

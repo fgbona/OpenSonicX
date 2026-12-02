@@ -1,8 +1,8 @@
 /**
- * The tone assistant on the Pocket Master: core's chat tools, instructions and preset text over the
+ * The tone assistant on the Pocket Master and the Smart Box: core's chat tools, instructions and preset text over the
  * editor's ToneHost.
  */
-import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatContext, currentPresetText, presetLabel, runChatTool, type ChatGuard, type ToneHost } from '@pocket-master/core';
+import { CHAT_INSTRUCTIONS_THOROUGH, chatInstructions, CHAT_TOOLS, chatContext, currentPresetText, presetLabel, runChatTool, type ChatGuard, type ToneHost } from '@pocket-master/core';
 import { askedToSave, type ToneAgent } from './assistant.ts';
 import { toneChanges } from './tone-changes.ts';
 
@@ -12,7 +12,10 @@ export function pocketMasterAgent(host: ToneHost): ToneAgent {
   return {
     tools: CHAT_TOOLS,
     acts: ACTS,
-    instructions: (thorough) => (thorough ? `${CHAT_INSTRUCTIONS} ${CHAT_INSTRUCTIONS_THOROUGH}` : CHAT_INSTRUCTIONS),
+    instructions: (thorough) => {
+      const base = chatInstructions(host.snapshot().preset.pedal);
+      return thorough ? `${base} ${CHAT_INSTRUCTIONS_THOROUGH}` : base;
+    },
     context: (thorough) => chatContext(host, thorough ? 'full' : 'compact'),
     current: () => currentPresetText(host),
     runner: () => {
