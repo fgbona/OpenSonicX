@@ -7,6 +7,7 @@ import {
   decodeFirmware,
   fromHex,
   decodeNotification,
+  describeChainNotice,
   decodePreset,
   describeEdits,
   diffPresets,
@@ -18,6 +19,7 @@ import {
   syncTargetOf,
   parseFrame,
   type GlobalSetting,
+  EditCommand,
   MessageType,
   Query,
   backupAllSlots,
@@ -907,6 +909,7 @@ export function usePocketMaster() {
       scheduleReread();
       return;
     }
+    if (f.payload[0] === MessageType.GET && f.payload[1] === EditCommand.CHAIN) console.debug(describeChainNotice(f.payload));
     const preset = presetRef.current;
     const change = preset ? decodeNotification(f.payload, preset) : null;
     if (!change || !preset) return;

@@ -138,6 +138,35 @@ test('a preset switch on the unit is re-read once, and a burst of them once', as
   expect(pedal.reads.slice(reads).includes(STORED)).toBe(false);
 });
 
+const CHAIN_NOTICE = [0x12, 0x44, 1, 0, 2, 3, 4, 5, 6, 7, 8, 9];
+
+test('a chain order notice (12 44) from the unit is re-read once after it settles, and a burst of five once', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  let reads = pedal.reads.length;
+  await fromUnit(page, CHAIN_NOTICE);
+  await settle(page);
+  expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
+  reads = pedal.reads.length;
+  for (let i = 0; i < 5; i += 1) await fromUnit(page, CHAIN_NOTICE);
+  await settle(page);
+  expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
+  expect(pedal.reads.slice(reads).includes(STORED)).toBe(false);
+});
+
+test('12 1B 01 is re-read once; the flash-write notices 12 1B 03 and 04 cause no read', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  const reads = pedal.reads.length;
+  await fromUnit(page, [0x12, 0x1b, 3, 0, 0, 0]);
+  await fromUnit(page, [0x12, 0x1b, 4, 0, 0, 0]);
+  await settle(page);
+  expect(pedal.reads.slice(reads)).toEqual([]);
+  await fromUnit(page, [0x12, 0x1b, 1, 0, 0, 0]);
+  await settle(page);
+  expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
+});
+
 test('a knob turn is sent and read back', async ({ page, pedal }) => {
   await open(page, pedal);
   const gain = amp(page).getByRole('slider', { name: /gain1/i });
