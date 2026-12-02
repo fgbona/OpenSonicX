@@ -97,8 +97,8 @@ export function resolveModel(blockKey: string, input: string, slots: SlotNames, 
 
 /** "Mesa OS (User IR 1)" answers to the whole name, "Mesa OS" and "User IR 1". */
 function aliases(name: string): string[] {
-  const match = /^(.*) \((.*)\)$/.exec(name);
-  return match ? [name, match[1]!, match[2]!] : [name];
+  const open = name.lastIndexOf(' (');
+  return open >= 0 && name.endsWith(')') ? [name, name.slice(0, open), name.slice(open + 2, -1)] : [name];
 }
 
 /** "P09" → 8, "F01" → 50. */
