@@ -16,8 +16,9 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
   controles e backups ([docs/matribox.md](docs/matribox.md), em inglês).
 - **Sonicake Pocket Master**: editor completo, por USB MIDI ou Bluetooth.
 - **Em breve:** Sonicake Smart Box, Matribox e Matribox II. A Smart Box está em testes,
-  experimental: o editor lê a pedaleira e envia edições ao vivo e a carga de presets, cada uma
-  conferida por leitura; salvar ainda não está liberado
+  experimental: o editor lê a pedaleira e envia edições ao vivo, ordem da cadeia, volume, carga de
+  presets, salvar, renomear, copiar, Organizar e importar, cada um conferido por leitura; ajustes,
+  afinador e slots de IR e captura ainda não estão liberados
   ([docs/smart-box.md](docs/smart-box.md), em inglês). A Matribox e a Matribox II estão planejadas.
 
 Sem driver e sem botão Conectar: abra a página no Chrome, Edge ou Opera e ligue a pedaleira; o

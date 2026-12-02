@@ -17,6 +17,7 @@ import {
   MessageType,
   Query,
   backupAllSlots,
+  backupStoredSlot,
   loadIntoEditBuffer,
   presetFile,
   forPedal,
@@ -54,7 +55,7 @@ const SETTLE_MS = 250;
 /** A Smart Box edit is read back once the editor has been quiet this long (a knob drag sends many). */
 const VERIFY_MS = 400;
 
-/** Why the Smart Box's writes other than live edits and preset loads are disabled (messages.ts smartBox.readOnly). */
+/** Why the Smart Box's remaining writes (settings, tuner, IR and capture slots, assistant) are disabled (messages.ts smartBox.readOnly). */
 export const SMART_BOX_PARTIAL = en['smartBox.readOnly'];
 
 /** Why a Smart Box parameter is not written: a Sync/Trail switch not yet checked on the unit. */
@@ -894,7 +895,9 @@ export function usePocketMaster() {
   );
 
   const save = useCallback(
-    (target: number, name: string, backup = true) => runFlow(target, (pedal, onProgress) => saveToSlot(pedal, { target, name, backup, edited: presetRef.current, onProgress, onBackup: keepBackup })),
+    (target: number, name: string, backup = true) =>
+      // The Pocket Master's dialog saves without a backup (the owner's choice); the Smart Box always backs the target up first.
+      runFlow(target, (pedal, onProgress) => saveToSlot(pedal, { target, name, backup: backup || pedal.pedal === 'smart-box', edited: presetRef.current, onProgress, onBackup: keepBackup })),
     [runFlow, keepBackup],
   );
 
@@ -907,6 +910,10 @@ export function usePocketMaster() {
       patch({ busy: { step: `Copying ${presetLabel(source)} to ${presetLabel(destination)}`, done: 0, total: 1 }, error: null });
       try {
         await current.drained();
+        // A pedal on an allowlist (the Smart Box) backs the destination up first, as its save does.
+        if (current.profile.writes && !keepBackup(await backupStoredSlot(linkPedal(current), destination))) {
+          throw new Error(en['smartBox.copyBackup']);
+        }
         await copyStoredPreset(current, destination, source);
         const names = await linkPedal(current).readNames();
         busyRef.current = false;
@@ -919,7 +926,7 @@ export function usePocketMaster() {
         return false;
       }
     },
-    [patch],
+    [patch, keepBackup],
   );
 
   /** Backs up all 50 user presets (read without loading them), keeps it in the list and downloads the file. */
@@ -1038,7 +1045,8 @@ export function usePocketMaster() {
       let failure: string | null = null;
       try {
         await current.drained();
-        const loaded = await loadIntoEditBuffer(linkPedal(current), decodePreset(fromHex(file.payload)));
+        // Decoded as the pedal the file says; loadIntoEditBuffer refuses another pedal's preset and unknown models.
+        const loaded = await loadIntoEditBuffer(linkPedal(current), decodePreset(fromHex(file.payload), file.pedal));
         editGeneration.current += 1;
         presetRef.current = loaded;
         busyRef.current = false;
@@ -1090,8 +1098,9 @@ export function usePocketMaster() {
   return {
     ...state,
     /**
-     * Why the connected pedal's writes other than live edits (knob, on/off, model) and preset loads
-     * are disabled (the Smart Box in this test version); null when every write is enabled.
+     * Why the connected pedal's writes other than the preset ones (live edits, chain, volume, load,
+     * save, rename, copy, Organize, import) are disabled (the Smart Box in this test version); null
+     * when every write is enabled.
      */
     readOnly: state.pedal === 'smart-box' ? SMART_BOX_PARTIAL : null,
     assistantBase,

@@ -8,11 +8,10 @@ import { useI18n } from './I18n';
  * Preset volume as a knob. The dump's 0x2002 record (SonicMaster calls it BPM) is not shown:
  * the unit displays no such value and ignores every write tried (see core slots.ts).
  */
-/** `locked`: why the volume is not written while other edits are (the Smart Box for now); its tooltip. */
-export function PresetFields({ preset, editable, locked = null, onEdit }: { preset: Preset; editable: boolean; locked?: string | null; onEdit: (edit: Edit) => void }) {
-  const { t, te } = useI18n();
+export function PresetFields({ preset, editable, onEdit }: { preset: Preset; editable: boolean; onEdit: (edit: Edit) => void }) {
+  const { t } = useI18n();
   return (
-    <section className="fields" aria-label={t('fields.aria')} title={locked ? te(locked) : undefined}>
+    <section className="fields" aria-label={t('fields.aria')}>
       {preset.volume !== null && (
         <Knob
           label={t('preset.volume')}
@@ -21,7 +20,7 @@ export function PresetFields({ preset, editable, locked = null, onEdit }: { pres
           max={100}
           display={String(preset.volume)}
           defaultValue={75}
-          disabled={!editable || locked !== null}
+          disabled={!editable}
           onChange={(value) => onEdit({ kind: 'volume', value })}
         />
       )}

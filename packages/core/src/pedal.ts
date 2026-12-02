@@ -48,6 +48,7 @@ export async function readProfileNames(link: PocketMasterLink): Promise<SlotName
 /** The Pedal contract (backup, save, restore flows) over a link. */
 export function linkPedal(link: PocketMasterLink): Pedal {
   return {
+    pedal: link.profile.pedal,
     async readCurrentIndex() {
       return decodeCurrentPreset((await link.request(Query.CURRENT_PRESET)).payload);
     },

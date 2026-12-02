@@ -80,8 +80,10 @@ export class FakePedal implements Pedal {
   /** Every command received, as [command byte, …]. */
   readonly received: string[] = [];
   readonly options: FakeOptions;
+  readonly pedal: 'smart-box' | undefined;
   constructor(options: FakeOptions = {}, start = 8) {
     this.options = options;
+    this.pedal = options.smartBox ? 'smart-box' : undefined;
     if (options.noStoredRead) this.readStoredPreset = undefined;
     const base = realP08();
     this.slots = Array.from({ length: 100 }, (_, i) => {

@@ -20,7 +20,10 @@ test('findPedal opens a Smart Box by its port name, after a Pocket Master', () =
 
 test("the link's refusal, the notice and a read-back mismatch read in Portuguese", () => {
   assert.match(translateError('pt', SMART_BOX_WRITE_REFUSED), /^Smart Box: esta gravação ainda está bloqueada nesta versão de testes/);
-  assert.equal(translateError('pt', SMART_BOX_PARTIAL), 'Smart Box: edições ao vivo liberadas para teste; salvar e o resto ainda bloqueados');
+  assert.equal(
+    translateError('pt', SMART_BOX_PARTIAL),
+    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, Organizar e importar liberados para teste; ajustes, afinador, slots de IR e captura e o resto ainda bloqueados.',
+  );
   assert.equal(
     translateError('pt', 'Smart Box: the unit did not take DLY Time, AMP model. The screen shows what it holds now; nothing was sent again.'),
     'Smart Box: a unidade não aceitou DLY Time, AMP model. A tela mostra o que ela tem agora; nada foi reenviado.',
@@ -39,4 +42,18 @@ test('Convert lists the Smart Box, and its own files convert to the other pedals
   const source = readOtherPedalFile('pocket-master', bytes);
   assert.ok(source?.kind === 'smart-box');
   assert.equal(source.preset.chain.find((b) => b.key === 'amp')?.model, 'Supero 2 OD');
+});
+
+test('the storing errors read in Portuguese', () => {
+  assert.equal(translateError('pt', 'saved, but P50 differs from what was edited'), 'Gravado, mas o P50 difere do que foi editado. A tela mostra o que a pedaleira tem agora.');
+  assert.equal(
+    translateError('pt', 'Smart Box: saved, but the stored P48 differs from the edit buffer (preset volume).'),
+    'Smart Box: gravado, mas o P48 guardado difere do edit buffer (preset volume).',
+  );
+  assert.equal(translateError('pt', 'P48 is a backup of a Smart Box, not of this pedal; nothing was restored.'), 'O P48 é um backup de uma Smart Box, não desta pedaleira; nada foi restaurado.');
+  assert.equal(
+    translateError('pt', 'this is a Pocket Master preset; convert it to the Smart Box first (Convert preset to…)'),
+    'Este preset é de uma Pocket Master; converta-o para a Smart Box antes (Converter preset para…).',
+  );
+  assert.equal(translateError('pt', en['smartBox.copyBackup']), 'Este navegador não guardou o backup do destino; nada foi copiado. Baixe um na aba Backups antes.');
 });
