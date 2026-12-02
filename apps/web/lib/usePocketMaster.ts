@@ -1175,24 +1175,21 @@ export function usePocketMaster() {
   const restore = useCallback((slot: SlotBackup) => runFlow(slot.index, (pedal, onProgress) => restoreFromBackup(pedal, slot, { onProgress, onBackup: keepBackup })), [runFlow, keepBackup]);
 
   /** Re-reads the edit buffer from the pedal and hands it over as a preset file. */
-  const exportPreset = useCallback(
-    async () => {
-      const current = link.current;
-      if (!current || busyRef.current) return;
-      try {
-        await current.drained();
-        const pedal = linkPedal(current);
-        const [payload, index] = [await pedal.readEditBuffer(), await pedal.readCurrentIndex()];
-        const names = await pedal.readNames();
-        const name = (names[index] ?? '').trim();
-        // The official Sonicake .prst ("P33-Flicker.prst"), what the pedal's own app opens.
-        downloadText(prstWriter(current.profile.pedal)(payload, name), prstFileName(index, name), 'application/octet-stream');
-      } catch (e) {
-        if (!(e instanceof LinkClosedError)) patch({ error: message(e) });
-      }
-    },
-    [patch],
-  );
+  const exportPreset = useCallback(async () => {
+    const current = link.current;
+    if (!current || busyRef.current) return;
+    try {
+      await current.drained();
+      const pedal = linkPedal(current);
+      const [payload, index] = [await pedal.readEditBuffer(), await pedal.readCurrentIndex()];
+      const names = await pedal.readNames();
+      const name = (names[index] ?? '').trim();
+      // The official Sonicake .prst ("P33-Flicker.prst"), what the pedal's own app opens.
+      downloadText(prstWriter(current.profile.pedal)(payload, name), prstFileName(index, name), 'application/octet-stream');
+    } catch (e) {
+      if (!(e instanceof LinkClosedError)) patch({ error: message(e) });
+    }
+  }, [patch]);
 
   /** Loads a preset file into the edit buffer (nothing is saved); Revert still brings back the old one. */
   const importPreset = useCallback(

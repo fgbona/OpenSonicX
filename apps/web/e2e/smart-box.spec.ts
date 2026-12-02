@@ -568,7 +568,9 @@ const backupsRegion = (page: Page) => page.getByRole('region', { name: 'Backups'
 test('a Smart Box .prst picked in Backups opens as a preset import instead of "not a Pocket Master .prst"', async ({ page, pedal }) => {
   await open(page, pedal);
   await openDock(page, 'Backups');
-  await backupsRegion(page).locator('input[type=file]').setInputFiles(prstFile(pedal, 'P31-Creamy OD.prst', 'Creamy OD'));
+  await backupsRegion(page)
+    .locator('input[type=file]')
+    .setInputFiles(prstFile(pedal, 'P31-Creamy OD.prst', 'Creamy OD'));
   await expect(page.getByRole('dialog', { name: 'Import a preset' })).toBeVisible();
   await expect(backupsRegion(page).getByText(/“Creamy OD” is a preset file, not a backup/)).toBeVisible();
   await expect(backupsRegion(page).getByRole('alert')).toHaveCount(0);

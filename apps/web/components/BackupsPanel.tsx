@@ -34,7 +34,23 @@ interface Props {
 /** A date and time in the UI language. */
 export const when = (iso: string, lang: string) => new Date(iso).toLocaleString(lang === 'pt' ? 'pt-BR' : 'en');
 
-export function BackupsPanel({ backups, connected, busy, error, flowBackups, storageWarning, onDownload, onImport, onPreset, onRestore, onBackupAll, onRestoreAll, onDelete, pedal = 'pocket-master', prstBatch }: Props) {
+export function BackupsPanel({
+  backups,
+  connected,
+  busy,
+  error,
+  flowBackups,
+  storageWarning,
+  onDownload,
+  onImport,
+  onPreset,
+  onRestore,
+  onBackupAll,
+  onRestoreAll,
+  onDelete,
+  pedal = 'pocket-master',
+  prstBatch,
+}: Props) {
   const [pending, setPending] = useState<SlotBackup | null>(null);
   const [done, setDone] = useState(false);
   const [pendingAll, setPendingAll] = useState<BackupFile | null>(null);

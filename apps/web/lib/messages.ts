@@ -875,7 +875,8 @@ export const pt: Record<MessageKey, string> = {
   'prstBatch.none': 'Limpar',
   'prstBatch.exportSubmit': 'Exportar {count} presets',
   'prstBatch.importTitle': 'Importar {count} arquivos .prst',
-  'prstBatch.importNote': 'Escolha o slot de cada arquivo. Cada slot recebe um backup antes (veja em Backups), depois é sobrescrito e conferido na pedaleira. Edições não salvas do preset carregado são perdidas.',
+  'prstBatch.importNote':
+    'Escolha o slot de cada arquivo. Cada slot recebe um backup antes (veja em Backups), depois é sobrescrito e conferido na pedaleira. Edições não salvas do preset carregado são perdidas.',
   'prstBatch.importList': 'Arquivos e seus slots',
   'prstBatch.slotFor': 'Slot de {file}',
   'prstBatch.chooseSlot': 'Escolher um slot',
