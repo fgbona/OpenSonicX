@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Tests
+
+- Sonicake Smart Box: the frames the editor sends after a notice from the unit are now pinned by e2e tests (no change in behavior). A knob (`12 48`) or block switch (`12 49`) notice updates the screen and sends nothing (zero reads, also for a burst of ten); a preset switch (`12 43`) causes one `12 41` read after it settles, also for a burst of five switches, and never a `12 4F`. `docs/smart-box.md` lists what each notice does.
+
 ### Fixed
 
 - Sonicake Smart Box (found on the unit, 2026-12-01): copying a preset (P01 to P32) failed once with "copied, but P32 does not hold the same preset as P01" and passed when repeated, because the destination was read back before the unit had committed it. `copyStoredPreset` (shared by both pedals) now reads the source once and, on a mismatch, waits 300 ms and reads only the destination again, up to 3 times (`COPY_READBACK_RETRIES`, `COPY_READBACK_RETRY_MS`), failing only if it still differs. That error and "the pedal reported that the copy failed" now reach the Portuguese UI translated ("Copiado, mas o P32 não tem o mesmo preset que o P01.").
