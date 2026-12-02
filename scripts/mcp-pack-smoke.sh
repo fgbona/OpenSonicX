@@ -5,7 +5,7 @@ set -eu
 root=$(pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-npm pack -w sonicake-pocket-master-mcp --pack-destination "$tmp" --silent > "$tmp/name"
+npm pack -w sonicake-opensonicx --pack-destination "$tmp" --silent > "$tmp/name"
 tarball="$tmp/$(cat "$tmp/name")"
 tar -tzf "$tarball" | sort > "$tmp/files"
 grep -qx 'package/dist/server.js' "$tmp/files"
@@ -28,5 +28,5 @@ const names = tools.map((t) => t.name);
 for (const need of ['get_preset', 'edit_preset', 'save_preset']) if (!names.includes(need)) throw new Error(`the installed server lacks ${need} (tools: ${names.join(', ')})`);
 console.log(`OK: the installed package starts and lists ${tools.length} tools (server ${version})`);
 JS
-node smoke.mjs "$tmp/node_modules/.bin/sonicake-pocket-master-mcp" "$tmp/home"
+node smoke.mjs "$tmp/node_modules/.bin/sonicake-opensonicx" "$tmp/home"
 cat "$tmp/files" | sed 's/^/  /'

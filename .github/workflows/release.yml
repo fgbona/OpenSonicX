@@ -164,6 +164,9 @@ jobs:
     # Trusted publishing (OIDC): no npm token is stored. Off until the repository variable
     # NPM_PUBLISH is "true", which is set once the package exists on npm and this workflow is
     # registered as its trusted publisher.
+    # The package is sonicake-opensonicx: it must already exist on npm (first publish by the owner)
+    # and have this workflow registered as its trusted publisher before NPM_PUBLISH works for it.
+    # The old sonicake-pocket-master-mcp is deprecated and no longer published from here.
     name: Publish the MCP server to npm
     needs: verify
     if: vars.NPM_PUBLISH == 'true'
@@ -182,6 +185,6 @@ jobs:
       - run: npm ci
       - run: scripts/mcp-pack-smoke.sh
       # prepack rebuilds with the editor's publishable TONE3000 key (an app id, not a secret).
-      - run: npm publish -w sonicake-pocket-master-mcp --provenance --access public
+      - run: npm publish -w sonicake-opensonicx --provenance --access public
         env:
           TONE3000_CLIENT_ID: ${{ vars.TONE3000_CLIENT_ID }}

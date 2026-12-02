@@ -7,7 +7,7 @@ import { LanguageSwitch, useI18n } from '@/components/I18n';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 const REPO = 'https://github.com/fgbona/OpenSonicX';
-const MCP_COMMAND = 'claude mcp add pocket-master -- npx -y sonicake-pocket-master-mcp';
+const MCP_COMMAND = 'claude mcp add pocket-master -- npx -y sonicake-opensonicx';
 const DOCKER_COMMAND = 'docker compose up --build';
 const IMG = (name: string) => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/about/${name}.jpg`;
 

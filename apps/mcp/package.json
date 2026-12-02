@@ -1,12 +1,15 @@
 {
-  "name": "sonicake-pocket-master-mcp",
+  "name": "sonicake-opensonicx",
   "version": "1.9.0",
-  "description": "Unofficial MCP server for the Sonicake Pocket Master: let an AI assistant build tones from a record, edit and save presets over USB MIDI.",
+  "description": "Unofficial MCP server for the Sonicake Pocket Master, Matribox II Pro and Smart Box: let an AI assistant build tones from a record, edit and save presets over USB MIDI.",
   "keywords": [
     "mcp",
     "model-context-protocol",
     "sonicake",
     "pocket-master",
+    "matribox",
+    "smart-box",
+    "opensonicx",
     "guitar",
     "midi",
     "sysex",
@@ -29,6 +32,7 @@
     "linux"
   ],
   "bin": {
+    "sonicake-opensonicx": "dist/server.js",
     "sonicake-pocket-master-mcp": "dist/server.js"
   },
   "files": [

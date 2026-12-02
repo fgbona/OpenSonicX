@@ -294,11 +294,11 @@ pedal must be plugged into the machine running the assistant. macOS and
 Linux (x64, arm64) are supported.
 
 ```sh
-claude mcp add pocket-master -- npx -y sonicake-pocket-master-mcp
+claude mcp add pocket-master -- npx -y sonicake-opensonicx
 ```
 
-The package is [`sonicake-pocket-master-mcp`](https://www.npmjs.com/package/sonicake-pocket-master-mcp)
-(unofficial). For other MCP clients, run `npx -y sonicake-pocket-master-mcp` as
+The package is [`sonicake-opensonicx`](https://www.npmjs.com/package/sonicake-opensonicx)
+(unofficial; formerly published as `sonicake-pocket-master-mcp`, that package is deprecated). For other MCP clients, run `npx -y sonicake-opensonicx` as
 a stdio server. From a clone of this repository, use
 `node apps/mcp/src/server.ts` instead.
 Close the web editor's connection first if both would talk to the pedal at
