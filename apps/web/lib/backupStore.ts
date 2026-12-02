@@ -66,7 +66,7 @@ export function downloadJson(data: unknown, fileName: string): void {
 }
 
 /** Hands the visitor a text file (same rule: from a click). */
-export function downloadText(text: string, fileName: string, type: string): void {
+export function downloadText(text: BlobPart, fileName: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url;

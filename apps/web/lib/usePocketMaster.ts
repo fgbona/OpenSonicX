@@ -47,13 +47,13 @@ import {
 } from '@pocket-master/core';
 import type { MidiPort, PedalKind } from '@pocket-master/core';
 import { tapPort } from './matriboxLog';
-import { copyStoredPreset, LinkClosedError, linkPedal, PocketMasterLink, readProfileNames, readUserIrNames, type LogEntry } from '@pocket-master/core';
+import { copyStoredPreset, writeSmartBoxPrst, LinkClosedError, linkPedal, PocketMasterLink, readProfileNames, readUserIrNames, type LogEntry } from '@pocket-master/core';
 import { findPedal, openMidi, pedalPortsKey, webMidiPort, type FoundPedal } from './midi';
 import { EMPTY_HISTORY, record, redo as redoStep, undo as undoStep, type History } from './history';
 import { connectBluetooth } from './ble';
 import { en } from './messages';
 
-import { downloadBackup, downloadJson, loadBackups, removeBackup, storeBackup } from './backupStore';
+import { downloadBackup, downloadJson, downloadText, loadBackups, removeBackup, storeBackup } from './backupStore';
 
 export const LOG_LIMIT = 2000;
 /** After a model or chain change the pedal applies defaults; re-read once it settles. */
@@ -1109,22 +1109,31 @@ export function usePocketMaster() {
   const restore = useCallback((slot: SlotBackup) => runFlow(slot.index, (pedal, onProgress) => restoreFromBackup(pedal, slot, { onProgress, onBackup: keepBackup })), [runFlow, keepBackup]);
 
   /** Re-reads the edit buffer from the pedal and hands it over as a preset file. */
-  const exportPreset = useCallback(async () => {
-    const current = link.current;
-    if (!current || busyRef.current) return;
-    try {
-      await current.drained();
-      const pedal = linkPedal(current);
-      const [payload, index] = [await pedal.readEditBuffer(), await pedal.readCurrentIndex()];
-      const names = await pedal.readNames();
-      const name = (names[index] ?? '').trim();
-      const file = forPedal(presetFile(payload, name), current.profile.pedal);
-      const safe = (name || presetLabel(index)).replace(/[^A-Za-z0-9_-]+/g, '_');
-      downloadJson(file, `${current.profile.pedal}-${presetLabel(index)}-${safe}.json`);
-    } catch (e) {
-      if (!(e instanceof LinkClosedError)) patch({ error: message(e) });
-    }
-  }, [patch]);
+  const exportPreset = useCallback(
+    async (format: 'json' | 'prst' = 'json') => {
+      const current = link.current;
+      if (!current || busyRef.current) return;
+      try {
+        await current.drained();
+        const pedal = linkPedal(current);
+        const [payload, index] = [await pedal.readEditBuffer(), await pedal.readCurrentIndex()];
+        const names = await pedal.readNames();
+        const name = (names[index] ?? '').trim();
+        if (format === 'prst') {
+          // The .prst SonicLink opens ("P33-Flicker.prst"); only the Smart Box has one here.
+          const fileName = `${presetLabel(index)}-${(name || 'preset').replace(/[\\/:*?"<>|]/g, '_')}.prst`;
+          downloadText(writeSmartBoxPrst(payload, name), fileName, 'application/octet-stream');
+          return;
+        }
+        const file = forPedal(presetFile(payload, name), current.profile.pedal);
+        const safe = (name || presetLabel(index)).replace(/[^A-Za-z0-9_-]+/g, '_');
+        downloadJson(file, `${current.profile.pedal}-${presetLabel(index)}-${safe}.json`);
+      } catch (e) {
+        if (!(e instanceof LinkClosedError)) patch({ error: message(e) });
+      }
+    },
+    [patch],
+  );
 
   /** Loads a preset file into the edit buffer (nothing is saved); Revert still brings back the old one. */
   const importPreset = useCallback(
@@ -1225,6 +1234,7 @@ export function usePocketMaster() {
     importBackup,
     deleteBackup,
     exportPreset: () => void exportPreset(),
+    exportPrst: () => void exportPreset('prst'),
     importPreset,
     downloadBackup,
     clearLog: () => patch({ log: [] }),

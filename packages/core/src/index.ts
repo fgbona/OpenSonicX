@@ -14,6 +14,7 @@ export * from './backup.ts';
 export * from './setlist.ts';
 export * from './notify.ts';
 export * from './preset-file.ts';
+export * from './smart-box-prst.ts';
 export * from './compare.ts';
 export * from './stored-preset.ts';
 export * from './assistant/change.ts';
