@@ -168,16 +168,26 @@ editor says it was not saved; the owner's hardware check (I0-I9, in the PR) sett
   and compares them (`diffPresets`). Either failure names the slot and what differs; nothing is sent
   again.
 
-### Unconfirmed Sync/Trail switches: refused until checked
+### Sync/Trail switches: enabled for testing, to confirm on the unit
 
 The overlay's Sync and Trail switches came from SonicMaster and the official QME-20 data. Only the
 reverbs' Trail and Sweep's S-Sync/D-Sync/Trail were checked on the unit (2026-12-01). Every other
-Sync/Trail switch, including the Analog delay's (`0x0B000014`, added by analogy), is listed as
-unconfirmed (`isUnconfirmedParam`, from `confirmedSwitches` in `catalog-smart-box.json`): the switch
-shows disabled with "Smart Box: esta chave ainda não foi confirmada na unidade, então não é gravada",
-and the editor refuses the edit before anything is sent. They are refused rather than only listed
-because a wrong alg writes another parameter of the model (the Pocket Master's #55). To confirm one,
-add its `block:code` to `confirmedSwitches` after checking it on a scratch slot.
+Sync/Trail switch, including the Analog delay's (`0x0B000014`, added by analogy), is **enabled for
+testing, to confirm on the unit** (owner's approval, 2026-12-02): it is written as an ordinary
+`11 48 module alg f32` frame, read back like any knob, and a switch the unit does not take shows the
+usual "the unit did not take DLY Sync" notice. The earlier refusal (`isUnconfirmedParam`,
+`confirmedSwitches`) is gone. The risk it covered stays: a wrong alg writes another parameter of the
+model (the Pocket Master's #55), so the alg numbers are the overlay's and the allowlist still takes
+only `alg < 8` on modules 0..9. Hardware checklist: for each delay and modulation model with Sync or
+Trail, toggle each, confirm the unit changes and no "not taken" banner appears, list any that fail,
+export the SysEx log.
+
+Tempo divisions (owner's unit, 2026-12-02): with Sync on, the unit stores the parameter the switch
+controls (a delay's Time, a modulation's Rate, Sweep's S-Rate for S-Sync) as a division index, 4.0 =
+1/4 right after Sync on; with Sync off it holds ms again. The firmware V1.0.6 lists the divisions
+1/1, 1/2, 1/2D, 1/2T, 1/4, 1/4D, 1/4T, 1/8, 1/8D, 1/8T, 1/16, the Matribox's table in the same order,
+so the editor shows a synced Time or Rate as that list and writes the index. The Rate of the
+modulations is treated the same way by analogy, still to confirm on the unit.
 
 Unconfirmed models: of the 36 models the overlay adds, the unit has shown Supero 2 OD (P02), Echo
 and Bass 4x10. Swapping to the others is allowed (the frames are SonicMaster's, captured on a Smart

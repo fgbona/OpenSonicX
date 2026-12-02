@@ -1,6 +1,6 @@
 import { blockByModule, catalogFor, findCloneModel, findModel, CLONE_MODULE, type ModelSpec } from './catalog.ts';
 import { setAmpMode, selectModel, setBlockOn, setChain, setFootswitch, setParam, validateChain, type Footswitch } from './commands.ts';
-import { modelOf, toParam, type Block, type Preset } from './dump.ts';
+import { modelOf, specsFor, syncTargetOf, syncToggleValue, toParam, type Block, type Preset } from './dump.ts';
 import { POCKET_PROFILES } from './profile.ts';
 import { BPM_RANGE, setPresetBpm, setPresetVolume } from './slots.ts';
 
@@ -75,10 +75,15 @@ export function applyEdit(preset: Preset, edit: Edit): Preset {
       return mapBlock(preset, edit.module, (b) => ({ ...b, on: edit.on }));
     case 'param':
       return mapBlock(preset, edit.module, (b) => {
-        const specs = modelOf(preset, b)?.params ?? [];
-        const spec = specs.find((p) => p.alg === edit.alg);
-        if (!spec) throw new Error(`${b.label} (${b.model}) has no parameter in slot ${edit.alg}`);
-        return { ...b, params: b.params.map((p) => (p.alg === edit.alg ? toParam(spec, edit.value) : p)) };
+        const model = modelOf(preset, b);
+        if (!model?.params.some((p) => p.alg === edit.alg)) throw new Error(`${b.label} (${b.model}) has no parameter in slot ${edit.alg}`);
+        // Turning a sync switch also changes what it controls, as the unit does (the read-back confirms it).
+        const target = syncTargetOf(model, edit.alg);
+        const was = b.params.find((p) => p.alg === edit.alg)?.value ?? 0;
+        const turned = target && was >= 0.5 !== edit.value >= 0.5 ? target : undefined;
+        const valueAt = (alg: number) => (alg === edit.alg ? edit.value : turned?.alg === alg ? syncToggleValue(turned, edit.value >= 0.5) : b.params.find((p) => p.alg === alg)?.value);
+        const specs = specsFor(model, valueAt);
+        return { ...b, params: b.params.map((p) => (p.alg === edit.alg || p.alg === turned?.alg ? toParam(specs.find((s) => s.alg === p.alg)!, valueAt(p.alg)!) : p)) };
       });
     case 'model': {
       const clone = edit.module === AMP_MODULE && edit.clone === true;

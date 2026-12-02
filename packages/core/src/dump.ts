@@ -1,6 +1,7 @@
 import { blockByModule, catalogFor, findCloneModel, findModel, CLONE_MODULE, type ModelSpec, type ParamSpec, type PocketPedal } from './catalog.ts';
 import { MessageType, Query } from './queries.ts';
 import { toHex } from './hex.ts';
+import { MB_SYNC_DIVISIONS, MB_SYNC_ON_INDEX } from './matribox/sync.ts';
 
 /**
  * Edit-buffer dump (reply to 12 41):
@@ -119,8 +120,39 @@ export function decodePreset(payload: Uint8Array, pedal: PocketPedal = 'pocket-m
 
 function decodeParams(model: ModelSpec | undefined, view: DataView, module: number): Param[] {
   if (!model) return [];
-  return model.params.filter((p) => view.byteLength >= PARAM_STRIDE * module + 4 * p.alg + 4).map((p) => toParam(p, view.getFloat32(PARAM_STRIDE * module + 4 * p.alg, true)));
+  const values = new Map(model.params.filter((p) => view.byteLength >= PARAM_STRIDE * module + 4 * p.alg + 4).map((p) => [p.alg, view.getFloat32(PARAM_STRIDE * module + 4 * p.alg, true)]));
+  return specsFor(model, (alg) => values.get(alg))
+    .filter((p) => values.has(p.alg))
+    .map((p) => toParam(p, values.get(p.alg) as number));
 }
+
+/** What each Smart Box sync switch re-purposes: a delay's Time, a modulation's Rate, Sweep's S-Rate (S-Sync). */
+const SYNC_TARGETS: Readonly<Record<string, readonly string[]>> = { Sync: ['Time', 'Rate'], 'D-Sync': ['Time'], 'S-Sync': ['S-Rate'] };
+/**
+ * The tempo divisions a synced parameter holds, by the index the unit stores: the Smart Box firmware
+ * V1.0.6 lists the same eleven names in the same order as the Matribox, and the unit stored 4.0 for
+ * 1/4 (owner's log, 2026-12-02).
+ */
+const SYNC_OPTIONS = MB_SYNC_DIVISIONS.map((d) => d.name);
+
+/** The parameter a sync switch (slot `switchAlg`) of `model` re-purposes, or undefined for any other slot. */
+export function syncTargetOf(model: Pick<ModelSpec, 'params'>, switchAlg: number): ParamSpec | undefined {
+  const sw = model.params.find((p) => p.alg === switchAlg && p.type === 'switch');
+  const names = sw ? SYNC_TARGETS[sw.name] : undefined;
+  return names ? model.params.find((p) => names.includes(p.name)) : undefined;
+}
+
+/**
+ * `model`'s parameter specs for the block's current values: with a sync switch on, the parameter it
+ * controls is no longer ms or Hz but a list of tempo divisions (the unit stores the index).
+ */
+export function specsFor(model: Pick<ModelSpec, 'params'>, valueAt: (alg: number) => number | undefined): readonly ParamSpec[] {
+  const synced = new Set(model.params.filter((p) => (valueAt(p.alg) ?? 0) >= 0.5).map((p) => syncTargetOf(model, p.alg)?.alg));
+  return model.params.map((p) => (synced.has(p.alg) ? { name: p.name, alg: p.alg, type: 'select', options: SYNC_OPTIONS } : p));
+}
+
+/** What the unit sets a sync switch's target to when the switch turns: 1/4 on (seen on the unit); off the catalog default until the read-back shows the unit's ms. */
+export const syncToggleValue = (target: ParamSpec, on: boolean): number => (on ? MB_SYNC_ON_INDEX : (target.default ?? target.min ?? 0));
 
 /** A decoded parameter for a catalog spec and a raw value. */
 export function toParam(p: ParamSpec, value: number): Param {
@@ -131,7 +163,8 @@ export function toParam(p: ParamSpec, value: number): Param {
 
 /** The catalog spec of slot `alg` of a block's current model. */
 export function paramSpecFor(preset: Preset, block: Block, alg: number): ParamSpec | undefined {
-  return modelOf(preset, block)?.params.find((p) => p.alg === alg);
+  const model = modelOf(preset, block);
+  return model && specsFor(model, (a) => block.params.find((p) => p.alg === a)?.value).find((p) => p.alg === alg);
 }
 
 /** Catalog model of a block in a preset; AMP in clone mode resolves to a captured profile. */

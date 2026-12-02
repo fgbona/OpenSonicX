@@ -4,6 +4,7 @@ import {
   applyEdit,
   buildFrame,
   selectModel,
+  setParam,
   setAmpMode,
   decodeGlobals,
   decodePreset,
@@ -236,16 +237,76 @@ test('a preset load that lands elsewhere is named', async ({ page, pedal }) => {
   expect(pedal.writes).toHaveLength(1);
 });
 
-test('the unconfirmed switches stay disabled with the reason; save, copy and Organize are enabled', async ({ page, pedal }) => {
+test('save, copy and Organize are enabled', async ({ page, pedal }) => {
   await open(page, pedal);
   for (const name of ['Save…', 'Copy…', 'Organize…', 'Tuner']) await expect(page.getByRole('button', { name, exact: true })).toBeEnabled();
   await expect(page.getByRole('slider', { name: 'Volume' })).not.toHaveAttribute('aria-disabled', 'true');
-  // The simulated preset's DLY is Flash: its Sync and Trail are not confirmed on the unit.
+});
+
+test('a delay Sync and Trail are toggled with 11 48 and read back', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await page.getByRole('button', { name: /^Edit DLY:/ }).click();
+  const dly = page.locator('section.block-dly');
+  const unitDly = () => onUnit(pedal).chain.find((b) => b.key === 'dly')!;
+  for (const name of ['Sync', 'Trail']) {
+    const sw = dly.getByRole('switch', { name });
+    await expect(sw).toBeEnabled();
+    const before = (await sw.getAttribute('aria-checked')) === 'true';
+    const alg = unitDly().params.find((p) => p.name === name)!.alg;
+    const reads = pedal.reads.length;
+    const writes = pedal.writes.length;
+    await sw.click();
+    await expect(sw).toHaveAttribute('aria-checked', String(!before));
+    await expect.poll(() => readBacks(pedal, reads)).toBeGreaterThan(0);
+    expect(pedal.writes.length).toBe(writes + 1);
+    const payload = parseFrame(fromHex(pedal.writes[writes]!)).payload;
+    expect(Array.from(payload.subarray(0, 2))).toEqual([0x11, 0x48]);
+    expect(new DataView(payload.buffer, payload.byteOffset).getUint32(2, true)).toBe(7); // the DLY module
+    expect(new DataView(payload.buffer, payload.byteOffset).getUint32(6, true)).toBe(alg);
+    expect(unitDly().params.find((p) => p.alg === alg)!.value >= 0.5).toBe(!before);
+  }
+  await expect(page.locator('p.alert')).toHaveCount(0);
+});
+
+test('a delay Sync shows the division the unit stores in Time, writes an index, and the ms come back', async ({ page, pedal }) => {
+  await pedal.pedal.sendEdits([setParam(7, 3, 0), setParam(7, 1, 650)]); // Sync off, Time 650 ms on the unit
+  await open(page, pedal);
+  await page.getByRole('button', { name: /^Edit DLY:/ }).click();
+  const dly = page.locator('section.block-dly');
+  const unitTime = () =>
+    onUnit(pedal)
+      .chain.find((b) => b.key === 'dly')!
+      .params.find((p) => p.alg === 1)!.value;
+  await expect(dly.getByRole('slider', { name: 'Time' })).toHaveAttribute('aria-valuetext', '650 ms');
+  await dly.getByRole('switch', { name: 'Sync' }).click();
+  // The unit stores 1/4 (index 4) in Time; the editor shows the division, not ms.
+  const time = dly.getByRole('combobox', { name: 'Time' });
+  await expect(time).toHaveValue('4');
+  await expect(time.locator('option:checked')).toHaveText('1/4');
+  expect(unitTime()).toBe(4);
+  // The menu alone shows the division: no separate value label above it.
+  await expect(dly.locator('.editor-toggle:has(select[aria-label="Time"]) .knob-value')).toHaveCount(0);
+  const writes = pedal.writes.length;
+  await time.selectOption({ label: '1/8' });
+  await expect.poll(() => pedal.writes.length).toBe(writes + 1);
+  const sent = parseFrame(fromHex(pedal.writes[writes]!)).payload;
+  expect(new DataView(sent.buffer, sent.byteOffset).getFloat32(10, true)).toBe(7);
+  expect(unitTime()).toBe(7);
+  // Sync off: the unit brings its own ms back; the read-back puts them on screen.
+  await dly.getByRole('switch', { name: 'Sync' }).click();
+  await expect(dly.getByRole('slider', { name: 'Time' })).toHaveAttribute('aria-valuetext', '650 ms');
+  await expect(page.locator('p.alert')).toHaveCount(0);
+});
+
+test('a Sync the unit did not take shows the usual not-taken notice', async ({ page, pedal }) => {
+  await open(page, pedal);
+  pedal.pedal.options.ignores = 0x48;
   await page.getByRole('button', { name: /^Edit DLY:/ }).click();
   const sync = page.locator('section.block-dly').getByRole('switch', { name: 'Sync' });
-  await expect(sync).toBeDisabled();
-  await expect(sync).toHaveAttribute('title', /not confirmed on the unit/);
-  expect(pedal.writes).toEqual([]);
+  const before = await sync.getAttribute('aria-checked');
+  await sync.click();
+  await expect(page.locator('p.alert').first()).toContainText('Smart Box: the unit did not take DLY Sync.');
+  await expect(sync).toHaveAttribute('aria-checked', before!);
 });
 
 /** The payload of a frame the unit received, as hex (the wire splits every byte into two nibbles). */
