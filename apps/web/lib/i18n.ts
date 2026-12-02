@@ -32,6 +32,9 @@ const EXACT: ReadonlyArray<[string, MessageKey]> = [
   ['the preset file is damaged and cannot be read', 'error.damagedPresetFile'],
   ['not a Pocket Master .prst file', 'error.notPresetFile'],
   ['not a Smart Box preset file', 'smartBox.notPresetFile'],
+  ['not a Smart Box .prst file', 'smartBox.prstNotFile'],
+  ['the Smart Box .prst file has the wrong size', 'smartBox.prstSize'],
+  ['the Smart Box .prst file is damaged (checksum mismatch)', 'smartBox.prstChecksum'],
   // Raised by the core link for a write not on the Smart Box's allowlist (profile.ts SMART_BOX_WRITE_REFUSED).
   [en['smartBox.writeRefused'], 'smartBox.writeRefused'],
   // usePocketMaster: why the Smart Box's other writes are disabled, .

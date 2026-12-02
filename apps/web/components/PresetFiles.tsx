@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useState } from 'react';
-import { comparePresets, decodePreset, fromHex, parsePresetFile, parsePrstFile, type Difference, type PedalKind, type Preset, type PresetFile, type Progress } from '@pocket-master/core';
+import { comparePresets, decodePreset, fromHex, parsePresetFile, parsePrstFile, parseSmartBoxPrst, type Difference, type PedalKind, type Preset, type PresetFile, type Progress } from '@pocket-master/core';
 import { pocketFile, readOtherPedalFile, type ConvertSource } from '@/lib/convertPreset';
 import { useConvertPreset } from './ConvertPreset';
 import { Dialog } from './Dialog';
@@ -32,11 +32,14 @@ export const PRESET_FILE_ACCEPT = 'application/json,.json,.prst';
 export const isPrstFile = (file: File) => file.name.toLowerCase().endsWith('.prst');
 
 /**
- * Reads a picked preset file of `pedal` (the official app's .prst is a Pocket Master one); throws the
+ * Reads a picked preset file of `pedal` (the official apps' .prst: a Pocket Master or a Smart Box one); throws the
  * core's readable error for anything else, another pedal's file included (it is offered as a conversion).
  */
 export async function readPresetFile(file: File, pedal: 'pocket-master' | 'smart-box' = 'pocket-master'): Promise<PresetFile> {
-  if (isPrstFile(file) && pedal === 'pocket-master') return parsePrstFile(new Uint8Array(await file.arrayBuffer()));
+  if (isPrstFile(file)) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    return pedal === 'smart-box' ? parseSmartBoxPrst(bytes) : parsePrstFile(bytes);
+  }
   return parsePresetFile(await file.text(), pedal);
 }
 /**

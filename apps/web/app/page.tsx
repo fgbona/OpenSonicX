@@ -282,6 +282,7 @@ export default function EditorPage() {
                 void pm.loadNames();
               }}
               onExport={pm.exportPreset}
+              onExportPrst={pocketPedal === 'smart-box' ? pm.exportPrst : undefined}
               onPickFile={(input) => void files.pick(input)}
               pickLabel={t('act.pickPocket')}
               pickAccept={PRESET_FILE_ACCEPT}
