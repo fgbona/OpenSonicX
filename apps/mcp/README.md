@@ -18,7 +18,7 @@ Linux.
 Claude Code:
 
 ```sh
-claude mcp add pocket-master -- npx -y sonicake-opensonicx-mcp
+claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 ```
 
 Claude Desktop and other clients: run `npx -y sonicake-opensonicx-mcp` as

@@ -294,7 +294,7 @@ pedal must be plugged into the machine running the assistant. macOS and
 Linux (x64, arm64) are supported.
 
 ```sh
-claude mcp add pocket-master -- npx -y sonicake-opensonicx-mcp
+claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 ```
 
 The package is [`sonicake-opensonicx-mcp`](https://www.npmjs.com/package/sonicake-opensonicx-mcp)
