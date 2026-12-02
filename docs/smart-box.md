@@ -159,6 +159,20 @@ Notices the unit sent on its own (receive-only listen), all decoded by the exist
 `12 1B 01 …` then `12 43 <index>` on a preset switch, `12 48` on a knob, `12 45 01` when edited,
 `12 49` on a block switch. Nothing was seen for the tuner or the drum machine.
 
+What the editor does with them (`notifyRef` in `usePocketMaster.ts`, `decodeNotification` in `notify.ts`),
+pinned by e2e tests that count the frames the simulated unit receives:
+
+| Notice | Editor | Frames sent |
+|---|---|---|
+| `12 48` knob, `12 49` block switch | applied to the screen at once (`applyEdit`) | none |
+| `12 45 xx` modified flag | shown, nothing else | none |
+| `12 43` preset switch | one re-read after 250 ms of quiet (`12 43`, `12 41`, `12 45`); a burst of switches is one re-read | 3 |
+| `12 47` model swap, `12 49` on the capture module | one re-read (the unit applies model defaults) | 3 |
+| `12 1B`, `12 44` and anything else | ignored | none |
+
+The re-reads of the editor's own writes (the 400 ms `12 41` read-back, plus the re-read after its own
+model or chain edit) are separate and stay. `12 4F` is read only by save, copy, Organize and load checks, never by a notice.
+
 ## Catalog
 
 `packages/core/src/catalog-smart-box.json` is an overlay on the Pocket Master catalog
