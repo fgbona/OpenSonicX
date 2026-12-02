@@ -33,13 +33,17 @@ const EXACT: ReadonlyArray<[string, MessageKey]> = [
   ['not a Pocket Master .prst file', 'error.notPresetFile'],
   ['not a Smart Box preset file', 'smartBox.notPresetFile'],
   ['not a Smart Box .prst file', 'smartBox.prstNotFile'],
+  ['this is a Smart Box .prst file, but the connected pedal is not a Smart Box', 'smartBox.prstWrongPedal'],
   ['the Smart Box .prst file has the wrong size', 'smartBox.prstSize'],
+  ['the Pocket Master .prst file has the wrong size', 'pocketPrst.size'],
+  ['the Pocket Master .prst file is damaged (checksum mismatch)', 'pocketPrst.checksum'],
   ['the Smart Box .prst file is damaged (checksum mismatch)', 'smartBox.prstChecksum'],
   // Raised by the core link for a write not on the Smart Box's allowlist (profile.ts SMART_BOX_WRITE_REFUSED).
   [en['smartBox.writeRefused'], 'smartBox.writeRefused'],
   // usePocketMaster: why the Smart Box's other writes are disabled, .
   [en['smartBox.readOnly'], 'smartBox.readOnly'],
   [en['smartBox.copyBackup'], 'smartBox.copyBackup'],
+  [en['smartBox.importBackup'], 'smartBox.importBackup'],
   ['the .prst file is damaged and cannot be read', 'error.damagedPresetFile'],
   // Raised by lib/matriboxPresetFile.ts when a picked file is read.
   ['not a Matribox II Pro preset file (.prst)', 'error.notMbPreset'],

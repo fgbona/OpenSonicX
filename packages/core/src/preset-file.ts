@@ -7,6 +7,7 @@ import { decodePreset, type Preset } from './dump.ts';
 import type { PocketPedal } from './catalog.ts';
 import { fromHex, toHex } from './hex.ts';
 import { encodeName } from './slots.ts';
+import { hasPrstMagic, readPrst, writePrst, type PrstLayout } from './sonicake-prst.ts';
 
 export interface PresetFile {
   readonly format: 'pocket-master-preset';
@@ -59,35 +60,22 @@ export function parsePresetFile(text: string, pedal: PocketPedal = 'pocket-maste
 }
 
 /*
- * .prst: the preset file Sonicake's own app exports, 515 bytes:
- * 0x00 "Pocket Master" zero padded to 20 bytes, 0x14 one unknown byte (varies, not checked),
- * 0x15 FF x4, 0x19 name in 16 zero-padded ASCII bytes, 0x29 the edit-buffer dump without its leading 12 41.
+ * .prst: the preset file Sonicake's own app exports, 515 bytes (layout and CRC in sonicake-prst.ts). Verified byte
+ * for byte on an official export: it has no tail, the dump's own last record ends it.
  */
-const PRST_LENGTH = 515;
-const PRST_MAGIC = 'Pocket Master'.padEnd(20, '\0');
-const PRST_NAME = { start: 0x19, end: 0x29 } as const;
+export const POCKET_MASTER_PRST_LENGTH = 515;
+const PM_PRST: PrstLayout = { pedal: 'pocket-master', label: 'Pocket Master', magic: 'Pocket Master'.padEnd(20, '\0'), length: POCKET_MASTER_PRST_LENGTH, header: [], tail: [] };
+
+/** True when `bytes` start with the Pocket Master .prst magic (any size). */
+export const isPocketMasterPrst = (bytes: Uint8Array): boolean => hasPrstMagic(PM_PRST, bytes);
+
+/** `payload` (a Pocket Master edit-buffer dump, reply to 12 41) and its name as the .prst the official app opens. */
+export const writePocketMasterPrst = (payload: Uint8Array, name: string): Uint8Array<ArrayBuffer> => writePrst(PM_PRST, payload, name);
 
 /** Reads a .prst into a normal preset file. A name the pedal cannot store becomes '' (the sound is kept). */
 export function parsePrstFile(bytes: Uint8Array, now: () => Date = () => new Date()): PresetFile {
-  const magic = String.fromCharCode(...bytes.subarray(0, PRST_MAGIC.length));
-  if (bytes.length !== PRST_LENGTH || magic !== PRST_MAGIC) throw new Error('not a Pocket Master .prst file');
-  const payload = Uint8Array.from([0x12, 0x41, ...bytes.subarray(PRST_NAME.end)]);
-  try {
-    decodePreset(payload);
-  } catch {
-    throw new Error('the .prst file is damaged and cannot be read');
-  }
-  return presetFile(payload, prstName(bytes.subarray(PRST_NAME.start, PRST_NAME.end)), now);
-}
-
-function prstName(field: Uint8Array): string {
-  const [name = ''] = String.fromCharCode(...field).split('\0');
-  try {
-    encodeName(name);
-    return name;
-  } catch {
-    return '';
-  }
+  const { payload, name } = readPrst(PM_PRST, bytes);
+  return presetFile(payload, name, now);
 }
 
 /**

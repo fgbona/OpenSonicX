@@ -10,11 +10,16 @@ import {
   forPedal,
   fromHex,
   PEDAL_NAMES,
+  isPocketMasterPrst,
+  isSmartBoxPrst,
   parsePresetFile,
   parsePrstFile,
+  parseSmartBoxPrst,
   PEDAL_PRIORITY,
   presetFile,
   writeMatriboxPrst,
+  writePocketMasterPrst,
+  writeSmartBoxPrst,
   type ConversionReport,
   type MbPreset,
   type PedalKind,
@@ -32,7 +37,7 @@ export interface Conversion {
   /** The converted preset, as the target pedal's editor holds it. */
   readonly target: ConvertSource;
   readonly report: ConversionReport;
-  readonly file: { readonly text: string; readonly fileName: string; readonly type: string };
+  readonly file: { readonly text: BlobPart; readonly fileName: string; readonly type: string };
 }
 
 /** The pedals a preset of `kind` converts to: every other supported pedal. */
@@ -59,9 +64,11 @@ function asTarget(to: PedalKind, preset: Preset | MbPreset, name: string): Pick<
   const pocketPreset = preset as Preset;
   const short = pocketName(name);
   const safe = (short || 'preset').replace(/[^A-Za-z0-9_-]+/g, '_');
+  // The official .prst of the target pedal, what its own app opens (Import preset takes it too).
+  const write = to === 'smart-box' ? writeSmartBoxPrst : writePocketMasterPrst;
   return {
     target: { kind: to, preset: pocketPreset, name: short },
-    file: { text: JSON.stringify(pocketFile(pocketPreset, short), null, 2), fileName: `${to}-converted-${safe}.json`, type: 'application/json' },
+    file: { text: write(encodePreset(pocketPreset), short), fileName: `${to}-converted-${safe}.prst`, type: 'application/octet-stream' },
   };
 }
 
@@ -72,8 +79,6 @@ export function convert(source: ConvertSource, to: PedalKind): Conversion {
   return { source, report, ...asTarget(to, preset, source.name) };
 }
 
-const POCKET_MASTER_MAGIC = 'Pocket Master';
-
 /** Reads a picked file as a preset of one pedal; throws when it is not one. Each pedal brings its reader. */
 const READERS: Record<PedalKind, (bytes: Uint8Array) => ConvertSource> = {
   matribox: (bytes) => {
@@ -81,13 +86,12 @@ const READERS: Record<PedalKind, (bytes: Uint8Array) => ConvertSource> = {
     return { kind: 'matribox', preset, name: preset.name };
   },
   'pocket-master': (bytes) => {
-    const text = new TextDecoder().decode(bytes);
-    const file = text.startsWith(POCKET_MASTER_MAGIC) ? parsePrstFile(bytes) : parsePresetFile(text);
+    const file = isPocketMasterPrst(bytes) ? parsePrstFile(bytes) : parsePresetFile(new TextDecoder().decode(bytes));
     return { kind: 'pocket-master', preset: decodePreset(fromHex(file.payload)), name: file.name };
   },
-  // Only the editor's own JSON files: no official Smart Box .prst has been seen yet.
+  // SonicLink's .prst, or the editor's own JSON file.
   'smart-box': (bytes) => {
-    const file = parsePresetFile(new TextDecoder().decode(bytes), 'smart-box');
+    const file = isSmartBoxPrst(bytes) ? parseSmartBoxPrst(bytes) : parsePresetFile(new TextDecoder().decode(bytes), 'smart-box');
     return { kind: 'smart-box', preset: decodePreset(fromHex(file.payload), 'smart-box'), name: file.name };
   },
 };
