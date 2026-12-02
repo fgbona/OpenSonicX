@@ -44,6 +44,8 @@ const smartOnly = KEYS.flatMap((key) =>
     .map((m) => ({ key, name: m.name })),
 );
 
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 test('the catalog really differs, so the checks below mean something', () => {
   assert.ok(pocketOnly.length > 0, 'a Pocket Master-only model');
   assert.ok(smartOnly.length > 0, 'a Smart Box-only model');
@@ -107,7 +109,7 @@ test('a built Smart Box tone sends only frames on the Smart Box allowlist, and n
 test('every Smart Box amp reaches the model with its character, so a style gets the right gain', () => {
   const { host } = smartBoxHost();
   const text = chatContext(host);
-  for (const m of modelsFor('amp', smartBoxCatalog)) assert.match(text, new RegExp(`^- ${m.name.replace(/[+]/g, '\\+')} \\(`, 'm'), `${m.name} has no character`);
+  for (const m of modelsFor('amp', smartBoxCatalog)) assert.match(text, new RegExp(`^- ${escapeRegExp(m.name)} \\(`, 'm'), `${m.name} has no character`);
   assert.match(text, /^- Brit 50 \([^)]*crunch/m);
   assert.match(text, /^- Brit 900 \([^)]*high gain/m);
   assert.match(text, /^- Doctor CL \([^)]*[Cc]lean/m);

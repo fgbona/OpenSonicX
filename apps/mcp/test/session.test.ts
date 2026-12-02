@@ -279,7 +279,7 @@ test('listModels shows user IRs and captured profiles by their loaded names', as
   assert.match(await session.listModels('ir'), /Mesa OS \(User IR 1\)/);
   const amp = await session.listModels('amp');
   assert.match(amp, /Randall SA \(profile 1\)/);
-  assert.match(amp, new RegExp(modelsFor('amp')[0]!.name));
+  assert.match(amp, new RegExp(modelsFor('amp')[0]!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 });
 
 test('calls run one at a time, so two edits never interleave on the pedal', async () => {
