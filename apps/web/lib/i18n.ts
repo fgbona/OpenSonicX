@@ -62,6 +62,8 @@ const PATTERNS: ReadonlyArray<[RegExp, MessageKey]> = [
   [/^Smart Box: not applied: (?<left>.*)\. The screen shows what the unit holds now; nothing was sent again\.$/s, 'smartBox.globalsNotTaken'],
   [/^Smart Box: the unit also changed settings that were not written \((?<left>.*)\)\. The screen shows what it holds now\.$/s, 'smartBox.globalsMoved'],
   [/^saved, but (?<slot>P\d\d) differs from what was edited$/, 'error.savedDiffers'],
+  [/^copied, but (?<dest>P\d\d) does not hold the same preset as (?<src>[PF]\d\d)$/, 'error.copyNotSame'],
+  [/^the pedal reported that the copy failed; (?<slot>P\d\d) was not changed$/, 'error.copyFailed'],
   [/^Smart Box: saved, but the stored (?<slot>P\d\d) differs from the edit buffer \((?<left>.*)\)\.$/s, 'smartBox.storedDiffers'],
   [/^(?<slot>P\d\d) is a backup of a (?<pedal>Smart Box|Pocket Master), not of this pedal; nothing was restored\.$/, 'smartBox.otherPedalBackup'],
   [/^this is a (?<from>Smart Box|Pocket Master) preset; convert it to the (?<to>Smart Box|Pocket Master) first \(Convert preset to…\)$/, 'smartBox.otherPedalPreset'],

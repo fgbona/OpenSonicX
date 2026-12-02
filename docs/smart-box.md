@@ -61,6 +61,10 @@ this test version. Nothing was sent to the pedal.` The Pocket Master's profile h
   DLY Time, AMP model. A tela mostra o que ela tem agora; nada foi reenviado." Nothing is retried.
 - **Chain order, preset volume, BPM and footswitches.** Checked like the live edits: the whole order,
   the volume value, the BPM (record `0x2002`), and the block's bit in the FS1 / FS2 mask (group `0x0003`).
+- **Copy readback.** After `11 4B` the unit can still be committing the slot when it is first read back (P01 to
+  P32 failed the check once; pressing Copy again passed). The source is read once; if the destination differs
+  it is read again up to 3 times, 300 ms apart (`COPY_READBACK_RETRIES`, `COPY_READBACK_RETRY_MS`), and
+  the copy is named as failed only if it still differs.
 - **Settings.** Before the first write of a batch the editor reads `12 10`; once it has been quiet
   400 ms it reads it again and `globalsNotTaken` checks that every written setting holds its value and
   that every other record is byte for byte as it was. Settings are written one record at a time (`11 11`
