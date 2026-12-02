@@ -301,6 +301,41 @@ test('a missing edit acknowledge delays a preset operation by at most 300 ms', a
   assert.equal(await select, true);
 });
 
+test('a read after a batch of edits waits for the last edit acknowledge (Smart Box dropped the last write)', async () => {
+  const f = fakes();
+  const batch = [setBlockOn(8, true), setParam(8, 1, 40), setParam(8, 2, 30)];
+  batch.forEach((bytes) => f.link.edit(bytes));
+  const read = (async () => {
+    await f.link.drained(); // what every read-back does first: resolves when the last edit is transmitted
+    return f.link.request(CURRENT_PRESET);
+  })();
+  f.receive(buildFrame([0x14, 0x08, 0x00])); // acknowledge of edit 1, about 1 ms later
+  mock.timers.tick(20);
+  f.receive(buildFrame([0x14, 0x08, 0x00])); // edit 2
+  mock.timers.tick(20); // edit 3 goes out; drained() resolves
+  await flush();
+  assert.deepEqual(f.sent, batch.map(toHex), 'the read waits while the last edit is unacknowledged');
+  f.receive(buildFrame([0x14, 0x08, 0x00])); // edit 3's acknowledge
+  await flush();
+  assert.equal(f.sent.length, 4, 'now the read goes out');
+  assert.equal(f.log.at(-1)?.note, 'get current preset');
+  f.receive(reply);
+  assert.equal(toHex((await read).payload), '12 43 07 00');
+});
+
+test('a read after an edit that is never acknowledged goes out after at most 300 ms', async () => {
+  const f = fakes();
+  f.link.edit(setParam(8, 2, 30));
+  const read = f.link.request(CURRENT_PRESET);
+  await flush();
+  assert.equal(f.sent.length, 1);
+  mock.timers.tick(300);
+  await flush();
+  assert.equal(f.sent.length, 2);
+  f.receive(reply);
+  await read;
+});
+
 // --- uploads -----------------------------------------------------------------
 import { irRenameBlob, UploadDomain } from '../src/ir-upload.ts';
 

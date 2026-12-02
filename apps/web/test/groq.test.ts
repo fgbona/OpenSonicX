@@ -5,6 +5,7 @@ import { pocketMasterAgent } from '../lib/pocketAgent.ts';
 import { realP08 } from '../../../packages/core/test/fake-pedal.ts';
 import { converseGroq, GROQ_MODEL, testGroqKey } from '../lib/groq.ts';
 import { converseChat } from '../lib/openai-compat.ts';
+import { converseWith, paidById } from '../lib/providers.ts';
 import { BusyError, KeyError, QuotaError } from '../lib/assistant.ts';
 
 const KEY = 'fake-groq-key-unit-0000';
@@ -152,14 +153,33 @@ test('a 429 without retry-after waits for the reset Groq states, or longer for a
   assert.equal((await run({ status: 429, body: {} })).retryAt.toISOString(), '2026-11-21T20:01:00.000Z');
 });
 
-test('a malformed tool call from the model (400 tool_use_failed) is retried once', async () => {
+test('a malformed tool call from the model (400 tool_use_failed) is asked again, told why, twice at most', async () => {
   const { h } = host();
-  const failed = { status: 400, body: { error: { message: 'Failed to call a function', code: 'tool_use_failed' } } };
-  const ok = scripted(failed, say('Done.'));
+  const failed = { status: 400, body: { error: { message: 'Failed to parse tool call arguments as JSON', code: 'tool_use_failed' } } };
+  const ok = scripted(failed, failed, say('Done.'));
   assert.equal(await converseGroq({ key: KEY, model: 'groq', turns: [], message: 'x', agent: pocketMasterAgent(h), fetchFn: ok.fetchFn, onRequest: () => {} }), 'Done.');
-  assert.equal(ok.requests.length, 2);
-  const twice = scripted(failed, failed);
-  await assert.rejects(converseGroq({ key: KEY, model: 'groq', turns: [], message: 'x', agent: pocketMasterAgent(h), fetchFn: twice.fetchFn, onRequest: () => {} }), /Groq answered 400/);
+  assert.equal(ok.requests.length, 3);
+  const last = (ok.requests[2]!.body.messages as { role: string; content: string }[]).at(-1)!;
+  assert.match(last.content, /not valid JSON/);
+  const thrice = scripted(failed, failed, failed);
+  await assert.rejects(converseGroq({ key: KEY, model: 'groq', turns: [], message: 'x', agent: pocketMasterAgent(h), fetchFn: thrice.fetchFn, onRequest: () => {} }), /Groq answered 400/);
+});
+
+test('a malformed tool call after an edit asks again without sending the edit twice', async () => {
+  const { h, edits } = host();
+  const failed = { status: 400, body: { error: { message: 'Failed to parse tool call arguments as JSON', code: 'tool_use_failed' } } };
+  const { fetchFn } = scripted(toolCall('edit_preset', { changes: [{ kind: 'parameter', block: 'amp', parameter: 'gain', value: 70 }] }), failed, say('Done.'));
+  assert.equal(await converseGroq({ key: KEY, model: 'groq', turns: [], message: 'x', agent: pocketMasterAgent(h), fetchFn, onRequest: () => {} }), 'Done.');
+  assert.equal(edits.length, 1);
+});
+
+test('Groq with a paid key (and every OpenAI-style provider) asks again after a malformed tool call', async () => {
+  const { h } = host();
+  const failed = { status: 400, body: { error: { message: 'Failed to parse tool call arguments as JSON', code: 'tool_use_failed' } } };
+  const { fetchFn, requests } = scripted(failed, say('Done.'));
+  const converse = converseWith(paidById('groq-paid')!, 'openai/gpt-oss-120b');
+  assert.equal(await converse({ key: KEY, model: 'groq-paid', turns: [], message: 'x', agent: pocketMasterAgent(h), fetchFn, onRequest: () => {} }), 'Done.');
+  assert.equal(requests.length, 2);
 });
 
 test("a 403 is not a wrong key: Groq's own reason is shown", async () => {

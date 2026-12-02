@@ -40,7 +40,7 @@ test('detects which supported pedals are connected from the MIDI port names', ()
   assert.match(describePedals(['IAC Bus 1']), /No supported pedal is connected \(MIDI ports: IAC Bus 1\)/);
 });
 
-test('which_pedal names a Smart Box (USB or Bluetooth) and says no tool drives it yet', () => {
+test('which_pedal names a Smart Box (USB or Bluetooth) and says the smart_box_ tools drive it', () => {
   assert.deepEqual(
     detectPedals(['Smart Box']).map((p) => p.device),
     [SMART_BOX],
@@ -49,7 +49,7 @@ test('which_pedal names a Smart Box (USB or Bluetooth) and says no tool drives i
     detectPedals(['Smart Box BLE']).map((p) => p.device),
     [SMART_BOX],
   );
-  assert.match(describePedals(['Smart Box']), /Sonicake Smart Box on MIDI port "Smart Box": use no tool yet/);
+  assert.match(describePedals(['Smart Box']), /Sonicake Smart Box on MIDI port "Smart Box": use the smart_box_ tools/);
   assert.equal(POCKET_MASTER.port.test('Smart Box'), false, 'the Pocket Master tools never open a Smart Box');
 });
 

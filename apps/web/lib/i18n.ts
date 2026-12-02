@@ -76,6 +76,8 @@ const COMPOSED: ReadonlyArray<[RegExp, MessageKey]> = [
   [/^(?<reason>.*) Nothing was applied: the Matribox is back as it was\.$/s, 'error.mbRolledBack'],
   [/^(?<reason>.*) The change stopped part way and could not be undone \((?<rollback>.*)\): the screen shows what the Matribox holds now\.$/s, 'error.mbNotUndone'],
   [/^Block (?<n>\d+) \((?<block>.*?)\), (?<change>[^:]+): (?<reason>.*)$/s, 'error.mbWriteBlock'],
+  // usePocketMaster: a write the pedal refuses, with the change that needed it.
+  [/^(?<reason>.*) Refused: (?<change>[^.]*)\.$/s, 'error.refusedChange'],
 ];
 /** What a failed write was changing (matriboxOps.ts describeOp); a parameter's "Low Cut = 80" stays as it is. */
 const CHANGES: ReadonlyArray<[RegExp, MessageKey]> = [

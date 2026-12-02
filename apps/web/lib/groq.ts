@@ -20,7 +20,6 @@ const ENDPOINT: ChatEndpoint = {
   cap: { field: 'max_completion_tokens', tokens: GROQ_MODEL.maxCompletionTokens },
   // A per-minute limit shorter than this is waited out inside the message instead of handed on.
   shortWaitMs: 90_000,
-  retryCode: 'tool_use_failed',
 };
 
 /** Groq durations such as "2h3m4.5s", "59.56s" or "120ms", in milliseconds; NaN when unreadable. */
