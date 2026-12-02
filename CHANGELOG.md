@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- /about page: "Buy me a coffee" (Buy Me a Coffee) is now a button with a cup icon in the open-source section, instead of a fourth plain text link that was easy to miss.
+
 ### Tests
 
 - Sonicake Smart Box: the frames the editor sends after a notice from the unit are now pinned by e2e tests (no change in behavior). A knob (`12 48`) or block switch (`12 49`) notice updates the screen and sends nothing (zero reads, also for a burst of ten); a preset switch (`12 43`) causes one `12 41` read after it settles, also for a burst of five switches, and never a `12 4F`. `docs/smart-box.md` lists what each notice does.
