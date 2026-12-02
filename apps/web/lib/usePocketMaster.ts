@@ -12,6 +12,7 @@ import {
   diffPresets,
   editToCommands,
   editsNotTaken,
+  refusedEdit,
   decodeGlobalWrite,
   globalsNotTaken,
   parseFrame,
@@ -439,7 +440,11 @@ export function usePocketMaster() {
         });
         // A pedal with an allowlist (the Smart Box) takes all of a step or none of it: Undo's
         // steps are checked whole, so a step that would need a blocked write sends nothing.
-        if (!commands.every((bytes) => current.allows(bytes))) return refuse(current.profile.writes?.refused ?? 'Blocked.');
+        // The refusal names the change, so the assistant can send the others again without it.
+        if (!commands.every((bytes) => current.allows(bytes))) {
+          const blocked = refusedEdit(preset, edits, (bytes) => current.allows(bytes));
+          return refuse(`${current.profile.writes?.refused ?? 'Blocked.'}${blocked ? ` Refused: ${blocked}.` : ''}`);
+        }
         if (edits.some((e) => isUnconfirmed(preset, e))) return refuse(SMART_BOX_UNCONFIRMED);
         commands.forEach((bytes) => current.edit(bytes));
         editGeneration.current += 1;

@@ -20,6 +20,7 @@ test('findPedal opens a Smart Box by its port name, after a Pocket Master', () =
 
 test("the link's refusal, the notice and a read-back mismatch read in Portuguese", () => {
   assert.match(translateError('pt', SMART_BOX_WRITE_REFUSED), /^Smart Box: esta gravação ainda está bloqueada nesta versão de testes/);
+  assert.equal(translateError('pt', `${SMART_BOX_WRITE_REFUSED} Refused: FX2 Sync.`), `${translateError('pt', SMART_BOX_WRITE_REFUSED)} Recusado: FX2 Sync.`);
   assert.equal(
     translateError('pt', SMART_BOX_PARTIAL),
     'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar e carregar ou renomear slots de IR e captura liberados para teste; apagar slot, instalar do TONE3000, restaurar fábrica e o resto ainda bloqueados.',

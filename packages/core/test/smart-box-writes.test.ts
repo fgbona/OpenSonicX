@@ -4,7 +4,7 @@ import { isUnconfirmedParam, findModel, smartBoxCatalog } from '../src/catalog.t
 import { profileClearBlob, profileRenameBlob } from '../src/clo/codec.ts';
 import { selectModel, setAmpMode, setBlockOn, setChain, setFootswitch, setParam } from '../src/commands.ts';
 import { decodePreset } from '../src/dump.ts';
-import { applyEdit, describeEdits, editsNotTaken, type Edit } from '../src/edit.ts';
+import { applyEdit, describeEdits, editsNotTaken, refusedEdit, type Edit } from '../src/edit.ts';
 import { buildFrame, parseFrame } from '../src/frame.ts';
 import { factoryReset, setExpFsTarget, setGlobal } from '../src/globals.ts';
 import { toHex } from '../src/hex.ts';
@@ -220,4 +220,15 @@ test('editsNotTaken names what the read-back edit buffer does not hold', () => {
   const left = editsNotTaken(before, [knob, off, model]);
   assert.deepEqual(left, [knob, off, model]);
   assert.equal(describeEdits(left, taken), `DLY ${dly.params[0]!.name}, DLY on/off, DLY model`);
+});
+
+test('refusedEdit names the first edit with a write the pedal refuses, so the assistant can drop just that one', () => {
+  const before = decodePreset(new FakePedal({ smartBox: true }).editBuffer, 'smart-box');
+  const dly = before.chain.find((b) => b.module === 7)!;
+  const knob: Edit = { kind: 'param', module: 7, alg: dly.params[0]!.alg, value: 30 };
+  const off: Edit = { kind: 'on', module: 7, on: !dly.on };
+  const blocked = toHex(setParam(7, dly.params[0]!.alg, 30));
+  const allows = (bytes: Uint8Array) => toHex(bytes) !== blocked;
+  assert.equal(refusedEdit(before, [off], allows), null);
+  assert.equal(refusedEdit(before, [off, knob], allows), `DLY ${dly.params[0]!.name}`);
 });

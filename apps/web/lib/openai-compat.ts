@@ -24,6 +24,14 @@ import {
 const DEFAULT_WAIT_MS = 60_000;
 /** When a 429 says the daily limit ran out but not when it resets. */
 const DAILY_WAIT_MS = 60 * 60_000;
+/**
+ * Groq's 400 for a tool call its model wrote as broken JSON (gpt-oss does now and then, free or
+ * paid key, also behind OpenRouter). Nothing ran, so the request is sent again, at most this many
+ * times in a row, with a note to the model.
+ */
+const TOOL_CALL_FAILED = 'tool_use_failed';
+const TOOL_CALL_RETRIES = 2;
+const TOOL_CALL_NOTE = 'Your previous tool call could not be read: its arguments were not valid JSON. Send it again with valid JSON arguments.';
 
 /** Durations such as "2h3m4.5s", "59.56s" or "120ms", in milliseconds; NaN when unreadable. */
 export function parseDuration(text: string | null): number {
@@ -80,8 +88,6 @@ export interface ChatEndpoint {
   readonly cap?: { readonly field: 'max_completion_tokens' | 'max_tokens'; readonly tokens: number };
   /** A 429 that frees up within this many ms is waited out inside the message (Groq's free plan). */
   readonly shortWaitMs?: number;
-  /** A 400 with this error code means a malformed tool call; it is asked once more. */
-  readonly retryCode?: string;
   /** Extra request fields, e.g. OpenRouter's usage accounting. */
   readonly extra?: Readonly<Record<string, unknown>>;
 }
@@ -93,7 +99,7 @@ export async function converseChat(endpoint: ChatEndpoint, options: ConverseOpti
   const text = requestTexts(agent, options.turns, options.message, options.language, options.thorough);
   const asked = messages.push({ role: 'user', content: text.first }) - 1;
   const run = guardedRunner(agent);
-  let retriedToolCall = false;
+  let toolCallRetries = 0;
   let waited = 0;
   for (let request = 0; request < MAX_REQUESTS; request++) {
     onRequest();
@@ -133,14 +139,15 @@ export async function converseChat(endpoint: ChatEndpoint, options: ConverseOpti
     if (r.status === 503 || r.status === 498) throw new BusyError(new Date(now().getTime() + BUSY_WAIT_MS));
     // 403 is not a wrong key (that is 401): a blocked model or network, so the provider's reason is shown as is.
     if (r.status === 401) throw new KeyError(endpoint.provider, body.error?.message ?? `${endpoint.name} did not accept this key.`);
-    // gpt-oss now and then writes a tool call Groq cannot parse; asking again usually works.
-    if (r.status === 400 && endpoint.retryCode && body.error?.code === endpoint.retryCode && !retriedToolCall) {
-      retriedToolCall = true;
+    if (r.status === 400 && body.error?.code === TOOL_CALL_FAILED && toolCallRetries < TOOL_CALL_RETRIES) {
+      toolCallRetries += 1;
+      messages.push({ role: 'user', content: TOOL_CALL_NOTE });
       continue;
     }
     if (!r.ok) throw new Error(`${endpoint.name} answered ${r.status}${body.error?.message ? `: ${body.error.message}` : ''}`);
     const message = body.choices?.[0]?.message;
     if (!message) throw new Error(`${endpoint.name} sent no answer this editor understands. Try again in a moment.`);
+    toolCallRetries = 0;
     messages[asked] = { role: 'user', content: text.later }; // answered once: the model list is not sent again
     const calls = message.tool_calls ?? [];
     if (calls.length === 0) return (message.content ?? '').trim();

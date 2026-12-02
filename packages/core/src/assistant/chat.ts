@@ -99,7 +99,7 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   {
     name: 'edit_preset',
     description:
-      "Changes the sound right away, in the edit buffer only (nothing is saved). Changes apply in order and are all checked before any is sent, so a model change can be followed by that model's parameters. Names are matched ignoring case; an unknown or ambiguous name fails with the valid choices. Returns the preset as it now is.",
+      "Changes the sound right away, in the edit buffer only (nothing is saved). Changes apply in order and are all checked before any is sent, so a model change can be followed by that model's parameters. Names are matched ignoring case; an unknown or ambiguous name fails with the valid choices. If it fails, none of the changes was sent: fix or drop the change the error names and send the rest again. Returns the preset as it now is.",
     parameters: object({ changes: { type: 'array', items: CHANGE } }, ['changes']),
   },
   {

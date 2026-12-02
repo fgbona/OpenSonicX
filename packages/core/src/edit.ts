@@ -209,6 +209,21 @@ export function describeEdits(left: readonly Edit[], target: Preset): string {
 }
 
 /**
+ * The first of `edits` (applied in order from `preset`) that needs a write `allows` refuses, named
+ * as describeEdits names it ("FX2 Sync"); null when every write passes. A refusal that names the
+ * change lets the assistant send the others again without it.
+ */
+export function refusedEdit(preset: Preset, edits: readonly Edit[], allows: (bytes: Uint8Array) => boolean): string | null {
+  let current = preset;
+  for (const e of edits) {
+    const next = applyEdit(current, e);
+    if (!editToCommands(current, e).every(allows)) return describeEdits([e], next);
+    current = next;
+  }
+  return null;
+}
+
+/**
  * The edits a read-back edit buffer does not hold: a parameter at another value, a block in the
  * other state, another model in the module. Each edit is checked on its own field only, so a
  * model swap is not failed by the unit's own defaults for the new model's parameters.
