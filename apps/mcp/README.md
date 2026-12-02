@@ -1,8 +1,10 @@
-# sonicake-pocket-master-mcp
+# sonicake-opensonicx-mcp
 
 An MCP server that lets an AI assistant shape the sound of a **Sonicake
 Pocket Master** guitar pedal over USB: "build the Black Album rhythm tone on
 P50 and save it", "more gain on the amp", "keep this tone".
+
+The older name `sonicake-pocket-master-mcp` still works and is the same server.
 
 Unofficial: not affiliated with or endorsed by Sonicake. Product names are
 trademarks of their owners, used only to describe the modeled gear.
@@ -16,10 +18,10 @@ Linux.
 Claude Code:
 
 ```sh
-claude mcp add pocket-master -- npx -y sonicake-pocket-master-mcp
+claude mcp add pocket-master -- npx -y sonicake-opensonicx-mcp
 ```
 
-Claude Desktop and other clients: run `npx -y sonicake-pocket-master-mcp` as
+Claude Desktop and other clients: run `npx -y sonicake-opensonicx-mcp` as
 a stdio server.
 
 npm may warn that `@julusian/midi` has an install script that was not run;

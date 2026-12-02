@@ -16,6 +16,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- MCP server npm package now published as `sonicake-opensonicx-mcp` (it serves the Pocket Master, Matribox II Pro and Smart Box); its bins are `sonicake-opensonicx-mcp` and the old `sonicake-pocket-master-mcp`. The old package name stays published as a thin compatibility package (`apps/mcp-legacy`, same version, exact dependency on the main package, a bin that runs the main entry) so existing configs keep working; nothing is deprecated. The release workflow checks its version and publishes the main package first, then the compat one; the pack smoke test packs both. READMEs and /about use the new name; the server and tool names are unchanged.
 - Dev dependencies (Dependabot group, #317): `@biomejs/biome` 2.6.8 to 2.6.9, `@types/node` 26.6.6 to 26.6.11, `electron` 45.4.1 to 45.5.0, `@axe-core/playwright` 4.14.0 to 4.14.1 and `@types/react` 19.3.0 to 19.3.3.
 
 ## [1.9.0] - 2026-12-02
