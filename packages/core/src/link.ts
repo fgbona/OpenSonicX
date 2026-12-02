@@ -86,7 +86,8 @@ export class PocketMasterLink {
   #inFlight = 0;
   /** Timeout restarts of the requests waiting for a reply, called as its packets arrive. */
   #progress = new Set<() => void>();
-  #editAcksSettled: (() => void) | null = null;
+  /** Waiters of #editAcks(), released together when the last pending acknowledge arrives. */
+  readonly #editAcksSettled = new Set<() => void>();
   /** The chunk frames of the upload in progress, built here from a blob the profile allowed; nothing else multi-packet goes out. */
   #uploadFrames: ReadonlySet<Uint8Array> = new Set();
   /** `onNotify` gets complete frames no request was waiting for: changes made on the pedal itself. */
@@ -114,14 +115,23 @@ export class PocketMasterLink {
    * Sends a query and resolves with the (reassembled) reply. Retries, then rejects with a readable
    * error. Queries go out one at a time: replies are matched by kind and joined by packet count,
    * so two in flight could mix (a slow Bluetooth names reply overlapping the preset read).
+   * A query also waits until queued edits are written and acknowledged (at most EDIT_ACK_WAIT_MS
+   * for a missing acknowledge): the Smart Box dropped a write whose acknowledge a read overlapped.
    */
   request(kind: QueryKind, args: readonly number[] = []): Promise<Frame> {
     // Idle: send now, synchronously, as before. Otherwise wait for every query ahead, queued or
     // running (counted together, so a third query cannot slip in between two).
     const idle = this.#inFlight === 0;
     this.#inFlight += 1;
+    const send = () => this.#requestNow(kind, args);
+    const writing = () => this.#queue.length > 0 || this.#editAcksPending > 0;
     const start = () =>
-      this.#requestNow(kind, args).finally(() => {
+      (writing()
+        ? this.drained()
+            .then(() => this.#editAcks())
+            .then(send)
+        : send()
+      ).finally(() => {
         this.#inFlight -= 1;
       });
     const run = idle ? start() : this.#requests.then(start);
@@ -351,10 +361,10 @@ export class PocketMasterLink {
       const finish = () => {
         clearTimeout(timer);
         this.#editAcksPending = 0; // an edit that is never acknowledged must not swallow a later one
-        this.#editAcksSettled = null;
+        this.#editAcksSettled.delete(finish);
         resolve();
       };
-      this.#editAcksSettled = finish;
+      this.#editAcksSettled.add(finish);
     });
   }
 
@@ -438,7 +448,7 @@ export class PocketMasterLink {
     }
     if (this.#editAcksPending > 0 && complete.payload[0] === ACK.TYPE && complete.payload[1] === ACK.COMMAND) {
       this.#editAcksPending -= 1; // an edit's acknowledge: never let it answer a selection or a save
-      if (this.#editAcksPending === 0) this.#editAcksSettled?.();
+      if (this.#editAcksPending === 0) [...this.#editAcksSettled].forEach((settle) => settle());
       return;
     }
     // Every waiter sees the frame (two reads may wait for the same reply).
