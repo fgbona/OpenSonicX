@@ -1,6 +1,8 @@
 import { test, expect, connect, openDock } from './fixtures.ts';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { crc8, parsePrstFile, writePocketMasterPrst, writeSmartBoxPrst } from '@pocket-master/core';
+import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 
 const PM_PICK = 'Choose a Pocket Master preset file (.json or .prst)';
 const amp = (page: Page) => page.locator('section.block-amp');
@@ -10,7 +12,8 @@ function prst(name: string) {
   const json = readFileSync(new URL('../../../packages/core/test/fixtures/preset-files/v1-iron-lead.json', import.meta.url), 'utf8');
   const payload = Buffer.from(JSON.parse(json).payload, 'hex');
   const field = (text: string, size: number) => Array.from({ length: size }, (_, i) => text.charCodeAt(i) || 0);
-  const bytes = [...field('Pocket Master', 20), 0x0b, 0xff, 0xff, 0xff, 0xff, ...field(name, 16), ...payload.subarray(2)];
+  const rest = [0xff, 0xff, 0xff, 0xff, ...field(name, 16), ...payload.subarray(2)];
+  const bytes = [...field('Pocket Master', 20), crc8(rest), ...rest];
   return { name: `${name}.prst`, mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) };
 }
 
@@ -211,10 +214,17 @@ test('an exported preset file loads back through Import preset, with its compari
   await connect(page, pedal);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export preset' }).click();
-  const file = await (await download).path();
+  const saved = await download;
+  expect(saved.suggestedFilename()).toMatch(/\.prst$/);
+  // The official .prst: 515 bytes, CRC-8 at 0x14, and it is the only export button.
+  const bytes = readFileSync((await saved.path())!);
+  expect(bytes.length).toBe(515);
+  expect(bytes[0x14]).toBe(crc8(bytes.subarray(0x15)));
+  expect(parsePrstFile(new Uint8Array(bytes)).name).toBeTruthy();
+  await expect(page.getByRole('button', { name: 'Export .prst', exact: true })).toHaveCount(0);
 
   await pickAmp(page, 'Calif DualM');
-  await page.getByLabel(PM_PICK).setInputFiles(file);
+  await page.getByLabel(PM_PICK).setInputFiles({ name: saved.suggestedFilename(), mimeType: 'application/octet-stream', buffer: bytes });
   const dialog = page.getByRole('dialog', { name: 'Import a preset' });
   await expect(dialog.getByRole('listitem').filter({ hasText: 'AMP Model' })).toContainText('Calif DualM → Brit 800');
   await dialog.getByRole('button', { name: 'Load into the pedal' }).click();
@@ -276,6 +286,16 @@ test('a preset file picked in Backups opens as a preset import, and a wrong file
   await backups.locator('input[type=file]').setInputFiles(prst('SONIC-LEAD'));
   await expect(page.getByRole('dialog', { name: 'Import a preset' })).toBeVisible();
   await expect(backups.getByText(/“SONIC-LEAD” is a preset file, not a backup/)).toBeVisible();
+});
+
+test('a Smart Box .prst picked in Backups is refused with the Pocket Master connected, in English and Portuguese', async ({ page, pedal }) => {
+  await connect(page, pedal);
+  await openDock(page, 'Backups');
+  const backups = page.getByRole('region', { name: 'Backups' });
+  const smartBoxPrst = { name: 'P31-Creamy OD.prst', mimeType: 'application/octet-stream', buffer: Buffer.from(writeSmartBoxPrst(new FakePedal({ smartBox: true }).editBuffer, 'Creamy OD')) };
+  await backups.locator('input[type=file]').setInputFiles(smartBoxPrst);
+  await expect(backups.getByRole('alert')).toHaveText('This is a Smart Box .prst file, but the connected pedal is not a Smart Box.');
+  await expect(page.getByRole('dialog', { name: 'Import a preset' })).toBeHidden();
 });
 
 test('back up all presets to a file, then restore them all', async ({ page, pedal }) => {
@@ -404,4 +424,41 @@ test('the Save button wears the amber frame while the preset has unsaved edits',
   await page.keyboard.press('ArrowUp');
   await expect(save).toHaveClass(/is-unsaved/);
   expect(await save.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('solid');
+});
+
+const pmPrst = (pedal: { pedal: FakePedal }, fileName: string, name: string) => ({
+  name: fileName,
+  mimeType: 'application/octet-stream',
+  buffer: Buffer.from(writePocketMasterPrst(pedal.pedal.editBuffer, name)),
+});
+
+test('Backups exports several Pocket Master slots as .prst, read without loading and nothing written', async ({ page, pedal }) => {
+  await connect(page, pedal);
+  await openDock(page, 'Backups');
+  const backups = page.getByRole('region', { name: 'Backups' });
+  await backups.getByRole('button', { name: 'Export .prst…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Export presets as .prst' });
+  for (const slot of ['P02', 'P03']) await dialog.getByRole('checkbox', { name: new RegExp(`^${slot} `) }).check();
+  const downloads: string[] = [];
+  page.on('download', (d) => downloads.push(d.suggestedFilename()));
+  const received = pedal.pedal.received.length;
+  await dialog.getByRole('button', { name: 'Export 2 presets' }).click();
+  await expect.poll(() => downloads.length).toBe(2);
+  expect(downloads.every((n) => /^P0[23]-.*\.prst$/.test(n))).toBe(true);
+  expect(pedal.pedal.received.slice(received).filter((r) => !r.startsWith('stored'))).toEqual([]);
+});
+
+test('Backups imports two Pocket Master .prst files into chosen slots, each slot backed up first', async ({ page, pedal }) => {
+  test.slow();
+  await connect(page, pedal);
+  await openDock(page, 'Backups');
+  const backups = page.getByRole('region', { name: 'Backups' });
+  await backups.locator('input[type=file]').setInputFiles([pmPrst(pedal, 'P40-One.prst', 'One'), pmPrst(pedal, 'lead.prst', 'Lead Two')]);
+  const dialog = page.getByRole('dialog', { name: 'Import 2 .prst files' });
+  await expect(dialog.getByLabel('Slot for P40-One.prst')).toHaveValue('39');
+  await dialog.getByLabel('Slot for lead.prst').selectOption('40');
+  await dialog.getByRole('button', { name: 'Import 2 presets' }).click();
+  await expect(dialog.getByText('2 presets written, each checked on the pedal.')).toBeVisible({ timeout: 30_000 });
+  expect(pedal.pedal.names[39]).toBe('One');
+  expect(pedal.pedal.names[40]).toBe('Lead Two');
 });

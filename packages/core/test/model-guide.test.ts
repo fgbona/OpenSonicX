@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { catalog } from '../src/catalog.ts';
+import { catalog, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
 import { GROUPS, groupModels, modelGuide } from '../src/model-guide.ts';
 
-const models = Object.entries(catalog.models)
+const models = [catalog, smartBoxCatalog]
+  .flatMap((c) => Object.entries(c.models))
   .filter(([key]) => key !== 'clone')
   .flatMap(([key, list]) => list.map((m) => ({ key, name: m.name })));
 
@@ -34,4 +35,20 @@ test('models are grouped in the guide order, catalog order inside a group, unkno
       [null, ['New Amp']],
     ],
   );
+});
+
+test('every Smart Box model has a guide entry, so none is left in the Other group', () => {
+  for (const { key } of smartBoxCatalog.blocks) {
+    if (key === 'clone') continue;
+    const grouped = groupModels(key, modelsFor(key, smartBoxCatalog), 'en');
+    const other = grouped.find((g) => g.name === null)?.models.map((m) => m.name) ?? [];
+    assert.deepEqual(other, [], `${key}: left in Other`);
+  }
+  const amps = groupModels('amp', modelsFor('amp', smartBoxCatalog), 'en');
+  const groupOf = (name: string) => amps.find((g) => g.models.some((m) => m.name === name))?.name;
+  assert.equal(groupOf('Doctor CL'), 'Clean');
+  assert.equal(groupOf('Superb OD'), 'Crunch');
+  assert.equal(groupOf('Brit 900'), 'High gain');
+  assert.equal(groupOf('Calif Bass'), 'Bass');
+  assert.equal(modelGuide('amp', 'Tanger R100')?.label.en, 'Orange Rockerverb 100');
 });

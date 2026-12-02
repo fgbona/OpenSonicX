@@ -5,7 +5,7 @@ import { findPedal } from '../lib/midi.ts';
 import { convert, convertTargets, readOtherPedalFile } from '../lib/convertPreset.ts';
 import { translateError } from '../lib/i18n.ts';
 import { en } from '../lib/messages.ts';
-import { decodePreset, forPedal, presetFile } from '@pocket-master/core';
+import { decodePreset, forPedal, parseSmartBoxPrst, presetFile } from '@pocket-master/core';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 
 const SMART_BOX_PARTIAL = en['smartBox.readOnly'];
@@ -48,8 +48,8 @@ test('Convert lists the Smart Box, and its own files convert to the other pedals
   assert.deepEqual(convertTargets('smart-box'), ['pocket-master', 'matribox']);
   const dump = new FakePedal({ smartBox: true }).editBuffer;
   const toSb = convert({ kind: 'pocket-master', preset: decodePreset(new FakePedal().editBuffer), name: 'P09' }, 'smart-box');
-  assert.equal(JSON.parse(toSb.file.text).pedal, 'smart-box');
-  assert.match(toSb.file.fileName, /^smart-box-converted-/);
+  assert.equal(parseSmartBoxPrst(toSb.file.text as Uint8Array).pedal, 'smart-box');
+  assert.match(toSb.file.fileName, /^smart-box-converted-.*\.prst$/);
   const bytes = new TextEncoder().encode(JSON.stringify(forPedal(presetFile(dump, 'Creamy OD'), 'smart-box')));
   const source = readOtherPedalFile('pocket-master', bytes);
   assert.ok(source?.kind === 'smart-box');

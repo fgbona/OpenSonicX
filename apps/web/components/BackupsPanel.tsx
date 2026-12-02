@@ -1,12 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { parseBackupFile, parsePresetFile, type BackupFile, type PresetFile, type Progress, type SlotBackup } from '@pocket-master/core';
+import { isSmartBoxPrst, parseBackupFile, parsePresetFile, parseSmartBoxPrst, type BackupFile, type PresetFile, type Progress, type SlotBackup } from '@pocket-master/core';
 import { Dialog } from './Dialog';
 import { FlowBackups } from './FlowBackups';
 import { useI18n } from './I18n';
 import { ProgressBar } from './ProgressBar';
 import { PRESET_FILE_ACCEPT, isPrstFile, readPresetFile } from './PresetFiles';
+import { PrstExportDialog, PrstImportDialog, type PrstBatch } from './PrstBatch';
+import { PrstFileError, readPrstEntries, type PrstEntry } from '@/lib/prstBatch';
 
 interface Props {
   backups: readonly BackupFile[];
@@ -23,12 +25,32 @@ interface Props {
   onBackupAll: () => Promise<boolean>;
   onRestoreAll: (file: BackupFile) => Promise<boolean>;
   onDelete: (file: BackupFile) => void;
+  /** The connected pedal of the Pocket Master family: a Smart Box .prst is refused on any other. */
+  pedal?: 'pocket-master' | 'smart-box';
+  /** Export several slots as .prst, import several .prst into chosen slots (the Pocket Master family). */
+  prstBatch?: PrstBatch;
 }
 
 /** A date and time in the UI language. */
 export const when = (iso: string, lang: string) => new Date(iso).toLocaleString(lang === 'pt' ? 'pt-BR' : 'en');
 
-export function BackupsPanel({ backups, connected, busy, error, flowBackups, storageWarning, onDownload, onImport, onPreset, onRestore, onBackupAll, onRestoreAll, onDelete }: Props) {
+export function BackupsPanel({
+  backups,
+  connected,
+  busy,
+  error,
+  flowBackups,
+  storageWarning,
+  onDownload,
+  onImport,
+  onPreset,
+  onRestore,
+  onBackupAll,
+  onRestoreAll,
+  onDelete,
+  pedal = 'pocket-master',
+  prstBatch,
+}: Props) {
   const [pending, setPending] = useState<SlotBackup | null>(null);
   const [done, setDone] = useState(false);
   const [pendingAll, setPendingAll] = useState<BackupFile | null>(null);
@@ -39,6 +61,9 @@ export function BackupsPanel({ backups, connected, busy, error, flowBackups, sto
   const [importError, setImportError] = useState<string | null>(null);
   /** The backup to show open in the list (the one just imported). */
   const [opened, setOpened] = useState<string | null>(null);
+  /** The .prst files picked together, waiting for their slots; and the export picker. */
+  const [batch, setBatch] = useState<readonly PrstEntry[] | null>(null);
+  const [exporting, setExporting] = useState(false);
   const { t, te, lang } = useI18n();
 
   const openPreset = (preset: PresetFile) => {
@@ -46,21 +71,34 @@ export function BackupsPanel({ backups, connected, busy, error, flowBackups, sto
     setNote(t('backups.presetFile', { name: preset.name }));
   };
 
+  /**
+   * .prst files: one opens in the import confirmation (a Smart Box one through its codec, any other as a Pocket
+   * Master .prst); several go to the slot picker, read as the connected pedal's. A Smart Box file under another pedal is refused.
+   */
+  const importPrst = async (files: readonly File[]) => {
+    try {
+      const first = new Uint8Array(await files[0]!.arrayBuffer());
+      const smart = isSmartBoxPrst(first);
+      if (smart && connected && pedal !== 'smart-box') throw new Error('this is a Smart Box .prst file, but the connected pedal is not a Smart Box');
+      if (files.length > 1 && prstBatch) {
+        if (!smart && connected && pedal === 'smart-box') throw new Error('not a Smart Box .prst file');
+        return setBatch(await readPrstEntries(files, smart ? 'smart-box' : 'pocket-master'));
+      }
+      openPreset(smart ? parseSmartBoxPrst(first) : await readPresetFile(files[0]!));
+    } catch (e) {
+      setImportError(e instanceof PrstFileError ? `${e.fileName}: ${te(e.reason)}` : e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const importFile = async (input: HTMLInputElement) => {
-    const file = input.files?.[0];
+    const files = Array.from(input.files ?? []);
     input.value = '';
+    const file = files[0];
     if (!file) return;
     setNote(null);
     setImportError(null);
     // A .prst from Sonicake's app is always a single preset: open it where it belongs.
-    if (isPrstFile(file)) {
-      try {
-        openPreset(await readPresetFile(file));
-      } catch (e) {
-        setImportError(e instanceof Error ? e.message : String(e));
-      }
-      return;
-    }
+    if (files.every(isPrstFile)) return importPrst(files);
     const text = await file.text();
     try {
       const backup = parseBackupFile(text);
@@ -95,9 +133,14 @@ export function BackupsPanel({ backups, connected, busy, error, flowBackups, sto
           <button type="button" className="btn btn-small btn-primary" disabled={!connected || busy !== null} onClick={() => void onBackupAll()}>
             {t('backups.backupAll')}
           </button>
+          {prstBatch && (
+            <button type="button" className="btn btn-small" disabled={!connected || busy !== null} onClick={() => setExporting(true)}>
+              {t('prstBatch.button')}
+            </button>
+          )}
           <label className="btn btn-small file-button">
             {t('backups.import')}
-            <input type="file" title="" accept={PRESET_FILE_ACCEPT} onChange={(e) => void importFile(e.currentTarget)} />
+            <input type="file" title="" accept={PRESET_FILE_ACCEPT} multiple={prstBatch !== undefined} onChange={(e) => void importFile(e.currentTarget)} />
           </label>
         </div>
       </header>
@@ -176,6 +219,12 @@ export function BackupsPanel({ backups, connected, busy, error, flowBackups, sto
             );
           })}
         </ul>
+      )}
+      {prstBatch && (
+        <>
+          <PrstExportDialog open={exporting} connected={connected} busy={busy} error={error} names={prstBatch.names} onClose={() => setExporting(false)} onExport={prstBatch.onExport} />
+          <PrstImportDialog entries={batch} connected={connected} busy={busy} error={error} names={prstBatch.names} onClose={() => setBatch(null)} onImport={prstBatch.onImport} />
+        </>
       )}
       <Dialog open={deleting !== null} title={t('backups.deleteTitle')} onClose={() => setDeleting(null)}>
         {deleting && (

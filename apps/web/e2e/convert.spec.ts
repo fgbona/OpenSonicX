@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Download, Page } from '@playwright/test';
-import { decodePreset, fromHex, MB_CATALOG, parseMatriboxPrst, parseMbPreset, parsePresetFile, resolveMbPreset, writeMatriboxPrst } from '@pocket-master/core';
+import { decodePreset, fromHex, MB_CATALOG, parseMatriboxPrst, parseMbPreset, parsePrstFile, parseSmartBoxPrst, resolveMbPreset, writeMatriboxPrst } from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { connect, expect, test } from './fixtures.ts';
 import { connectMatribox, test as mbTest } from './matribox-fixtures.ts';
@@ -8,8 +8,9 @@ import { connectMatribox, test as mbTest } from './matribox-fixtures.ts';
 const IRON_LEAD = new URL('../../../packages/core/test/fixtures/preset-files/v1-iron-lead.json', import.meta.url);
 const MB_PICK = 'Choose a Matribox preset file (.prst)';
 const modules = (prst: string) => resolveMbPreset(parseMatriboxPrst(prst), MB_CATALOG).chain.map((b) => `${b.module} ${b.model?.name}`);
+const bytes = async (download: Promise<Download>) => new Uint8Array(readFileSync((await (await download).path())!));
 const text = async (download: Promise<Download>) => readFileSync((await (await download).path())!, 'utf8');
-const pmModels = (payload: Uint8Array) => Object.fromEntries(decodePreset(payload).chain.map((b) => [b.key, b.model]));
+const pmModels = (payload: Uint8Array, pedal?: 'smart-box') => Object.fromEntries(decodePreset(payload, pedal).chain.map((b) => [b.key, b.model]));
 
 /** The simulated Matribox's own preset ("Drive AD") as a .prst: never a commercial one. */
 const driveAd = () => ({ name: 'drive.prst', mimeType: 'application/octet-stream', buffer: Buffer.from(writeMatriboxPrst(parseMbPreset(new FakeMatribox().editBuffer))) });
@@ -60,7 +61,7 @@ test('Pocket Master: a Matribox file picked in Import converts and loads into th
   ).toHaveClass(/outcome-dropped/);
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download for the Pocket Master' }).click();
-  const file = parsePresetFile(await text(download));
+  const file = parsePrstFile(await bytes(download));
   expect(file.name).toBe('Drive AD');
   expect(pmModels(fromHex(file.payload)).drv).toBe('JP Dist');
   await expect(dialog).toBeHidden(); // downloading closes the dialog
@@ -79,8 +80,8 @@ mbTest('Matribox: the loaded preset converts to a Pocket Master preset file', as
   await expect(dialog.getByRole('button', { name: 'Load into the edit buffer' })).toHaveCount(0);
   const download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Download for the Pocket Master' }).click();
-  expect((await download).suggestedFilename()).toBe('pocket-master-converted-Drive_AD.json');
-  const file = parsePresetFile(await text(download));
+  expect((await download).suggestedFilename()).toBe('pocket-master-converted-Drive_AD.prst');
+  const file = parsePrstFile(await bytes(download)); // the official .prst, CRC checked
   expect(pmModels(fromHex(file.payload))).toMatchObject({ nr: 'Gate', drv: 'JP Dist', amp: 'Dark Twin' });
   expect(unit.presetWrites).toHaveLength(0);
 });
@@ -98,4 +99,27 @@ mbTest('Matribox: a Pocket Master file picked in Import converts and loads into 
   expect(unit.presetWrites).toHaveLength(0); // the edit buffer only: nothing stored
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
+});
+
+test('Pocket Master: the loaded preset converts to a Smart Box .prst (SonicLink), nothing sent to the pedal', async ({ page, pedal }) => {
+  await connect(page, pedal);
+  const dialog = await convertLoaded(page, 'Smart Box');
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download for the Smart Box' }).click();
+  expect((await download).suggestedFilename()).toBe('smart-box-converted-IRON-LEAD.prst');
+  const file = parseSmartBoxPrst(await bytes(download)); // checks size, magic and CRC
+  expect(file.name).toBe('IRON-LEAD');
+  expect(file.pedal).toBe('smart-box');
+  expect(pedal.pedal.received.filter((r) => !r.startsWith('stored'))).toEqual([]);
+});
+
+mbTest('Matribox: the loaded preset converts to a Smart Box .prst', async ({ page, unit }) => {
+  await connectMatribox(page);
+  const dialog = await convertLoaded(page, 'Smart Box');
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Download for the Smart Box' }).click();
+  expect((await download).suggestedFilename()).toBe('smart-box-converted-Drive_AD.prst');
+  const file = parseSmartBoxPrst(await bytes(download));
+  expect(file.name).toBe('Drive AD');
+  expect(unit.presetWrites).toHaveLength(0);
 });

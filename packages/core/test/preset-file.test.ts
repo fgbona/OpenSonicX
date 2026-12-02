@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { presetFile, parsePresetFile, parsePrstFile, loadIntoEditBuffer } from '../src/preset-file.ts';
+import { presetFile, parsePresetFile, parsePrstFile, writePocketMasterPrst, isPocketMasterPrst, loadIntoEditBuffer } from '../src/preset-file.ts';
+import { crc8 } from '../src/frame.ts';
+import { writeSmartBoxPrst } from '../src/smart-box-prst.ts';
 import { decodePreset } from '../src/dump.ts';
 import { applyEdit, diffPresets, editToCommands } from '../src/edit.ts';
 import { modelsFor } from '../src/catalog.ts';
@@ -29,11 +31,13 @@ test('parsePresetFile round-trips a written file and rejects anything else', () 
   assert.throws(() => parsePresetFile(JSON.stringify({ ...file, createdAt: 'yesterday' })), /not a Pocket Master preset file/);
 });
 
-/** A synthetic .prst as Sonicake's app writes it: magic, one unknown byte, FF x4, 16-byte name, dump without its 12 41. */
+/** A synthetic .prst as Sonicake's app writes it: magic, CRC-8, FF x4, 16-byte name, dump without its 12 41. */
 function prst(name: string, payload = realP08()): Uint8Array {
   const field = (text: string, size: number) => Array.from({ length: size }, (_, i) => text.charCodeAt(i) || 0);
-  return Uint8Array.from([...field('Pocket Master', 20), 0x84, 0xff, 0xff, 0xff, 0xff, ...field(name, 16), ...payload.subarray(2)]);
+  const rest = [0xff, 0xff, 0xff, 0xff, ...field(name, 16), ...payload.subarray(2)];
+  return Uint8Array.from([...field('Pocket Master', 20), crc8(rest), ...rest]);
 }
+const resealed = (file: Uint8Array) => Uint8Array.from(file, (b, i) => (i === 0x14 ? crc8(file.subarray(0x15)) : b));
 
 test('parsePrstFile reads a Sonicake app preset into a normal preset file', () => {
   const file = parsePrstFile(prst('IRON-LEAD'), NOW);
@@ -48,10 +52,11 @@ test('parsePrstFile keeps the sound but drops a name the pedal cannot store', ()
 
 test('parsePrstFile rejects files that are not .prst presets or are damaged', () => {
   const good = prst('IRON-LEAD');
-  assert.throws(() => parsePrstFile(good.subarray(0, 514)), /not a Pocket Master \.prst file/);
-  assert.throws(() => parsePrstFile(Uint8Array.from([...good, 0])), /not a Pocket Master \.prst file/);
+  assert.throws(() => parsePrstFile(good.subarray(0, 514)), /wrong size/);
+  assert.throws(() => parsePrstFile(Uint8Array.from([...good, 0])), /wrong size/);
   assert.throws(() => parsePrstFile(Uint8Array.from(good, (b, i) => (i === 0 ? 0x41 : b))), /not a Pocket Master \.prst file/);
-  assert.throws(() => parsePrstFile(Uint8Array.from(good, (b, i) => (i >= 41 ? 0 : b))), /the \.prst file is damaged/);
+  assert.throws(() => parsePrstFile(resealed(Uint8Array.from(good, (b, i) => (i >= 41 ? 0 : b)))), /the \.prst file is damaged/);
+  assert.throws(() => parsePrstFile(Uint8Array.from(good, (b, i) => (i === 0x100 ? b ^ 1 : b))), /checksum/);
 });
 
 test("loadIntoEditBuffer turns the edit buffer into the file's preset, checked, without saving", async () => {
@@ -121,4 +126,29 @@ test('loadIntoEditBuffer names what the pedal did not take', async () => {
   const send = pedal.sendEdits.bind(pedal);
   pedal.sendEdits = (commands) => send(commands.filter((c) => toHex(c) !== volumeCommand));
   await assert.rejects(loadIntoEditBuffer(pedal, target), /did not take every edit \(preset volume\); nothing was saved/);
+});
+
+test('writePocketMasterPrst lays out 515 bytes with the CRC-8 and reads back', () => {
+  const file = writePocketMasterPrst(realP08(), 'IRON-LEAD');
+  assert.equal(file.length, 515);
+  assert.equal(String.fromCharCode(...file.subarray(0, 13)), 'Pocket Master');
+  assert.equal(file[0x14], crc8(file.subarray(0x15)));
+  assert.deepEqual(file, prst('IRON-LEAD'));
+  assert.deepEqual(parsePrstFile(file, NOW), presetFile(realP08(), 'IRON-LEAD', NOW));
+  assert.equal(parsePrstFile(writePocketMasterPrst(realP08(), ''), NOW).name, '');
+  assert.throws(() => writePocketMasterPrst(realP08(), 'A name that is far too long'));
+});
+
+test('a Pocket Master .prst is told from a Smart Box one by its magic, and each parser refuses the other', () => {
+  const pm = writePocketMasterPrst(realP08(), 'X');
+  assert.equal(isPocketMasterPrst(pm), true);
+  assert.equal(isPocketMasterPrst(writeSmartBoxPrst(new FakePedal({ smartBox: true }).editBuffer, 'X')), false);
+  assert.throws(() => parsePrstFile(writeSmartBoxPrst(new FakePedal({ smartBox: true }).editBuffer, 'X')), /not a Pocket Master \.prst file/);
+});
+
+// The owner's official export (P02 METALMANIA) is never committed: set PRST_SAMPLE to run this locally.
+test('an official Pocket Master export round-trips byte for byte', { skip: !process.env['PRST_SAMPLE'] }, () => {
+  const sample = new Uint8Array(readFileSync(process.env['PRST_SAMPLE']!));
+  const read = parsePrstFile(sample, NOW);
+  assert.deepEqual(writePocketMasterPrst(fromHex(read.payload), read.name), sample);
 });
