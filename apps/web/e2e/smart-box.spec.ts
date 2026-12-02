@@ -4,6 +4,7 @@ import {
   applyEdit,
   buildFrame,
   selectModel,
+  setParam,
   setAmpMode,
   decodeGlobals,
   decodePreset,
@@ -235,6 +236,34 @@ test('a delay Sync and Trail are toggled with 11 48 and read back', async ({ pag
     expect(new DataView(payload.buffer, payload.byteOffset).getUint32(6, true)).toBe(alg);
     expect(unitDly().params.find((p) => p.alg === alg)!.value >= 0.5).toBe(!before);
   }
+  await expect(page.locator('p.alert')).toHaveCount(0);
+});
+
+test('a delay Sync shows the division the unit stores in Time, writes an index, and the ms come back', async ({ page, pedal }) => {
+  await pedal.pedal.sendEdits([setParam(7, 3, 0), setParam(7, 1, 650)]); // Sync off, Time 650 ms on the unit
+  await open(page, pedal);
+  await page.getByRole('button', { name: /^Edit DLY:/ }).click();
+  const dly = page.locator('section.block-dly');
+  const unitTime = () =>
+    onUnit(pedal)
+      .chain.find((b) => b.key === 'dly')!
+      .params.find((p) => p.alg === 1)!.value;
+  await expect(dly.getByRole('slider', { name: 'Time' })).toHaveAttribute('aria-valuetext', '650 ms');
+  await dly.getByRole('switch', { name: 'Sync' }).click();
+  // The unit stores 1/4 (index 4) in Time; the editor shows the division, not ms.
+  const time = dly.getByRole('combobox', { name: 'Time' });
+  await expect(time).toHaveValue('4');
+  await expect(time.locator('option:checked')).toHaveText('1/4');
+  expect(unitTime()).toBe(4);
+  const writes = pedal.writes.length;
+  await time.selectOption({ label: '1/8' });
+  await expect.poll(() => pedal.writes.length).toBe(writes + 1);
+  const sent = parseFrame(fromHex(pedal.writes[writes]!)).payload;
+  expect(new DataView(sent.buffer, sent.byteOffset).getFloat32(10, true)).toBe(7);
+  expect(unitTime()).toBe(7);
+  // Sync off: the unit brings its own ms back; the read-back puts them on screen.
+  await dly.getByRole('switch', { name: 'Sync' }).click();
+  await expect(dly.getByRole('slider', { name: 'Time' })).toHaveAttribute('aria-valuetext', '650 ms');
   await expect(page.locator('p.alert')).toHaveCount(0);
 });
 

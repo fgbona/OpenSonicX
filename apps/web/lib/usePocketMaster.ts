@@ -14,6 +14,8 @@ import {
   editsNotTaken,
   decodeGlobalWrite,
   globalsNotTaken,
+  modelOf,
+  syncTargetOf,
   parseFrame,
   type GlobalSetting,
   MessageType,
@@ -321,9 +323,11 @@ export function usePocketMaster() {
       const edits = [...pendingChecks.current.values()];
       pendingChecks.current = new Map();
       const left = editsNotTaken(readback, edits);
-      if (left.length === 0) return;
+      // The screen takes the read-back even when every edit took: the unit can change more than was
+      // written (a Sync switch turns Time into a tempo division, and back into ms).
       presetRef.current = readback;
-      patch({ preset: readback, error: `Smart Box: the unit did not take ${describeEdits(left, readback)}. The screen shows what it holds now; nothing was sent again.` });
+      if (left.length === 0) patch({ preset: readback });
+      else patch({ preset: readback, error: `Smart Box: the unit did not take ${describeEdits(left, readback)}. The screen shows what it holds now; nothing was sent again.` });
     } catch (e) {
       if (e instanceof LinkClosedError || link.current !== current) return;
       pendingChecks.current = new Map();
@@ -395,11 +399,18 @@ export function usePocketMaster() {
   );
 
   /** Smart Box: remembers what the edits set and reads the edit buffer back once the editor is quiet. */
-  const expectReadback = useCallback((edits: readonly Edit[]) => {
+  const expectReadback = useCallback((edits: readonly Edit[], preset: Preset) => {
     const next = new Map(pendingChecks.current);
     for (const e of edits) {
       // A model swap resets that block's parameters: the knob edits before it are no longer expected.
       if (e.kind === 'model') for (const k of next.keys()) if (k.startsWith(`param:${e.module}:`)) next.delete(k);
+      // A sync switch makes the unit set what it controls (Time, Rate): an earlier edit of that is no longer expected.
+      if (e.kind === 'param') {
+        const block = preset.chain.find((b) => b.module === e.module);
+        const model = block && modelOf(preset, block);
+        const target = model && syncTargetOf(model, e.alg);
+        if (target) next.delete(`param:${e.module}:${target.alg}`);
+      }
       next.set(checkKey(e), e);
     }
     pendingChecks.current = next;
@@ -429,7 +440,7 @@ export function usePocketMaster() {
         if (!commands.every((bytes) => current.allows(bytes))) return refuse(current.profile.writes?.refused ?? 'Blocked.');
         commands.forEach((bytes) => current.edit(bytes));
         editGeneration.current += 1;
-        if (current.profile.writes) expectReadback(edits);
+        if (current.profile.writes) expectReadback(edits, preset);
         presetRef.current = next;
         historyRef.current = history ?? record(historyRef.current, preset, stepKey(edits), Date.now());
         patch({ preset: next, error: null, history: historyRef.current });

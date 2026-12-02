@@ -4,6 +4,7 @@ import { catalogFor, findCloneModel, findModel, blockByModule, CLONE_MODULE } fr
 import { decodePresetNames } from '../src/slots.ts';
 import { SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH } from '../src/profile.ts';
 import type { Pedal } from '../src/backup.ts';
+import { syncTargetOf } from '../src/dump.ts';
 import { readCapture } from './capture.ts';
 
 const TAG = { VOLUME: 0x2001, BPM: 0x2002, STATES: 0x3001, CHAIN: 0x3002, EFFECTS: 0x3003, PARAMS: 0x3004 } as const;
@@ -155,6 +156,23 @@ export class FakePedal implements Pedal {
     return true;
   }
 
+  /** The ms or rate a sync switch's target held before the switch went on, by `module:alg`. */
+  private readonly unsynced = new Map<string, number>();
+
+  /** Like the Smart Box (2026-12-02): a sync switch turned on stores 1/4 (index 4) in what it controls; off brings the ms back. */
+  private syncTurned(module: number, alg: number, was: boolean, now: boolean) {
+    if (was === now || module >= CLONE_MODULE) return;
+    const v = new DataView(this.editBuffer.buffer);
+    const code = v.getUint32(recordAt(this.editBuffer, TAG.EFFECTS) + 4 * module, true);
+    const model = findModel(blockByModule(module)!.key, code, catalogFor('smart-box'));
+    const target = model && syncTargetOf(model, alg);
+    if (!target) return;
+    const at = recordAt(this.editBuffer, TAG.PARAMS) + 32 * module + 4 * target.alg;
+    const key = `${module}:${target.alg}`;
+    if (now) this.unsynced.set(key, v.getFloat32(at, true));
+    v.setFloat32(at, now ? 4 : (this.unsynced.get(key) ?? target.default ?? 0), true);
+  }
+
   private apply(p: Uint8Array) {
     const v = new DataView(this.editBuffer.buffer);
     const arg = (o: number) => new DataView(p.buffer, p.byteOffset, p.byteLength).getUint32(o, true);
@@ -167,7 +185,10 @@ export class FakePedal implements Pedal {
       const bit = 1 << arg(2);
       v.setUint32(at, arg(6) ? mask | bit : mask & ~bit, true);
     } else if (cmd === 0x48) {
-      v.setFloat32(recordAt(this.editBuffer, TAG.PARAMS) + 32 * arg(2) + 4 * arg(6), new DataView(p.buffer, p.byteOffset).getFloat32(10, true), true);
+      const at = recordAt(this.editBuffer, TAG.PARAMS) + 32 * arg(2);
+      const value = new DataView(p.buffer, p.byteOffset).getFloat32(10, true);
+      if (this.options.smartBox) this.syncTurned(arg(2), arg(6), v.getFloat32(at + 4 * arg(6), true) >= 0.5, value >= 0.5);
+      v.setFloat32(at + 4 * arg(6), value, true);
     } else if (cmd === 0x47) {
       const module = arg(2);
       const code = arg(10);

@@ -175,6 +175,13 @@ only `alg < 8` on modules 0..9. Hardware checklist: for each delay and modulatio
 Trail, toggle each, confirm the unit changes and no "not taken" banner appears, list any that fail,
 export the SysEx log.
 
+Tempo divisions (owner's unit, 2026-12-02): with Sync on, the unit stores the parameter the switch
+controls (a delay's Time, a modulation's Rate, Sweep's S-Rate for S-Sync) as a division index, 4.0 =
+1/4 right after Sync on; with Sync off it holds ms again. The firmware V1.0.6 lists the divisions
+1/1, 1/2, 1/2D, 1/2T, 1/4, 1/4D, 1/4T, 1/8, 1/8D, 1/8T, 1/16, the Matribox's table in the same order,
+so the editor shows a synced Time or Rate as that list and writes the index. The Rate of the
+modulations is treated the same way by analogy, still to confirm on the unit.
+
 Unconfirmed models: of the 36 models the overlay adds, the unit has shown Supero 2 OD (P02), Echo
 and Bass 4x10. Swapping to the others is allowed (the frames are SonicMaster's, captured on a Smart
 Box) and read back, so a model the unit lacks shows as "did not take AMP model".
