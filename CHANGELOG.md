@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Dev dependencies (Dependabot group, #317): `@biomejs/biome` 2.6.8 to 2.6.9, `@types/node` 26.6.6 to 26.6.11, `electron` 45.4.1 to 45.5.0, `@axe-core/playwright` 4.14.0 to 4.14.1 and `@types/react` 19.3.0 to 19.3.3.
+
 ## [1.9.0] - 2026-12-02
 
 ### Changed
