@@ -44,6 +44,8 @@ const storedBackups = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('pocket-master-editor.backups.v1') ?? '[]') as { kind: string; slots: { label: string; pedal?: string }[] }[]);
 /** The saves the unit received, as "index name". */
 const saves = (pedal: SysexPedal) => pedal.pedal.received.filter((r) => r.startsWith('save ')).map((r) => r.slice(5));
+/** The dock's tabs (Controls…) show from this width up; below it every panel is stacked on the page. */
+const WIDE = { width: 1440, height: 900 };
 const amp = (page: Page) => page.locator('section.block-amp');
 const fromUnit = (page: Page, payload: number[]) => page.evaluate((bytes) => window.__midi.receive('Smart Box', bytes), Array.from(buildFrame(payload)));
 const f32 = (v: number) => Array.from(new Uint8Array(Float32Array.of(v).buffer));
@@ -366,8 +368,9 @@ test('the preset BPM is sent and read back; a BPM the unit kept is named', async
 });
 
 test('a block is put on a footswitch and read back; a footswitch write the unit ignored is named', async ({ page, pedal }) => {
+  await page.setViewportSize(WIDE);
   await open(page, pedal);
-  await page.getByRole('button', { name: /^Edit DRV:/ }).click();
+  await openDock(page, 'Controls');
   const fs1 = page.getByRole('button', { name: 'FS1 toggles DRV' });
   await expect(fs1).toHaveAttribute('aria-pressed', 'false');
   const reads = pedal.reads.length;
@@ -378,7 +381,6 @@ test('a block is put on a footswitch and read back; a footswitch write the unit 
   await expect(page.locator('p.alert')).toHaveCount(0);
   // The unit acknowledges the next write and keeps its masks.
   pedal.pedal.options.ignores = 0x4d;
-  await page.getByRole('button', { name: /^Edit DLY:/ }).click();
   const fs2 = page.getByRole('button', { name: 'FS2 toggles DLY' });
   await fs2.click();
   await expect(page.locator('p.alert').first()).toContainText('Smart Box: the unit did not take DLY FS2.');
@@ -387,24 +389,22 @@ test('a block is put on a footswitch and read back; a footswitch write the unit 
 });
 
 test('a footswitch holds at most three blocks: the fourth toggle is disabled and sends nothing', async ({ page, pedal }) => {
+  await page.setViewportSize(WIDE);
   await open(page, pedal);
+  await openDock(page, 'Controls');
   for (const block of ['DRV', 'AMP', 'DLY']) {
-    await page.getByRole('button', { name: new RegExp(`^Edit ${block}:`) }).click();
     await page.getByRole('button', { name: `FS1 toggles ${block}` }).click();
     await expect(page.getByRole('button', { name: `FS1 toggles ${block}` })).toHaveAttribute('aria-pressed', 'true');
   }
   await expect(page.locator('p.alert')).toHaveCount(0);
   expect(onUnit(pedal).footswitch?.fs1).toBe((1 << 2) | (1 << 3) | (1 << 7));
   // The fourth block cannot be added to FS1 from the UI; FS2 is still free; a block on FS1 can be taken off.
-  await page.getByRole('button', { name: /^Edit RVB:/ }).click();
   const full = page.getByRole('button', { name: 'FS1 toggles RVB' });
   await expect(full).toBeDisabled();
   await expect(full).toHaveAttribute('title', 'FS1 already controls 3 blocks (the Smart Box maximum)');
   await expect(page.getByRole('button', { name: 'FS2 toggles RVB' })).toBeEnabled();
-  await page.getByRole('button', { name: /^Edit DLY:/ }).click();
   await expect(page.getByRole('button', { name: 'FS1 toggles DLY' })).toBeEnabled();
   const writes = pedal.writes.length;
-  await page.getByRole('button', { name: /^Edit RVB:/ }).click();
   await full.click({ force: true });
   expect(pedal.writes.length).toBe(writes);
   expect(onUnit(pedal).footswitch?.fs1).toBe((1 << 2) | (1 << 3) | (1 << 7));
@@ -455,9 +455,11 @@ test('Global options: USB recording and re-amp are written as settings 11 11, ea
 });
 
 test('EXP/FS: the type is read back, the target is sent and not read back', async ({ page, pedal }) => {
+  await page.setViewportSize(WIDE);
   await open(page, pedal);
-  await openSettings(page);
-  const region = settings(page);
+  await openDock(page, 'Controls');
+  const region = page.getByRole('region', { name: 'EXP / FS jack' });
+  await expect(region.getByRole('radio', { name: 'EXP', exact: true })).toBeVisible();
   await region.getByRole('radio', { name: 'Dual FS' }).click();
   await expect.poll(() => decodeGlobals(pedal.globals)!.expFsType).toBe(2);
   await region.getByLabel('Function 1').selectOption({ label: 'Tuner' });
@@ -977,4 +979,19 @@ test('TONE3000: a capture is converted and installed into an empty capture slot 
   expect(commands(pedal)).toEqual([]); // no mode switch or model pick is sent: the capture is picked on the AMP block
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('region', { name: 'Pedal slots' }).getByText('Clean')).toBeVisible();
+});
+
+test('Controls tab: enabled on the Smart Box, holds the footswitch blocks and the EXP/FS jack, and they are gone from the old places', async ({ page, pedal }) => {
+  await page.setViewportSize(WIDE);
+  await open(page, pedal);
+  await expect(page.getByRole('tab', { name: 'Controls', exact: true })).toBeEnabled();
+  // The block panel no longer carries the FS1/FS2 buttons, and Global options no longer the jack.
+  await page.getByRole('button', { name: /^Edit DRV:/ }).click();
+  await expect(page.locator('.editor-end').getByRole('button', { name: /^FS[12] toggles/ })).toHaveCount(0);
+  await openSettings(page);
+  await expect(settings(page).getByRole('radio', { name: 'Dual FS' })).toHaveCount(0);
+  await openDock(page, 'Controls');
+  const group = page.getByRole('group', { name: 'Footswitch FS1' });
+  await expect(group.getByRole('button', { name: 'FS1 toggles DRV' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'EXP / FS jack' })).toBeVisible();
 });

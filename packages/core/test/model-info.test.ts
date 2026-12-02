@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { catalog, modelsFor } from '../src/catalog.ts';
-import { MODEL_INFO, modelInfo } from '../src/model-info.ts';
+import { catalog, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
+import { ampVoice, MODEL_INFO, modelInfo } from '../src/model-info.ts';
 import { modelChoices, resolveModel } from '../src/resolve.ts';
 
 const none = { irNames: null, profileNames: null };
@@ -17,7 +17,7 @@ test('every model of every block is described, so an assistant knows the whole p
 
 test('every description names a model that exists in the catalog', () => {
   for (const [block, models] of Object.entries(MODEL_INFO)) {
-    const names = modelsFor(block).map((m) => m.name);
+    const names = [...modelsFor(block), ...modelsFor(block, smartBoxCatalog)].map((m) => m.name);
     for (const model of Object.keys(models)) assert.ok(names.includes(model), `${block}: ${model} is not in the catalog`);
   }
 });
@@ -52,4 +52,26 @@ test('AC G is the acoustic simulator of the V1.3.0 manual; later models still ma
   assert.match(modelInfo('fx1', 'AC G')?.about ?? '', /acoustic guitar simulator/i);
   assert.match(modelInfo('amp', 'A BassVT')?.about ?? '', /after firmware V1\.3\.0/);
   assert.equal(modelInfo('drv', 'Bass Drive')?.basedOn, undefined);
+});
+
+test('every guitar amp on both pedals has a gain character (clean, crunch or high gain) the assistant can stage gain by', () => {
+  const amps = [...modelsFor('amp'), ...modelsFor('amp', smartBoxCatalog)].map((m) => m.name);
+  const bass = new Set(['A BassVT', 'Voks Bass', 'Calif Bass']);
+  for (const name of amps) {
+    if (bass.has(name)) assert.equal(ampVoice(name), undefined, `${name} is a bass amp`);
+    else assert.ok(ampVoice(name), `${name} has no gain character`);
+  }
+  assert.equal(ampVoice('Halen 51'), 'high-gain');
+  assert.equal(ampVoice('Brit 50JP'), 'drive');
+  assert.equal(ampVoice('Dark Twin'), 'clean');
+  assert.equal(ampVoice('Brit 50'), 'drive');
+  assert.equal(ampVoice('Brit 900'), 'high-gain');
+  assert.equal(ampVoice('Doctor CL'), 'clean');
+  assert.equal(ampVoice('Scream'), undefined, 'only amps');
+});
+
+test('the Smart Box-only amps name no real gear: the sources give none, so no guess', () => {
+  const smartOnly = modelsFor('amp', smartBoxCatalog).filter((m) => !modelsFor('amp').some((p) => p.code === m.code));
+  assert.ok(smartOnly.length > 0);
+  for (const m of smartOnly) assert.equal(modelInfo('amp', m.name)?.basedOn, undefined, m.name);
 });
