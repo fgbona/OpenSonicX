@@ -1,8 +1,9 @@
 /**
  * What each model is, from the Pocket Master user manuals (firmware V1.0.1 and V1.3.0, effect
- * lists). `basedOn` is the real gear the manual says a model is based on; models the manual names
- * no gear for have none, and models added after V1.3.0 say so instead of guessing. Product names are
- * trademarks of their owners, used (as in the manual) only to identify the sound character.
+ * lists) and, for the Smart Box models, the Smart Box (QME-20) manual (firmware V1.0.1). `basedOn`
+ * is the real gear the manual says a model is based on; models the manual names no gear for have
+ * none, and models no manual describes say so instead of guessing. Product names are trademarks of
+ * their owners, used (as in the manual) only to identify the sound character.
  */
 import type { AmpVoice } from './tone/tone.ts';
 
@@ -14,8 +15,6 @@ export interface ModelInfo {
 type Table = Readonly<Record<string, ModelInfo>>;
 
 const NOT_IN_MANUAL = 'Added after firmware V1.3.0; the manuals do not describe it.';
-/** Smart Box-only amps: no source names their gear, so only the character, read from the name and its family. */
-const SMART_BOX_ONLY = 'Smart Box model; no source names its gear, so this is read from its name and family.';
 
 /** FX1 and FX2 share most models; `without` drops the ones a block lacks. */
 const FX: Table = {
@@ -37,6 +36,19 @@ const FX: Table = {
   Pitch: { about: 'Polyphonic pitch shifter / harmonizer, in semitones.' },
   Detune: { about: 'Slightly detuned copy (±50 cents) mixed with the dry signal, for a chorus-like doubling.' },
   'AC G': { about: 'Acoustic guitar simulator (AC Sim): Body (low resonance), Top (upper harmonics); Standard, Jumbo, Enhanced (attack) or Piezo pickup character.' },
+  // Smart Box only (QME-20 manual).
+  Fullchor: { about: 'Full, deep chorus.' },
+  'Phaser ST': { about: 'Stereo phaser.' },
+  'Crystal Chorus': { about: 'Chorus with a glassy, crystalline texture.' },
+  'C-Wah': { basedOn: 'Dunlop Cry Baby', about: 'Cry Baby-voiced wah moving on its own, with range and rate.' },
+  Whirlcho: { about: 'Chorus with a swirling feel.' },
+  Jet: { about: 'Flanger with a jet-plane whoosh.' },
+  Flanser: { about: 'Flanger blended with a touch of phaser.' },
+  'Phaser M': { basedOn: 'MXR M101 Phase 90, modified', about: 'Modified Phase 90 phaser with depth and feedback.' },
+  'Vibrato ST': { about: 'Stereo vibrato.' },
+  'BBD Phaser': { about: 'Phaser based on a BBD (bucket-brigade) green phaser pedal.' },
+  'Lofi Vibrato': { about: 'Lo-fi vibrato / tremolo.' },
+  'Flanger ST': { about: 'Stereo flanger.' },
 };
 
 function without(table: Table, ...names: string[]): Table {
@@ -80,24 +92,25 @@ export const MODEL_INFO: Readonly<Record<string, Table>> = {
     'Eng Power': { basedOn: 'ENGL Powerball II E645/2, lead channel (channel 4)', about: 'Very high gain, tight modern metal.' },
     'Flyman B1+': { basedOn: 'Friedman "Brown Eye" BE-100, HBE channel', about: 'Boutique hot-rodded British high gain.' },
     'Bog XT': { basedOn: 'Bogner Ecstasy (XTC), red channel', about: 'Fiery boutique high gain.' },
-    'A BassVT': { about: `Bass amp with 3-band EQ and selectable mid frequency. ${NOT_IN_MANUAL}` },
-    'Voks Bass': { about: `Bass amp with bass and treble. ${NOT_IN_MANUAL}` },
-    'Doctor CL': { about: `Clean channel, paired with Doctor OD. ${SMART_BOX_ONLY}` },
-    'Doctor OD': { about: `Crunch to lead, the overdrive channel paired with Doctor CL. ${SMART_BOX_ONLY}` },
-    'Flyman B1': { about: `High gain, the Flyman B1+ family. ${SMART_BOX_ONLY}` },
-    'Calif IIC+': { about: `Focused high gain lead amp of the Calif family. ${SMART_BOX_ONLY}` },
-    'Supero 2 OD': { about: `Gritty crunch, a two-channel vintage combo. ${SMART_BOX_ONLY}` },
-    'Bog SV CL': { about: `Clean channel of the Bog family. ${SMART_BOX_ONLY}` },
-    'Bog XT M': { about: `High gain, the Bog XT family. ${SMART_BOX_ONLY}` },
-    'Superb CL': { about: `Clean channel, paired with Superb OD. ${SMART_BOX_ONLY}` },
-    'Superb OD': { about: `Crunch, the overdrive channel paired with Superb CL. ${SMART_BOX_ONLY}` },
-    'Brit 900': { about: `Hard rock to high gain, the Brit family with more gain than Brit 800. ${SMART_BOX_ONLY}` },
-    'Calif Star CL': { about: `Clean channel of the Calif family. ${SMART_BOX_ONLY}` },
-    'Dizzy VH+': { about: `High gain, the Dizzy VH family. ${SMART_BOX_ONLY}` },
-    'Calif Bass': { about: `Bass amp of the Calif family. ${SMART_BOX_ONLY}` },
-    'Calif IV LD': { about: `High gain lead channel of the Calif family. ${SMART_BOX_ONLY}` },
-    'Tanger R100': { about: `Thick crunch to high gain. ${SMART_BOX_ONLY}` },
-    'Brit 50': { about: `Brit family crunch like Brit 50JP, the classic hard-rock sound when cranked. ${SMART_BOX_ONLY}` },
+    'A BassVT': { basedOn: 'Ampeg SVT bass amp', about: 'Bass amp with 3-band EQ and selectable mid frequency.' },
+    'Voks Bass': { basedOn: 'vintage VOX AC-100 bass amp', about: 'Bass amp with bass and treble.' },
+    // Smart Box only (QME-20 manual).
+    'Doctor CL': { basedOn: 'Dr. Z Maz 38 Sr. combo, clean sound', about: 'Boutique class-A clean, paired with Doctor OD.' },
+    'Doctor OD': { basedOn: 'Dr. Z Maz 38 Sr. combo, drive sound', about: 'Boutique class-A crunch, the driven side of Doctor CL.' },
+    'Flyman B1': { basedOn: 'Friedman "Brown Eye" BE-100, BE channel', about: 'Boutique hot-rodded British high gain, a step below Flyman B1+.' },
+    'Calif IIC+': { basedOn: 'Mesa/Boogie Mark IIC+, Lead channel', about: 'Focused, singing high gain lead.' },
+    'Supero 2 OD': { basedOn: 'Supro Dual-Tone 1624T, channels 1+2, dirty tone', about: 'Gritty vintage crunch; two gain and two tone controls.' },
+    'Bog SV CL': { basedOn: 'Bogner Shiva 20th Anniversary, channel 1', about: 'Rich boutique clean.' },
+    'Bog XT M': { basedOn: 'Bogner Ecstasy (XTC), red channel, modern mode', about: 'Fiery boutique high gain, tighter modern voice.' },
+    'Superb CL': { basedOn: 'Matchless Chieftain 212 combo, clean tone', about: 'British-voiced boutique class-A clean.' },
+    'Superb OD': { basedOn: 'Matchless Chieftain 212 combo, overdrive tone', about: 'Boutique class-A crunch, the driven side of Superb CL.' },
+    'Brit 900': { basedOn: 'Marshall JCM900', about: '90s Marshall hard rock to high gain, more gain than Brit 800.' },
+    'Calif Star CL': { basedOn: 'Mesa/Boogie Lone Star, channel 1', about: 'Warm, open boutique clean.' },
+    'Dizzy VH+': { basedOn: 'Diezel VH4, channel 4', about: 'Modern high gain lead, more gain than Dizzy VH.' },
+    'Calif Bass': { basedOn: 'Mesa/Boogie Bass 400', about: 'Tube bass amp with 3-band EQ.' },
+    'Calif IV LD': { basedOn: 'Mesa/Boogie Mark IV, Lead channel', about: 'Thick, saturated high gain lead.' },
+    'Tanger R100': { basedOn: 'Orange Rockerverb 100, Dirty channel', about: 'Thick British crunch to high gain.' },
+    'Brit 50': { basedOn: 'Marshall JTM50, Normal channel', about: 'Plexi-era Marshall crunch, one gain control; the classic hard-rock sound when cranked.' },
   },
   ir: {
     'TWD 1x8': { basedOn: 'Fender Champ 1x8 cabinet', about: 'Tiny vintage combo speaker.' },
@@ -115,6 +128,7 @@ export const MODEL_INFO: Readonly<Record<string, Table>> = {
     'Halen 4x12': { basedOn: 'Peavey 6505 4x12 cabinet', about: 'Metal 4x12.' },
     'Sol 4x12': { basedOn: 'Soldano 4x12 cabinet', about: 'Hot-rod 4x12.' },
     'Dual 4x12': { basedOn: 'Mesa/Boogie Rectifier 4x12 cabinet', about: 'Tight, deep modern-metal 4x12.' },
+    'Bass 4x10': { basedOn: "Fender '59 Bassman 4x10 cabinet", about: 'Vintage 4x10, for bass or a bright, open guitar sound.' },
   },
   eq: {
     'GT EQ 1': { about: '5-band guitar EQ: 125 Hz, 400 Hz, 800 Hz, 1.6 kHz, 4 kHz, and volume.' },
@@ -131,6 +145,14 @@ export const MODEL_INFO: Readonly<Record<string, Table>> = {
     Analog: { about: 'Vintage 1980s rack delay with slightly sample-reduced repeats.' },
     Sweep: { about: 'Delay whose repeats pass through a sweeping filter.' },
     'Ping Pong': { about: 'Stereo delay bouncing between left and right.' },
+    // Smart Box only (QME-20 manual).
+    Echo: { about: 'Fairly natural-sounding echo.' },
+    Shiny: { about: 'Bright delay.' },
+    Dark: { about: 'Dark, deep delay.' },
+    Damage: { about: 'Delay with modulation in the repeats, slightly detuned.' },
+    Flash: { about: 'Delay whose repeat level varies unevenly.' },
+    Glost: { about: 'Delay with a glazed, porcelain-like sheen.' },
+    Flutter: { about: 'Delay with stronger modulation in the repeats, clearly detuned.' },
   },
   rvb: {
     Air: { about: 'Airy reverb with natural decay and high damping.' },
