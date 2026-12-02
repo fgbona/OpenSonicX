@@ -255,6 +255,8 @@ test('a delay Sync shows the division the unit stores in Time, writes an index, 
   await expect(time).toHaveValue('4');
   await expect(time.locator('option:checked')).toHaveText('1/4');
   expect(unitTime()).toBe(4);
+  // The menu alone shows the division: no separate value label above it.
+  await expect(dly.locator('.editor-toggle:has(select[aria-label="Time"]) .knob-value')).toHaveCount(0);
   const writes = pedal.writes.length;
   await time.selectOption({ label: '1/8' });
   await expect.poll(() => pedal.writes.length).toBe(writes + 1);
