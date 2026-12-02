@@ -22,7 +22,10 @@ import {
   searchTones,
   startDeviceLogin,
   decodePreset,
+  describeEdits,
   editToCommands,
+  editsNotTaken,
+  type Edit,
   fromHex,
   loadIntoEditBuffer,
   parseBackupFile,
@@ -149,7 +152,7 @@ export class Session {
 
   async #describe(io: PedalIO): Promise<string> {
     const index = await io.readCurrentIndex();
-    const preset = decodePreset(await io.readEditBuffer());
+    const preset = decodePreset(await io.readEditBuffer(), io.pedal);
     const names = await this.#presetNames(io);
     const slots = await this.#slots(io);
     const modified = await io.readModified();
@@ -170,10 +173,10 @@ export class Session {
   /** Models of one block, or of every block: what each is based on, what it does, its parameters. */
   listModels(block?: string): Promise<string> {
     return this.#use(async (io) => {
-      const preset = decodePreset(await io.readEditBuffer());
+      const preset = decodePreset(await io.readEditBuffer(), io.pedal);
       const slots = await this.#slots(io);
       const blocks = block === undefined ? preset.chain : [resolveBlock(preset, block)];
-      return blocks.map((b) => formatModels(b.key, b.label, slots)).join('\n\n');
+      return blocks.map((b) => formatModels(b.key, b.label, slots, preset.pedal)).join('\n\n');
     });
   }
 
@@ -181,18 +184,32 @@ export class Session {
   edit(changes: readonly Change[]): Promise<string> {
     return this.#use(async (io) => {
       const slots = await this.#slots(io);
-      let preset = decodePreset(await io.readEditBuffer());
+      let preset = decodePreset(await io.readEditBuffer(), io.pedal);
       const before = { index: await io.readCurrentIndex(), before: preset };
       const commands: Uint8Array[] = [];
+      const edits: Edit[] = [];
       for (const change of changes) {
         const edit = toEdit(preset, change, slots);
         commands.push(...editToCommands(preset, edit));
+        edits.push(edit);
         preset = applyEdit(preset, edit);
       }
       await io.sendEdits(commands);
+      await this.#checkTaken(io, edits);
       this.#undo = [...this.#undo, before].slice(-UNDO_LIMIT);
       return this.#describe(io);
     });
+  }
+
+  /**
+   * The Smart Box's edits are read back like the editor's: what the unit did not take is named, and
+   * nothing is sent again. The Pocket Master's edit_preset keeps its 1.x behavior (describe shows the buffer).
+   */
+  async #checkTaken(io: PedalIO, edits: readonly Edit[]): Promise<void> {
+    if (io.pedal !== 'smart-box') return;
+    const readback = decodePreset(await io.readEditBuffer(), io.pedal);
+    const left = editsNotTaken(readback, edits);
+    if (left.length > 0) throw new Error(`Smart Box: the unit did not take ${describeEdits(left, readback)}. The pedal holds what get_preset shows; nothing was sent again.`);
   }
 
   /** Puts the edit buffer back as it was before the last edit, checked; refuses on another preset. */

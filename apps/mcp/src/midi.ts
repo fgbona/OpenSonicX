@@ -14,9 +14,10 @@ import {
   uploadUserIr,
   uploadUserProfile,
   type LogEntry,
+  type PocketPedal,
   type SlotName,
 } from '@pocket-master/core';
-import { openPedalPorts, POCKET_MASTER } from './devices.ts';
+import { openPedalPorts, POCKET_MASTER, SMART_BOX } from './devices.ts';
 import type { Connection, PedalIO } from './session.ts';
 
 const loadedNames = (slots: SlotName[]) => slots.map((s) => (s.empty || !s.name ? null : s.name));
@@ -25,9 +26,9 @@ const loadedNames = (slots: SlotName[]) => slots.map((s) => (s.empty || !s.name 
  * Opens the pedal's USB MIDI ports and the guarded core link over them. The native MIDI library
  * loads on the first call, so the server starts (and lists its tools) even where MIDI is missing.
  */
-export async function connectPocketMaster(onLog: (entry: LogEntry) => void = () => undefined): Promise<Connection> {
-  const ports = await openPedalPorts(POCKET_MASTER);
-  const link = new PocketMasterLink({ send: ports.send, listen: ports.listen }, onLog);
+export async function connectPocketMaster(onLog: (entry: LogEntry) => void = () => undefined, pedal: PocketPedal = 'pocket-master'): Promise<Connection> {
+  const ports = await openPedalPorts(pedal === 'smart-box' ? SMART_BOX : POCKET_MASTER);
+  const link = new PocketMasterLink({ send: ports.send, listen: ports.listen }, onLog, undefined, pedal);
   const io: PedalIO = {
     ...linkPedal(link),
     async readSlotNames() {

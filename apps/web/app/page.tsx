@@ -123,12 +123,12 @@ export default function EditorPage() {
   // The Smart Box speaks the Pocket Master's protocol and uses this editor. In this test version it
   // takes live edits, chain order, volume, BPM, footswitches, settings, EXP/FS, the tuner, preset loads,
   // save, rename, copy, Organize, import and IR / capture slot uploads and renames, each read back where
-  // the unit reports it; the other writes (slot deletes, TONE3000 installs, the assistant) stay in their
+  // the unit reports it; the other writes (slot deletes, TONE3000 installs) stay in their
   // place, disabled, with a reason (the link refuses them too), and the factory reset is not offered at all.
   const readOnly = pm.readOnly;
   const pocketPedal = pm.pedal === 'smart-box' ? 'smart-box' : 'pocket-master';
   // The desktop app's AI connection drives the same assistant tools once a preset is read.
-  useAiAgent('pocket', connected && hasPreset && !readOnly ? toneAgent : null);
+  useAiAgent('pocket', connected && hasPreset ? toneAgent : null);
   // The Matribox editor has its own Undo (MatriboxEditor).
   useUndoKeys(pm.undo, pm.redo, !matribox);
   // The window (and the desktop app's title bar) names the connected pedal.
@@ -203,22 +203,20 @@ export default function EditorPage() {
           ),
         },
         { id: 'ws-controls', label: 'ws.rack.controls', content: null, unavailable: 'ws.controlsNone' },
-        ...(pm.preset && readOnly
-          ? [{ id: 'ws-assistant', label: 'ws.rack.assistant', content: null, unavailable: 'smartBox.readOnly' } as const]
-          : pm.preset
-            ? [
-                {
-                  id: 'ws-assistant',
-                  label: 'ws.rack.assistant',
-                  content: (
-                    <>
-                      <AssistantPanel agent={toneAgent} />
-                      <AiConnectionPanel />
-                    </>
-                  ),
-                } as const,
-              ]
-            : []),
+        ...(pm.preset
+          ? [
+              {
+                id: 'ws-assistant',
+                label: 'ws.rack.assistant',
+                content: (
+                  <>
+                    <AssistantPanel agent={toneAgent} />
+                    <AiConnectionPanel />
+                  </>
+                ),
+              } as const,
+            ]
+          : []),
         { id: 'ws-backups', label: 'ws.rack.backups', content: backups },
         {
           id: 'ws-global',

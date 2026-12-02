@@ -1,4 +1,4 @@
-import { modelsFor, type ParamSpec } from './catalog.ts';
+import { catalogFor, modelsFor, type ParamSpec, type PocketPedal } from './catalog.ts';
 import { modelOf, type Block, type Preset } from './dump.ts';
 import { modelInfo } from './model-info.ts';
 import { USER_PRESETS } from './presets.ts';
@@ -72,9 +72,9 @@ export function resolveParam(preset: Preset, block: Block, input: string): Param
   );
 }
 
-/** Every model a block can take: catalog names, user IRs by their file names, AMP adds loaded profiles. */
-export function modelChoices(blockKey: string, slots: SlotNames): ModelChoice[] {
-  const models = modelsFor(blockKey).map((m) => {
+/** Every model a block can take on `pedal` (the Pocket Master unless told): catalog names, user IRs by their file names, AMP adds loaded profiles. */
+export function modelChoices(blockKey: string, slots: SlotNames, pedal?: PocketPedal): ModelChoice[] {
+  const models = modelsFor(blockKey, catalogFor(pedal)).map((m) => {
     const slot = userIrSlot(m.code);
     const file = slot === null ? null : slots.irNames?.[slot];
     const basedOn = modelInfo(blockKey, m.name)?.basedOn;
@@ -89,9 +89,9 @@ export function modelChoices(blockKey: string, slots: SlotNames): ModelChoice[] 
 }
 
 /** A model for a block by name: catalog name, user IR file name, or captured profile name. */
-export function resolveModel(blockKey: string, input: string, slots: SlotNames): ModelChoice {
+export function resolveModel(blockKey: string, input: string, slots: SlotNames, pedal?: PocketPedal): ModelChoice {
   const label = blockKey.toUpperCase();
-  const choices = modelChoices(blockKey, slots).map((c) => ({ names: aliases(c.name), value: c, label: c.name, also: c.basedOn }));
+  const choices = modelChoices(blockKey, slots, pedal).map((c) => ({ names: aliases(c.name), value: c, label: c.name, also: c.basedOn }));
   return pick(`${label} model`, input, choices);
 }
 

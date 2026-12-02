@@ -8,6 +8,7 @@ import { fetchCapture } from './matribox-clone.ts';
 import { convertPresetFile } from './preset-convert.ts';
 import { PEDAL_NAMES } from '@pocket-master/core';
 import type { Session } from './session.ts';
+import { registerSmartBoxTools } from './smart-box-tools.ts';
 
 const { version: VERSION } = packageJson;
 
@@ -41,6 +42,8 @@ export interface ServerOptions {
   onTiming?: (timing: Timing) => void;
   /** The Matribox II Pro; without it those tools answer with an error. */
   matribox?: MatriboxSession;
+  /** The Smart Box (its smart_box_ tools); without it those tools are not offered. */
+  smartBox?: Session;
   /** MIDI port names, for which_pedal. */
   midiPorts?: () => Promise<readonly string[]>;
 }
@@ -407,6 +410,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
   );
 
   registerMatriboxTools(server, options, session);
+  if (options.smartBox) registerSmartBoxTools(server, (tool, run) => reply(tool, options, run), options.smartBox);
   return server;
 }
 

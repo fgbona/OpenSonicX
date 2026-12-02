@@ -1,5 +1,5 @@
 /** Text the assistant reads: the loaded preset, and the models a block offers. */
-import { findCloneModel, modelsFor, type ParamSpec } from '../catalog.ts';
+import { catalogFor, findCloneModel, modelsFor, type ParamSpec, type PocketPedal } from '../catalog.ts';
 import type { Preset } from '../dump.ts';
 import { modelInfo } from '../model-info.ts';
 import { blockModelLabel } from '../model-label.ts';
@@ -23,9 +23,9 @@ export function formatPreset(index: number, name: string, preset: Preset, slots:
   return [head, chain, ...blocks].join('\n');
 }
 
-export function formatModels(blockKey: string, label: string, slots: SlotNames): string {
-  const lines = modelChoices(blockKey, slots).map((choice) => {
-    const catalogModel = choice.clone ? findCloneModel(choice.code) : modelsFor(blockKey).find((m) => m.code === choice.code);
+export function formatModels(blockKey: string, label: string, slots: SlotNames, pedal?: PocketPedal): string {
+  const lines = modelChoices(blockKey, slots, pedal).map((choice) => {
+    const catalogModel = choice.clone ? findCloneModel(choice.code) : modelsFor(blockKey, catalogFor(pedal)).find((m) => m.code === choice.code);
     const info = catalogModel ? modelInfo(blockKey, catalogModel.name) : undefined;
     const text = [choice.basedOn ? `based on ${choice.basedOn}.` : '', choice.clone ? 'Captured profile loaded on the pedal.' : (info?.about ?? '')].filter(Boolean).join(' ');
     const params = (catalogModel?.params ?? []).map(formatParamSpec).join(', ');
@@ -39,9 +39,9 @@ export function formatModels(blockKey: string, label: string, slots: SlotNames):
  * (or, without one, the short description) and the parameter names, with a range only when it is
  * not 0..100. Groq's free plan allows 8,000 tokens a minute; list_models gives the full text.
  */
-export function formatModelsCompact(blockKey: string, label: string, slots: SlotNames): string {
-  const lines = modelChoices(blockKey, slots).map((choice) => {
-    const catalogModel = choice.clone ? findCloneModel(choice.code) : modelsFor(blockKey).find((m) => m.code === choice.code);
+export function formatModelsCompact(blockKey: string, label: string, slots: SlotNames, pedal?: PocketPedal): string {
+  const lines = modelChoices(blockKey, slots, pedal).map((choice) => {
+    const catalogModel = choice.clone ? findCloneModel(choice.code) : modelsFor(blockKey, catalogFor(pedal)).find((m) => m.code === choice.code);
     const about = choice.clone ? 'captured profile' : (choice.basedOn ?? firstSentence(catalogModel ? modelInfo(blockKey, catalogModel.name)?.about : undefined));
     const params = (catalogModel?.params ?? []).map(compactParam).join(', ');
     return `- ${choice.name}${about ? ` (${about.replace(/\.$/, '')})` : ''}${params ? `: ${params}` : ''}`;

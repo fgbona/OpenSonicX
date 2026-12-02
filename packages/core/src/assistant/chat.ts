@@ -148,8 +148,9 @@ export const CHAT_INSTRUCTIONS_THOROUGH = [
 export function chatContext(host: ToneHost, detail: 'compact' | 'full' = 'compact'): string {
   const s = host.snapshot();
   const format = detail === 'full' ? formatModels : formatModelsCompact;
-  const models = s.preset.chain.map((b) => format(b.key, b.label, s.slots)).join('\n\n');
-  return `Loaded preset:\n${preset(s)}\n\n${models}`;
+  const models = s.preset.chain.map((b) => format(b.key, b.label, s.slots, s.preset.pedal)).join('\n\n');
+  const pedal = s.preset.pedal === 'smart-box' ? 'Pedal: Sonicake Smart Box (QME-20); the models below are the ones it has.\n\n' : '';
+  return `${pedal}Loaded preset:\n${preset(s)}\n\n${models}`;
 }
 
 const preset = (s: ToneSnapshot) => formatPreset(s.index, s.name, s.preset, s.slots, s.modified);
@@ -231,7 +232,7 @@ async function run(host: ToneHost, name: string, args: Record<string, unknown>, 
       const s = host.snapshot();
       const label = str(args, 'block', true);
       const blocks = label === undefined ? s.preset.chain : [resolveBlock(s.preset, label)];
-      return done(blocks.map((b) => formatModels(b.key, b.label, s.slots)).join('\n\n'));
+      return done(blocks.map((b) => formatModels(b.key, b.label, s.slots, s.preset.pedal)).join('\n\n'));
     }
     case 'edit_preset': {
       if (!Array.isArray(args.changes) || args.changes.length === 0 || args.changes.length > 50) throw new Error('changes must be a list of 1..50 changes');

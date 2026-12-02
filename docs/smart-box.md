@@ -17,7 +17,7 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | TONE3000 installs (the panel's Install stays disabled) |
 | Preset volume: `11 42 01 20 01 00` v, v 0..100 | |
 | Loading a preset slot: `11 43` index 0..99, with the "Discard and load" question over unsaved edits | Sync/Trail switches not yet checked on the unit (below) |
-| Save to a user slot and rename: `11 4A` index 0..49, a 1..10 character printable name, `00 00 00` | The tone assistant |
+| Save to a user slot and rename: `11 4A` index 0..49, a 1..10 character printable name, `00 00 00` | |
 | Copy: `11 4B` destination 0..49, source 0..99, not the same | Any save or copy into F01..F50 (factory slots are never written) |
 | Organize (setlist reorder) and Restore from a Backup: the save path above, slot by slot | |
 | Import a preset file into the edit buffer (then Save…): the live edits above | |
@@ -176,9 +176,28 @@ Unconfirmed models: of the 36 models the overlay adds, the unit has shown Supero
 and Bass 4x10. Swapping to the others is allowed (the frames are SonicMaster's, captured on a Smart
 Box) and read back, so a model the unit lacks shows as "did not take AMP model".
 
-The MCP server recognises the Smart Box (`which_pedal` names it) but no MCP tool drives it (the slot
-upload and rename tools included); the
-Pocket Master tools match only "Pocket Master" ports and never open it.
+### The tone assistant
+
+The AI tab (and the desktop app's AI connection) is enabled on the Smart Box. It is the Pocket Master's
+assistant over the Smart Box's own catalog: the first message and `list_models` offer only the models
+the Smart Box has (`smartBoxCatalog`, the overlay), and a model the unit lacks (TWD-P 1x10, say) is
+refused before anything is sent. The assistant's tools build the same edits as the knobs and pickers
+(`param`, `on`, `model`, `chain`, `volume`) and the editor sends them through the one path above: every
+frame is checked against `isSmartBoxWrite`, an unconfirmed Sync/Trail switch is refused, and the edit buffer
+is read back, with the "did not take" banner when the unit kept something else. Loading a preset
+(`select_preset`) goes through the Discard question and the load check, and `save_preset` only opens
+the Save dialog (a user slot, P01..P50, backed up first) for the person to confirm. The assistant has no
+footswitch tool, so the three-blocks-per-footswitch rule (`SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH`) is never
+in play; if one is added, `applyEdit` refuses a fourth block before a frame is built. No new frame type.
+The tests use scripted fakes: no key, no provider call.
+
+The MCP server drives the Smart Box with the `smart_box_` tools (`get_preset`, `list_presets`,
+`list_models`, `edit_preset`, `undo_edit`, `select_preset`, `revert_preset`, `save_preset`): the
+Pocket Master's session over the Smart Box's ports and profile, so the same catalog and the same link
+allowlist apply; `smart_box_edit_preset` reads the edit buffer back and names an edit the unit did not
+take, and `smart_box_save_preset` needs the slot label as `confirm` and backs the slot up first. Slot uploads and
+renames, settings, footswitches and file import are web-editor only. The Pocket Master tools match
+only "Pocket Master" ports and never open the Smart Box.
 
 ## Protocol facts confirmed on the unit (firmware V1.0.6)
 
