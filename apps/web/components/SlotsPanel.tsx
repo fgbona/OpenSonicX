@@ -15,10 +15,12 @@ interface Props {
   profileNames: readonly (string | null)[] | null;
   exclusive: Exclusive;
   error: string | null;
+  /** The pedal never takes a slot clear (the Smart Box): Delete stays disabled with the reason. */
+  noClear?: boolean;
 }
 
 /** The pedal's captured-profile and user IR slots, with loading from a local .nam or WAV. */
-export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, error }: Props) {
+export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, error, noClear = false }: Props) {
   const { t } = useI18n();
   const [sources, setSources] = useState<InstallSource[] | null>(null);
   const [renaming, setRenaming] = useState<{ kind: SlotKind; slot: number; name: string } | null>(null);
@@ -80,7 +82,8 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
               <button
                 type="button"
                 className="btn btn-small slot-rename"
-                disabled={disabled}
+                disabled={disabled || noClear}
+                title={noClear ? t('smartBox.noSlotClear') : undefined}
                 onClick={() => {
                   setDeleteTried(false);
                   setDeleting({ kind, slot: i, name: names[i]! });
@@ -110,6 +113,7 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
             </label>
           </div>
           {list('profile', profileNames)}
+          {noClear && <p className="muted small">{t('smartBox.captureHint')}</p>}
         </div>
         <div>
           <div className="slots-head">

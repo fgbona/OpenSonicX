@@ -54,7 +54,9 @@ export const en = {
   'act.group': 'Preset actions',
   'ws.controlsNone': 'The Pocket Master has nothing to set here: this tab holds the Matribox’s footswitch, knob, expression and drum settings.',
   'smartBox.readOnly':
-    'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize and import enabled for testing; IR and capture slots, factory reset and the rest still blocked.',
+    'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import and loading or renaming IR and capture slots enabled for testing; deleting a slot, TONE3000 installs, factory reset and the rest still blocked.',
+  'smartBox.captureHint': 'To play a capture, switch the AMP block to capture mode on the Smart Box.',
+  'smartBox.noSlotClear': 'Smart Box: deleting an IR or capture slot is never sent (it can stop the unit saving slots until it is switched off and on). Load over the slot or rename it instead.',
   'smartBox.globalsNotTaken': 'Smart Box: not applied: {left}. The screen shows what the unit holds now; nothing was sent again.',
   'smartBox.globalsMoved': 'Smart Box: the unit also changed settings that were not written ({left}). The screen shows what it holds now.',
   'smartBox.writeRefused': 'Smart Box: this write is still blocked in this test version. Nothing was sent to the pedal.',
@@ -826,7 +828,9 @@ export const pt: Record<MessageKey, string> = {
   'act.group': 'Ações do preset',
   'ws.controlsNone': 'A Pocket Master não tem nada para ajustar aqui: esta aba guarda os ajustes de footswitch, knobs, expressão e bateria da Matribox.',
   'smartBox.readOnly':
-    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar e importar liberados para teste; slots de IR e captura, restaurar fábrica e o resto ainda bloqueados.',
+    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar e carregar ou renomear slots de IR e captura liberados para teste; apagar slot, instalar do TONE3000, restaurar fábrica e o resto ainda bloqueados.',
+  'smartBox.captureHint': 'Para tocar uma captura, mude o bloco AMP para o modo captura na Smart Box.',
+  'smartBox.noSlotClear': 'Smart Box: apagar um slot de IR ou captura nunca é enviado (pode impedir a unidade de gravar slots até ser desligada e ligada). Carregue por cima do slot ou renomeie-o.',
   'smartBox.globalsNotTaken': 'Smart Box: não aplicado: {left}. A tela mostra o que a unidade tem agora; nada foi reenviado.',
   'smartBox.globalsMoved': 'Smart Box: a unidade também mudou ajustes que não foram gravados ({left}). A tela mostra o que ela tem agora.',
   'smartBox.writeRefused': 'Smart Box: esta gravação ainda está bloqueada nesta versão de testes. Nada foi enviado à pedaleira.',

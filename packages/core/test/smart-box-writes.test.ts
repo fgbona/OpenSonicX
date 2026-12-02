@@ -144,7 +144,7 @@ test('a Smart Box link refuses every other write, before anything is queued, and
   await assert.rejects(link.presetOperation(raw(0x4a, ...u32(50), ...name10('Scratch'), 0, 0, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'save to F01');
   await assert.rejects(link.presetOperation(raw(0x4b, 50, 0, 3, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'copy over F01');
   await assert.rejects(link.factoryReset(), { message: SMART_BOX_WRITE_REFUSED });
-  await assert.rejects(link.upload(irRenameBlob(0, 'x'), 4), { message: SMART_BOX_WRITE_REFUSED });
+  await assert.rejects(link.upload(irRenameBlob(0, 'x'), 3), { message: SMART_BOX_WRITE_REFUSED }, 'an IR rename in the capture domain');
   await assert.rejects(link.upload(irClearBlob(0), 4), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(link.upload(profileClearBlob(0), 3), { message: SMART_BOX_WRITE_REFUSED });
   assert.deepEqual(sent, []);

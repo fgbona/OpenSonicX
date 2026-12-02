@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { applyEdit, buildFrame, decodeGlobals, decodePreset, encodePreset, factoryReset, findModel, fromHex, parseFrame, presetFile, smartBoxCatalog, toHex } from '@pocket-master/core';
-import { expect, loadedPreset, test } from './fixtures.ts';
+import { expect, loadedPreset, openDock, test } from './fixtures.ts';
 import type { SysexPedal } from './sysex-pedal.ts';
 
 /** A Smart Box plugged in (firmware V1.0.6 shape): live edits, chain, volume, BPM, footswitches, settings, EXP/FS, tuner, loads, save, copy, Organize, import; the rest blocked. */
 test.use({ plugged: ['Smart Box'] });
 
 const BLOCKED =
-  'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize and import enabled for testing; IR and capture slots, factory reset and the rest still blocked.';
+  'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import and loading or renaming IR and capture slots enabled for testing; deleting a slot, TONE3000 installs, factory reset and the rest still blocked.';
 const EDIT_BUFFER = 0x41;
 const NAMES = 0x40;
 const STORED = 0x4f;
@@ -507,4 +507,82 @@ test('the loaded preset converts from the Smart Box to the Pocket Master, downlo
   await dialog.getByRole('button', { name: 'Download for the Pocket Master' }).click();
   expect((await download).suggestedFilename()).toMatch(/^pocket-master-converted-/);
   expect(pedal.writes).toEqual([]);
+});
+
+/** A synthetic 16-bit mono 44.1 kHz WAV: a decaying click, generated here (no user file). */
+function syntheticWav(name: string) {
+  const samples = Int16Array.from({ length: 64 }, (_, i) => Math.round(20000 * 0.8 ** i));
+  const buf = Buffer.alloc(44 + samples.byteLength);
+  buf.write('RIFF', 0);
+  buf.writeUInt32LE(36 + samples.byteLength, 4);
+  buf.write('WAVEfmt ', 8);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(44100, 24);
+  buf.writeUInt32LE(88200, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write('data', 36);
+  buf.writeUInt32LE(samples.byteLength, 40);
+  Buffer.from(samples.buffer).copy(buf, 44);
+  return { name, mimeType: 'audio/wav', buffer: buf };
+}
+/** Every single-packet set command the unit received (chunks of an upload are not commands). */
+const commands = (pedal: SysexPedal) =>
+  pedal.writes
+    .filter((h) => h.startsWith('F0'))
+    .map((h) => parseFrame(fromHex(h)))
+    .filter((f) => f.total === 1 && f.payload[0] === 0x11)
+    .map((f) => toHex(f.payload.subarray(0, 2)));
+
+test('a WAV goes into a user IR slot: an occupied slot needs the confirmation, and the names are read back', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openDock(page, 'Clones & IRs');
+  const slots = page.getByRole('region', { name: 'Pedal slots' });
+  await expect(slots.getByText('Marshal 80')).toBeVisible();
+  await expect(slots.locator('label', { hasText: 'Load WAV' })).not.toHaveClass(/is-disabled/);
+  await expect(slots.locator('label', { hasText: 'Load .nam' })).not.toHaveClass(/is-disabled/);
+  await slots.locator('label', { hasText: 'Load WAV' }).locator('input[type=file]').setInputFiles(syntheticWav('Test Cab.wav'));
+  const dialog = page.getByRole('dialog', { name: 'Install on the pedal' });
+  await dialog.getByLabel('User IR slot').selectOption({ label: 'Slot 1: Marshal 80' });
+  const install = dialog.getByRole('button', { name: 'Install' });
+  await expect(install).toBeDisabled(); // occupied: nothing goes out until the overwrite is confirmed
+  await dialog.getByLabel(/Replace “Marshal 80”/).check();
+  const readsBefore = pedal.reads.length;
+  await install.click();
+  await expect(dialog.getByText('“Test Cab” is in user IR slot 1. Pick it on the IR block.')).toBeVisible({ timeout: 20_000 });
+  expect(pedal.uploads).toEqual(['11 21 0 Test Cab']);
+  expect(pedal.irNames[0]).toBe('Test Cab');
+  // Session, the names before, the chunks, the names after (the readback).
+  expect(pedal.reads.slice(readsBefore).slice(0, 2)).toEqual([0x30, 0x20]);
+  expect(pedal.reads.slice(readsBefore)).toContain(0x24);
+  expect(pedal.writes.filter((h) => parseFrame(fromHex(h)).total > 1)).toHaveLength(112);
+  expect(commands(pedal)).toEqual([]);
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(slots.getByText('Test Cab')).toBeVisible();
+});
+
+test('a capture slot and an IR slot are renamed and read back; Delete is never offered on the Smart Box', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openDock(page, 'Clones & IRs');
+  const slots = page.getByRole('region', { name: 'Pedal slots' });
+  for (const name of ['Randall SA', 'Marshal 80', 'Brutal Pri']) {
+    const del = slots.locator('li', { hasText: name }).getByRole('button', { name: 'Delete' });
+    await expect(del).toBeDisabled();
+    await expect(del).toHaveAttribute('title', /deleting an IR or capture slot is never sent/);
+  }
+  await slots.locator('li', { hasText: 'Randall SA' }).getByRole('button', { name: 'Rename' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Rename the slot' });
+  await dialog.getByLabel('Name on the pedal').fill('Randall Lead');
+  await dialog.getByRole('button', { name: 'Rename' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(slots.getByText('Randall Lead')).toBeVisible();
+  await slots.locator('li', { hasText: 'Brutal Pri' }).getByRole('button', { name: 'Rename' }).click();
+  await dialog.getByLabel('Name on the pedal').fill('Brutal 2');
+  await dialog.getByRole('button', { name: 'Rename' }).click();
+  await expect(slots.getByText('Brutal 2')).toBeVisible();
+  expect(pedal.uploads).toEqual(['11 26 0 Randall Lead', '11 22 1 Brutal 2']);
+  expect([pedal.profileNames[0], pedal.irNames[1]]).toEqual(['Randall Lead', 'Brutal 2']);
+  expect(commands(pedal)).toEqual([]); // no 11 23, 11 27 or 11 3F: no single-packet set at all
 });

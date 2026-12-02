@@ -2,10 +2,12 @@
  * The pedals that speak the Pocket Master's protocol (same frames, link and decoders) and what
  * differs between them: the model catalog, and which writes the editor may send to the unit yet.
  */
+import { CLO_UPLOAD_SIZE, crc16Modbus, PROFILE_NAME_LENGTH, UPLOAD_ARRAY_B_TAPS } from './clo/codec.ts';
 import { blockByModule, catalogFor, CLONE_MODULE, findModel, smartBoxCatalog, type Catalog, type PocketPedal } from './catalog.ts';
 import { EditCommand, FOOTSWITCH_COMMAND, validateChain } from './commands.ts';
 import { parseFrame } from './frame.ts';
 import { isSmartBoxGlobalWrite } from './globals.ts';
+import { IR_SLOTS, IR_TAPS, UploadDomain } from './ir-upload.ts';
 import { PRESET_COUNT, USER_PRESETS } from './presets.ts';
 import { MessageType } from './queries.ts';
 import { BPM_RANGE, encodeName, NAME_LENGTH, PresetCommand } from './slots.ts';
@@ -53,8 +55,8 @@ const SAVE_PAYLOAD = 2 + 4 + NAME_LENGTH + 3;
 /**
  * The Smart Box's allowlist (2.0 phases "live edits with readback", "storing presets" and
  * "settings"): the only set commands it may receive, each as the Pocket Master editor builds it, and
- * the tuner's Control Change. Anything not listed (uploads, renames and clears 11 21..27, factory
- * reset 11 3F, the amp-mode switch 11 49 module 9, any other Control Change or message) is refused.
+ * the tuner's Control Change. Anything not listed (the chunked slot uploads and renames go through
+ * SMART_BOX_UPLOADS; the clears 11 23 / 11 27 never), factory reset 11 3F, the amp-mode switch 11 49 module 9, any other Control Change or message) is refused.
  * Payload lengths are exact and every value is range-checked, so a malformed frame of an allowed
  * type is refused too; factory slots F01..F50 are never a save or copy destination.
  */
@@ -98,6 +100,81 @@ export function isSmartBoxWrite(bytes: Uint8Array): boolean {
   }
 }
 
+const INT24_MAX = (1 << 23) - 1;
+const CLO_MAGIC = 0x49535456; // 'VTSI'
+/** Both slot banks hold 5 slots (12 20 / 12 24 replies, 87 bytes each, on the unit; SonicMaster's name_dump_decoder). */
+const isSlot = (b: number | undefined) => b !== undefined && b < IR_SLOTS;
+const isZero = (bytes: Uint8Array) => bytes.every((b) => b === 0);
+/** A name field: 1..max printable ASCII characters, then zeros to the end of the field. */
+function isNameField(field: Uint8Array, max: number): boolean {
+  const end = field.indexOf(0) < 0 ? field.length : field.indexOf(0);
+  return end >= 1 && end <= max && field.subarray(0, end).every((c) => c >= 0x20 && c <= 0x7e) && isZero(field.subarray(end));
+}
+/** 512 little-endian int32 samples, each within int24 (what irUploadBlob writes). */
+function isIrSamples(bytes: Uint8Array): boolean {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let at = 0; at < bytes.length; at += 4) if (Math.abs(v.getInt32(at, true)) > INT24_MAX) return false;
+  return true;
+}
+/** The upload .clo encodeClo writes for a profile slot: 'VTSI', its size, 512 arrayB taps, a good CRC. */
+function isUploadClo(clo: Uint8Array): boolean {
+  const v = new DataView(clo.buffer, clo.byteOffset, clo.byteLength);
+  return v.getUint32(0, true) === CLO_MAGIC && v.getUint32(4, true) === CLO_UPLOAD_SIZE && v.getUint32(132, true) === UPLOAD_ARRAY_B_TAPS && v.getUint16(8, false) === crc16Modbus(clo.subarray(12));
+}
+
+const IR_FLAG = 0x10;
+const IR_NAME = 0x0a;
+const PROFILE_NAME = 0x0f;
+const NAME_AT = 10;
+const DATA_AT = NAME_AT + 64;
+
+/**
+ * The Smart Box's upload-path allowlist (2.0 phase "IR and capture slots"): the four slot writes as
+ * irUploadBlob, irRenameBlob, profileUploadBlob and profileRenameBlob build them (SonicMaster's
+ * ir_upload_frame / clo_upload_frame), exact length, every fixed header byte, slot 0..4, name and
+ * data checked. The clears 11 23 / 11 27 (they latch the unit's flash writes), the factory reset
+ * 11 3F and every other command are absent, so they are refused.
+ */
+const SMART_BOX_UPLOADS: Readonly<Record<number, { readonly domain: UploadDomain; readonly ok: (b: Uint8Array) => boolean }>> = {
+  // 11 21 00 00 00 00 slot 00 10 0A name[64] int24[512]: a user IR.
+  0x21: {
+    domain: UploadDomain.IR,
+    ok: (b) =>
+      b.length === DATA_AT + IR_TAPS * 4 &&
+      isZero(b.subarray(2, 6)) &&
+      isSlot(b[6]) &&
+      b[7] === 0 &&
+      b[8] === IR_FLAG &&
+      b[9] === IR_NAME &&
+      isNameField(b.subarray(NAME_AT, DATA_AT), IR_NAME) &&
+      isIrSamples(b.subarray(DATA_AT)),
+  },
+  // 11 22 slot 00 10 0A name[16]: rename a user IR.
+  0x22: { domain: UploadDomain.IR, ok: (b) => b.length === 22 && isSlot(b[2]) && b[3] === 0 && b[4] === IR_FLAG && b[5] === IR_NAME && isNameField(b.subarray(6), IR_NAME) },
+  // 11 25 00 00 00 00 slot 00 00 0F name[64] clo[2696]: a captured profile.
+  0x25: {
+    domain: UploadDomain.PROFILE,
+    ok: (b) =>
+      b.length === DATA_AT + CLO_UPLOAD_SIZE &&
+      isZero(b.subarray(2, 6)) &&
+      isSlot(b[6]) &&
+      b[7] === 0 &&
+      b[8] === 0 &&
+      b[9] === PROFILE_NAME &&
+      isNameField(b.subarray(NAME_AT, DATA_AT), PROFILE_NAME_LENGTH) &&
+      isUploadClo(b.subarray(DATA_AT)),
+  },
+  // 11 26 slot 00 00 0F name[16]: rename a captured profile.
+  0x26: { domain: UploadDomain.PROFILE, ok: (b) => b.length === 22 && isSlot(b[2]) && b[3] === 0 && b[4] === 0 && b[5] === PROFILE_NAME && isNameField(b.subarray(6), PROFILE_NAME_LENGTH) },
+};
+
+/** True only for an IR / capture slot upload or rename blob on the Smart Box's allowlist, in its own domain. */
+export function isSmartBoxUpload(blob: Uint8Array, domain: UploadDomain): boolean {
+  if (blob[0] !== MessageType.SET) return false;
+  const entry = SMART_BOX_UPLOADS[blob[1] ?? -1];
+  return entry !== undefined && entry.domain === domain && entry.ok(blob);
+}
+
 /** Confirmed on the unit 2026-12-01: FS1 held DRV, AMP and DLY and the unit refused RVB (11 4D 00 08 01). */
 export const SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH = 3;
 
@@ -110,7 +187,12 @@ export interface PocketProfile {
    * The only writes this pedal may receive (read queries always pass), and the reason given for
    * any other; null when every write the link's own guards accept may go out (the Pocket Master).
    */
-  readonly writes: { readonly allows: (bytes: Uint8Array) => boolean; readonly refused: string } | null;
+  readonly writes: {
+    readonly allows: (bytes: Uint8Array) => boolean;
+    /** The upload blobs (IR / capture slot writes, sent in chunks) this pedal may receive. */
+    readonly uploads: (blob: Uint8Array, domain: UploadDomain) => boolean;
+    readonly refused: string;
+  } | null;
 }
 
 export const POCKET_PROFILES: Readonly<Record<PocketPedal, PocketProfile>> = {
@@ -119,6 +201,6 @@ export const POCKET_PROFILES: Readonly<Record<PocketPedal, PocketProfile>> = {
     pedal: 'smart-box',
     maxBlocksPerFootswitch: SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH,
     catalog: catalogFor('smart-box'),
-    writes: { allows: isSmartBoxWrite, refused: SMART_BOX_WRITE_REFUSED },
+    writes: { allows: isSmartBoxWrite, uploads: isSmartBoxUpload, refused: SMART_BOX_WRITE_REFUSED },
   },
 };

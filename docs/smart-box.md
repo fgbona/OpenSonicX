@@ -1,6 +1,6 @@
-# Sonicake Smart Box (QME-20): live edits, storing presets and settings, with readback
+# Sonicake Smart Box (QME-20): live edits, storing presets, settings and IR / capture slots, with readback
 
-Status: **experimental** (2.0 phase "settings", after "read-only support", "live edits with
+Status: **experimental** (2.0 phase "IR and capture slots", after "settings", "read-only support", "live edits with
 readback" and "storing presets"). The web editor opens a Smart Box, reads it, follows it, and sends it only the
 writes below, each read back from the unit, through the same frames and flows the Pocket Master
 editor uses. Everything else stays refused. The plan and the desk research that came before the
@@ -10,10 +10,11 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 
 | Allowed (each read back) | Refused, disabled in place with the reason |
 |---|---|
+| User IR upload `11 21` and rename `11 22`, capture upload `11 25` and rename `11 26`, slots 1..5; names read back (below) | Deleting a slot: IR clear `11 23`, capture clear `11 27` (never; Delete is disabled with the reason) |
 | A knob on the edit buffer: `11 48` module, alg, f32 | IR clear `11 23`, capture clear `11 27`, any firmware or bootloader message (never) |
 | Block on/off: `11 49` module 0..8, 0/1 | Factory reset (`11 3F`, never) |
 | Model swap within a module: `11 47` module, module, code, the code a model of that block in the Smart Box catalog | Battery-only and unidentified globals records |
-| Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | IR / capture upload and rename (`11 21/22/25/26`); IR clear `11 23` and capture clear `11 27` (never) |
+| Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | TONE3000 installs (the panel's Install stays disabled) |
 | Preset volume: `11 42 01 20 01 00` v, v 0..100 | Amp-mode switch to a captured profile (`11 49` module 9): the AMP picker lists no profiles |
 | Loading a preset slot: `11 43` index 0..99, with the "Discard and load" question over unsaved edits | Sync/Trail switches not yet checked on the unit (below) |
 | Save to a user slot and rename: `11 4A` index 0..49, a 1..10 character printable name, `00 00 00` | The tone assistant |
@@ -28,10 +29,22 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Tuner: the Control Change `B0 3A 7F` / `B0 3A 00`; not read back (the unit does not report it) | Any other Control Change |
 
 The editor shows the notice "Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia,
-volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar e importar liberados para teste; slots
-de IR e captura, restaurar fábrica e o resto ainda bloqueados." (EN "Smart Box: live edits, save, rename,
-copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize and import enabled for
-testing; IR and capture slots, factory reset and the rest still blocked.").
+volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar e carregar ou renomear slots
+de IR e captura liberados para teste; apagar slot, instalar do TONE3000, restaurar fábrica e o resto ainda
+bloqueados." (EN "Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches,
+settings, EXP/FS, tuner, Organize, import and loading or renaming IR and capture slots enabled for testing;
+deleting a slot, TONE3000 installs, factory reset and the rest still blocked.").
+
+### Confirmed on the unit (2026-12-02, checklist I0-I9)
+
+- IR upload (`11 21`, 112 packets, notice `12 1B 04`) and rename (`11 22`), capture upload (`11 25`, 146
+  packets, notice `12 1B 03`) and rename (`11 26`) work and persist after a power cycle; the IR plays and
+  the capture name list updates (`12 24`).
+- A stored capture is played only when the AMP block is in capture mode (edit-buffer on/off mask bit 9,
+  module 9 = `0x0F00000N` for capture N+1). Switch it in the AMP block page on the unit: the unit sends the
+  notice `12 49` module 9 (value 1), the editor follows it and shows the capture. The editor cannot switch
+  it yet: `11 49` module 9 stays refused. The Clones & IRs panel says so.
+- The exported log held no `11 23`, `11 27`, `11 3F` or firmware/bootloader frames.
 
 ### The guard is an allowlist in the core
 
@@ -47,6 +60,42 @@ never reach the unit by accident. The tuner's Control Change is matched byte for
 transmit path as the last line of defence. The refusal is `Smart Box: this write is still blocked in
 this test version. Nothing was sent to the pedal.` The Pocket Master's profile has no allowlist (`writes: null`) and behaves as before.
 `link.allows(bytes)` lets the editor check a whole Undo step before it queues any of it.
+
+The IR and capture slot writes are not single frames (a blob sent in 19-byte chunks, each
+acknowledged), so they have their own allowlist, `isSmartBoxUpload(blob, domain)`
+(`POCKET_PROFILES['smart-box'].writes.uploads`). `upload` checks the whole blob before anything is
+queued; the transmit path then lets through only the chunk frames `upload` built from that blob (and
+still refuses any other multi-packet frame). Exact shapes, as `irUploadBlob`, `irRenameBlob`,
+`profileUploadBlob` and `profileRenameBlob` build them:
+
+| Blob | Length | Header (after `11 xx`) | Slot | Name | Data | Flash-write domain |
+|---|---|---|---|---|---|---|
+| IR upload `11 21` | 2122 | `00 00 00 00 slot 00 10 0A` | byte 6, 0..4 | 64-byte field, 1..10 printable, zero padded | 512 x int32 LE, each within int24 | `12 1B 04` |
+| IR rename `11 22` | 22 | `slot 00 10 0A` | byte 2, 0..4 | 16-byte field, 1..10 printable | none | `12 1B 04` |
+| Capture upload `11 25` | 2770 | `00 00 00 00 slot 00 00 0F` | byte 6, 0..4 | 64-byte field, 1..15 printable | upload .clo: 2696 bytes, `VTSI`, size 2696, 512 arrayB taps, CRC-16/MODBUS good | `12 1B 03` |
+| Capture rename `11 26` | 22 | `slot 00 00 0F` | byte 2, 0..4 | 16-byte field, 1..15 printable | none | `12 1B 03` |
+
+Slot byte 0..4 is the unit's IR 1..5 / capture 1..5: the slot-name replies `12 20` / `12 24` read
+from the unit are 87 bytes, 5 slots each (probe 2026-12-01), the same as the Pocket Master's. A blob
+in the other domain, one byte longer or shorter, any header byte changed, a slot 5..255, an empty,
+too long or non-ASCII name, a sample beyond int24 or a .clo with a wrong header or CRC is refused.
+
+Why the same blobs as the Pocket Master's (SonicMaster, MIT, at 931a68f, which treats the Smart Box
+as the full device):
+
+- `app/lib/protocol/ir_upload_frame.dart:5-7` describes the IR upload as "for the Sonicake Smart Box";
+  lines 21-25 give 44.1 kHz and 512 taps, lines 43-44 slots 0..4, lines 85-92 the 22-byte rename.
+- `app/lib/protocol/clo_upload_frame.dart:7-15` and `app/lib/protocol/clo_codec.dart:51-54`: the
+  capture upload is one format, a 2696-byte .clo with 512 arrayB taps, with no per-device branch; the
+  only per-device data in SonicMaster is the effect list (`app/assets/data/device_capabilities.json`,
+  `"smartBox": { "effects": null }`, used by `app/lib/ui/module_editor.dart:47` alone).
+- `app/lib/device/device_service.dart:95-103` and `105-140`: one upload routine and the same commit
+  notices (`…0B0004` IR, `…0B0003` profile) for both pedals; `187-200`: the `12 30` session first.
+- `README.md:80` and `104`: five User Profile and five User IR slots.
+
+So capture upload is enabled on the Smart Box with the Pocket Master's format; neither SonicMaster nor
+our captures show a difference. If the unit does not report the flash write (`12 1B 03`/`04`), the
+editor says it was not saved; the owner's hardware check (I0-I9, in the PR) settles it.
 
 ### Readback
 
@@ -72,6 +121,14 @@ this test version. Nothing was sent to the pedal.` The Pocket Master's profile h
   P32 failed the check once; pressing Copy again passed). The source is read once; if the destination differs
   it is read again up to 3 times, 300 ms apart (`COPY_READBACK_RETRIES`, `COPY_READBACK_RETRY_MS`), and
   the copy is named as failed only if it still differs.
+- **IR and capture slots** (`uploadUserIr`, `uploadUserProfile`, `renameUserIr`, `renameUserProfile`,
+  the Pocket Master's flow): the session `12 30`, the slot names (`12 20` or `12 24`), the chunks (each
+  acknowledged with `14 08 00`, a dropped acknowledge sends the chunk again up to 10 times), the
+  flash-write notice `12 1B 04` (IR) or `12 1B 03` (capture), then the names again: the slot must report
+  the new name, or the error names what it reports instead. The panel then reads both name lists again.
+  An occupied slot (or names not read yet) needs the "Replace" confirmation before Install is enabled.
+  There is no backup of the slot: the unit has no query that sends an IR or a capture back (neither the
+  official tool nor SonicMaster has one), so the dialog says to keep the file.
 - **Settings.** Before the first write of a batch the editor reads `12 10`; once it has been quiet
   400 ms it reads it again and `globalsNotTaken` checks that every written setting holds its value and
   that every other record is byte for byte as it was. Settings are written one record at a time (`11 11`
@@ -117,7 +174,8 @@ Unconfirmed models: of the 36 models the overlay adds, the unit has shown Supero
 and Bass 4x10. Swapping to the others is allowed (the frames are SonicMaster's, captured on a Smart
 Box) and read back, so a model the unit lacks shows as "did not take AMP model".
 
-The MCP server recognises the Smart Box (`which_pedal` names it) but no MCP tool drives it; the
+The MCP server recognises the Smart Box (`which_pedal` names it) but no MCP tool drives it (the slot
+upload and rename tools included); the
 Pocket Master tools match only "Pocket Master" ports and never open it.
 
 ## Protocol facts confirmed on the unit (firmware V1.0.6)
@@ -145,7 +203,8 @@ Notes:
 
 - **12 30 is answered**, on both pedals, with a set-type frame `11 30 01 00` (what SonicMaster
   expects). The probe and `enterSession` wait for a `12 30` reply, so the probe reported "no reply".
-  It is not a Smart Box tell. Nothing in this phase uses the session (uploads are refused).
+  It is not a Smart Box tell. The IR and capture slot writes open the session first, as on the Pocket
+  Master; `enterSession` goes on after that reply's one-second wait.
 - The stored-preset reply is 12 bytes longer: one more record, tag `0x0004`, 8 bytes
   (`01 00 00 00 01 00 00 00` on P02). Meaning unknown; `decodePreset` skips it.
 - The edit buffer ends with record `0x0003` (8 bytes). On the Pocket Master it is all zeros; on the
@@ -201,15 +260,14 @@ A decoded preset carries `pedal: 'smart-box'`, so its models and parameters reso
 catalog everywhere (notices, edits, conversion). Preset files carry it too (`"pedal": "smart-box"`);
 the Pocket Master editor refuses such a file as its own and offers the conversion instead.
 
-## Never sent (refused by the allowlist; the tests assert `11 3F`, `11 23` and `11 27` by frame)
+## Never sent (refused by both allowlists; the tests assert `11 3F`, `11 23` and `11 27` by frame and as upload blobs, every slot)
 
 | Command | Why |
 |---|---|
-| Factory reset `11 3F` | wipes every preset and setting, the unit reboots. Owner's experience: a factory reset over Bluetooth hung the unit |
+| Factory reset `11 3F` (`F0 04 0B 00 01 00 00 00 02 01 01 03 0F F7`) | wipes every preset and setting, the unit reboots. Owner's experience: a factory reset over Bluetooth hung the unit |
 | User IR clear `11 23` | latching on the Pocket Master: the unit stops committing IR writes until a power cycle |
 | Capture clear `11 27` | same mechanism, assume it latches |
 | Firmware update / bootloader | the official app's native library (`deviceStartBoot`, `deviceStartUpdate`); could brick the unit |
-| IR / capture upload and rename `11 21/22/25/26` | flash writes of another kind |
 | Battery-only `11 11 06 02` and the unidentified globals records, amp mode `11 49` module 9 | meaning not confirmed on the Smart Box |
 
 Owner's experience (2026-12-01): importing a Pocket Master preset into the Smart Box with the
