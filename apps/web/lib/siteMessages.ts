@@ -33,7 +33,7 @@ export const siteEn = {
   'site.work.sync.text': 'A preset display shows whether you are in sync with the pedal or edited and not stored in its slot; amber dots mark every edited preset, block and knob.',
   'site.work.safe.title': 'Safe saves',
   'site.work.safe.text':
-    'Save opens ready to pick the slot, its bank role and the name, says which preset it replaces, and keeps a copy of that slot first; whole-unit backups and restores are one click away.',
+    'Save opens ready to pick the slot, its bank role and the name, says which preset it replaces, and keeps a copy of that slot first; whole-unit backups and restores are one click away. Convert preset to… rebuilds the loaded preset for the other pedal and lists, block by block, what was kept, approximated or left out. Organize reorders slots for a setlist: backups first, each slot written and read back.',
   'site.dock.title': 'The rest of the editor sits in a dock',
   'site.dock.badge': 'Matribox II Pro',
   'site.ai.title': 'Describe a tone, get it on the pedal',
@@ -52,7 +52,7 @@ export const siteEn = {
     'What each footswitch does and which blocks each CTRL switches, the three quick knobs, the expression pedal entries (block, parameter, min and max), plus tuner, tap tempo and BPM, looper and the drum machine.',
   'site.controls.alt': 'The Controls tab',
   'site.backups.title': 'Backups, Global & EQ',
-  'site.backups.text': 'Back up all 240 presets in one file and restore them. The device-wide options and the global EQ are drawn as a frequency-response graph with a draggable node per band.',
+  'site.backups.text': 'Back up all 240 presets in one file and restore them, or restore, download or delete the backup of a single slot from the list kept in the browser. The device-wide options and the global EQ are drawn as a frequency-response graph with a draggable node per band.',
   'site.phone.title': 'Fits a phone and the pedalboard',
   'site.phone.text':
     'On a phone the same editor stacks into one column. The web editor also installs like an app and then opens without an internet connection, for example on an Android tablet on the pedalboard.',
@@ -69,7 +69,7 @@ export const siteEn = {
   'site.pedals.soon.status': 'Coming soon',
   'site.pedals.soon.name': 'Sonicake Smart Box, Matribox and Matribox II',
   'site.pedals.soon.text':
-    'The Smart Box is in testing and experimental: the editor reads it and sends live edits, chain order, volume, preset loads, save, rename, copy, Organize and import, each read back; settings, the tuner and IR and capture slots are not enabled yet. The Matribox and Matribox II are planned.',
+    'The Smart Box is in testing and experimental. The Matribox and Matribox II are planned.',
   'site.pedals.browsers':
     'Chrome, Edge and Opera on a computer over USB; Bluetooth in Chrome and Edge. Not supported: Safari and every browser on iPhone and iPad (no Web MIDI there). The desktop app covers macOS, Windows and Linux without a browser.',
   'site.privacy.title': 'Your keys stay with you',
@@ -132,7 +132,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.work.sync.text': 'Um display do preset mostra se você está sincronizado com a pedaleira ou editado e não salvo no slot; pontos âmbar marcam cada preset, bloco e knob editado.',
   'site.work.safe.title': 'Salvar com segurança',
   'site.work.safe.text':
-    'Salvar abre pronto para escolher o slot, o papel no banco e o nome, diz qual preset vai ser substituído e guarda antes uma cópia desse slot; backup e restauração da pedaleira inteira estão a um clique.',
+    'Salvar abre pronto para escolher o slot, o papel no banco e o nome, diz qual preset vai ser substituído e guarda antes uma cópia desse slot; backup e restauração da pedaleira inteira estão a um clique. Converter preset para… refaz o preset carregado para a outra pedaleira e lista, bloco a bloco, o que foi mantido, aproximado ou deixado de fora. Organizar reordena slots para um setlist: backups primeiro, cada slot gravado e conferido por leitura.',
   'site.dock.title': 'O resto do editor fica num dock',
   'site.dock.badge': 'Matribox II Pro',
   'site.ai.title': 'Descreva um timbre e ele vai para a pedaleira',
@@ -152,7 +152,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.controls.alt': 'A aba Controles',
   'site.backups.title': 'Backups, Global e EQ',
   'site.backups.text':
-    'Faça backup dos 240 presets num arquivo só e restaure. As opções do aparelho e o EQ global são desenhados como um gráfico de resposta em frequência, com um ponto arrastável por banda.',
+    'Faça backup dos 240 presets num arquivo só e restaure, ou restaure, baixe ou apague o backup de um slot na lista guardada no navegador. As opções do aparelho e o EQ global são desenhados como um gráfico de resposta em frequência, com um ponto arrastável por banda.',
   'site.phone.title': 'Cabe no celular e na pedalboard',
   'site.phone.text':
     'No celular o mesmo editor se empilha numa coluna. O editor web também se instala como um app e depois abre sem conexão com a internet, por exemplo num tablet Android na pedalboard.',
@@ -170,7 +170,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.pedals.soon.status': 'Em breve',
   'site.pedals.soon.name': 'Sonicake Smart Box, Matribox e Matribox II',
   'site.pedals.soon.text':
-    'A Smart Box está em testes, experimental: o editor lê a pedaleira e envia edições ao vivo, ordem da cadeia, volume, carga de presets, salvar, renomear, copiar, Organizar e importar, cada um conferido por leitura; ajustes, afinador e slots de IR e captura ainda não estão liberados. A Matribox e a Matribox II estão planejadas.',
+    'A Smart Box está em testes, experimental. A Matribox e a Matribox II estão planejadas.',
   'site.pedals.browsers':
     'Chrome, Edge e Opera no computador, por USB; Bluetooth no Chrome e no Edge. Sem suporte: Safari e todos os navegadores no iPhone e no iPad (não têm Web MIDI). O app desktop cobre macOS, Windows e Linux sem navegador.',
   'site.privacy.title': 'Suas chaves ficam com você',

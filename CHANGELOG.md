@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Docs
 
-- README updated for 1.8.0: the shared header on both pedals, Convert preset to… (with `convert_preset` in the MCP tools), Organize presets, the Matribox's Revert, Copy…, Tuner and per-slot Backups list, and the role chip taken from the preset name (press the role button again to clear it); the removed preset library and saved-tone tools are no longer mentioned.
+- README updated for 1.8.0: the shared header on both pedals, Convert preset to… (with `convert_preset` in the MCP tools), Organize presets, the Matribox's Revert, Copy…, Tuner and per-slot Backups list, and the role chip taken from the preset name (press the role button again to clear it); the removed preset library and saved-tone tools are no longer mentioned; the /about page (EN and PT-BR) mentions Convert preset to…, Organize and the per-slot backup list, and the Smart Box entry is reduced to "in testing, experimental" (its features are listed in PR #314's docs).
 
 ### Added
 
