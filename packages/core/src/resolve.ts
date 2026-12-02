@@ -1,5 +1,5 @@
 import { catalogFor, modelsFor, type ParamSpec, type PocketPedal } from './catalog.ts';
-import { modelOf, type Block, type Preset } from './dump.ts';
+import { modelOf, specsFor, type Block, type Preset } from './dump.ts';
 import { modelInfo } from './model-info.ts';
 import { USER_PRESETS } from './presets.ts';
 import { userIrSlot } from './slots.ts';
@@ -33,7 +33,7 @@ const words = (text: string) =>
  * else the one whose words (names or `also`, e.g. the gear a model is based on) contain every
  * word of `input`. Never guesses: no match or several matches throw an error listing them.
  */
-function pick<T>(what: string, input: string, choices: readonly { names: readonly string[]; value: T; label: string; also?: string }[]): T {
+function pick<T>(what: string, input: string, choices: readonly { names: readonly string[]; value: T; label: string; also?: string }[], owner?: string): T {
   const key = normalize(input);
   const wanted = words(input);
   const tiers = [
@@ -47,7 +47,9 @@ function pick<T>(what: string, input: string, choices: readonly { names: readonl
   const found = tiers.map((match) => choices.filter(match)).find((matches) => matches.length > 0) ?? [];
   if (key && found.length === 1) return found[0]!.value;
   if (found.length > 1) throw new Error(`"${input.trim()}" matches several ${what}s: ${found.map((c) => c.label).join(', ')}`);
-  throw new Error(`No ${what} "${input.trim()}". ${capitalize(what)}s: ${choices.map((c) => c.label).join(', ')}`);
+  const listed = choices.map((c) => c.label).join(', ');
+  if (owner) throw new Error(`${owner} has no ${what} "${input.trim()}". ${capitalize(what)}s: ${listed}`);
+  throw new Error(`No ${what} "${input.trim()}". ${capitalize(what)}s: ${listed}`);
 }
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -61,14 +63,19 @@ export function resolveBlock(preset: Preset, input: string): Block {
   );
 }
 
-/** A parameter of the block's current model by name or unique prefix. */
+/**
+ * A parameter of the block's current model by name or unique prefix, as its current values make it
+ * (a synced Rate or Time takes a tempo division).
+ */
 export function resolveParam(preset: Preset, block: Block, input: string): ParamSpec {
-  const params = modelOf(preset, block)?.params ?? [];
-  if (params.length === 0) throw new Error(`${block.label} has an unknown model (${block.model}); its parameters cannot be set by name`);
+  const model = modelOf(preset, block);
+  if (!model || model.params.length === 0) throw new Error(`${block.label} has an unknown model (${block.model}); its parameters cannot be set by name`);
+  const params = specsFor(model, (alg) => block.params.find((p) => p.alg === alg)?.value);
   return pick(
     'parameter',
     input,
     params.map((p) => ({ names: [p.name], value: p, label: p.name })),
+    `${block.label} ${model.name}`,
   );
 }
 

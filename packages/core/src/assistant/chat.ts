@@ -8,6 +8,7 @@ import type { Preset } from '../dump.ts';
 import type { Edit } from '../edit.ts';
 import { applyEdit } from '../edit.ts';
 import { presetLabel, USER_PRESETS } from '../presets.ts';
+import { MB_SYNC_DIVISIONS } from '../matribox/sync.ts';
 import { parsePresetLabel, resolveBlock, type SlotNames } from '../resolve.ts';
 import { encodeName } from '../slots.ts';
 import { toEdit, type Change } from './change.ts';
@@ -149,9 +150,11 @@ export function chatContext(host: ToneHost, detail: 'compact' | 'full' = 'compac
   const s = host.snapshot();
   const format = detail === 'full' ? formatModels : formatModelsCompact;
   const models = s.preset.chain.map((b) => format(b.key, b.label, s.slots, s.preset.pedal)).join('\n\n');
-  const pedal = s.preset.pedal === 'smart-box' ? 'Pedal: Sonicake Smart Box (QME-20); the models below are the ones it has.\n\n' : '';
+  const pedal = s.preset.pedal === 'smart-box' ? `Pedal: Sonicake Smart Box (QME-20); the models below are the ones it has. ${SMART_BOX_SYNC_NOTE}\n\n` : '';
   return `${pedal}Loaded preset:\n${preset(s)}\n\n${models}`;
 }
+
+const SMART_BOX_SYNC_NOTE = `With a Sync switch on, the Rate or Time it controls (S-Rate for S-Sync, Time for D-Sync) takes a tempo division (${MB_SYNC_DIVISIONS.map((d) => d.name).join(', ')}), not Hz or ms; every other parameter keeps its range.`;
 
 const preset = (s: ToneSnapshot) => formatPreset(s.index, s.name, s.preset, s.slots, s.modified);
 
