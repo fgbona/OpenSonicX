@@ -48,9 +48,24 @@ truth. Design notes: [docs/design/workstation-ui.md](docs/design/workstation-ui.
 
 - **Preset display and bank list.** The loaded preset shows on an OLED-style display with a sync
   chip: in sync with the pedal, edited and not stored in its slot, or being read or sent. Amber
-  dots mark the edited preset in the list, each edited block and each edited knob. Banks show
-  CLEAN / RHY / LEAD by position, as a hint only (a preset is renamed only by the save dialog's
-  role buttons).
+  dots mark the edited preset in the list, each edited block and each edited knob. The
+  CLEAN / RHY / LEAD chip comes from the preset name's role suffix ("MTL-RHY"), so it moves with
+  the preset; a blank slot shows the hint for its place in the bank. The save dialog's role
+  button sets the suffix, and pressing it again clears it.
+- **Header actions (both pedals).** One header, in one order: Undo, Redo, Read, Revert, Save…,
+  Copy…, Export, Import, Convert preset to…, Tuner and a gear for Global options. On a narrow
+  screen everything after Save… folds into a "More actions" menu.
+- **Convert preset to…** rebuilds the loaded preset (unsaved edits included) for the other pedal.
+  A report lists every block: kept on the same gear, approximated, a generic model of the same
+  kind, or not converted and why (user IRs, captured profiles and the Matribox's knob, footswitch,
+  CTRL and expression assignments are not carried over). It downloads as the target's own preset
+  file. Importing the other pedal's file opens the same conversion, and "Load into the edit
+  buffer" puts the result on the connected pedal without saving it.
+- **Organize…** (both pedals, in the preset list) reorders slots, for example for a setlist. Drag
+  rows, use the arrows or Alt+Up/Down, or swap two; Apply lists every slot change and asks first.
+  The slots that change are backed up first, then each is written and read back; it stops at the
+  first failure and says which slots were already written. Not available while the loaded preset
+  has unsaved edits.
 - **Signal chain.** A pedalboard of blocks coloured by category, each with a gear drawing, an LED
   bypass switch and a lit cable. Add, remove, move (drag a tile, or the arrows on touch screens)
   and change the model of a block; every change goes live to the pedal's edit buffer, and Undo and
@@ -114,6 +129,11 @@ and the drum machine.
 - **Global & EQ:** the device-wide options and the global EQ, drawn as a frequency-response graph
   with a draggable node per band.
 
+The header also has Revert (loads the slot again, dropping unsaved edits), *Copy…* (one slot over
+another, with a backup of the target and a read back) and the Tuner. The Backups tab lists the
+slot backups kept in the browser, made before each save, import, copy and restore, with Restore,
+Download and Delete.
+
 *Save…* opens ready to pick the slot, its bank role and the name, says which preset it replaces,
 and keeps a copy of that slot in the browser first (offered as a download if the save fails). *Export preset* downloads
 the loaded preset as a `.prst` that Sonicake's own app opens, and *Import preset…* stores a `.prst`
@@ -144,8 +164,7 @@ Backups, Global & EQ; Controls stays disabled here) under the same header action
   save). Copies a stored preset over another slot.
 - Backups: one preset or all 50 to a file, restore, download, import and delete backups.
 - Exports and imports presets as files: our `.json` files and the `.prst` files Sonicake's own
-  app exports, listing what changes before loading. Presets you like can be kept in a library in
-  the browser or app.
+  app exports, listing what changes before loading.
 - The same tone assistant, a tuner switch, 100 presets with a filter.
 - Loads a NAM capture (`.nam`) into a captured-profile slot, a WAV into a user IR slot, and
   searches and installs from TONE3000 in one go; comments on those slots stay in the browser.
@@ -245,10 +264,10 @@ cannot share it with the editor).
    Then ask Claude Code something like "make the Pocket Master sound like the Black Album".
 
 The tools are the tone assistant's: for the Pocket Master `get_preset`, `list_presets`,
-`list_models`, `edit_preset`, `undo_edit`, `revert_preset`, `select_preset`, the saved-tone tools
-and `save_preset`; for the Matribox II Pro the same set with a `matribox_` prefix plus
-`matribox_build_tone`; `which_pedal` says which one is connected. With no pedal connected they
-answer with an error saying so.
+`list_models`, `edit_preset`, `undo_edit`, `revert_preset`, `select_preset` and `save_preset`; for the Matribox II Pro the same set with a `matribox_` prefix
+plus `matribox_build_tone`; `which_pedal` says which one is connected. With no pedal connected they
+answer with an error saying so. `convert_preset` needs no pedal: it converts a preset file of one
+pedal to the other offline and returns the converted file and the report.
 
 **Security model.** The server listens on 127.0.0.1 only, never on the network. Every request
 needs the bearer token (256 random bits, made when you first turn the connection on, kept in the
@@ -289,7 +308,7 @@ Tools: `get_preset`, `list_presets`, `list_models`, `edit_preset`,
 `export_preset`, `list_preset_files`, `import_preset`, `load_ir`, `load_nam`,
 `tone3000_login`, `search_tone3000`, `install_tone`, `rename_slot`, `delete_slot`,
 `copy_preset`, `set_tuner`, `backup_all_presets`,
-`get_global_settings`, `set_global_settings`.
+`get_global_settings`, `set_global_settings`, `convert_preset`.
 
 - Blocks, parameters and models are named as on the pedal; user IRs and
   captured profiles go by the names of the files you loaded. The server
