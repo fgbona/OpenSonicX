@@ -141,7 +141,7 @@ test('the dock has real tabs: one panel at a time, arrow keys move, the open tab
   await page.setViewportSize({ width: 1440, height: 900 });
   await connectMatribox(page);
   const tabs = page.getByRole('tablist', { name: 'Workstation dock' });
-  await expect(tabs.getByRole('tab')).toHaveText(['Clones & IRs', 'Controls', 'AI', 'Backups', 'Global & EQ']);
+  await expect(tabs.getByRole('tab')).toHaveText(['Clones & IRs', 'Controls', 'AI', 'Backups', 'Global & EQ', 'MIDI']);
   // Folded at first: the chain and the block get the room.
   await expect(page.getByRole('tabpanel')).toHaveCount(0);
   await tabs.getByRole('tab', { name: 'Clones & IRs' }).click();

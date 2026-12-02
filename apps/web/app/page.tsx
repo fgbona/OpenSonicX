@@ -29,6 +29,7 @@ import { AiConnectionPanel } from '@/components/AiConnectionPanel';
 import { useAiAgent } from '@/lib/aiBridge';
 import { SITE_TITLE } from '@/lib/seo';
 import { usePocketDevice } from '@/lib/workstation/useDevice';
+import { MidiPanel } from '@/components/MidiPanel';
 import { Dock, type DockTab } from '@/components/workstation/Dock';
 
 const STEPS = ['empty.step1', 'empty.step2'] as const;
@@ -242,6 +243,7 @@ export default function EditorPage() {
             />
           ),
         },
+        { id: 'ws-midi', label: 'ws.rack.midi', content: <MidiPanel pedal={pocketPedal} /> },
       ]
     : [{ id: 'ws-backups', label: 'ws.rack.backups', content: backups }];
   return (

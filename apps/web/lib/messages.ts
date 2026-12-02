@@ -3,10 +3,12 @@
  * Placeholders are {name}; both languages must use the same ones (test/i18n.test.ts).
  * Protocol details from @pocket-master/core (SysEx labels, decoder errors) stay in English.
  */
+import { midiEn, midiPt } from './midiMessages.ts';
 import { siteEn, sitePt } from './siteMessages.ts';
 
 export const en = {
   ...siteEn,
+  ...midiEn,
   'ws.sync.offline': 'No pedal',
   'ws.sync.reading': 'Reading from the pedal…',
   'ws.sync.writing': 'Sending to the pedal…',
@@ -786,6 +788,7 @@ export type MessageKey = keyof typeof en;
 
 export const pt: Record<MessageKey, string> = {
   ...sitePt,
+  ...midiPt,
   'ws.sync.offline': 'Sem pedal',
   'ws.sync.reading': 'Lendo do pedal…',
   'ws.sync.writing': 'Enviando ao pedal…',
