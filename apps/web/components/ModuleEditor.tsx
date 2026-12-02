@@ -21,7 +21,7 @@ import {
   type Preset,
 } from '@pocket-master/core';
 import { Knob } from './Knob';
-import { pmRigCategory, rigIconSpec } from '@/lib/rigIcon';
+import { pmRigCategory, pmRigId, rigIconSpec } from '@/lib/rigIcon';
 import { RigIcon } from './rig/RigIcon';
 import { DirtyMark } from './workstation/DirtyMark';
 import { AmpDecor } from './AmpDecor';
@@ -31,7 +31,7 @@ import { gearHex, pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { ampSkin, hasTube } from '@/lib/ampSkins';
 import { ModuleIcon } from './ModuleIcon';
 import { useI18n } from './I18n';
-import { blockIconKey, modelValue, parseModelValue, profileChoices } from '@/lib/ampChoices';
+import { modelValue, parseModelValue, profileChoices } from '@/lib/ampChoices';
 
 interface Props {
   preset: Preset;
@@ -86,7 +86,15 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
       aria-label={t('editor.aria', { block: block.label })}
     >
       <header className="editor-head">
-        <ModuleIcon blockKey={blockIconKey(block.key, preset.ampMode)} size={36} />
+        {clone ? (
+          // The same drawing as the chain tile, from the same state.
+          <RigIcon
+            spec={rigIconSpec(pmRigCategory(block, preset.ampMode), pmRigId(block, preset.ampMode), block.params.length, block.model, gearHex(modelInfo(block.key, block.model)?.basedOn))}
+            size={36}
+          />
+        ) : (
+          <ModuleIcon blockKey={block.key} size={36} />
+        )}
         <span className="editor-label">{block.label}</span>
         {editable && block.key === 'amp' ? (
           <ModelPicker
@@ -166,7 +174,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
             {block.key !== 'amp' && (
               <div className="ws-face-visual">
                 <RigIcon
-                  spec={rigIconSpec(pmRigCategory(block, preset.ampMode), `${block.key}:${block.code}`, block.params.length, block.model, gearHex(modelInfo(block.key, block.model)?.basedOn))}
+                  spec={rigIconSpec(pmRigCategory(block, preset.ampMode), pmRigId(block, preset.ampMode), block.params.length, block.model, gearHex(modelInfo(block.key, block.model)?.basedOn))}
                   size={96}
                 />
                 <span className="ws-face-model">{shown}</span>

@@ -611,7 +611,8 @@ test('capture mode: the unit switches the AMP, the picker names the capture and 
   const picker = amp(page).locator('.picker-button');
   await expect(picker).toContainText('Randall SA');
   await expect(picker).not.toContainText('clone:');
-  await expect(amp(page).locator('.editor-head svg.module-icon path[d="M12 13V9h29v19h-4"]')).toHaveCount(1); // the capture icon
+  await expect(amp(page).locator('.editor-head svg.rig-icon[data-category="clone"]')).toHaveCount(1); // the capture icon, as on the tile
+  await expect(page.locator('.tile.block-amp svg.rig-icon[data-category="clone"]')).toHaveCount(1);
   await picker.click();
   await expect(page.getByRole('option', { name: /Randall SA/ })).toHaveAttribute('aria-selected', 'true');
   expect(pedal.writes).toEqual([]);
@@ -628,6 +629,9 @@ test('capture mode: the unit switches the AMP, the picker names the capture and 
   await expect.poll(() => payloads().slice(before)[0]).toBe('11 49 09 00 00 00 01 00 00 00');
   await expect.poll(() => payloads().slice(before)[1]).toBe('11 47 09 00 00 00 09 00 00 00 00 00 00 07');
   await expect.poll(() => onUnit(pedal).ampMode).toBe('clone');
+  expect(ampOnUnit(pedal).code).toBe(0x0f000000); // the unit echoes its own code for capture 1
+  await settle(page);
+  await expect(page.locator('p.alert')).toHaveCount(0); // no "the unit did not take it" banner
   // A capture knob is the same 11 48 frame, in module 9.
   const knobs = payloads().length;
   const slider = amp(page).getByRole('slider').first();

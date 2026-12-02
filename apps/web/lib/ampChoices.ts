@@ -30,8 +30,3 @@ export function parseModelValue(value: string): { code: number; clone: boolean }
   const match = /^(amp|clone):([0-9a-f]+)$/.exec(value);
   return match ? { code: parseInt(match[2]!, 16), clone: match[1] === 'clone' } : null;
 }
-
-/** The icon key of a block's header: the AMP drawn as a capture while it holds one. */
-export function blockIconKey(blockKey: string, ampMode: 'normal' | 'clone'): string {
-  return blockKey === 'amp' && ampMode === 'clone' ? 'clone' : blockKey;
-}

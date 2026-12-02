@@ -295,7 +295,7 @@ function Tag({ spec, text }: { spec: RigIconSpec; text: string }) {
 export function RigIcon({ spec, size = 64, tag }: { spec: RigIconSpec; size?: number; tag?: string }) {
   const Draw = DRAW[spec.category];
   return (
-    <svg className="rig-icon" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <svg className="rig-icon" data-category={spec.category} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <Draw spec={spec} tag={tag !== undefined} />
       {tag && <Tag spec={spec} text={tag} />}
     </svg>

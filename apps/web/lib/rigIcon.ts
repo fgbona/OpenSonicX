@@ -168,3 +168,12 @@ export function textOn(hex: string): '#000000' | '#ffffff' {
 
 /** Every paint a drawing can take, for checks. */
 export const RIG_PAINTS: readonly string[] = [...PEDAL_PAINT, ...TOLEX];
+
+/**
+ * The id a block's drawing is picked by. The AMP in capture mode is told by its slot (low 24 bits),
+ * since the edit buffer reports 0x0F00000N where the editor sent the catalog's 0x07000000: the
+ * drawing must not change between the optimistic state and the read-back.
+ */
+export function pmRigId(block: { readonly key: string; readonly code: number }, ampMode: 'normal' | 'clone'): string {
+  return block.key === 'amp' && ampMode === 'clone' ? `amp:clone:${block.code & 0xffffff}` : `${block.key}:${block.code}`;
+}

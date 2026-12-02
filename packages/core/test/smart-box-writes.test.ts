@@ -194,6 +194,18 @@ test('only the Smart Box Sync/Trail switches not checked on the unit are unconfi
   assert.equal(isUnconfirmedParam(undefined, 'dly', ANALOG, spec('dly', ANALOG, 'Sync')), false);
 });
 
+test('a capture the unit reports as 0x0F00000N is the capture the editor sent as 0x07000000', () => {
+  const before = decodePreset(new FakePedal({ smartBox: true }).editBuffer, 'smart-box');
+  const pick: Edit = { kind: 'model', module: 3, code: 0x07000000, clone: true };
+  const echoed = (code: number) => {
+    const after = applyEdit(before, pick);
+    return { ...after, chain: after.chain.map((b) => (b.module === 3 ? { ...b, code } : b)) };
+  };
+  assert.deepEqual(editsNotTaken(echoed(0x0f000000), [pick]), [], 'capture 1 echoed as 0x0F000000');
+  assert.deepEqual(editsNotTaken(echoed(0x0f000001), [pick]), [pick], 'another capture is still not taken');
+  assert.deepEqual(editsNotTaken(echoed(0x07000003), [{ ...pick, clone: false }]), [{ ...pick, clone: false }], 'a normal amp is compared whole');
+});
+
 test('editsNotTaken names what the read-back edit buffer does not hold', () => {
   const before = decodePreset(new FakePedal({ smartBox: true }).editBuffer, 'smart-box');
   const dly = before.chain.find((b) => b.module === 7)!;

@@ -171,7 +171,8 @@ export class FakePedal implements Pedal {
     } else if (cmd === 0x47) {
       const module = arg(2);
       const code = arg(10);
-      v.setUint32(recordAt(this.editBuffer, TAG.EFFECTS) + 4 * module, code, true);
+      // Like the unit: a capture (module 9) is reported as 0x0F00000N, whatever code was sent.
+      v.setUint32(recordAt(this.editBuffer, TAG.EFFECTS) + 4 * module, module === CLONE_MODULE ? ((code & 0xffffff) | 0x0f000000) >>> 0 : code, true);
       const model = module === CLONE_MODULE ? findCloneModel(code) : findModel(blockByModule(module)!.key, code, catalogFor(this.options.smartBox ? 'smart-box' : 'pocket-master'));
       const params = recordAt(this.editBuffer, TAG.PARAMS) + 32 * module;
       for (let alg = 0; alg < 8; alg++) {

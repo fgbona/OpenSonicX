@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockIconKey, profileChoices, modelValue, parseModelValue } from '../lib/ampChoices.ts';
+import { pmRigCategory, pmRigId } from '../lib/rigIcon.ts';
+import { profileChoices, modelValue, parseModelValue } from '../lib/ampChoices.ts';
 
 const slots = ['Randall SA', null, null, null, null];
 
@@ -35,8 +36,11 @@ test('a capture reported by the unit (0x0F00000N) is an option of the picker, li
   );
 });
 
-test('the AMP header uses the capture icon in capture mode only', () => {
-  assert.equal(blockIconKey('amp', 'clone'), 'clone');
-  assert.equal(blockIconKey('amp', 'normal'), 'amp');
-  assert.equal(blockIconKey('drv', 'clone'), 'drv');
+test('the AMP drawing in capture mode is the same before and after the read-back, in the tile and the header', () => {
+  const sent = { key: 'amp', code: 0x07000000, model: 'User Profile 1' };
+  const readBack = { key: 'amp', code: 0x0f000000, model: 'User Profile 1' };
+  assert.equal(pmRigCategory(sent, 'clone'), 'clone');
+  assert.equal(pmRigId(sent, 'clone'), pmRigId(readBack, 'clone'));
+  assert.notEqual(pmRigId({ ...readBack, code: 0x0f000001 }, 'clone'), pmRigId(readBack, 'clone'));
+  assert.equal(pmRigId(sent, 'normal'), 'amp:117440512');
 });
