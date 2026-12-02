@@ -6,6 +6,7 @@ import { BackupsPanel } from '@/components/BackupsPanel';
 import { ChainView } from '@/components/ChainView';
 import { SaveDialog } from '@/components/SaveDialog';
 import { CopyDialog } from '@/components/CopyDialog';
+import { SmartBoxFootswitches } from '@/components/SmartBoxFootswitches';
 import { SettingsDialog } from '@/components/SettingsDialog';
 import { PRESET_FILE_ACCEPT, usePresetFiles } from '@/components/PresetFiles';
 import { PresetActions } from '@/components/PresetActions';
@@ -84,6 +85,8 @@ export default function EditorPage() {
   );
   // The global settings are read once asked for (the ⚙ button or their tab), then kept on show.
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The Smart Box's EXP/FS jack (Controls tab) reads the settings the first time that tab opens.
+  const [controlsOpen, setControlsOpen] = useState(false);
   // The tone assistant loads and saves through the same confirmations a person sees.
   const [assistantLoad, setAssistantLoad] = useState<{ index: number; resolve: (loaded: boolean) => void } | null>(null);
   const [proposal, setProposal] = useState<{ target: number; name: string; resolve: (r: 'saved' | 'cancelled') => void } | null>(null);
@@ -181,7 +184,7 @@ export default function EditorPage() {
       />
     </>
   );
-  // The same tabs in the same order on every pedal; the Pocket Master has no Controls to show (disabled, with the reason).
+  // The same tabs in the same order on every pedal; the Pocket Master has no Controls to show (disabled, with the reason); the Smart Box's hold its footswitch blocks and EXP/FS jack.
   // Without a connected pedal only the backups show.
   const dockTabs: DockTab[] = connected
     ? [
@@ -203,7 +206,33 @@ export default function EditorPage() {
             </>
           ),
         },
-        { id: 'ws-controls', label: 'ws.rack.controls', content: null, unavailable: 'ws.controlsNone' },
+        pocketPedal === 'smart-box'
+          ? {
+              id: 'ws-controls',
+              label: 'ws.rack.controls',
+              content: (
+                <>
+                  {pm.preset?.footswitch && <SmartBoxFootswitches preset={pm.preset} editable={pm.busy === null} onEdit={pm.edit} />}
+                  <SettingsDialog
+                    inline
+                    section="expfs"
+                    open={controlsOpen}
+                    onOpen={() => setControlsOpen(true)}
+                    firmware={pm.firmware}
+                    onClose={() => setControlsOpen(false)}
+                    exclusive={pm.exclusive}
+                    writeGlobal={pm.writeGlobal}
+                    busy={pm.busy !== null}
+                    error={pm.error}
+                    factoryReset={pm.factoryReset}
+                    onReset={pm.reconnect}
+                    pedal={pocketPedal}
+                    readback={pm.globalsReadback}
+                  />
+                </>
+              ),
+            }
+          : { id: 'ws-controls', label: 'ws.rack.controls', content: null, unavailable: 'ws.controlsNone' as const },
         ...(pm.preset
           ? [
               {
@@ -396,6 +425,7 @@ export default function EditorPage() {
                 onActive={(id) => {
                   // The settings are read the first time their tab opens.
                   if (id === 'ws-global') setSettingsOpen(true);
+                  if (id === 'ws-controls') setControlsOpen(true);
                   setDock(id);
                 }}
                 tabs={dockTabs}
