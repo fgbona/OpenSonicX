@@ -6,6 +6,8 @@ import { EditCommand } from './commands.ts';
 
 const AMP_MODULE = 3;
 const MODULE_COUNT = 9;
+const FLASH_NOTICES = [0x02, 0x03, 0x04]; // 12 1B kinds the IR and capture flows consume themselves
+const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join(' ');
 
 /** What the screen should do about a frame the pedal sent on its own. */
 export type Notification = Edit | { readonly kind: 'reread' };
@@ -21,6 +23,10 @@ export function decodeNotification(payload: Uint8Array, preset: Preset): Notific
   const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
   const command = payload[1];
 
+  // 12 44: the chain was reordered on the unit. 12 1B 01 (and any kind that is not a flash-write notice) is
+  // the unit announcing a change of its own; the layout is unconfirmed, so read the edit buffer instead.
+  if (command === EditCommand.CHAIN) return { kind: 'reread' };
+  if (command === 0x1b && !FLASH_NOTICES.includes(payload[2] ?? -1)) return { kind: 'reread' };
   if (command === EditCommand.MODEL) return { kind: 'reread' }; // the pedal applies model defaults; read them
 
   if (command === EditCommand.BLOCK_ON && payload.length >= 10) {
@@ -44,4 +50,11 @@ export function decodeNotification(payload: Uint8Array, preset: Preset): Notific
     return { kind: 'param', module, alg, value };
   }
   return null;
+}
+
+/** Debug text for a 12 44 notice, assuming the Pocket Master's 11 44 layout (nine block ids, then 09). */
+export function describeChainNotice(payload: Uint8Array): string {
+  const body = payload.subarray(2);
+  if (body.length < MODULE_COUNT + 1) return `chain notice, unexpected payload ${hex(payload)}`;
+  return `chain order ${[...body.subarray(0, MODULE_COUNT)].join(' ')} (terminator ${body[MODULE_COUNT]})`;
 }

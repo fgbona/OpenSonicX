@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseFrame } from '../src/frame.ts';
-import { decodeNotification } from '../src/notify.ts';
+import { decodeNotification, describeChainNotice } from '../src/notify.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { Reassembler } from '../src/reassembler.ts';
 import { readCapture } from './capture.ts';
@@ -56,4 +56,16 @@ test('our own commands, acknowledges, flags and malformed frames are not notific
   assert.equal(decodeNotification(Uint8Array.from([0x12, 0x48, 3, 0]), p), null, 'truncated');
   assert.equal(decodeNotification(Uint8Array.from([0x12, 0x48, 3, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0xc0, 0x7f]), p), null, 'NaN value');
   assert.equal(decodeNotification(Uint8Array.from([0x12, 0x48, 3, 0, 0, 0, 9, 0, 0, 0, 0, 0, 0x48, 0x42]), p), null, 'no such slot on the model');
+});
+
+test('a chain order change on the unit (12 44) asks for a re-read; its payload is described for the log', () => {
+  const payload = Uint8Array.from([0x12, 0x44, 1, 0, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(decodeNotification(payload, p08()), { kind: 'reread' });
+  assert.equal(describeChainNotice(payload), 'chain order 1 0 2 3 4 5 6 7 8 (terminator 9)');
+  assert.equal(describeChainNotice(Uint8Array.from([0x12, 0x44, 1, 2])), 'chain notice, unexpected payload 12 44 01 02');
+});
+
+test('12 1B 01 and unknown 12 1B kinds ask for a re-read; the flash-write notices 02/03/04 do not', () => {
+  for (const kind of [0x01, 0x00, 0x05]) assert.deepEqual(decodeNotification(Uint8Array.from([0x12, 0x1b, kind, 0, 0, 0]), p08()), { kind: 'reread' });
+  for (const kind of [0x02, 0x03, 0x04]) assert.equal(decodeNotification(Uint8Array.from([0x12, 0x1b, kind, 0, 0, 0]), p08()), null);
 });
