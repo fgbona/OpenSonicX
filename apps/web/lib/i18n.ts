@@ -59,6 +59,8 @@ const PATTERNS: ReadonlyArray<[RegExp, MessageKey]> = [
   [/^Smart Box: the unit did not load (?<want>[PF]\d\d) \(it is on (?<got>[PF]\d\d)\)\. Nothing was sent again\.$/, 'smartBox.notLoaded'],
   [/^Smart Box: (?<slot>[PF]\d\d) loaded, but the unit's edit buffer differs from the stored preset \((?<left>.*)\)\.$/s, 'smartBox.loadDiffers'],
   [/^Smart Box: the edit could not be read back \((?<reason>.*)\); press Read to see what the unit holds\.$/s, 'smartBox.noReadback'],
+  [/^Smart Box: not applied: (?<left>.*)\. The screen shows what the unit holds now; nothing was sent again\.$/s, 'smartBox.globalsNotTaken'],
+  [/^Smart Box: the unit also changed settings that were not written \((?<left>.*)\)\. The screen shows what it holds now\.$/s, 'smartBox.globalsMoved'],
   [/^saved, but (?<slot>P\d\d) differs from what was edited$/, 'error.savedDiffers'],
   [/^Smart Box: saved, but the stored (?<slot>P\d\d) differs from the edit buffer \((?<left>.*)\)\.$/s, 'smartBox.storedDiffers'],
   [/^(?<slot>P\d\d) is a backup of a (?<pedal>Smart Box|Pocket Master), not of this pedal; nothing was restored\.$/, 'smartBox.otherPedalBackup'],

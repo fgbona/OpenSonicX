@@ -1,13 +1,14 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { applyEdit, buildFrame, decodePreset, encodePreset, findModel, fromHex, presetFile, smartBoxCatalog } from '@pocket-master/core';
+import { applyEdit, buildFrame, decodeGlobals, decodePreset, encodePreset, factoryReset, findModel, fromHex, parseFrame, presetFile, smartBoxCatalog, toHex } from '@pocket-master/core';
 import { expect, loadedPreset, test } from './fixtures.ts';
 import type { SysexPedal } from './sysex-pedal.ts';
 
-/** A Smart Box plugged in (firmware V1.0.6 shape): live edits, chain, volume, loads, save, copy, Organize, import; the rest blocked. */
+/** A Smart Box plugged in (firmware V1.0.6 shape): live edits, chain, volume, BPM, footswitches, settings, EXP/FS, tuner, loads, save, copy, Organize, import; the rest blocked. */
 test.use({ plugged: ['Smart Box'] });
 
-const BLOCKED = 'Smart Box: live edits, save, rename, copy, chain order, volume, Organize and import enabled for testing; settings, tuner, IR and capture slots and the rest still blocked.';
+const BLOCKED =
+  'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize and import enabled for testing; IR and capture slots, factory reset and the rest still blocked.';
 const EDIT_BUFFER = 0x41;
 const NAMES = 0x40;
 const STORED = 0x4f;
@@ -134,12 +135,9 @@ test('a preset load that lands elsewhere is named', async ({ page, pedal }) => {
   expect(pedal.writes).toHaveLength(1);
 });
 
-test('the tuner, the settings and the unconfirmed switches stay disabled with the reason', async ({ page, pedal }) => {
+test('the unconfirmed switches stay disabled with the reason; save, copy and Organize are enabled', async ({ page, pedal }) => {
   await open(page, pedal);
-  const tuner = page.getByRole('button', { name: 'Tuner', exact: true });
-  await expect(tuner).toBeDisabled();
-  await expect(tuner).toHaveAttribute('title', BLOCKED);
-  for (const name of ['Save…', 'Copy…', 'Organize…']) await expect(page.getByRole('button', { name, exact: true })).toBeEnabled();
+  for (const name of ['Save…', 'Copy…', 'Organize…', 'Tuner']) await expect(page.getByRole('button', { name, exact: true })).toBeEnabled();
   await expect(page.getByRole('slider', { name: 'Volume' })).not.toHaveAttribute('aria-disabled', 'true');
   // The simulated preset's DLY is Flash: its Sync and Trail are not confirmed on the unit.
   await page.getByRole('button', { name: /^Edit DLY:/ }).click();
@@ -147,6 +145,123 @@ test('the tuner, the settings and the unconfirmed switches stay disabled with th
   await expect(sync).toBeDisabled();
   await expect(sync).toHaveAttribute('title', /not confirmed on the unit/);
   expect(pedal.writes).toEqual([]);
+});
+
+/** The payload of a frame the unit received, as hex (the wire splits every byte into two nibbles). */
+const payloadOf = (frame: string) => toHex(parseFrame(fromHex(frame)).payload);
+const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+const settings = (page: Page) => page.getByRole('region', { name: 'Global options' });
+const openSettings = async (page: Page) => {
+  await page.getByRole('button', { name: 'Global options', exact: true }).click();
+  await expect(settings(page).getByRole('slider', { name: 'Master' })).toBeVisible();
+};
+
+test('the tuner sends the Control Change 58 on and off and nothing else', async ({ page, pedal }) => {
+  await open(page, pedal);
+  const tuner = page.getByRole('button', { name: 'Tuner', exact: true });
+  await tuner.click();
+  await expect(tuner).toHaveAttribute('aria-pressed', 'true');
+  await tuner.click();
+  await expect(tuner).toHaveAttribute('aria-pressed', 'false');
+  expect(pedal.controls).toEqual(['B0 3A 7F', 'B0 3A 00']);
+  expect(pedal.writes).toEqual(['B0 3A 7F', 'B0 3A 00']);
+});
+
+test('the preset BPM is sent and read back; a BPM the unit kept is named', async ({ page, pedal }) => {
+  await open(page, pedal);
+  const bpm = page.getByRole('slider', { name: 'BPM' });
+  const before = Number(await bpm.getAttribute('aria-valuenow'));
+  const reads = pedal.reads.length;
+  await bpm.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(bpm).toHaveAttribute('aria-valuenow', String(before + 1));
+  await expect.poll(() => readBacks(pedal, reads)).toBeGreaterThan(0);
+  expect(onUnit(pedal).bpm).toBe(before + 1);
+  await expect(page.locator('p.alert')).toHaveCount(0);
+  // A unit that acknowledges the write but keeps its BPM (as the Pocket Master's does).
+  pedal.pedal.options.ignores = 0x42;
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('p.alert').first()).toContainText('Smart Box: the unit did not take preset BPM.');
+  await expect(bpm).toHaveAttribute('aria-valuenow', String(before + 1));
+});
+
+test('a block is put on a footswitch and read back; a footswitch write the unit ignored is named', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await page.getByRole('button', { name: /^Edit DRV:/ }).click();
+  const fs1 = page.getByRole('button', { name: 'FS1 toggles DRV' });
+  await expect(fs1).toHaveAttribute('aria-pressed', 'false');
+  const reads = pedal.reads.length;
+  await fs1.click();
+  await expect(fs1).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => readBacks(pedal, reads)).toBeGreaterThan(0);
+  expect(onUnit(pedal).footswitch).toEqual({ fs1: 1 << 2, fs2: 0 });
+  await expect(page.locator('p.alert')).toHaveCount(0);
+  // The unit acknowledges the next write and keeps its masks.
+  pedal.pedal.options.ignores = 0x4d;
+  await page.getByRole('button', { name: /^Edit DLY:/ }).click();
+  const fs2 = page.getByRole('button', { name: 'FS2 toggles DLY' });
+  await fs2.click();
+  await expect(page.locator('p.alert').first()).toContainText('Smart Box: the unit did not take DLY FS2.');
+  await expect(fs2).toHaveAttribute('aria-pressed', 'false');
+  expect(onUnit(pedal).footswitch).toEqual({ fs1: 1 << 2, fs2: 0 });
+});
+
+test('Global options: a setting is written and read back, a setting the unit kept is named, and there is no factory reset', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openSettings(page);
+  const region = settings(page);
+  await expect(region.getByText('Factory reset')).toHaveCount(0);
+  await expect(region.getByRole('button', { name: /reset/i })).toHaveCount(0);
+  const master = region.getByRole('slider', { name: 'Master' });
+  await expect(master).toHaveAttribute('aria-valuenow', '60');
+  const reads = pedal.reads.length;
+  await master.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(master).toHaveAttribute('aria-valuenow', '61');
+  // Before the write the editor reads the settings, after it once more, and compares every record.
+  await expect.poll(() => pedal.reads.slice(reads).filter((k) => k === 0x10).length).toBeGreaterThanOrEqual(2);
+  expect(decodeGlobals(pedal.globals)!.masterVolume).toBe(61);
+  await expect(page.locator('p.alert')).toHaveCount(0);
+  // Backlight is 0..10 on the Smart Box (the unit reports 5).
+  const backlight = region.getByRole('slider', { name: 'Backlight' });
+  await expect(backlight).toHaveAttribute('aria-valuemax', '10');
+  await expect(backlight).toHaveAttribute('aria-valuenow', '5');
+  // A setting the unit acknowledges but keeps.
+  pedal.ignoresGlobals = true;
+  await master.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('p.alert').first()).toContainText('Smart Box: not applied: Master.');
+  await expect(master).toHaveAttribute('aria-valuenow', '61'); // the dialog read the unit again
+  expect(pedal.writes.filter((w) => hex(factoryReset()) === w)).toEqual([]);
+});
+
+test('Global options: USB recording and re-amp are written as settings 11 11, each read back', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openSettings(page);
+  const region = settings(page);
+  await region.getByRole('radio', { name: 'Dry', exact: true }).click();
+  await expect.poll(() => decodeGlobals(pedal.globals)!.mode).toBe(0);
+  await region.getByRole('radiogroup', { name: 'Re-amp' }).getByRole('radio', { name: 'On' }).click();
+  await expect.poll(() => decodeGlobals(pedal.globals)!.reamp).toBe(1);
+  await expect(page.locator('p.alert')).toHaveCount(0);
+  // Exactly two writes went out, both settings; nothing else, no reset.
+  await expect.poll(() => pedal.writes.length).toBe(2);
+  expect(pedal.writes.every((w) => payloadOf(w).startsWith('11 11 '))).toBe(true);
+  expect(pedal.writes).not.toContain(hex(factoryReset()));
+});
+
+test('EXP/FS: the type is read back, the target is sent and not read back', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openSettings(page);
+  const region = settings(page);
+  await region.getByRole('radio', { name: 'Dual FS' }).click();
+  await expect.poll(() => decodeGlobals(pedal.globals)!.expFsType).toBe(2);
+  await region.getByLabel('Function 1').selectOption({ label: 'Tuner' });
+  await region.getByLabel('Function 2').selectOption({ label: 'DLY' });
+  await expect.poll(() => pedal.targets.length).toBe(2);
+  expect(pedal.targets.map(payloadOf)).toEqual(['11 16 02 11', '11 16 04 0A']);
+  await expect(region.getByText(/does not report the EXP\/FS targets/)).toBeVisible();
+  await expect(page.locator('p.alert')).toHaveCount(0);
 });
 
 test('a save backs the target up first, writes it and reads the names and the stored slot back', async ({ page, pedal }) => {
@@ -283,6 +398,20 @@ test.describe('in Portuguese', () => {
     await dialog.getByLabel('Nome').fill('SB SCRATCH');
     await dialog.getByRole('button', { name: 'Salvar em P50' }).click();
     await expect(page.getByText('Gravado, mas o P50 difere do que foi editado. A tela mostra o que a pedaleira tem agora.').first()).toBeVisible();
+  });
+});
+
+test.describe('settings in Portuguese', () => {
+  test.use({ locale: 'pt-BR' });
+  test('a setting the unit kept is named as not applied', async ({ page, pedal }) => {
+    await open(page, pedal);
+    await page.getByRole('button', { name: 'Opções globais', exact: true }).click();
+    const master = page.getByRole('region', { name: 'Opções globais' }).getByRole('slider', { name: 'Master' });
+    await expect(master).toBeVisible();
+    pedal.ignoresGlobals = true;
+    await master.focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('p.alert').first()).toContainText('Smart Box: não aplicado: Master.');
   });
 });
 

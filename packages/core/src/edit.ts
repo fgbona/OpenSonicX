@@ -1,11 +1,12 @@
 import { blockByModule, catalogFor, findCloneModel, findModel, CLONE_MODULE, type ModelSpec } from './catalog.ts';
-import { setAmpMode, selectModel, setBlockOn, setChain, setParam, validateChain } from './commands.ts';
+import { setAmpMode, selectModel, setBlockOn, setChain, setFootswitch, setParam, validateChain, type Footswitch } from './commands.ts';
 import { modelOf, toParam, type Block, type Preset } from './dump.ts';
-import { setPresetVolume } from './slots.ts';
+import { BPM_RANGE, setPresetBpm, setPresetVolume } from './slots.ts';
 
 const AMP_MODULE = 3;
 const IR_MODULE = 4;
 const NR_MODULE = 0;
+const FOOTSWITCH_MODULES = 9;
 
 /** One change to the edit buffer. Values are already encoded (see encodeValue). */
 export type Edit =
@@ -14,7 +15,24 @@ export type Edit =
   /** `clone` selects a captured amp profile; only used to restore a preset that had one. */
   | { readonly kind: 'model'; readonly module: number; readonly code: number; readonly clone?: boolean }
   | { readonly kind: 'chain'; readonly order: readonly number[] }
-  | { readonly kind: 'volume'; readonly value: number };
+  | { readonly kind: 'volume'; readonly value: number }
+  /** The preset's BPM, 40..260. Smart Box only: the Pocket Master's unit ignores it. */
+  | { readonly kind: 'bpm'; readonly value: number }
+  /** Puts a block on one footswitch or takes it off. Smart Box only. */
+  | { readonly kind: 'footswitch'; readonly footswitch: Footswitch; readonly module: number; readonly on: boolean };
+
+/** True when `module` is on `footswitch` in the preset's masks (false when the preset has none). */
+export function onFootswitch(preset: Preset, footswitch: Footswitch, module: number): boolean {
+  return (((preset.footswitch?.[footswitch] ?? 0) >>> module) & 1) === 1;
+}
+
+function withFootswitch(preset: Preset, edit: Extract<Edit, { kind: 'footswitch' }>): Preset {
+  setFootswitch(edit.footswitch, edit.module, edit.on); // validates module 0..8
+  const masks = preset.footswitch ?? { fs1: 0, fs2: 0 };
+  const bit = 1 << edit.module;
+  const mask = edit.on ? masks[edit.footswitch] | bit : masks[edit.footswitch] & ~bit;
+  return { ...preset, footswitch: { ...masks, [edit.footswitch]: mask >>> 0 } };
+}
 
 /** The preset after an edit, as the pedal will hold it. Returns a new object; the input is not changed. */
 export function applyEdit(preset: Preset, edit: Edit): Preset {
@@ -22,6 +40,11 @@ export function applyEdit(preset: Preset, edit: Edit): Preset {
     case 'volume':
       setPresetVolume(edit.value); // validates 0..100
       return { ...preset, volume: edit.value };
+    case 'bpm':
+      setPresetBpm(edit.value); // validates 40..260
+      return { ...preset, bpm: edit.value };
+    case 'footswitch':
+      return withFootswitch(preset, edit);
     case 'chain': {
       validateChain(edit.order);
       const byModule = new Map(preset.chain.map((b) => [b.module, b]));
@@ -62,6 +85,10 @@ export function editToCommands(preset: Preset, edit: Edit): Uint8Array[] {
   switch (edit.kind) {
     case 'volume':
       return [setPresetVolume(edit.value)];
+    case 'bpm':
+      return [setPresetBpm(edit.value)];
+    case 'footswitch':
+      return [setFootswitch(edit.footswitch, edit.module, edit.on)];
     case 'chain':
       return [setChain(edit.order)];
     case 'on':
@@ -112,6 +139,18 @@ export function diffPresets(from: Preset, to: Preset): Edit[] {
     }
   }
   if (to.volume !== null && to.volume !== from.volume) edits.push({ kind: 'volume', value: to.volume });
+  // BPM and footswitches are Smart Box only: the Pocket Master's unit ignores them, so a diff never asks for them there.
+  if (to.pedal === 'smart-box') {
+    if (to.bpm !== null && from.bpm !== null && to.bpm !== from.bpm && to.bpm >= BPM_RANGE.min && to.bpm <= BPM_RANGE.max) edits.push({ kind: 'bpm', value: to.bpm });
+    if (to.footswitch && from.footswitch) {
+      for (const fs of ['fs1', 'fs2'] as const) {
+        for (let module = 0; module < FOOTSWITCH_MODULES; module++) {
+          const want = onFootswitch(to, fs, module);
+          if (want !== onFootswitch(from, fs, module)) edits.push({ kind: 'footswitch', footswitch: fs, module, on: want });
+        }
+      }
+    }
+  }
   return edits;
 }
 
@@ -126,6 +165,10 @@ export function describeEdits(left: readonly Edit[], target: Preset): string {
         return 'chain order';
       case 'volume':
         return 'preset volume';
+      case 'bpm':
+        return 'preset BPM';
+      case 'footswitch':
+        return `${labelOf(e.module)} ${e.footswitch.toUpperCase()}`;
       case 'model':
         return `${labelOf(e.module)} model`;
       case 'on':
@@ -153,6 +196,10 @@ export function editsNotTaken(readback: Preset, edits: readonly Edit[]): Edit[] 
         return e.order.some((m, i) => readback.chain[i]?.module !== m);
       case 'volume':
         return readback.volume !== e.value;
+      case 'bpm':
+        return readback.bpm !== e.value;
+      case 'footswitch':
+        return onFootswitch(readback, e.footswitch, e.module) !== e.on;
       case 'on':
         return readback.chain.find((b) => b.module === e.module)?.on !== e.on;
       case 'model':

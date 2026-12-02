@@ -1,12 +1,13 @@
 'use client';
 
-import type { Edit, Preset } from '@pocket-master/core';
+import { BPM_RANGE, type Edit, type Preset } from '@pocket-master/core';
 import { Knob } from './Knob';
 import { useI18n } from './I18n';
 
 /**
- * Preset volume as a knob. The dump's 0x2002 record (SonicMaster calls it BPM) is not shown:
- * the unit displays no such value and ignores every write tried (see core slots.ts).
+ * Preset volume as a knob, and on the Smart Box the preset's BPM (the dump's 0x2002 record, written
+ * by `11 42 02` and read back). The Pocket Master's unit ignores every BPM write tried (core slots.ts),
+ * so it shows no BPM.
  */
 export function PresetFields({ preset, editable, onEdit }: { preset: Preset; editable: boolean; onEdit: (edit: Edit) => void }) {
   const { t } = useI18n();
@@ -22,6 +23,18 @@ export function PresetFields({ preset, editable, onEdit }: { preset: Preset; edi
           defaultValue={75}
           disabled={!editable}
           onChange={(value) => onEdit({ kind: 'volume', value })}
+        />
+      )}
+      {preset.pedal === 'smart-box' && preset.bpm !== null && (
+        <Knob
+          label={t('preset.bpm')}
+          value={Math.min(Math.max(preset.bpm, BPM_RANGE.min), BPM_RANGE.max)}
+          min={BPM_RANGE.min}
+          max={BPM_RANGE.max}
+          display={String(preset.bpm)}
+          defaultValue={120}
+          disabled={!editable}
+          onChange={(value) => onEdit({ kind: 'bpm', value: Math.round(value) })}
         />
       )}
     </section>

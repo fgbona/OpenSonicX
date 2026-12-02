@@ -26,6 +26,31 @@ const f32 = (v: number) => {
 };
 const set = (command: number, ...args: number[]) => buildFrame([MessageType.SET, command, ...args]);
 
+/** Second payload byte of the per-block footswitch assignment. Not an EditCommand: only the Smart Box may send it. */
+export const FOOTSWITCH_COMMAND = 0x4d;
+export type Footswitch = 'fs1' | 'fs2';
+
+/**
+ * Adds a block to, or removes it from, one footswitch: `11 4D <switch> <module> <on>`, switch 0 for
+ * FS1 and 1 for FS2, module 0..8 (module 9 is the amp-mode switch and never goes here). It toggles one
+ * membership. Protocol from SonicMaster (MIT); firmware V1.3.3 of the Pocket Master ignores it, so
+ * only the Smart Box's allowlist lets it out and it is read back from the edit buffer's record 0x0003.
+ */
+export function setFootswitch(footswitch: Footswitch, module: number, on: boolean): Uint8Array {
+  if (!Number.isInteger(module) || module < 0 || module >= MODULE_COUNT) throw new Error(`module must be 0..${MODULE_COUNT - 1}`);
+  return set(FOOTSWITCH_COMMAND, footswitch === 'fs2' ? 1 : 0, module, on ? 1 : 0);
+}
+
+/** True for a well-formed `11 4D` frame; the link takes it as an edit only when the pedal's allowlist lists it. */
+export function isFootswitchWrite(sysex: Uint8Array): boolean {
+  try {
+    const f = parseFrame(sysex);
+    return f.crcOk && f.total === 1 && f.payload[0] === MessageType.SET && f.payload[1] === FOOTSWITCH_COMMAND && f.payload.length === 5;
+  } catch {
+    return false;
+  }
+}
+
 export function setBlockOn(module: number, on: boolean): Uint8Array {
   return set(EditCommand.BLOCK_ON, ...u32(module), ...u32(on ? 1 : 0));
 }
@@ -93,6 +118,7 @@ export function editKey(sysex: Uint8Array): string {
   if (isGlobalWrite(payload)) return payload[1] === 0x11 ? `global:${payload[2]}:${payload[3]}` : `target:${payload[1]}:${payload[2]}`;
   // 11 42 <field>: field 1 is the preset volume, 2 the BPM; each has its own key.
   if (command === EditCommand.PRESET_FIELD) return `field:${payload[2]}`;
+  if (command === FOOTSWITCH_COMMAND) return `footswitch:${payload[2]}:${payload[3]}`;
   const module = view.getUint32(2, true);
   return command === EditCommand.PARAM ? `${command}:${module}:${view.getUint32(6, true)}` : `${command}:${module}`;
 }

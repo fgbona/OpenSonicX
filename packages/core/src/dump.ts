@@ -8,6 +8,9 @@ import { toHex } from './hex.ts';
  *   record = uint16 tag, uint16 length, data. A group is a record whose data are records.
  */
 const Tag = { VOLUME: 0x2001, BPM: 0x2002, STATES: 0x3001, CHAIN: 0x3002, EFFECTS: 0x3003, PARAMS: 0x3004 } as const;
+/** The top-level record holding the two footswitch masks (u32 FS1, u32 FS2; bit n = module n), 8 bytes. */
+const FOOTSWITCH_RECORD = 0x0003;
+const FOOTSWITCH_SIZE = 8;
 const REQUIRED = [Tag.STATES, Tag.CHAIN, Tag.EFFECTS, Tag.PARAMS];
 /** Smallest record sizes the decoder reads: mask, 9 chain bytes, 10 codes, 10 x 8 floats. */
 const MIN_SIZE: ReadonlyMap<number, number> = new Map([
@@ -47,6 +50,11 @@ export interface Block {
   readonly params: readonly Param[];
 }
 
+export interface Footswitches {
+  readonly fs1: number;
+  readonly fs2: number;
+}
+
 export interface Preset {
   readonly volume: number | null;
   /** Tempo, 40..260; null when the dump has no BPM record. */
@@ -54,6 +62,11 @@ export interface Preset {
   readonly ampMode: 'normal' | 'clone';
   /** Blocks in signal-chain order. */
   readonly chain: readonly Block[];
+  /**
+   * Which blocks each footswitch toggles, as bit masks over modules 0..8 (bit n = module n). Read only
+   * from a Smart Box dump that has the record; the Pocket Master ignores the footswitch writes.
+   */
+  readonly footswitch?: Footswitches;
   /** Set for a Smart Box preset, whose models come from its own catalog; absent for the Pocket Master. */
   readonly pedal?: 'smart-box';
 }
@@ -63,7 +76,7 @@ export function decodePreset(payload: Uint8Array, pedal: PocketPedal = 'pocket-m
   if (payload[0] !== MessageType.GET || payload[1] !== Query.EDIT_BUFFER || payload.length < 6) {
     throw new Error('not an edit-buffer dump (expected payload 12 41 …)');
   }
-  const { tags } = readDump(payload);
+  const { tags, groups } = readDump(payload);
   const missing = REQUIRED.filter((t) => !tags.has(t));
   if (missing.length > 0) {
     throw new Error(`edit-buffer dump is missing records ${missing.map((t) => `0x${t.toString(16)}`).join(', ')}`);
@@ -99,7 +112,9 @@ export function decodePreset(payload: Uint8Array, pedal: PocketPedal = 'pocket-m
       params: decodeParams(model, params, source),
     };
   });
-  return { volume, bpm, ampMode, chain, ...(pedal === 'smart-box' ? { pedal } : {}) };
+  const switches = groups.get(FOOTSWITCH_RECORD);
+  const footswitch = pedal === 'smart-box' && switches && switches.length >= FOOTSWITCH_SIZE ? { fs1: dataView(switches).getUint32(0, true), fs2: dataView(switches).getUint32(4, true) } : undefined;
+  return { volume, bpm, ampMode, chain, ...(footswitch ? { footswitch } : {}), ...(pedal === 'smart-box' ? { pedal } : {}) };
 }
 
 function decodeParams(model: ModelSpec | undefined, view: DataView, module: number): Param[] {
