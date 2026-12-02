@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isUnconfirmedParam, findModel, smartBoxCatalog } from '../src/catalog.ts';
+import { smartBoxCatalog } from '../src/catalog.ts';
 import { profileClearBlob, profileRenameBlob } from '../src/clo/codec.ts';
 import { selectModel, setAmpMode, setBlockOn, setChain, setFootswitch, setParam } from '../src/commands.ts';
 import { decodePreset } from '../src/dump.ts';
@@ -179,19 +179,20 @@ test('the Pocket Master link is unchanged: no allowlist, its own guards only', a
   link.close();
 });
 
-test('only the Smart Box Sync/Trail switches not checked on the unit are unconfirmed', () => {
-  const spec = (key: string, code: number, name: string) => findModel(key, code, smartBoxCatalog)!.params.find((p) => p.name === name)!;
-  const ANALOG = 0x0b000014;
-  const SWEEP = 0x0b000006;
-  const HALL = 0x0c000001;
-  assert.ok(isUnconfirmedParam('smart-box', 'dly', ANALOG, spec('dly', ANALOG, 'Sync')));
-  assert.ok(isUnconfirmedParam('smart-box', 'dly', ANALOG, spec('dly', ANALOG, 'Trail')));
-  assert.ok(isUnconfirmedParam('smart-box', 'dly', SMART_BOX_DLY, spec('dly', SMART_BOX_DLY, 'Trail')));
-  assert.equal(isUnconfirmedParam('smart-box', 'dly', SWEEP, spec('dly', SWEEP, 'Trail')), false);
-  assert.equal(isUnconfirmedParam('smart-box', 'dly', SWEEP, spec('dly', SWEEP, 'S-Sync')), false);
-  assert.equal(isUnconfirmedParam('smart-box', 'rvb', HALL, spec('rvb', HALL, 'Trail')), false);
-  assert.equal(isUnconfirmedParam('smart-box', 'dly', ANALOG, spec('dly', ANALOG, 'Time')), false);
-  assert.equal(isUnconfirmedParam(undefined, 'dly', ANALOG, spec('dly', ANALOG, 'Sync')), false);
+test('every Sync/Trail switch the Smart Box overlay lists is on the allowlist; an alg past the listed ones is refused', () => {
+  const switches = Object.entries(smartBoxCatalog.models).flatMap(([key, models]) =>
+    models.flatMap((m) => m.params.filter((p) => p.type === 'switch' && /sync|trail/i.test(p.name)).map((p) => ({ key, code: m.code, name: p.name, alg: p.alg }))),
+  );
+  const module = (key: string) => smartBoxCatalog.blocks.find((b) => b.key === key)!.module;
+  assert.ok(switches.length > 30, `expected the overlay's Sync/Trail switches, got ${switches.length}`);
+  assert.ok(switches.some((s) => s.key === 'dly' && s.code === 0x0b000014 && s.name === 'Sync'));
+  assert.ok(switches.some((s) => s.key === 'fx1'));
+  for (const s of switches) {
+    assert.equal(isSmartBoxWrite(setParam(module(s.key), s.alg, 1)), true, `${s.key} ${s.code.toString(16)} ${s.name}`);
+    assert.equal(isSmartBoxWrite(setParam(module(s.key), s.alg, 0)), true);
+  }
+  assert.equal(isSmartBoxWrite(setParam(module('dly'), 8, 1)), false);
+  assert.equal(isSmartBoxWrite(setParam(10, 5, 1)), false);
 });
 
 test('a capture the unit reports as 0x0F00000N is the capture the editor sent as 0x07000000', () => {
