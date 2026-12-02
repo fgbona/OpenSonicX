@@ -1,7 +1,19 @@
 'use client';
 
 import { type ReactNode, useEffect, useState } from 'react';
-import { comparePresets, decodePreset, fromHex, parsePresetFile, parsePrstFile, parseSmartBoxPrst, type Difference, type PedalKind, type Preset, type PresetFile, type Progress } from '@pocket-master/core';
+import {
+  comparePresets,
+  decodePreset,
+  fromHex,
+  parsePresetFile,
+  parsePrstFile,
+  parseSmartBoxPrst,
+  type Difference,
+  type PedalKind,
+  type Preset,
+  type PresetFile,
+  type Progress,
+} from '@pocket-master/core';
 import { pocketFile, readOtherPedalFile, type ConvertSource } from '@/lib/convertPreset';
 import { useConvertPreset } from './ConvertPreset';
 import { Dialog } from './Dialog';
