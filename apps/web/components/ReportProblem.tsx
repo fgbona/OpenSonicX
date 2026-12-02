@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { MB_CATALOG, PEDAL_NAMES, resolveMbPreset, type LogEntry, type PedalKind, type Preset } from '@pocket-master/core';
 import { isDesktopAgent } from '@/lib/desktop';
 import { getMatriboxLog } from '@/lib/matriboxLog';
+import { copyText } from '@/lib/clipboard';
 import { buildReport, issueUrl, mbFirmwareLine } from '@/lib/reportBundle';
 import { loadedMatriboxFormat, loadedMatriboxPreset } from '@/lib/reportContext';
 import { Dialog } from './Dialog';
@@ -46,14 +47,9 @@ export function ReportProblem({ source }: { source: ReportSource }) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
-    if (!report) return;
-    try {
-      await navigator.clipboard.writeText(report.text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch (error) {
-      console.error('clipboard write failed', error);
-    }
+    if (!report || !(await copyText(report.text))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   };
   const download = () => {
     if (!report) return;

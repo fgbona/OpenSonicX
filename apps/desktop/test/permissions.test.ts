@@ -13,3 +13,9 @@ test('nothing else, and no other origin, gets a permission', () => {
   assert.equal(grantsWithoutPrompt('https://tone3000.com/', 'midiSysex'), false);
   assert.equal(grantsWithoutPrompt('app://editor.evil/', 'midiSysex'), false);
 });
+
+test('the editor may write the clipboard, so its Copy buttons work', () => {
+  assert.equal(grantsWithoutPrompt('app://editor/', 'clipboard-sanitized-write'), true);
+  assert.equal(grantsWithoutPrompt('app://editor/', 'clipboard-read'), false);
+  assert.equal(grantsWithoutPrompt('https://tone3000.com/', 'clipboard-sanitized-write'), false);
+});

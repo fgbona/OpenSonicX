@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { MessageKey } from '@/lib/i18n';
+import { copyText } from '@/lib/clipboard';
 import { LanguageSwitch, useI18n } from '@/components/I18n';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
@@ -45,13 +46,9 @@ function Command({ text }: { text: string }) {
   const { t } = useI18n();
   const [done, setDone] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setDone(true);
-      setTimeout(() => setDone(false), 2000);
-    } catch {
-      // clipboard blocked: the text stays selectable
-    }
+    if (!(await copyText(text))) return; // clipboard blocked: the text stays selectable
+    setDone(true);
+    setTimeout(() => setDone(false), 2000);
   };
   return (
     <div className="site-cmd">

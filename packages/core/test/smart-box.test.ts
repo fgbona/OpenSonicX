@@ -4,6 +4,7 @@ import { catalog, findModel, modelsFor, smartBoxCatalog } from '../src/catalog.t
 import { decodePreset, encodePreset } from '../src/dump.ts';
 import { applyEdit } from '../src/edit.ts';
 import { decodeNotification } from '../src/notify.ts';
+import { parseFrame } from '../src/frame.ts';
 import { PEDAL_NAMES, pedalOfPort } from '../src/pedals.ts';
 import { forPedal, parsePresetFile, presetFile } from '../src/preset-file.ts';
 import { convertPreset, TONE_ADAPTERS } from '../src/tone/convert.ts';
@@ -102,4 +103,18 @@ test("a Smart Box preset file says so, and each pedal refuses the other one's fi
   const pmText = JSON.stringify(presetFile(new FakePedal().editBuffer, 'P09'));
   assert.equal(parsePresetFile(pmText).pedal, undefined);
   assert.throws(() => parsePresetFile(pmText, 'smart-box'), { message: 'not a Smart Box preset file' });
+});
+
+test('a footswitch toggle on the Smart Box (12 4E, block on/off mask) re-reads the edit buffer', () => {
+  const preset = decodePreset(sbDump(), 'smart-box');
+  // Frames the unit sent when FS1 (FX1) and FS2 were pressed in stomp mode, captured 2026-12-02.
+  const frames = [
+    'F0 0C 02 00 01 00 00 00 06 01 02 04 0E 0B 0F 00 01 00 00 00 00 F7',
+    'F0 0E 0E 00 01 00 00 00 06 01 02 04 0E 0B 0D 00 01 00 00 00 00 F7',
+    'F0 02 0F 00 01 00 00 00 06 01 02 04 0E 07 0D 00 00 00 00 00 00 F7',
+  ].map((h) => parseFrame(Uint8Array.from(h.split(' ').map((b) => Number.parseInt(b, 16)))));
+  for (const f of frames) {
+    assert.ok(f.crcOk);
+    assert.deepEqual(decodeNotification(f.payload, preset), { kind: 'reread' });
+  }
 });
