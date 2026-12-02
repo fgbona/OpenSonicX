@@ -628,5 +628,11 @@ test('capture mode: the unit switches the AMP, the picker names the capture and 
   await expect.poll(() => payloads().slice(before)[0]).toBe('11 49 09 00 00 00 01 00 00 00');
   await expect.poll(() => payloads().slice(before)[1]).toBe('11 47 09 00 00 00 09 00 00 00 00 00 00 07');
   await expect.poll(() => onUnit(pedal).ampMode).toBe('clone');
+  // A capture knob is the same 11 48 frame, in module 9.
+  const knobs = payloads().length;
+  const slider = amp(page).getByRole('slider').first();
+  await slider.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => payloads().slice(knobs)[0]?.startsWith('11 48 09 00 00 00')).toBe(true);
   await expect(page.locator('p.alert')).toHaveCount(0);
 });

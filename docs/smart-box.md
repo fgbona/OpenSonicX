@@ -11,11 +11,11 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Allowed (each read back) | Refused, disabled in place with the reason |
 |---|---|
 | User IR upload `11 21` and rename `11 22`, capture upload `11 25` and rename `11 26`, slots 1..5; names read back (below) | Deleting a slot: IR clear `11 23`, capture clear `11 27` (never; Delete is disabled with the reason) |
-| A knob on the edit buffer: `11 48` module, alg, f32 | IR clear `11 23`, capture clear `11 27`, any firmware or bootloader message (never) |
+| A knob on the edit buffer: `11 48` module 0..9, alg 0..7, f32 (module 9: the knobs of a capture) | IR clear `11 23`, capture clear `11 27`, any firmware or bootloader message (never) |
 | Block on/off: `11 49` module 0..8, 0/1; amp-mode switch: `11 49` module 9, 0 (normal) / 1 (capture mode) | Factory reset (`11 3F`, never) |
 | Model swap within a module: `11 47` module, module, code, the code a model of that block in the Smart Box catalog; module 9: the code of a capture (the AMP picker lists the occupied capture slots by name) | Battery-only and unidentified globals records |
 | Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | TONE3000 installs (the panel's Install stays disabled) |
-| Preset volume: `11 42 01 20 01 00` v, v 0..100 | Knobs of a capture (`11 48` module 9) |
+| Preset volume: `11 42 01 20 01 00` v, v 0..100 | |
 | Loading a preset slot: `11 43` index 0..99, with the "Discard and load" question over unsaved edits | Sync/Trail switches not yet checked on the unit (below) |
 | Save to a user slot and rename: `11 4A` index 0..49, a 1..10 character printable name, `00 00 00` | The tone assistant |
 | Copy: `11 4B` destination 0..49, source 0..99, not the same | Any save or copy into F01..F50 (factory slots are never written) |

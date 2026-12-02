@@ -121,7 +121,10 @@ test('save, copy, chain and volume pass only in their exact shape; factory slots
   assert.throws(() => copyPreset(50, 3), /destination must be a user preset/);
 });
 
-test('the amp-mode switch and a capture model pass on the Smart Box', () => {
+test('the amp-mode switch, a capture model and a capture knob pass on the Smart Box', () => {
+  assert.ok(isSmartBoxWrite(setParam(9, 0, 55)), 'capture knob 11 48 module 9');
+  assert.equal(isSmartBoxWrite(setParam(10, 0, 55)), false, 'module 10');
+  assert.equal(isSmartBoxWrite(setParam(9, 8, 55)), false, 'alg 8');
   assert.ok(isSmartBoxWrite(setAmpMode(true)), 'capture mode');
   assert.ok(isSmartBoxWrite(setAmpMode(false)), 'normal mode');
   assert.ok(isSmartBoxWrite(selectModel(9, 0x0f000001)), 'capture 2');

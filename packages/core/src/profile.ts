@@ -62,8 +62,8 @@ const SAVE_PAYLOAD = 2 + 4 + NAME_LENGTH + 3;
  * type is refused too; factory slots F01..F50 are never a save or copy destination.
  */
 const SMART_BOX_WRITES: Readonly<Record<number, (payload: Uint8Array, view: DataView) => boolean>> = {
-  // 11 48 module, alg, f32: a parameter of a block's model.
-  [EditCommand.PARAM]: (p, v) => p.length === 14 && v.getUint32(2, true) < CLONE_MODULE && v.getUint32(6, true) < 8,
+  // 11 48 module, alg, f32: a parameter of a block's model; module 9 holds the knobs of a capture.
+  [EditCommand.PARAM]: (p, v) => p.length === 14 && v.getUint32(2, true) <= CLONE_MODULE && v.getUint32(6, true) < 8,
   // 11 49 module, 0/1: a block on or off; module 9 is the amp-mode switch (1 = capture mode), same frame as on the Pocket Master.
   [EditCommand.BLOCK_ON]: (p, v) => p.length === 10 && v.getUint32(2, true) <= CLONE_MODULE && v.getUint32(6, true) <= 1,
   // 11 47 module, module, code: a swap within the module to a model the Smart Box catalog lists; module 9 picks a capture.
