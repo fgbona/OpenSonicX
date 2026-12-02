@@ -607,6 +607,7 @@ test('capture mode: the unit switches the AMP, the picker names the capture and 
   await settle(page);
   // The unit's AMP block page switched to capture 1 (mask bit 9, module 9 = 0x0F000000) and says so: 12 49 module 9 = 1.
   await pedal.pedal.sendEdits([setAmpMode(true), selectModel(9, 0x0f000000)]);
+  await expect(page.locator('.tile.block-amp svg.rig-icon:not([data-category="clone"])')).toHaveCount(1); // a normal amp is no capture drawing
   await fromUnit(page, [0x12, 0x49, 9, 0, 0, 0, 1, 0, 0, 0]);
   const picker = amp(page).locator('.picker-button');
   await expect(picker).toContainText('Randall SA');

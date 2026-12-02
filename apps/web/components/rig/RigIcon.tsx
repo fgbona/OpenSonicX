@@ -202,11 +202,14 @@ function Rack({ spec }: { spec: RigIconSpec }) {
 function Clone({ spec }: { spec: RigIconSpec }) {
   return (
     <>
-      <rect x="12" y="10" width="46" height="30" rx="4" fill="none" stroke="var(--rig-edge)" strokeWidth={1.5} strokeDasharray="3 2.5" />
-      <rect x="6" y="18" width="46" height="34" rx="4" fill={spec.body} {...EDGE} />
-      <rect x="10" y="22" width="38" height="13" rx="2" fill="#1c1c1e" />
-      <path d="M12 29c3-5 5-5 7.5 0s5 5 7.5 0 5-5 7.5 0 5 4 7.5 0" stroke={spec.led} strokeWidth={1.4} fill="none" strokeLinecap="round" />
-      <Controls spec={spec} y={43} x0={12} x1={40} />
+      <rect x="14" y="8" width="46" height="32" rx="4" fill="none" stroke="var(--rig-edge)" strokeWidth={2} strokeDasharray="4 3" />
+      <rect x="4" y="18" width="46" height="34" rx="4" fill={spec.body} {...EDGE} />
+      <rect x="8" y="22" width="38" height="13" rx="2" fill="#10151a" />
+      <path d="M10 29c3-5 5-5 7.5 0s5 5 7.5 0 5-5 7.5 0 5 4 7.5 0" stroke={spec.led} strokeWidth={1.4} fill="none" strokeLinecap="round" />
+      <Controls spec={spec} y={43} x0={10} x1={32} />
+      {/* the capture mark: a record dot */}
+      <circle cx="52" cy="48" r="8" fill="#e5484d" stroke="#fff" strokeWidth={1.8} />
+      <circle cx="52" cy="48" r="2.8" fill="#fff" />
     </>
   );
 }

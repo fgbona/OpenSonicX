@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MB_CATALOG } from '@pocket-master/core';
-import { hash, inkOn, luminance, RIG_CATEGORIES, RIG_PAINTS, rigCategory, rigIconSpec, textOn } from '../lib/rigIcon.ts';
+import { CAPTURE_BODY, hash, inkOn, luminance, RIG_CATEGORIES, RIG_PAINTS, rigCategory, rigIconSpec, textOn } from '../lib/rigIcon.ts';
 
 const models = MB_CATALOG.modules.flatMap((m) => m.models.map((model) => ({ module: m.name, moduleIndex: m.index, model })));
 
@@ -54,5 +54,5 @@ test('a module name printed on any paint (or grille, base, badge) reads at AA co
     const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
     return (hi + 0.05) / (lo + 0.05);
   };
-  for (const paint of [...RIG_PAINTS, '#3a3a3c', '#2c2c2e', '#c7ccd1']) assert.ok(contrast(textOn(paint), paint) >= 4.5, `${textOn(paint)} on ${paint}`);
+  for (const paint of [...RIG_PAINTS, CAPTURE_BODY, '#3a3a3c', '#2c2c2e', '#c7ccd1']) assert.ok(contrast(textOn(paint), paint) >= 4.5, `${textOn(paint)} on ${paint}`);
 });

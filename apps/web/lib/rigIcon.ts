@@ -177,3 +177,12 @@ export const RIG_PAINTS: readonly string[] = [...PEDAL_PAINT, ...TOLEX];
 export function pmRigId(block: { readonly key: string; readonly code: number }, ampMode: 'normal' | 'clone'): string {
   return block.key === 'amp' && ampMode === 'clone' ? `amp:clone:${block.code & 0xffffff}` : `${block.key}:${block.code}`;
 }
+
+/** The body of a captured amp: one fixed blue, never a hashed amp paint, so a capture reads as a capture. */
+export const CAPTURE_BODY = '#1f5f8b';
+
+/** A Pocket Master or Smart Box block's drawing; the AMP in capture mode is the capture drawing, the same everywhere and across the read-back. */
+export function pmRigSpec(block: { readonly key: string; readonly code: number; readonly model: string }, ampMode: 'normal' | 'clone', params: number, body?: string): RigIconSpec {
+  const category = pmRigCategory(block, ampMode);
+  return rigIconSpec(category, pmRigId(block, ampMode), params, block.model, category === 'clone' ? CAPTURE_BODY : body);
+}

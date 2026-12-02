@@ -21,7 +21,7 @@ import {
   type Preset,
 } from '@pocket-master/core';
 import { Knob } from './Knob';
-import { pmRigCategory, pmRigId, rigIconSpec } from '@/lib/rigIcon';
+import { pmRigSpec } from '@/lib/rigIcon';
 import { RigIcon } from './rig/RigIcon';
 import { DirtyMark } from './workstation/DirtyMark';
 import { AmpDecor } from './AmpDecor';
@@ -88,10 +88,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
       <header className="editor-head">
         {clone ? (
           // The same drawing as the chain tile, from the same state.
-          <RigIcon
-            spec={rigIconSpec(pmRigCategory(block, preset.ampMode), pmRigId(block, preset.ampMode), block.params.length, block.model, gearHex(modelInfo(block.key, block.model)?.basedOn))}
-            size={36}
-          />
+          <RigIcon spec={pmRigSpec(block, preset.ampMode, block.params.length, gearHex(modelInfo(block.key, block.model)?.basedOn))} size={36} />
         ) : (
           <ModuleIcon blockKey={block.key} size={36} />
         )}
@@ -173,10 +170,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
             {/* Beside the knobs: the block's gear drawing and model (the AMP has its faceplate). */}
             {block.key !== 'amp' && (
               <div className="ws-face-visual">
-                <RigIcon
-                  spec={rigIconSpec(pmRigCategory(block, preset.ampMode), pmRigId(block, preset.ampMode), block.params.length, block.model, gearHex(modelInfo(block.key, block.model)?.basedOn))}
-                  size={96}
-                />
+                <RigIcon spec={pmRigSpec(block, preset.ampMode, block.params.length, gearHex(modelInfo(block.key, block.model)?.basedOn))} size={96} />
                 <span className="ws-face-model">{shown}</span>
               </div>
             )}
