@@ -1,6 +1,6 @@
 {
   "name": "pocket-master-editor",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -22,10 +22,11 @@
     "e2e:live": "npm run e2e:live -w @pocket-master/web"
   },
   "overrides": {
-    "minimatch@>=7.0.0 <11.0.1": "11.0.9"
+    "minimatch@>=7.0.0 <11.0.1": "11.0.9",
+    "tar": "8.0.5"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.9",
     "turbo": "2.11.13"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@pocket-master/desktop",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "description": "OpenSonicX as a desktop app: works offline and updates itself.",
   "author": "Fernando Bona",
@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "electron": "45.4.1",
+    "electron": "45.5.0",
     "electron-builder": "26.18.0",
     "electron-updater": "6.8.11",
     "esbuild": "0.28.2"

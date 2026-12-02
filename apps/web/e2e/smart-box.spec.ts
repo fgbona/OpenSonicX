@@ -65,6 +65,63 @@ test('the editor follows the unit: a knob and a preset switch made on it', async
   expect(pedal.writes).toEqual([]);
 });
 
+/** Lets the editor's settle timers (re-read 250 ms, read-back 400 ms) run out. */
+const settle = (page: Page) => page.waitForTimeout(1200);
+const knob = (value: number) => [0x12, 0x48, 3, 0, 0, 0, 0, 0, 0, 0, ...f32(value)];
+
+test('a knob notice from the unit is followed with no read at all', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  const reads = pedal.reads.length;
+  await fromUnit(page, knob(77));
+  await expect(amp(page).getByRole('slider', { name: /gain1/i })).toHaveAttribute('aria-valuenow', '77');
+  await settle(page);
+  expect(pedal.reads.slice(reads)).toEqual([]);
+});
+
+test('a block switch notice from the unit is followed with no read at all', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  const reads = pedal.reads.length;
+  await fromUnit(page, [0x12, 0x49, 3, 0, 0, 0, 0, 0, 0, 0]);
+  await expect(amp(page).getByRole('switch', { name: 'AMP off' })).toHaveAttribute('aria-checked', 'false');
+  await fromUnit(page, [0x12, 0x45, 1]);
+  await settle(page);
+  expect(pedal.reads.slice(reads)).toEqual([]);
+});
+
+test('ten knob notices in a burst cause no read', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  const reads = pedal.reads.length;
+  for (let i = 1; i <= 10; i += 1) await fromUnit(page, knob(40 + i));
+  await expect(amp(page).getByRole('slider', { name: /gain1/i })).toHaveAttribute('aria-valuenow', '50');
+  await settle(page);
+  expect(pedal.reads.slice(reads)).toEqual([]);
+});
+
+test('a preset switch on the unit is re-read once, and a burst of them once', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  let reads = pedal.reads.length;
+  pedal.pedal.current = 3;
+  pedal.pedal.editBuffer = pedal.pedal.slots[3]!.slice();
+  await fromUnit(page, [0x12, 0x43, 3, 0, 0, 0]);
+  await expect(page.getByRole('heading', { name: new RegExp(`P04\\s*${pedal.pedal.names[3]}`) })).toBeVisible();
+  await settle(page);
+  expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
+  reads = pedal.reads.length;
+  for (const i of [4, 5, 6, 7, 6]) {
+    pedal.pedal.current = i;
+    pedal.pedal.editBuffer = pedal.pedal.slots[i]!.slice();
+    await fromUnit(page, [0x12, 0x43, i, 0, 0, 0]);
+  }
+  await expect(page.getByRole('heading', { name: new RegExp(`P07\\s*${pedal.pedal.names[6]}`) })).toBeVisible();
+  await settle(page);
+  expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
+  expect(pedal.reads.slice(reads).includes(STORED)).toBe(false);
+});
+
 test('a knob turn is sent and read back', async ({ page, pedal }) => {
   await open(page, pedal);
   const gain = amp(page).getByRole('slider', { name: /gain1/i });

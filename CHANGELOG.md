@@ -6,6 +6,23 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Dev dependencies (Dependabot group, #317): `@biomejs/biome` 2.6.8 to 2.6.9, `@types/node` 26.6.6 to 26.6.11, `electron` 45.4.1 to 45.5.0, `@axe-core/playwright` 4.14.0 to 4.14.1 and `@types/react` 19.3.0 to 19.3.3.
+
+## [1.9.0] - 2026-12-02
+
+### Changed
+
+- /about page: "Buy me a coffee" (Buy Me a Coffee) is now a button with a cup icon in the open-source section, instead of a fourth plain text link that was easy to miss.
+
+### Tests
+
+- Sonicake Smart Box: the frames the editor sends after a notice from the unit are now pinned by e2e tests (no change in behavior). A knob (`12 48`) or block switch (`12 49`) notice updates the screen and sends nothing (zero reads, also for a burst of ten); a preset switch (`12 43`) causes one `12 41` read after it settles, also for a burst of five switches, and never a `12 4F`. `docs/smart-box.md` lists what each notice does.
+### Security
+
+- Dependencies: `cross-spawn` 7.0.6 to 7.1.2 (lockfile refresh within `^7`; fixes the Windows batch-file command injection, used by the MCP SDK and electron-builder) and `tar` 7.5.23 to 8.0.5 through a root `overrides` entry (fixes node-tar's `UnpackSync` never completing after a failing entry; build-time only, pulled by electron-builder's app-builder-lib and node-gyp, whose latest releases still depend on `^7`). tar 8 needs Node 22 or newer, which the repo already requires. Closes the two open Dependabot alerts.
+
 ### Fixed
 
 - Sonicake Smart Box (found on the unit, 2026-12-01): copying a preset (P01 to P32) failed once with "copied, but P32 does not hold the same preset as P01" and passed when repeated, because the destination was read back before the unit had committed it. `copyStoredPreset` (shared by both pedals) now reads the source once and, on a mismatch, waits 300 ms and reads only the destination again, up to 3 times (`COPY_READBACK_RETRIES`, `COPY_READBACK_RETRY_MS`), failing only if it still differs. That error and "the pedal reported that the copy failed" now reach the Portuguese UI translated ("Copiado, mas o P32 não tem o mesmo preset que o P01.").
@@ -2185,7 +2202,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/fgbona/OpenSonicX/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/fgbona/OpenSonicX/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/fgbona/OpenSonicX/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/fgbona/OpenSonicX/compare/v1.5.3...v1.6.0
