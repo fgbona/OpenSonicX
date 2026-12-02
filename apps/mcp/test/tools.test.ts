@@ -36,6 +36,11 @@ const text = (r: unknown) => (r as { content: { text: string }[] }).content.map(
 
 const GLOBALS = { masterVolume: 80, inputLevel: -3, fxRecLevel: 2, monitorLevel: 0, btRecLevel: 0, backlight: 6, mode: 1, bootProtection: 1, reamp: 0, eco: 0, expFsType: 1 } as const;
 
+test('the server reports the name opensonicx', async () => {
+  const { client } = await connected();
+  assert.equal(client.getServerVersion()?.name, 'opensonicx');
+});
+
 test('the server lists every tool, marking reads read-only and slot writes destructive', async () => {
   const { client } = await connected();
   const { tools } = await client.listTools();

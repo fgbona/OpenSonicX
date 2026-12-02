@@ -19,8 +19,9 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
   experimental: the editor reads it and sends live edits, chain order, volume, preset loads, save,
   rename, copy, Organize, import, BPM, footswitch blocks (up to 3 per footswitch), global settings,
   EXP/FS and the tuner, each read back where the unit allows; IR and capture uploads and renames work
-  (confirmed on the unit), the tone assistant (the AI tab and the `smart_box_` MCP tools, over the Smart
-  Box's own models) builds a tone on it, and capture mode is switched on the unit itself
+  (confirmed on the unit), TONE3000 captures and IRs install through the same slot uploads, the tone
+  assistant (the AI tab and the `smart_box_` MCP tools, over the Smart Box's own models) builds a tone
+  on it, and capture mode is switched on the unit itself
   ([docs/smart-box.md](docs/smart-box.md)). The Matribox and Matribox II are planned.
 
 No driver and no Connect button: open the page in Chrome, Edge or Opera and plug the pedal in;
@@ -295,11 +296,11 @@ pedal must be plugged into the machine running the assistant. macOS and
 Linux (x64, arm64) are supported.
 
 ```sh
-claude mcp add pocket-master -- npx -y sonicake-pocket-master-mcp
+claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 ```
 
-The package is [`sonicake-pocket-master-mcp`](https://www.npmjs.com/package/sonicake-pocket-master-mcp)
-(unofficial). For other MCP clients, run `npx -y sonicake-pocket-master-mcp` as
+The package is [`sonicake-opensonicx-mcp`](https://www.npmjs.com/package/sonicake-opensonicx-mcp)
+(unofficial). The older name `sonicake-pocket-master-mcp` still works and is the same server. For other MCP clients, run `npx -y sonicake-opensonicx-mcp` as
 a stdio server. From a clone of this repository, use
 `node apps/mcp/src/server.ts` instead.
 Close the web editor's connection first if both would talk to the pedal at

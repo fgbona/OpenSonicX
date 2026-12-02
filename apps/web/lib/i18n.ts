@@ -34,9 +34,8 @@ const EXACT: ReadonlyArray<[string, MessageKey]> = [
   ['not a Smart Box preset file', 'smartBox.notPresetFile'],
   // Raised by the core link for a write not on the Smart Box's allowlist (profile.ts SMART_BOX_WRITE_REFUSED).
   [en['smartBox.writeRefused'], 'smartBox.writeRefused'],
-  // usePocketMaster: why the Smart Box's other writes are disabled, and an unconfirmed switch.
+  // usePocketMaster: why the Smart Box's other writes are disabled, .
   [en['smartBox.readOnly'], 'smartBox.readOnly'],
-  [en['smartBox.unconfirmed'], 'smartBox.unconfirmed'],
   [en['smartBox.copyBackup'], 'smartBox.copyBackup'],
   ['the .prst file is damaged and cannot be read', 'error.damagedPresetFile'],
   // Raised by lib/matriboxPresetFile.ts when a picked file is read.

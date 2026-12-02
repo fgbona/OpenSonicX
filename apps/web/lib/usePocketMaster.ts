@@ -15,10 +15,10 @@ import {
   refusedEdit,
   decodeGlobalWrite,
   globalsNotTaken,
+  modelOf,
+  syncTargetOf,
   parseFrame,
   type GlobalSetting,
-  isUnconfirmedParam,
-  modelOf,
   MessageType,
   Query,
   backupAllSlots,
@@ -60,11 +60,8 @@ const SETTLE_MS = 250;
 /** A Smart Box edit is read back once the editor has been quiet this long (a knob drag sends many). */
 const VERIFY_MS = 400;
 
-/** Why the Smart Box's remaining writes (slot deletes, TONE3000 installs, factory reset, the assistant) are disabled (messages.ts smartBox.readOnly). */
+/** Why the Smart Box's remaining writes (slot deletes, factory reset, the assistant) are disabled (messages.ts smartBox.readOnly). */
 export const SMART_BOX_PARTIAL = en['smartBox.readOnly'];
-
-/** Why a Smart Box parameter is not written: a Sync/Trail switch not yet checked on the unit. */
-export const SMART_BOX_UNCONFIRMED = en['smartBox.unconfirmed'];
 
 /** One pending Smart Box read-back check per thing an edit sets; a later edit of it replaces the earlier. */
 const checkKey = (e: Edit) =>
@@ -175,14 +172,6 @@ const stepKey = (edits: readonly Edit[]): string | null => {
   if (edits.length !== 1 || !e) return null;
   if (e.kind === 'param') return `param:${e.module}:${e.alg}`;
   return e.kind === 'volume' || e.kind === 'bpm' ? e.kind : null;
-};
-
-/** A parameter edit of a Smart Box switch not yet checked on the unit (catalog isUnconfirmedParam). */
-const isUnconfirmed = (preset: Preset, e: Edit) => {
-  if (e.kind !== 'param') return false;
-  const block = preset.chain.find((b) => b.module === e.module);
-  const spec = block ? modelOf(preset, block)?.params.find((p) => p.alg === e.alg) : undefined;
-  return block !== undefined && spec !== undefined && isUnconfirmedParam(preset.pedal, block.key, block.code, spec);
 };
 
 const safeModified = (preset: Preset | null, restorePoint: Preset | null) => {
@@ -335,9 +324,11 @@ export function usePocketMaster() {
       const edits = [...pendingChecks.current.values()];
       pendingChecks.current = new Map();
       const left = editsNotTaken(readback, edits);
-      if (left.length === 0) return;
+      // The screen takes the read-back even when every edit took: the unit can change more than was
+      // written (a Sync switch turns Time into a tempo division, and back into ms).
       presetRef.current = readback;
-      patch({ preset: readback, error: `Smart Box: the unit did not take ${describeEdits(left, readback)}. The screen shows what it holds now; nothing was sent again.` });
+      if (left.length === 0) patch({ preset: readback });
+      else patch({ preset: readback, error: `Smart Box: the unit did not take ${describeEdits(left, readback)}. The screen shows what it holds now; nothing was sent again.` });
     } catch (e) {
       if (e instanceof LinkClosedError || link.current !== current) return;
       pendingChecks.current = new Map();
@@ -409,11 +400,18 @@ export function usePocketMaster() {
   );
 
   /** Smart Box: remembers what the edits set and reads the edit buffer back once the editor is quiet. */
-  const expectReadback = useCallback((edits: readonly Edit[]) => {
+  const expectReadback = useCallback((edits: readonly Edit[], preset: Preset) => {
     const next = new Map(pendingChecks.current);
     for (const e of edits) {
       // A model swap resets that block's parameters: the knob edits before it are no longer expected.
       if (e.kind === 'model') for (const k of next.keys()) if (k.startsWith(`param:${e.module}:`)) next.delete(k);
+      // A sync switch makes the unit set what it controls (Time, Rate): an earlier edit of that is no longer expected.
+      if (e.kind === 'param') {
+        const block = preset.chain.find((b) => b.module === e.module);
+        const model = block && modelOf(preset, block);
+        const target = model && syncTargetOf(model, e.alg);
+        if (target) next.delete(`param:${e.module}:${target.alg}`);
+      }
       next.set(checkKey(e), e);
     }
     pendingChecks.current = next;
@@ -445,10 +443,9 @@ export function usePocketMaster() {
           const blocked = refusedEdit(preset, edits, (bytes) => current.allows(bytes));
           return refuse(`${current.profile.writes?.refused ?? 'Blocked.'}${blocked ? ` Refused: ${blocked}.` : ''}`);
         }
-        if (edits.some((e) => isUnconfirmed(preset, e))) return refuse(SMART_BOX_UNCONFIRMED);
         commands.forEach((bytes) => current.edit(bytes));
         editGeneration.current += 1;
-        if (current.profile.writes) expectReadback(edits);
+        if (current.profile.writes) expectReadback(edits, preset);
         presetRef.current = next;
         historyRef.current = history ?? record(historyRef.current, preset, stepKey(edits), Date.now());
         patch({ preset: next, error: null, history: historyRef.current });

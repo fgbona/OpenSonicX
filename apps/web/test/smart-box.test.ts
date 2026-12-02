@@ -23,7 +23,7 @@ test("the link's refusal, the notice and a read-back mismatch read in Portuguese
   assert.equal(translateError('pt', `${SMART_BOX_WRITE_REFUSED} Refused: FX2 Sync.`), `${translateError('pt', SMART_BOX_WRITE_REFUSED)} Recusado: FX2 Sync.`);
   assert.equal(
     translateError('pt', SMART_BOX_PARTIAL),
-    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar e carregar ou renomear slots de IR e captura liberados para teste; apagar slot, instalar do TONE3000, restaurar fábrica e o resto ainda bloqueados.',
+    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar, carregar ou renomear slots de IR e captura e instalar do TONE3000 liberados para teste; apagar slot, restaurar fábrica e o resto ainda bloqueados.',
   );
   assert.equal(
     translateError('pt', 'Smart Box: the unit did not take DLY Time, AMP model. The screen shows what it holds now; nothing was sent again.'),

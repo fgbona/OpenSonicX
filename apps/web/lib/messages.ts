@@ -54,7 +54,7 @@ export const en = {
   'act.group': 'Preset actions',
   'ws.controlsNone': 'The Pocket Master has nothing to set here: this tab holds the Matribox’s footswitch, knob, expression and drum settings.',
   'smartBox.readOnly':
-    'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import and loading or renaming IR and capture slots enabled for testing; deleting a slot, TONE3000 installs, factory reset and the rest still blocked.',
+    'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import, loading or renaming IR and capture slots and TONE3000 installs enabled for testing; deleting a slot, factory reset and the rest still blocked.',
   'smartBox.captureHint': 'To play a capture, pick it in the model list of the AMP block.',
   'smartBox.noSlotClear': 'Smart Box: deleting an IR or capture slot is never sent (it can stop the unit saving slots until it is switched off and on). Load over the slot or rename it instead.',
   'smartBox.globalsNotTaken': 'Smart Box: not applied: {left}. The screen shows what the unit holds now; nothing was sent again.',
@@ -69,7 +69,6 @@ export const en = {
   'smartBox.fsFullSent': '{fs} already controls {max} blocks (the Smart Box maximum); nothing was sent.',
   'fs.full': '{fs} already controls {max} blocks (the Smart Box maximum)',
   'error.savedDiffers': 'Saved, but {slot} differs from what was edited. The screen shows what the pedal holds now.',
-  'smartBox.unconfirmed': 'Smart Box: this switch is not confirmed on the unit yet, so it is not written.',
   'smartBox.notTaken': 'Smart Box: the unit did not take {left}. The screen shows what it holds now; nothing was sent again.',
   'smartBox.notLoaded': 'Smart Box: the unit did not load {want} (it is on {got}). Nothing was sent again.',
   'smartBox.loadDiffers': "Smart Box: {slot} loaded, but the unit's edit buffer differs from the stored preset ({left}).",
@@ -829,7 +828,7 @@ export const pt: Record<MessageKey, string> = {
   'act.group': 'Ações do preset',
   'ws.controlsNone': 'A Pocket Master não tem nada para ajustar aqui: esta aba guarda os ajustes de footswitch, knobs, expressão e bateria da Matribox.',
   'smartBox.readOnly':
-    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar e carregar ou renomear slots de IR e captura liberados para teste; apagar slot, instalar do TONE3000, restaurar fábrica e o resto ainda bloqueados.',
+    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar, carregar ou renomear slots de IR e captura e instalar do TONE3000 liberados para teste; apagar slot, restaurar fábrica e o resto ainda bloqueados.',
   'smartBox.captureHint': 'Para tocar uma captura, escolha-a na lista de modelos do bloco AMP.',
   'smartBox.noSlotClear': 'Smart Box: apagar um slot de IR ou captura nunca é enviado (pode impedir a unidade de gravar slots até ser desligada e ligada). Carregue por cima do slot ou renomeie-o.',
   'smartBox.globalsNotTaken': 'Smart Box: não aplicado: {left}. A tela mostra o que a unidade tem agora; nada foi reenviado.',
@@ -844,7 +843,6 @@ export const pt: Record<MessageKey, string> = {
   'smartBox.fsFullSent': '{fs} já controla {max} blocos (máximo da Smart Box); nada foi enviado.',
   'fs.full': '{fs} já controla {max} blocos (máximo da Smart Box)',
   'error.savedDiffers': 'Gravado, mas o {slot} difere do que foi editado. A tela mostra o que a pedaleira tem agora.',
-  'smartBox.unconfirmed': 'Smart Box: esta chave ainda não foi confirmada na unidade, então não é gravada.',
   'smartBox.notTaken': 'Smart Box: a unidade não aceitou {left}. A tela mostra o que ela tem agora; nada foi reenviado.',
   'smartBox.notLoaded': 'Smart Box: a unidade não carregou {want} (está em {got}). Nada foi reenviado.',
   'smartBox.loadDiffers': 'Smart Box: {slot} carregou, mas o edit buffer da unidade difere do preset gravado ({left}).',

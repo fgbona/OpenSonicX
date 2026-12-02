@@ -5,7 +5,6 @@ import {
   blockModelLabel,
   type Edit,
   encodeValue,
-  isUnconfirmedParam,
   groupModels,
   modelGuide,
   modelInfo,
@@ -197,7 +196,6 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
                 }
                 if (p.kind === 'switch') {
                   const on = p.value >= 0.5;
-                  const unconfirmed = spec !== undefined && isUnconfirmedParam(preset.pedal, block.key, block.code, spec);
                   return (
                     <div key={p.alg} className={`editor-toggle${dirty ? ' is-dirty' : ''}`}>
                       {dirty && <DirtyMark />}
@@ -210,8 +208,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
                         aria-checked={on}
                         aria-label={p.name}
                         className={`switch${on ? ' switch-on' : ''}`}
-                        disabled={!editable || !spec || unconfirmed}
-                        title={unconfirmed ? t('smartBox.unconfirmed') : undefined}
+                        disabled={!editable || !spec}
                         onClick={() => send(p.alg, !on)}
                       >
                         <span className="switch-knob" />
@@ -223,9 +220,8 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
                 return (
                   <div key={p.alg} className={`editor-toggle${dirty ? ' is-dirty' : ''}`}>
                     {dirty && <DirtyMark />}
-                    <span className="knob-value" aria-hidden="true">
-                      {p.display}
-                    </span>
+                    {/* The menu already shows the choice: an empty row keeps it level with the knobs. */}
+                    <span className="knob-value-spacer" aria-hidden="true" />
                     <select className="param-select" aria-label={p.name} value={Math.round(p.value)} disabled={!editable || !spec} onChange={(e) => send(p.alg, Number(e.target.value))}>
                       {spec?.options?.map((o, i) => (
                         <option key={o} value={i}>

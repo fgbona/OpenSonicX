@@ -14,7 +14,7 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | A knob on the edit buffer: `11 48` module 0..9, alg 0..7, f32 (module 9: the knobs of a capture) | IR clear `11 23`, capture clear `11 27`, any firmware or bootloader message (never) |
 | Block on/off: `11 49` module 0..8, 0/1; amp-mode switch: `11 49` module 9, 0 (normal) / 1 (capture mode) | Factory reset (`11 3F`, never) |
 | Model swap within a module: `11 47` module, module, code, the code a model of that block in the Smart Box catalog; module 9: the code of a capture (the AMP picker lists the occupied capture slots by name) | Battery-only and unidentified globals records |
-| Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | TONE3000 installs (the panel's Install stays disabled) |
+| Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | |
 | Preset volume: `11 42 01 20 01 00` v, v 0..100 | |
 | Loading a preset slot: `11 43` index 0..99, with the "Discard and load" question over unsaved edits | Sync/Trail switches not yet checked on the unit (below) |
 | Save to a user slot and rename: `11 4A` index 0..49, a 1..10 character printable name, `00 00 00` | |
@@ -29,11 +29,18 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Tuner: the Control Change `B0 3A 7F` / `B0 3A 00`; not read back (the unit does not report it) | Any other Control Change |
 
 The editor shows the notice "Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia,
-volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar e carregar ou renomear slots
-de IR e captura liberados para teste; apagar slot, instalar do TONE3000, restaurar fábrica e o resto ainda
-bloqueados." (EN "Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches,
-settings, EXP/FS, tuner, Organize, import and loading or renaming IR and capture slots enabled for testing;
-deleting a slot, TONE3000 installs, factory reset and the rest still blocked.").
+volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar, carregar ou renomear slots
+de IR e captura e instalar do TONE3000 liberados para teste; apagar slot, restaurar fábrica e o resto
+ainda bloqueados." (EN "Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches,
+settings, EXP/FS, tuner, Organize, import, loading or renaming IR and capture slots and TONE3000 installs
+enabled for testing; deleting a slot, factory reset and the rest still blocked.").
+
+TONE3000 installs use the Pocket Master's flow (search, pick a model, pick the slot and name, "Replace"
+confirmation over an occupied slot) and add no write: the downloaded WAV or converted `.nam` goes out
+as the same `11 21` / `11 25` upload blob through `isSmartBoxUpload`, with session `12 30` and the names
+read back. Like the Pocket Master, nothing is selected afterwards: pick the IR on the IR block, or the
+capture in the AMP model list (which switches to capture mode). Unconfirmed on the unit until the
+checklist in the PR is run.
 
 ### Confirmed on the unit (2026-12-02, checklist I0-I9)
 
@@ -161,16 +168,26 @@ editor says it was not saved; the owner's hardware check (I0-I9, in the PR) sett
   and compares them (`diffPresets`). Either failure names the slot and what differs; nothing is sent
   again.
 
-### Unconfirmed Sync/Trail switches: refused until checked
+### Sync/Trail switches: enabled for testing, to confirm on the unit
 
 The overlay's Sync and Trail switches came from SonicMaster and the official QME-20 data. Only the
 reverbs' Trail and Sweep's S-Sync/D-Sync/Trail were checked on the unit (2026-12-01). Every other
-Sync/Trail switch, including the Analog delay's (`0x0B000014`, added by analogy), is listed as
-unconfirmed (`isUnconfirmedParam`, from `confirmedSwitches` in `catalog-smart-box.json`): the switch
-shows disabled with "Smart Box: esta chave ainda não foi confirmada na unidade, então não é gravada",
-and the editor refuses the edit before anything is sent. They are refused rather than only listed
-because a wrong alg writes another parameter of the model (the Pocket Master's #55). To confirm one,
-add its `block:code` to `confirmedSwitches` after checking it on a scratch slot.
+Sync/Trail switch, including the Analog delay's (`0x0B000014`, added by analogy), is **enabled for
+testing, to confirm on the unit** (owner's approval, 2026-12-02): it is written as an ordinary
+`11 48 module alg f32` frame, read back like any knob, and a switch the unit does not take shows the
+usual "the unit did not take DLY Sync" notice. The earlier refusal (`isUnconfirmedParam`,
+`confirmedSwitches`) is gone. The risk it covered stays: a wrong alg writes another parameter of the
+model (the Pocket Master's #55), so the alg numbers are the overlay's and the allowlist still takes
+only `alg < 8` on modules 0..9. Hardware checklist: for each delay and modulation model with Sync or
+Trail, toggle each, confirm the unit changes and no "not taken" banner appears, list any that fail,
+export the SysEx log.
+
+Tempo divisions (owner's unit, 2026-12-02): with Sync on, the unit stores the parameter the switch
+controls (a delay's Time, a modulation's Rate, Sweep's S-Rate for S-Sync) as a division index, 4.0 =
+1/4 right after Sync on; with Sync off it holds ms again. The firmware V1.0.6 lists the divisions
+1/1, 1/2, 1/2D, 1/2T, 1/4, 1/4D, 1/4T, 1/8, 1/8D, 1/8T, 1/16, the Matribox's table in the same order,
+so the editor shows a synced Time or Rate as that list and writes the index. The Rate of the
+modulations is treated the same way by analogy, still to confirm on the unit.
 
 Unconfirmed models: of the 36 models the overlay adds, the unit has shown Supero 2 OD (P02), Echo
 and Bass 4x10. Swapping to the others is allowed (the frames are SonicMaster's, captured on a Smart
@@ -183,8 +200,7 @@ assistant over the Smart Box's own catalog: the first message and `list_models` 
 the Smart Box has (`smartBoxCatalog`, the overlay), and a model the unit lacks (TWD-P 1x10, say) is
 refused before anything is sent. The assistant's tools build the same edits as the knobs and pickers
 (`param`, `on`, `model`, `chain`, `volume`) and the editor sends them through the one path above: every
-frame is checked against `isSmartBoxWrite`, an unconfirmed Sync/Trail switch is refused, and the edit buffer
-is read back, with the "did not take" banner when the unit kept something else. Loading a preset
+frame is checked against `isSmartBoxWrite` and the edit buffer is read back, with the "did not take" banner when the unit kept something else. Loading a preset
 (`select_preset`) goes through the Discard question and the load check, and `save_preset` only opens
 the Save dialog (a user slot, P01..P50, backed up first) for the person to confirm. The assistant has no
 footswitch tool, so the three-blocks-per-footswitch rule (`SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH`) is never
