@@ -9,6 +9,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Tests
 
 - Sonicake Smart Box: the frames the editor sends after a notice from the unit are now pinned by e2e tests (no change in behavior). A knob (`12 48`) or block switch (`12 49`) notice updates the screen and sends nothing (zero reads, also for a burst of ten); a preset switch (`12 43`) causes one `12 41` read after it settles, also for a burst of five switches, and never a `12 4F`. `docs/smart-box.md` lists what each notice does.
+### Security
+
+- Dependencies: `cross-spawn` 7.0.6 to 7.1.2 (lockfile refresh within `^7`; fixes the Windows batch-file command injection, used by the MCP SDK and electron-builder) and `tar` 7.5.23 to 8.0.5 through a root `overrides` entry (fixes node-tar's `UnpackSync` never completing after a failing entry; build-time only, pulled by electron-builder's app-builder-lib and node-gyp, whose latest releases still depend on `^7`). tar 8 needs Node 22 or newer, which the repo already requires. Closes the two open Dependabot alerts.
 
 ### Fixed
 
