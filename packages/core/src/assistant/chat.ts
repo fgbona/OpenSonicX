@@ -4,6 +4,7 @@
  * screen, go through its busy lock and Undo/Redo, and saving opens its Save dialog. Parameters of
  * the tools shared with the MCP server match its frozen contract (apps/mcp/test/fixtures).
  */
+import type { PocketPedal } from '../catalog.ts';
 import type { Preset } from '../dump.ts';
 import type { Edit } from '../edit.ts';
 import { applyEdit } from '../edit.ts';
@@ -147,6 +148,11 @@ export const CHAT_INSTRUCTIONS = [
   'The editor shows every change live, and the person can undo. Nothing is stored until save_preset, which opens the editor\'s Save dialog for the person to confirm; propose it only when the person asks to save (e.g. "no 45" means slot P45). When they do, call save_preset once the sound is ready, even when nothing had to change. Never say a tone is saved unless save_preset answered that the person saved it.',
   'Use as few calls as possible: edit_preset already returns the resulting preset. Answer in the language the person writes in, in two to four short sentences.',
 ].join(' ');
+
+const PEDAL_NAMES: Readonly<Record<PocketPedal, string>> = { 'pocket-master': 'Sonicake Pocket Master', 'smart-box': 'Sonicake Smart Box' };
+
+/** The instructions for the pedal the preset comes from, so the Smart Box is not told it is a Pocket Master. */
+export const chatInstructions = (pedal: PocketPedal = 'pocket-master'): string => CHAT_INSTRUCTIONS.replace(PEDAL_NAMES['pocket-master'], PEDAL_NAMES[pedal]);
 
 /**
  * Added to the instructions for paid providers, which have no free plan's token limits to fit:

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runChatTool, chatContext, type ToneHost } from '../src/assistant/chat.ts';
+import { CHAT_INSTRUCTIONS, chatInstructions, runChatTool, chatContext, type ToneHost } from '../src/assistant/chat.ts';
 import { catalog, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, editToCommands, type Edit } from '../src/edit.ts';
@@ -111,4 +111,11 @@ test('every Smart Box amp reaches the model with its character, so a style gets 
   assert.match(text, /^- Brit 50 \([^)]*crunch/m);
   assert.match(text, /^- Brit 900 \([^)]*high gain/m);
   assert.match(text, /^- Doctor CL \([^)]*[Cc]lean/m);
+});
+
+test('the instructions name the pedal the preset comes from', () => {
+  assert.match(chatInstructions('smart-box'), /^You are the tone assistant of an editor for the Sonicake Smart Box guitar pedal\./);
+  assert.doesNotMatch(chatInstructions('smart-box'), /Pocket Master/);
+  assert.equal(chatInstructions(), CHAT_INSTRUCTIONS);
+  assert.equal(chatInstructions('pocket-master'), CHAT_INSTRUCTIONS);
 });
