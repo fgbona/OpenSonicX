@@ -87,6 +87,8 @@ export class PocketMasterLink {
   /** Timeout restarts of the requests waiting for a reply, called as its packets arrive. */
   #progress = new Set<() => void>();
   #editAcksSettled: (() => void) | null = null;
+  /** The chunk frames of the upload in progress, built here from a blob the profile allowed; nothing else multi-packet goes out. */
+  #uploadFrames: ReadonlySet<Uint8Array> = new Set();
   /** `onNotify` gets complete frames no request was waiting for: changes made on the pedal itself. */
   constructor(port: MidiPort, onLog: (entry: LogEntry) => void, onNotify: (frame: Frame) => void = () => undefined, pedal: PocketPedal = 'pocket-master') {
     this.profile = POCKET_PROFILES[pedal];
@@ -225,14 +227,34 @@ export class PocketMasterLink {
   /**
    * Writes an upload blob (a user IR or its new name) in acknowledged chunks, then waits until
    * the pedal reports the flash write. Resolves only when the blob is in the pedal's memory.
+   * A pedal with an allowlist takes only the blobs its profile's `uploads` accepts (the Smart Box:
+   * IR / capture slot uploads and renames, slots 1..5, never a clear).
    */
-  async upload(blob: Uint8Array, domain: UploadDomain): Promise<void> {
+  async upload(source: Uint8Array, domain: UploadDomain): Promise<void> {
     if (this.#closed) throw new LinkClosedError();
-    this.#writable(null); // an upload is no single frame: only a pedal without an allowlist takes one
+    const blob = source.slice(); // what is checked is what is sent, even if the caller's array changes meanwhile
+    const { writes } = this.profile;
+    // A pedal with an allowlist takes only the slot writes its profile lists (never a clear on the Smart Box).
+    if (writes && !writes.uploads(blob, domain)) throw new Error(writes.refused);
     if (!isUploadBlob(blob, domain)) throw new Error('Blocked: only user IR and captured-profile uploads and renames can be sent on the upload path.');
     await this.drained();
     await this.#editAcks();
     const frames = chunkFrames(blob);
+    this.#uploadFrames = new Set(frames);
+    try {
+      await this.#sendChunks(frames);
+    } finally {
+      this.#uploadFrames = new Set();
+    }
+    const written = await this.#waitForFrame((f) => f.payload[0] === MessageType.GET && f.payload[1] === FLASH_WRITTEN && f.payload[2] === domain, FLASH_WRITE_TIMEOUT_MS);
+    if (this.#closed) throw new LinkClosedError();
+    if (!written) {
+      throw new Error('The pedal took the upload but did not write it to memory, so it is not saved. Switch the pedal off and on, then try again.');
+    }
+  }
+
+  /** Sends each chunk and waits for its acknowledge, sending it again when one is dropped. */
+  async #sendChunks(frames: readonly Uint8Array[]): Promise<void> {
     for (const [i, frame] of frames.entries()) {
       let ack: Frame | null = null;
       for (let attempt = 0; attempt < UPLOAD_TRIES && !ack; attempt++) {
@@ -250,11 +272,6 @@ export class PocketMasterLink {
       const which = `chunk ${i + 1} of ${frames.length}`;
       if (!ack) throw new Error(`The pedal sent no acknowledge for ${which}; the upload stopped and nothing was saved.`);
       if (!decodeAck(ack.payload)) throw new Error(`The pedal refused ${which}; the upload stopped and nothing was saved.`);
-    }
-    const written = await this.#waitForFrame((f) => f.payload[0] === MessageType.GET && f.payload[1] === FLASH_WRITTEN && f.payload[2] === domain, FLASH_WRITE_TIMEOUT_MS);
-    if (this.#closed) throw new LinkClosedError();
-    if (!written) {
-      throw new Error('The pedal took the upload but did not write it to memory, so it is not saved. Switch the pedal off and on, then try again.');
     }
   }
 
@@ -363,15 +380,15 @@ export class PocketMasterLink {
     return writes === null || isReadOnly(bytes) || writes.allows(bytes);
   }
 
-  /** Throws the profile's reason when this pedal may not receive `bytes` (null: a multi-frame write). */
-  #writable(bytes: Uint8Array | null): void {
+  /** Throws the profile's reason when this pedal may not receive `bytes`. */
+  #writable(bytes: Uint8Array): void {
     const { writes } = this.profile;
-    if (writes && (bytes === null || !this.allows(bytes))) throw new Error(writes.refused);
+    if (writes && !this.allows(bytes)) throw new Error(writes.refused);
   }
 
   #transmit(bytes: Uint8Array): void {
     // The last line of defence: a pedal with an allowlist never gets anything not on it.
-    if (!this.allows(bytes)) throw new Error(this.profile.writes?.refused ?? 'Blocked.');
+    if (!this.allows(bytes) && !this.#uploadFrames.has(bytes)) throw new Error(this.profile.writes?.refused ?? 'Blocked.');
     this.#log('TX', bytes);
     this.#port.send(bytes);
   }

@@ -3,7 +3,7 @@
  * returns the frames the Pocket Master would answer with (multi-packet replies, 14 08 acks).
  * It runs in the Playwright process; e2e/fixtures.ts bridges it to the page's fake Web MIDI.
  */
-import { buildFrame, fromHex, parseFrame } from '@pocket-master/core';
+import { buildFrame, fromHex, parseFrame, Reassembler, type Frame } from '@pocket-master/core';
 import { applyGlobalWrite, SMART_BOX_GLOBALS } from '../../../packages/core/test/fake-globals.ts';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 
@@ -49,11 +49,17 @@ export class SysexPedal {
   readonly reads: number[] = [];
   /** Control changes received (the tuner), as hex. */
   readonly controls: string[] = [];
+  /** The slot writes received whole, as "11 21 <slot> <name>" (an IR upload), "11 22 …", "11 25 …", "11 26 …". */
+  readonly uploads: string[] = [];
+  readonly #upload = new Reassembler();
 
   /** The frames the pedal sends back for one frame from the editor. */
   async receive(sysex: Uint8Array): Promise<Uint8Array[]> {
     const hex = Array.from(sysex, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
-    if (sysex[0] !== 0xf0 || parseFrame(sysex).payload[0] !== GET) this.writes.push(hex);
+    // A chunk of an upload (more than one packet): its payload is a slice of the blob, not a command.
+    const chunk = sysex[0] === 0xf0 && parseFrame(sysex).total > 1;
+    if (sysex[0] !== 0xf0 || chunk || parseFrame(sysex).payload[0] !== GET) this.writes.push(hex);
+    if (chunk) return this.#chunk(parseFrame(sysex));
     if (sysex[0] === 0xb0) {
       this.controls.push(Array.from(sysex, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' '));
       return [];
@@ -75,6 +81,24 @@ export class SysexPedal {
       return [buildFrame(ACK_OK), buildFrame([GET, 0x1b, p[1] === 0x23 ? 0x04 : 0x03, 0, 0, 0])];
     }
     return [buildFrame(ACK_OK)];
+  }
+
+  /**
+   * One chunk of a slot upload or rename (11 21 / 11 22 user IR, 11 25 / 11 26 captured profile):
+   * acknowledged; once the blob is whole the slot takes its name and the flash-write notice follows.
+   */
+  #chunk(frame: Frame): Uint8Array[] {
+    const blob = this.#upload.feed(frame, 0)?.payload;
+    if (!blob) return [buildFrame(ACK_OK)];
+    const [, cmd] = blob;
+    const rename = cmd === 0x22 || cmd === 0x26;
+    const profile = cmd === 0x25 || cmd === 0x26;
+    const slot = blob[rename ? 2 : 6]!;
+    const at = rename ? 6 : 10;
+    const name = String.fromCharCode(...blob.subarray(at, at + (profile ? 15 : 10))).replace(/\0.*$/s, '');
+    this.uploads.push(`11 ${cmd!.toString(16)} ${slot} ${name}`);
+    (profile ? this.profileNames : this.irNames)[slot] = name;
+    return [buildFrame(ACK_OK), buildFrame([GET, 0x1b, profile ? 0x03 : 0x04, 0, 0, 0])];
   }
 
   #answer(kind: number): ArrayLike<number> {

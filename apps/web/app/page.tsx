@@ -122,9 +122,9 @@ export default function EditorPage() {
   const connected = linked && !matribox;
   // The Smart Box speaks the Pocket Master's protocol and uses this editor. In this test version it
   // takes live edits, chain order, volume, BPM, footswitches, settings, EXP/FS, the tuner, preset loads,
-  // save, rename, copy, Organize and import, each read back where the unit reports it; the other writes
-  // (IR and capture slots, the assistant) stay in their place, disabled, with this reason (the link
-  // refuses them too), and the factory reset is not offered at all.
+  // save, rename, copy, Organize, import and IR / capture slot uploads and renames, each read back where
+  // the unit reports it; the other writes (slot deletes, TONE3000 installs, the assistant) stay in their
+  // place, disabled, with a reason (the link refuses them too), and the factory reset is not offered at all.
   const readOnly = pm.readOnly;
   const pocketPedal = pm.pedal === 'smart-box' ? 'smart-box' : 'pocket-master';
   // The desktop app's AI connection drives the same assistant tools once a preset is read.
@@ -190,7 +190,15 @@ export default function EditorPage() {
           content: (
             <>
               <Tone3000Panel connected={connected} busy={pm.busy !== null || readOnly !== null} irNames={pm.irNames} profileNames={pm.profileNames} exclusive={pm.exclusive} error={pm.error} />
-              <SlotsPanel connected={connected} busy={pm.busy !== null || readOnly !== null} irNames={pm.irNames} profileNames={pm.profileNames} exclusive={pm.exclusive} error={pm.error} />
+              <SlotsPanel
+                connected={connected}
+                busy={pm.busy !== null}
+                noClear={pocketPedal === 'smart-box'}
+                irNames={pm.irNames}
+                profileNames={pm.profileNames}
+                exclusive={pm.exclusive}
+                error={pm.error}
+              />
             </>
           ),
         },
