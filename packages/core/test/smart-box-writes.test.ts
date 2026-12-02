@@ -43,6 +43,10 @@ function recordingLink(pedal?: 'smart-box') {
 const ALLOWED = {
   'param 11 48': setParam(3, 0, 55),
   'on/off 11 49': setBlockOn(7, false),
+  'amp mode to capture 11 49 module 9': setAmpMode(true),
+  'amp mode to normal 11 49 module 9': setAmpMode(false),
+  'capture model 11 47 module 9': selectModel(9, 0x0f000001),
+  'capture 1 model 11 47 module 9': selectModel(9, 0x07000000),
   'model 11 47': selectModel(7, SMART_BOX_DLY),
   'chain 11 44': setChain([8, 7, 6, 2, 3, 4, 5, 1, 0]),
   'preset volume 11 42 01': setPresetVolume(100),
@@ -67,7 +71,9 @@ const REFUSED = {
   'IR rename 11 22': chunkFrames(irRenameBlob(0, 'x'))[0]!,
   'capture clear 11 27': chunkFrames(profileClearBlob(0))[0]!,
   'capture rename 11 26': chunkFrames(profileRenameBlob(0, 'x'))[0]!,
-  'amp mode 11 49 module 9': setAmpMode(true),
+  'amp mode 11 49 module 9, value 2': buildFrame([0x11, 0x49, 9, 0, 0, 0, 2, 0, 0, 0]),
+  'amp mode 11 49 module 10': buildFrame([0x11, 0x49, 10, 0, 0, 0, 1, 0, 0, 0]),
+  'model 11 47 module 9, a code that is no capture': selectModel(9, 0x07100000),
 };
 
 test('the Smart Box allowlist takes live edits, chain, volume, BPM, footswitch, settings, select, save and copy only', () => {
@@ -138,7 +144,7 @@ test('a Smart Box link sends the allowed writes, each once', async () => {
 
 test('a Smart Box link refuses every other write, before anything is queued, and sends nothing', async () => {
   const { sent, link } = recordingLink('smart-box');
-  for (const what of ['global 11 11, an unidentified record 08 04', 'footswitch 11 4D, module 9', 'amp mode 11 49 module 9'] as const) {
+  for (const what of ['global 11 11, an unidentified record 08 04', 'footswitch 11 4D, module 9', 'amp mode 11 49 module 9, value 2'] as const) {
     assert.throws(() => link.edit(REFUSED[what]), { message: SMART_BOX_WRITE_REFUSED }, what);
   }
   await assert.rejects(link.presetOperation(raw(0x4a, ...u32(50), ...name10('Scratch'), 0, 0, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'save to F01');

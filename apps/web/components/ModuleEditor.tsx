@@ -31,7 +31,7 @@ import { gearHex, pedalStyle, pedalTint } from '@/lib/pedalColors';
 import { ampSkin, hasTube } from '@/lib/ampSkins';
 import { ModuleIcon } from './ModuleIcon';
 import { useI18n } from './I18n';
-import { modelValue, parseModelValue, profileChoices } from '@/lib/ampChoices';
+import { blockIconKey, modelValue, parseModelValue, profileChoices } from '@/lib/ampChoices';
 
 interface Props {
   preset: Preset;
@@ -70,8 +70,8 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
   const clone = block.key === 'amp' && preset.ampMode === 'clone';
   const skin = block.key === 'amp' && !clone ? ampSkin(model?.name) : null;
   const choices = SINGLE_MODEL.has(block.key) ? [] : modelsFor(block.key, catalogFor(preset.pedal));
-  // A captured profile is picked with the amp-mode switch (11 49 module 9), not yet written to a Smart Box.
-  const profiles = block.key === 'amp' && preset.pedal !== 'smart-box' ? profileChoices(profileNames) : [];
+  // A captured profile is picked with the amp-mode switch (11 49 module 9), on both pedals.
+  const profiles = block.key === 'amp' ? profileChoices(profileNames) : [];
   const shown = blockModelLabel(block, preset.ampMode, irNames, profileNames);
   const info = model && !clone ? modelInfo(block.key, model.name) : undefined;
   const send = (alg: number, input: number | boolean | string) => {
@@ -86,7 +86,7 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
       aria-label={t('editor.aria', { block: block.label })}
     >
       <header className="editor-head">
-        <ModuleIcon blockKey={block.key} size={36} />
+        <ModuleIcon blockKey={blockIconKey(block.key, preset.ampMode)} size={36} />
         <span className="editor-label">{block.label}</span>
         {editable && block.key === 'amp' ? (
           <ModelPicker
