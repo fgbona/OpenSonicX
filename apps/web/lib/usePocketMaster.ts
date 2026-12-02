@@ -16,8 +16,6 @@ import {
   globalsNotTaken,
   parseFrame,
   type GlobalSetting,
-  isUnconfirmedParam,
-  modelOf,
   MessageType,
   Query,
   backupAllSlots,
@@ -61,9 +59,6 @@ const VERIFY_MS = 400;
 
 /** Why the Smart Box's remaining writes (slot deletes, TONE3000 installs, factory reset, the assistant) are disabled (messages.ts smartBox.readOnly). */
 export const SMART_BOX_PARTIAL = en['smartBox.readOnly'];
-
-/** Why a Smart Box parameter is not written: a Sync/Trail switch not yet checked on the unit. */
-export const SMART_BOX_UNCONFIRMED = en['smartBox.unconfirmed'];
 
 /** One pending Smart Box read-back check per thing an edit sets; a later edit of it replaces the earlier. */
 const checkKey = (e: Edit) =>
@@ -174,14 +169,6 @@ const stepKey = (edits: readonly Edit[]): string | null => {
   if (edits.length !== 1 || !e) return null;
   if (e.kind === 'param') return `param:${e.module}:${e.alg}`;
   return e.kind === 'volume' || e.kind === 'bpm' ? e.kind : null;
-};
-
-/** A parameter edit of a Smart Box switch not yet checked on the unit (catalog isUnconfirmedParam). */
-const isUnconfirmed = (preset: Preset, e: Edit) => {
-  if (e.kind !== 'param') return false;
-  const block = preset.chain.find((b) => b.module === e.module);
-  const spec = block ? modelOf(preset, block)?.params.find((p) => p.alg === e.alg) : undefined;
-  return block !== undefined && spec !== undefined && isUnconfirmedParam(preset.pedal, block.key, block.code, spec);
 };
 
 const safeModified = (preset: Preset | null, restorePoint: Preset | null) => {
@@ -440,7 +427,6 @@ export function usePocketMaster() {
         // A pedal with an allowlist (the Smart Box) takes all of a step or none of it: Undo's
         // steps are checked whole, so a step that would need a blocked write sends nothing.
         if (!commands.every((bytes) => current.allows(bytes))) return refuse(current.profile.writes?.refused ?? 'Blocked.');
-        if (edits.some((e) => isUnconfirmed(preset, e))) return refuse(SMART_BOX_UNCONFIRMED);
         commands.forEach((bytes) => current.edit(bytes));
         editGeneration.current += 1;
         if (current.profile.writes) expectReadback(edits);

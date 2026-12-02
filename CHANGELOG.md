@@ -16,6 +16,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Sonicake Smart Box: every Sync and Trail switch the overlay lists is now editable, enabled for testing and to be confirmed on the unit (owner's approval). Until now only the reverbs' Trail and Sweep's switches were written and the rest (modulation Sync, delay Sync/Trail, Analog included) were disabled as "unconfirmed". The switch is sent as `11 48` with the overlay's alg and read back like a knob, so one the unit does not take shows the usual "did not take" notice. `isUnconfirmedParam`, `confirmedSwitches` and the `smartBox.unconfirmed` message are removed. Tests: every listed switch passes the allowlist, an alg past the listed ones is refused, and the e2e toggles a delay Sync and Trail (frame and read-back) and shows the not-taken notice when the unit ignores it.
 - Dev dependencies (Dependabot group, #317): `@biomejs/biome` 2.6.8 to 2.6.9, `@types/node` 26.6.6 to 26.6.11, `electron` 45.4.1 to 45.5.0, `@axe-core/playwright` 4.14.0 to 4.14.1 and `@types/react` 19.3.0 to 19.3.3.
 
 ## [1.9.0] - 2026-12-02
