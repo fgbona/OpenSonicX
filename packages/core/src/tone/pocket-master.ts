@@ -6,7 +6,7 @@
  */
 import { catalog, catalogFor, modelsFor, type Catalog, type ModelSpec, type ParamSpec, type PocketPedal } from '../catalog.ts';
 import { FIXED_GROUP } from '../commands.ts';
-import { modelOf, toParam, type Block, type Preset } from '../dump.ts';
+import { modelOf, specsFor, toParam, type Block, type Preset } from '../dump.ts';
 import { modelInfo } from '../model-info.ts';
 import { userIrSlot } from '../slots.ts';
 import { chooseModel, type Match, type ToneCandidate } from './match.ts';
@@ -114,7 +114,10 @@ function toBlock(preset: Preset, block: Block): ToneBlock | ToneDrop {
   const role = spec && roleOf(block.key, spec.name);
   if (!spec || !role) return { what, reason: 'unknown-model' };
   const gear = modelInfo(block.key, spec.name)?.basedOn;
-  const values = spec.params.map((p) => [range(p), block.params.find((q) => q.alg === p.alg)?.value ?? Number.NaN] as const);
+  const valueAt = (alg: number) => block.params.find((q) => q.alg === alg)?.value;
+  // A synced Rate or Time is a tempo division, not Hz or ms: it does not carry over (as on the Matribox).
+  const live = specsFor(spec, valueAt);
+  const values = spec.params.filter((p, i) => live[i] === p).map((p) => [range(p), valueAt(p.alg) ?? Number.NaN] as const);
   return { role, slot: block.label, model: spec.name, ...(gear ? { gear } : {}), code: spec.code, ...voiceOf(block.key, spec.name), on: block.on, params: toneParams(values) };
 }
 

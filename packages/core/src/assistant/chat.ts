@@ -8,6 +8,7 @@ import type { Preset } from '../dump.ts';
 import type { Edit } from '../edit.ts';
 import { applyEdit } from '../edit.ts';
 import { presetLabel, USER_PRESETS } from '../presets.ts';
+import { MB_SYNC_DIVISIONS } from '../matribox/sync.ts';
 import { parsePresetLabel, resolveBlock, type SlotNames } from '../resolve.ts';
 import { encodeName } from '../slots.ts';
 import { toEdit, type Change } from './change.ts';
@@ -99,7 +100,7 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   {
     name: 'edit_preset',
     description:
-      "Changes the sound right away, in the edit buffer only (nothing is saved). Changes apply in order and are all checked before any is sent, so a model change can be followed by that model's parameters. Names are matched ignoring case; an unknown or ambiguous name fails with the valid choices. Returns the preset as it now is.",
+      "Changes the sound right away, in the edit buffer only (nothing is saved). Changes apply in order and are all checked before any is sent, so a model change can be followed by that model's parameters. Names are matched ignoring case; an unknown or ambiguous name fails with the valid choices. If it fails, none of the changes was sent: fix or drop the change the error names and send the rest again. Returns the preset as it now is.",
     parameters: object({ changes: { type: 'array', items: CHANGE } }, ['changes']),
   },
   {
@@ -148,9 +149,12 @@ export const CHAT_INSTRUCTIONS_THOROUGH = [
 export function chatContext(host: ToneHost, detail: 'compact' | 'full' = 'compact'): string {
   const s = host.snapshot();
   const format = detail === 'full' ? formatModels : formatModelsCompact;
-  const models = s.preset.chain.map((b) => format(b.key, b.label, s.slots)).join('\n\n');
-  return `Loaded preset:\n${preset(s)}\n\n${models}`;
+  const models = s.preset.chain.map((b) => format(b.key, b.label, s.slots, s.preset.pedal)).join('\n\n');
+  const pedal = s.preset.pedal === 'smart-box' ? `Pedal: Sonicake Smart Box (QME-20); the models below are the ones it has. ${SMART_BOX_SYNC_NOTE}\n\n` : '';
+  return `${pedal}Loaded preset:\n${preset(s)}\n\n${models}`;
 }
+
+const SMART_BOX_SYNC_NOTE = `With a Sync switch on, the Rate or Time it controls (S-Rate for S-Sync, Time for D-Sync) takes a tempo division (${MB_SYNC_DIVISIONS.map((d) => d.name).join(', ')}), not Hz or ms; every other parameter keeps its range.`;
 
 const preset = (s: ToneSnapshot) => formatPreset(s.index, s.name, s.preset, s.slots, s.modified);
 
@@ -231,7 +235,7 @@ async function run(host: ToneHost, name: string, args: Record<string, unknown>, 
       const s = host.snapshot();
       const label = str(args, 'block', true);
       const blocks = label === undefined ? s.preset.chain : [resolveBlock(s.preset, label)];
-      return done(blocks.map((b) => formatModels(b.key, b.label, s.slots)).join('\n\n'));
+      return done(blocks.map((b) => formatModels(b.key, b.label, s.slots, s.preset.pedal)).join('\n\n'));
     }
     case 'edit_preset': {
       if (!Array.isArray(args.changes) || args.changes.length === 0 || args.changes.length > 50) throw new Error('changes must be a list of 1..50 changes');

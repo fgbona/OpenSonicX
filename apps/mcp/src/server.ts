@@ -24,11 +24,13 @@ const timings = join(home, 'timings.log');
 await mkdir(home, { recursive: true });
 const onTiming = ({ tool, ms, ok }: { tool: string; ms: number; ok: boolean }) =>
   void appendFile(timings, `${new Date().toISOString()} ${tool} ${ms} ms${ok ? '' : ' (error)'}\n`).catch((e) => console.error('could not write timings', e));
+// The Smart Box: the same session over its own ports and profile (model catalog, write allowlist).
+const smartBox = new Session(() => connectPocketMaster(undefined, 'smart-box'), { backups: join(home, 'backups'), presets: join(home, 'presets'), irs: join(home, 'irs'), nams: join(home, 'nams') });
 const matribox = new MatriboxSession(
   () => connectMatribox(),
   { backups: join(home, 'backups'), presets: join(home, 'presets', 'matribox'), irs: join(home, 'irs') },
   undefined,
   nodeCloneConverter(() => referenceDi(join(home, 'cache'))),
 );
-await createServer(session, { onTiming, matribox, midiPorts: midiPortNames }).connect(new StdioServerTransport());
+await createServer(session, { onTiming, matribox, smartBox, midiPorts: midiPortNames }).connect(new StdioServerTransport());
 console.error(`Sonicake pedals MCP server ready (files in ${home})`);
