@@ -5,7 +5,7 @@ import { mbControl } from '../lib/matriboxLook.ts';
 import { MENU_CAPTIONS, SYNC_CAPTIONS, menuCaption } from '../lib/menuCaptions.ts';
 
 /** A cryptic caption: an all-caps token (CHAR) or a camelCase run (MidFreq). */
-const abbreviated = (s: string) => /[A-Z]{2,}/.test(s) || /[a-z][A-Z]/.test(s);
+const abbreviated = (s: string) => s.split(/[^A-Za-z]+/).some((w) => w.length > 1 && w === w.toUpperCase()) || /[a-z][A-Z]/.test(s);
 
 /** Every menu parameter on the three pedals: [model, catalog name]. */
 function menus(): [string, string][] {
