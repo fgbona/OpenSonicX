@@ -454,20 +454,37 @@ test('Global options: USB recording and re-amp are written as settings 11 11, ea
   expect(pedal.writes).not.toContain(hex(factoryReset()));
 });
 
-test('EXP/FS: the type is read back, the target is sent and not read back', async ({ page, pedal }) => {
+test('EXP/FS: the type and the footswitch targets are read back and survive a reload; the EXP target is not reported', async ({ page, pedal }) => {
   await page.setViewportSize(WIDE);
   await open(page, pedal);
   await openDock(page, 'Controls');
   const region = page.getByRole('region', { name: 'EXP / FS jack' });
   await expect(region.getByRole('radio', { name: 'EXP', exact: true })).toBeVisible();
+  await expect(region.getByText(/does not report the expression pedal target/)).toBeVisible();
   await region.getByRole('radio', { name: 'Dual FS' }).click();
   await expect.poll(() => decodeGlobals(pedal.globals)!.expFsType).toBe(2);
+  // What the unit holds (08 04 of its reply), not "Not set".
+  await expect(region.getByLabel('Function 1').locator('option:checked')).toHaveText('CTRL 1');
+  await expect(region.getByLabel('Function 2').locator('option:checked')).toHaveText('CTRL 2');
+  await expect(region.getByText(/does not report/)).toHaveCount(0);
   await region.getByLabel('Function 1').selectOption({ label: 'Tuner' });
   await region.getByLabel('Function 2').selectOption({ label: 'DLY' });
   await expect.poll(() => pedal.targets.length).toBe(2);
   expect(pedal.targets.map(payloadOf)).toEqual(['11 16 02 11', '11 16 04 0A']);
-  await expect(region.getByText(/does not report the EXP\/FS targets/)).toBeVisible();
   await expect(page.locator('p.alert')).toHaveCount(0);
+  await region.getByRole('radio', { name: 'Single FS' }).click();
+  await expect(region.getByLabel('Target').locator('option:checked')).toHaveText('Tap Tempo');
+  await region.getByRole('radio', { name: 'Dual FS' }).click();
+  await expect(region.getByLabel('Function 1').locator('option:checked')).toHaveText('Tuner');
+
+  await page.reload();
+  await expect(loadedPreset(page, pedal)).toBeVisible();
+  await openDock(page, 'Controls');
+  const again = page.getByRole('region', { name: 'EXP / FS jack' });
+  await expect(again.getByRole('radio', { name: 'Dual FS' })).toHaveAttribute('aria-checked', 'true');
+  await expect(again.getByLabel('Function 1').locator('option:checked')).toHaveText('Tuner');
+  await expect(again.getByLabel('Function 2').locator('option:checked')).toHaveText('DLY');
+  expect(pedal.writes.filter((w) => payloadOf(w).startsWith('11 3F'))).toEqual([]);
 });
 
 test('a save backs the target up first, writes it and reads the names and the stored slot back', async ({ page, pedal }) => {

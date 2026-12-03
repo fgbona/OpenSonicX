@@ -42,8 +42,11 @@ interface Props {
   section?: 'global' | 'expfs';
 }
 
-/** Values the unit does not report (the EXP/FS targets) start unset (null) until written here. */
-type Values = { [K in GlobalSetting]: number | null } & { target1: number | null; target2: number | null };
+/**
+ * target1 / target2: the targets shown for the current jack type. The footswitch ones come from the
+ * reply (fsTargets); the EXP target is not reported, so it starts unset (null) until written here.
+ */
+type Values = { [K in GlobalSetting]: number | null } & { target1: number | null; target2: number | null; fsTargets: GlobalSettings['fsTargets'] };
 const SMART_BOX_BACKLIGHT_MAX = 10;
 
 const LEVELS: readonly { key: GlobalSetting; label: MessageKey }[] = [
@@ -54,8 +57,14 @@ const LEVELS: readonly { key: GlobalSetting; label: MessageKey }[] = [
 ];
 const RESET_WORD = 'RESET';
 
+/** The targets the unit holds for a jack type: single FS → fs, dual FS → fs1 / fs2, EXP → unknown. */
+function shownTargets(type: number | null, fs: GlobalSettings['fsTargets']): Pick<Values, 'target1' | 'target2'> {
+  if (!fs || (type !== 1 && type !== 2)) return { target1: null, target2: null };
+  return type === 1 ? { target1: fs.fs, target2: null } : { target1: fs.fs1, target2: fs.fs2 };
+}
+
 function fromDump(g: GlobalSettings): Values {
-  return { ...g, battOnly: null, target1: null, target2: null };
+  return { ...g, battOnly: null, fsTargets: g.fsTargets ?? null, ...shownTargets(g.expFsType, g.fsTargets ?? null) };
 }
 
 /** One choice of a few, as a row of the Global options (shared with the Matribox's). */
@@ -109,10 +118,14 @@ export function SettingsDialog({
     });
   }, [open, exclusive]);
 
-  // A write the unit did not take: the dialog shows what it holds, keeping the targets typed here (the unit does not report them).
+  // A write the unit did not take: the dialog shows what it holds, keeping an EXP target typed here (the unit does not report it).
   useEffect(() => {
     const g = readback && decodeGlobals(readback);
-    if (g) setValues((v) => ({ ...fromDump(g), target1: v?.target1 ?? null, target2: v?.target2 ?? null }));
+    if (g)
+      setValues((v) => {
+        const now = fromDump(g);
+        return now.expFsType === 0 && v?.expFsType === 0 ? { ...now, target1: v.target1 } : now;
+      });
   }, [readback]);
 
   const set = (key: GlobalSetting, value: number) => {
@@ -124,7 +137,8 @@ export function SettingsDialog({
     if (!values) return;
     const type = values.expFsType ?? 0;
     const slot = type === 0 ? 'exp' : type === 1 ? 'fs' : which === 'target1' ? 'fs1' : 'fs2';
-    setValues({ ...values, [which]: value });
+    const fsTargets = values.fsTargets && slot !== 'exp' ? { ...values.fsTargets, [slot]: value } : values.fsTargets;
+    setValues({ ...values, [which]: value, fsTargets });
     writeGlobal(setExpFsTarget(slot, value));
   };
   const reset = async () => {
@@ -161,7 +175,7 @@ export function SettingsDialog({
         options={['EXP', 'Single FS', 'Dual FS']}
         disabled={off}
         onChange={(v) => {
-          setValues({ ...values, expFsType: v, target1: null, target2: null });
+          setValues({ ...values, expFsType: v, ...shownTargets(v, values.fsTargets) });
           writeGlobal(setGlobal('expFsType', v));
         }}
       />
@@ -173,7 +187,7 @@ export function SettingsDialog({
       ) : (
         targetSelect('target1', t('settings.target'))
       )}
-      <p className="muted small">{t('settings.noReadback')}</p>
+      {(values.expFsType === 0 || !values.fsTargets) && <p className="muted small">{t('settings.noReadback')}</p>}
     </section>
   );
   const content = (

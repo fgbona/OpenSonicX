@@ -16,6 +16,7 @@ import {
   refusedEdit,
   decodeGlobalWrite,
   globalsNotTaken,
+  isFsTargetWrite,
   modelOf,
   syncTargetOf,
   parseFrame,
@@ -87,7 +88,8 @@ const GLOBAL_LABELS: Readonly<Record<GlobalSetting, string>> = {
 };
 
 /** True for an `11 11` setting write (the EXP/FS targets, 11 16 / 11 17, are not read back). */
-const isSettingWrite = (bytes: Uint8Array) => decodeGlobalWrite(parseFrame(bytes).payload) !== null;
+/** Writes the settings re-read follows: settings, and footswitch targets so 08 04 moving with them is expected. */
+const isSettingWrite = (bytes: Uint8Array) => decodeGlobalWrite(parseFrame(bytes).payload) !== null || isFsTargetWrite(bytes);
 
 /** After a factory reset, look for the pedal again once it has had time to reboot. */
 const REBOOT_MS = 5000;
@@ -696,7 +698,8 @@ export function usePocketMaster() {
   /**
    * A device-wide setting write (setGlobal / setExpFsTarget bytes); queued like an edit. On the
    * Smart Box each setting is read back (12 10, compared with the reply from before the writes);
-   * the EXP/FS targets are not in that reply, so they are sent and not checked.
+   * a footswitch target (11 16) is part of that check without its value being compared, the EXP
+   * target (11 17) is sent and not checked.
    */
   const writeGlobal = useCallback(
     async (bytes: Uint8Array) => {
