@@ -65,6 +65,7 @@ pmTest.describe('Smart Box', () => {
     await expect(row(page, 71)).toContainText('Checked on a unit');
     await expect(panel(page)).toContainText('Recommended for on/off on the Smart Box: CTRL 1/2');
     await expect(panel(page)).toContainText('out of step');
+    await expect(panel(page)).toContainText('short press = CC n 127');
     await expect(row(page, 7)).toContainText('also lists EXP on CC 7');
   });
 });

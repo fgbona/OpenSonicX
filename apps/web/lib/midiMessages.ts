@@ -26,6 +26,8 @@ export const midiEn = {
     'Heads up: a toggle button sends 127 then 0, but the pedal reads a block’s CC as an absolute on/off. After a preset change (or a press made on the pedal) the block can be in the opposite state, and the button is then out of step until you press it again.',
   'midi.ctrlTip':
     'Recommended for on/off on the Smart Box: CTRL 1/2 (CC 71/72 = 127, momentary, one message) and assign the blocks to FS1/FS2 in the Controls tab. The pedal keeps the on/off state, so your controller never gets out of step after a preset change.',
+  'midi.shortLongTip':
+    'If your controller has a short press / long press mode (e.g. the Chocolate’s “Short tread / Long tread”), use short press = CC n 127 (on) and hold = CC n 0 (off): each gesture has a fixed meaning and never gets out of step.',
   'midi.saved': 'This layout is kept in this browser for this pedal.',
   'midi.reference': 'MIDI reference: {pedal}',
   'midi.source': 'Source: the {pedal} manual, firmware {firmware}, pages {pages}. Our own summary; entries marked “Not checked” come from the manual only.',
@@ -140,6 +142,8 @@ export const midiPt: Record<keyof typeof midiEn, string> = {
     'Atenção: um botão alternado envia 127 e depois 0, mas a pedaleira lê o CC de um bloco como liga/desliga absoluto. Depois de trocar de preset (ou de um toque feito na própria pedaleira) o bloco pode estar no estado oposto, e o botão fica fora de fase até você apertá-lo de novo.',
   'midi.ctrlTip':
     'Recomendado para liga/desliga na Smart Box: CTRL 1/2 (CC 71/72 = 127, momentâneo, uma só mensagem) e atribua os blocos ao FS1/FS2 na aba Controles. A pedaleira guarda o estado ligado/desligado, então o seu controlador nunca sai de fase depois de trocar de preset.',
+  'midi.shortLongTip':
+    'Se o seu controlador tiver modo toque curto / toque longo (ex.: Chocolate “Short tread / Long tread”), use toque curto = CC n 127 (liga) e segurar = CC n 0 (desliga): cada gesto tem um significado fixo e nunca sai de fase.',
   'midi.saved': 'Esta configuração fica guardada neste navegador para esta pedaleira.',
   'midi.reference': 'Referência MIDI: {pedal}',
   'midi.source': 'Fonte: manual da {pedal}, firmware {firmware}, páginas {pages}. Resumo nosso; itens marcados “Não conferido” vêm só do manual.',
