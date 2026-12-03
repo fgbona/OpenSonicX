@@ -15,9 +15,9 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
   sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM, controles e backups
   ([docs/matribox.md](docs/matribox.md), em inglês).
 - **Sonicake Pocket Master**: editor completo, por USB MIDI ou Bluetooth.
-- **Sonicake Smart Box**: edições ao vivo, presets, ajustes globais, slots de IR e captura (apagar
-  um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET), TONE3000 e o
-  assistente de tom ([docs/smart-box.md](docs/smart-box.md), em inglês).
+- **Sonicake Smart Box**: suporte oficial desde a 2.0: edições ao vivo, presets, ajustes globais, slots
+  de IR e captura (apagar um slot e restaurar a fábrica pedem que se digite antes o rótulo do
+  slot ou RESET), TONE3000 e o assistente de tom ([docs/smart-box.md](docs/smart-box.md), em inglês).
 - **Em breve:** Sonicake Matribox e Matribox II.
 
 ## Início rápido
@@ -35,12 +35,22 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
 Não oficial: sem vínculo com a Sonicake nem endosso dela. Nomes de produtos são marcas dos seus
 donos, usados só para descrever o equipamento modelado.
 
-> **Status: 1.x.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
+> **Status: 2.0.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
 > conferidos numa pedaleira real, no computador e num tablet Android (USB e Bluetooth). Todo
 > salvamento faz backup do slot que vai sobrescrever, a menos que você dispense isso naquele
 > salvamento. O editor da Matribox II Pro também é estável: cada recurso
 > foi conferido numa unidade real, leitura, edição ao vivo, salvar, backups, IRs, clones,
-> controles e o assistente de IA. As capturas de tela daqui foram feitas com pedaleiras simuladas.
+> controles e o assistente de IA. A Smart Box tem suporte oficial desde a 2.0, inclusive apagar slot
+> e restaurar a fábrica. As capturas de tela daqui foram feitas com pedaleiras simuladas.
+
+### Novidades da 2.0
+
+- **A Smart Box tem suporte oficial.** Apagar um slot de IR ou captura e a
+  restauração de fábrica estão liberados, cada um com confirmação digitada (o rótulo do slot ou `RESET`).
+- **Backups dizem de qual pedaleira vieram**, com o filtro "Este pedal / Todos os pedais".
+- **Restaurar mostra "O que muda"**: troca de modelo mais os parâmetros que o modelo antigo e o novo têm em comum.
+- **Parâmetros de lista viram um menu só**, com legenda descritiva ("Voicing: Cool/Hot"), em todas as pedaleiras.
+- **Menus de CAB da Matribox mostram referências de equipamentos reais** ("Baseado em …").
 
 Os detalhes dos recursos estão em [docs/features.md](docs/features.md) (em inglês).
 
@@ -85,8 +95,9 @@ Footswitches, chaves CTRL, knobs rápidos, pedal de expressão, afinador, tap te
 
 ### Backups, Global e EQ
 
-Backup e restauração dos 240 presets (todo salvamento faz backup do slot antes; ao restaurar, o
-editor mostra o que muda antes de você confirmar); opções globais e EQ global.
+Backup e restauração dos 240 presets (todo salvamento faz backup do slot antes). Os backups levam
+o rótulo da pedaleira, com o filtro "Este pedal / Todos os pedais". Ao restaurar, o editor mostra o
+que muda antes de você confirmar: troca de modelo mais os parâmetros em comum. Opções globais e EQ global.
 
 ## A Pocket Master
 

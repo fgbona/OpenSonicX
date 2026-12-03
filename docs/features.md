@@ -8,6 +8,12 @@ The editor works like a multi-effects workstation (HX Edit, Axe-Edit): one fixed
 "stage" theme by default (a light theme is one button away), and the pedal stays the source of
 truth. Design notes: [docs/design/workstation-ui.md](design/workstation-ui.md).
 
+The Smart Box is officially supported as of 2.0 (details in [smart-box.md](smart-box.md)):
+deleting an IR or capture slot and the factory reset are enabled, each behind a typed confirmation
+(the slot's label, or `RESET`). On every pedal, a list parameter on a block is one menu with a
+descriptive caption ("Voicing: Cool/Hot", "Time (sync): 1/4"), and the Matribox CAB menus show a
+real-gear reference in their "Based on" column.
+
 - **Preset display and bank list.** The loaded preset shows on an OLED-style display with a sync
   chip: in sync with the pedal, edited and not stored in its slot, or being read or sent. Amber
   dots mark the edited preset in the list, each edited block and each edited knob. The
@@ -88,7 +94,11 @@ and the drum machine.
 
 - **Backups:** *Back up all presets* downloads all 240 presets in one file; *Restore all…* puts
   them back (explicit confirmation, and by default all 240 are backed up first). Every save backs
-  up the slot it overwrites first.
+  up the slot it overwrites first. Each backup carries a pedal badge (Smart Box, Pocket Master,
+  Matribox II Pro); with a pedal connected the list shows its own backups first, with a "This
+  pedal / All pedals" switch. Restoring (one slot or all) shows a "What changes" list before you
+  confirm: the name, each block's model, on/off and parameters, and, when a model changed, the
+  parameters the old and new models share.
 - **Global & EQ:** the device-wide options and the global EQ, drawn as a frequency-response graph
   with a draggable node per band.
 

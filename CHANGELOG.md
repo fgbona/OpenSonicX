@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-03
+
 ### Added
 
 - Sonicake Smart Box (2.0.0): deleting an IR or capture slot and the factory reset are enabled, behind a typed confirmation, the last two destructive commands the editor held back. The factory reset sits in Global options as on the Pocket Master (type `RESET`, then "Reset the pedal"; a Smart Box note says to do it over USB, since a reset over Bluetooth hung the owner's unit, and that the reset button underneath recovers it). Delete on an IR or capture slot now asks for the slot's label (`IR2`, `PROFILE1`, the same label the MCP `delete_slot` asks for), on both pedals; the Pocket Master's delete used a plain confirmation. The frames leave the core link only through its dedicated methods: `link.factoryReset()` (11 3F) and the new `link.clearSlot(domain, slot)` (11 23 / 11 27, which `clearUserIr` / `clearUserProfile` now use); `edit`, `presetOperation` and `upload` still refuse them on the Smart Box. The MCP gets neither for the Smart Box (no factory reset for any pedal; slot deletes stay web-only for the Smart Box, as do its slot uploads). Firmware and bootloader frames stay banned. Tests: core unit tests on a fake transport (each dedicated method sends exactly its one frame, the generic paths still refuse it, an out-of-range slot sends nothing, a sweep over every other `11 xx` command id and every other message type proves the allowlist refuses them), MCP tool list (no reset tool, no Smart Box delete), e2e on the simulated Smart Box (the reset and both deletes stay disabled until the exact word is typed, then send exactly `F0 04 0B 00 01 00 00 00 02 01 01 03 0F F7`, `11 23` and `11 27`).
@@ -2276,7 +2278,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/fgbona/OpenSonicX/compare/v1.11.0...v2.0.0
 [1.11.0]: https://github.com/fgbona/OpenSonicX/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/fgbona/OpenSonicX/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/fgbona/OpenSonicX/compare/v1.8.0...v1.9.0

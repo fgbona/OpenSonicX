@@ -98,6 +98,10 @@ Tools: `get_preset`, `list_presets`, `list_models`, `edit_preset`, `select_prese
 
 ### Smart Box
 
+Officially supported as of 2.0.0: the write tools below are checked on the owner's unit.
+Deleting an IR or capture slot and the factory reset are done in the web editor, behind a typed
+confirmation, and are not exposed as tools.
+
 Tools: `smart_box_get_preset`, `smart_box_list_presets`, `smart_box_list_models`,
 `smart_box_edit_preset`, `smart_box_select_preset`, `smart_box_set_controls`,
 `smart_box_undo_edit`, `smart_box_revert_preset`, `smart_box_save_preset`. See
