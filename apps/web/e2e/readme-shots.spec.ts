@@ -103,7 +103,12 @@ pmTest('README: the MIDI tab with a 4-button controller set up', async ({ page, 
   await connect(page, pedal);
   await openDock(page, 'MIDI');
   const setup = page.getByRole('region', { name: 'Set up my controller' });
-  for (const [n, label] of [[1, 'Preset up'], [2, 'Preset down'], [3, 'FX1 on/off'], [4, 'FX2 on/off']] as const) {
+  for (const [n, label] of [
+    [1, 'Preset up'],
+    [2, 'Preset down'],
+    [3, 'FX1 on/off'],
+    [4, 'FX2 on/off'],
+  ] as const) {
     await setup.getByLabel(`Button ${n}`, { exact: true }).selectOption({ label });
   }
   await setup.scrollIntoViewIfNeeded();
