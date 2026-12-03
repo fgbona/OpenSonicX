@@ -156,7 +156,6 @@ test('a Smart Box link refuses every other write, before anything is queued, and
   }
   await assert.rejects(link.presetOperation(raw(0x4a, ...u32(50), ...name10('Scratch'), 0, 0, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'save to F01');
   await assert.rejects(link.presetOperation(raw(0x4b, 50, 0, 3, 0)), { message: SMART_BOX_WRITE_REFUSED }, 'copy over F01');
-  await assert.rejects(link.factoryReset(), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(link.upload(irRenameBlob(0, 'x'), 3), { message: SMART_BOX_WRITE_REFUSED }, 'an IR rename in the capture domain');
   await assert.rejects(link.upload(irClearBlob(0), 4), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(link.upload(profileClearBlob(0), 3), { message: SMART_BOX_WRITE_REFUSED });
@@ -232,4 +231,17 @@ test('refusedEdit names the first edit with a write the pedal refuses, so the as
   const allows = (bytes: Uint8Array) => toHex(bytes) !== blocked;
   assert.equal(refusedEdit(before, [off], allows), null);
   assert.equal(refusedEdit(before, [off, knob], allows), `DLY ${dly.params[0]!.name}`);
+});
+
+test('the final allowlist: only its listed 11 xx commands pass; every other command id and message type is refused (firmware and bootloader included)', () => {
+  const listed = new Set([0x11, 0x16, 0x17, 0x42, 0x43, 0x44, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4d]);
+  for (let cmd = 0; cmd <= 0xff; cmd++) {
+    if (listed.has(cmd)) continue;
+    for (const length of [0, 1, 4, 8, 12, 17]) assert.equal(isSmartBoxWrite(buildFrame([0x11, cmd, ...new Array<number>(length).fill(0)])), false, `11 ${cmd.toString(16)} +${length}`);
+  }
+  // Any message type but a set (11), whatever follows: the official app's firmware / bootloader traffic is not a listed set.
+  for (let type = 0; type <= 0xff; type++) if (type !== 0x11) assert.equal(isSmartBoxWrite(buildFrame([type, 0x48, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x3f])), false, `type ${type.toString(16)}`);
+  assert.equal(isSmartBoxWrite(factoryReset()), false, 'factory reset: only link.factoryReset sends it');
+  assert.equal(isSmartBoxWrite(chunkFrames(irClearBlob(0))[0]!), false, 'IR clear: only link.clearSlot sends it');
+  assert.equal(isSmartBoxWrite(chunkFrames(profileClearBlob(0))[0]!), false, 'capture clear: only link.clearSlot sends it');
 });

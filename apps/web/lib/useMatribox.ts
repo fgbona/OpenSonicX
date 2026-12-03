@@ -63,6 +63,7 @@ import { applyChain, MbApplyError } from './matriboxOps';
 import { modelOf, type MbChainBlock } from './matriboxPlan';
 import { keepMbBackup, keepMbBackups, loadMbBackups, storeMbBackups, withoutMbBackup } from './matriboxBackups';
 import { importToSlot } from './matriboxPresetFile';
+import { en } from './messages';
 import { ccChannelOf, readGlobals, TEMPO_NOT_ACCEPTED, withEqFrequency, withEqGain, withEqLevel, withEqOn, withEqQ, withGlobal } from './matriboxGlobals';
 
 export interface MatriboxState {
@@ -466,7 +467,7 @@ export function useMatribox(port: MidiPort | null) {
    */
   const apply = useCallback(
     async (target: readonly MbChainBlock[]): Promise<{ readonly preset: MbPreset } | { readonly error: string }> => {
-      let result: { readonly preset: MbPreset } | { readonly error: string } = { error: 'The Matribox is not connected.' };
+      let result: { readonly preset: MbPreset } | { readonly error: string } = { error: en['error.mbNotConnected'] };
       const show = (preset: MbPreset) => setState((s) => ({ ...s, edited: true, unit: s.unit ? { ...s.unit, preset } : s.unit }));
       await run('Editing', async (unit) => {
         try {
@@ -582,7 +583,7 @@ export function useMatribox(port: MidiPort | null) {
           );
           const stored = storeMbBackups(backupsRef.current);
           patch({ backups: backupsRef.current, storageWarning: !stored });
-          if (!stored) throw new Error('this browser would not keep them');
+          if (!stored) throw new Error(en['error.notKeptMany']);
         };
         try {
           await mbReorderPresets(unit, writes, { keep: keepAll, onProgress: (p) => patch({ progress: p }) });

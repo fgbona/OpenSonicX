@@ -149,6 +149,7 @@ export function MatriboxBlockPanel({ block, values, bpm, userSlot, disabled, onP
                         key={p.id}
                         param={p}
                         spec={spec}
+                        model={block.model?.name}
                         sync={spec && mbIsSynced(spec, values) ? { bpm } : undefined}
                         disabled={disabled}
                         dirty={paramDirty?.(p.id, p.value) ?? false}

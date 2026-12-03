@@ -353,7 +353,10 @@ button, select { font: inherit; color: inherit; }
 .slots-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .slots-head h3 { font-size: 0.875rem; font-weight: 600; }
 .slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.875rem; }
-.slot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.slot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+/* The name keeps room; Comment / Rename / Delete wrap under it instead of being clipped by the panel. */
+.slot > .slot-text { flex: 1 1 8em; }
+.slots-hint { padding: 0 16px 14px; margin: 0; }
 .slot-rename { padding: 1px 8px; }
 .slot-n { display: inline-block; width: 1.4em; color: var(--label-3); font-weight: 600; }
 
@@ -509,7 +512,7 @@ button, select { font: inherit; color: inherit; }
    select sits centred in the dial row. */
 .editor-params:has(.knob-hint) { align-items: flex-start; }
 .editor-params:has(.knob-hint) :is(.knob, .editor-toggle) { grid-template-rows: 1.2em 64px auto 1.2em; align-content: start; gap: 2px; }
-.editor-params:has(.knob-hint) .editor-toggle > :is(.switch, .param-select) { align-self: center; }
+.editor-params:has(.knob-hint) .editor-toggle > :is(.switch, .param-select-wrap) { align-self: center; }
 .knob-hint { font-size: 0.6875rem; color: var(--label-2); font-variant-numeric: tabular-nums; }
 .editor-info { margin: 14px 0 0; padding: 8px 10px; border-radius: var(--radius-small); background: var(--surface-2); color: var(--label-2); font-size: 0.8125rem; }
 
@@ -547,6 +550,10 @@ button, select { font: inherit; color: inherit; }
 .settings-danger > .btn { justify-self: start; }
 .settings-danger { padding-top: 14px; border-top: 0.5px solid var(--separator); }
 .settings-danger input { padding: 6px 10px; border-radius: var(--radius-small); border: 1px solid var(--separator); background: var(--surface); color: var(--label); font: inherit; width: 110px; }
+/* The typed RESET, Cancel and Restore wrap inside the card: the input on its own row, the buttons below. */
+.settings-danger .reset-actions { flex-basis: 100%; flex-wrap: wrap; justify-content: flex-start; min-width: 0; max-width: 100%; }
+.settings-danger .reset-actions input { flex: 1 1 100%; width: auto; min-width: 0; box-sizing: border-box; }
+.settings-danger .reset-actions .btn { white-space: normal; text-align: center; }
 
 /* SysEx log */
 .log { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
@@ -825,7 +832,7 @@ button, select { font: inherit; color: inherit; }
 /* Slot comments */
 .slot-text { display: grid; gap: 1px; min-width: 0; }
 .slot-note { color: var(--label-2); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 1.6em; }
-.slot-buttons { display: inline-flex; gap: 6px; flex: none; }
+.slot-buttons { display: inline-flex; flex-wrap: wrap; gap: 6px; flex: none; max-width: 100%; margin-left: auto; }
 
 /* ===================================================================================== */
 /* Amp finishes: the AMP faceplate dresses like the gear its model is based on.            */
@@ -1034,3 +1041,12 @@ button, select { font: inherit; color: inherit; }
 .restore-slot-list .changes { margin-top: 4px; }
 .restore-slot-list .changes h3 { display: none; }
 .restore-names { overflow-wrap: anywhere; }
+
+/* Backups: which pedal each one came from, and the This pedal / All pedals switch. */
+.backup-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 0 16px 10px; }
+.pedal-badge {
+  display: inline-block; margin-right: 4px; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor;
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em; vertical-align: 1px; white-space: nowrap; color: var(--label-2);
+}
+.pedal-badge-unknown { border-style: dashed; }
+.backup-foreign { margin: 4px 0 0; }

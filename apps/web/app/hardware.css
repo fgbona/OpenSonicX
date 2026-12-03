@@ -330,3 +330,25 @@
   .knob-dial:focus-visible, .param-slider:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
   .picker-option.is-active { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+
+/* ── List parameter on a faceplate: one recessed control, its choices in a menu right under it ── */
+.param-select-wrap { position: relative; display: inline-block; max-width: 100%; }
+:root:root button.param-select { background-image: none; text-align: left; cursor: pointer; min-width: 92px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root button.param-select:disabled { opacity: 0.45; cursor: default; }
+.param-menu {
+  position: absolute; z-index: 30; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); min-width: 100%; margin: 0; padding: 4px; list-style: none;
+  max-height: 260px; overflow-y: auto; border-radius: 6px; font-family: var(--font-readout-stack); font-size: 0.8125rem;
+  background: var(--ws-recess); color: var(--ws-ink); box-shadow: 0 0 0 1px var(--ws-edge-lo), 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--ws-edge-hi);
+}
+.param-option { padding: 6px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.param-option.is-active { background: color-mix(in srgb, var(--ws-amber) 28%, transparent); }
+.param-option.is-selected { font-weight: 700; }
+.param-option.is-selected::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--ws-green, currentColor); }
+.param-option:not(.is-selected) { padding-left: 24px; }
+:root .face-amp[data-skin] .param-menu { background: color-mix(in srgb, var(--face-ink) 88%, #000); color: #fff; }
+/* The skins repaint the control's background, so its chevron is drawn on the wrapper instead. */
+.param-select-wrap::after {
+  content: ''; position: absolute; right: 12px; top: calc(50% - 4px); width: 5px; height: 5px; pointer-events: none;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: 0.7;
+}
+.param-select-wrap:has(.param-select:disabled)::after { opacity: 0.3; }

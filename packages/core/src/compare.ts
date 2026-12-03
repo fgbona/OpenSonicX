@@ -18,13 +18,14 @@ export function comparePresets(from: Preset, to: Preset): Difference[] {
   for (const b of to.chain) {
     const a = from.chain.find((x) => x.module === b.module);
     if (!a) continue;
-    // A different model (or AMP switching to a captured profile) has different parameters.
-    if (a.code !== b.code || (b.key === 'amp' && from.ampMode !== to.ampMode)) {
-      out.push({ block: b.label, what: 'model', from: a.model, to: b.model });
-    } else {
-      for (const p of b.params) {
-        const q = a.params.find((x) => x.alg === p.alg);
-        if (q && q.value !== p.value) out.push({ block: b.label, what: 'param', name: p.name, from: q.display, to: p.display });
+    // A different model (or AMP switching to a captured profile) has its own parameter ids: match by
+    // name and compare what the user sees; parameters only one model has are left out.
+    const modelChanged = a.code !== b.code || (b.key === 'amp' && from.ampMode !== to.ampMode);
+    if (modelChanged) out.push({ block: b.label, what: 'model', from: a.model, to: b.model });
+    for (const p of b.params) {
+      const q = a.params.find((x) => (modelChanged ? x.name === p.name : x.alg === p.alg));
+      if (q && (modelChanged ? q.display !== p.display : q.value !== p.value)) {
+        out.push({ block: b.label, what: 'param', name: p.name, from: q.display, to: p.display });
       }
     }
     if (a.on !== b.on) out.push({ block: b.label, what: 'on', from: a.on ? 'on' : 'off', to: b.on ? 'on' : 'off' });

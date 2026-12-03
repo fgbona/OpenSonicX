@@ -59,10 +59,16 @@ const SELECT_STEPS = 7;
 
 const stepCount = (p: Range) => (p.step > 0 ? (p.max - p.min) / p.step : Number.NaN);
 
-/** A 0..1 parameter is a switch, one with a few whole steps a small selector, anything else a knob. */
-export function mbControl(p: Range): 'switch' | 'select' | 'knob' {
+/** A named list that is not a plain on/off (Cool/Hot, Guitar/Bass, a key's notes): a menu, whatever its length. */
+const isNamedList = (p: Range, options: readonly string[] | undefined) =>
+  !!options && options.length === stepCount(p) + 1 && options.length > 1 && !(options.length === 2 && options[0] === 'Off' && options[1] === 'On');
+
+/** A 0..1 parameter is a switch, one with a few whole steps (or named steps) a small selector, anything else a knob. */
+export function mbControl(p: Range, options?: readonly string[]): 'switch' | 'select' | 'knob' {
   const steps = stepCount(p);
-  if (!Number.isInteger(steps) || steps < 1 || steps > SELECT_STEPS) return 'knob';
+  if (!Number.isInteger(steps) || steps < 1) return 'knob';
+  if (isNamedList(p, options)) return 'select';
+  if (steps > SELECT_STEPS) return 'knob';
   return steps === 1 && p.min === 0 ? 'switch' : 'select';
 }
 

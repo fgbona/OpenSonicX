@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { clearUserIr, clearUserProfile, renameUserIr, renameUserProfile } from '@pocket-master/core';
 import { Dialog } from './Dialog';
 import { InstallDialog } from './InstallDialog';
@@ -15,12 +15,12 @@ interface Props {
   profileNames: readonly (string | null)[] | null;
   exclusive: Exclusive;
   error: string | null;
-  /** The pedal never takes a slot clear (the Smart Box): Delete stays disabled with the reason. */
-  noClear?: boolean;
+  /** The Smart Box plays a capture from the AMP model list: say so under the capture slots. */
+  captureHint?: boolean;
 }
 
 /** The pedal's captured-profile and user IR slots, with loading from a local .nam or WAV. */
-export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, error, noClear = false }: Props) {
+export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, error, captureHint = false }: Props) {
   const { t } = useI18n();
   const [sources, setSources] = useState<InstallSource[] | null>(null);
   const [renaming, setRenaming] = useState<{ kind: SlotKind; slot: number; name: string } | null>(null);
@@ -36,15 +36,18 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
     const ok = await exclusive('Renaming', (link) => run(link, renaming.slot, name));
     if (ok !== null) setRenaming(null); // a failure stays open with the hook's error below
   };
-  const [deleting, setDeleting] = useState<{ kind: SlotKind; slot: number; name: string } | null>(null);
+  const [deleting, setDeleting] = useState<{ kind: SlotKind; slot: number; name: string; typed: string } | null>(null);
   const [deleteTried, setDeleteTried] = useState(false);
+  // The slot's label, typed to confirm (the MCP's delete_slot asks for the same one): IR2, PROFILE1.
+  const deleteWord = deleting ? `${deleting.kind === 'ir' ? 'IR' : 'PROFILE'}${deleting.slot + 1}` : '';
   const remove = async () => {
-    if (!deleting) return;
+    if (!deleting || deleting.typed !== deleteWord) return;
     setDeleteTried(true);
     const ok = await exclusive('Deleting', (link) => (deleting.kind === 'ir' ? clearUserIr : clearUserProfile)(link, deleting.slot));
     if (ok !== null) setDeleting(null);
   };
   const disabled = !connected || busy;
+  const emptyHint = useId();
 
   const pick = (input: HTMLInputElement, kind: SlotKind) => {
     const file = input.files?.[0];
@@ -82,13 +85,20 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
               <button
                 type="button"
                 className="btn btn-small slot-rename"
-                disabled={disabled || noClear}
-                title={noClear ? t('smartBox.noSlotClear') : undefined}
+                disabled={disabled}
                 onClick={() => {
                   setDeleteTried(false);
-                  setDeleting({ kind, slot: i, name: names[i]! });
+                  setDeleting({ kind, slot: i, name: names[i]!, typed: '' });
                 }}
               >
+                {t('slots.delete')}
+              </button>
+            </span>
+          )}
+          {!names?.[i] && (
+            <span className="slot-buttons">
+              {/* An empty slot has nothing to delete: the action shows, disabled, so its place is known. */}
+              <button type="button" className="btn btn-small slot-rename" disabled aria-describedby={emptyHint}>
                 {t('slots.delete')}
               </button>
             </span>
@@ -113,7 +123,7 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
             </label>
           </div>
           {list('profile', profileNames)}
-          {noClear && <p className="muted small">{t('smartBox.captureHint')}</p>}
+          {captureHint && <p className="muted small">{t('smartBox.captureHint')}</p>}
         </div>
         <div>
           <div className="slots-head">
@@ -126,6 +136,9 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
           {list('ir', irNames)}
         </div>
       </div>
+      <p id={emptyHint} className="muted small slots-hint">
+        {t('slots.deleteHint')}
+      </p>
       <Dialog open={renaming !== null} title={t('slots.renameTitle')} onClose={() => setRenaming(null)} locked={busy}>
         {renaming && (
           <>
@@ -153,6 +166,10 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
         {deleting && (
           <>
             <p>{t('slots.deleteNote')}</p>
+            <label className="field">
+              {t('slots.deleteType', { word: deleteWord })}
+              <input value={deleting.typed} placeholder={deleteWord} autoComplete="off" onChange={(e) => setDeleting({ ...deleting, typed: e.target.value })} />
+            </label>
             {deleteTried && !busy && error && (
               <p className="alert" role="alert">
                 {error}
@@ -162,7 +179,7 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
               <button type="button" className="btn" onClick={() => setDeleting(null)} disabled={busy}>
                 {t('action.cancel')}
               </button>
-              <button type="button" className="btn btn-danger" onClick={() => void remove()} disabled={busy}>
+              <button type="button" className="btn btn-danger" onClick={() => void remove()} disabled={busy || deleting.typed !== deleteWord}>
                 {t('slots.deleteSubmit')}
               </button>
             </div>

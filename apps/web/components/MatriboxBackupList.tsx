@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { PEDAL_NAMES } from '@pocket-master/core';
 import { downloadJson } from '@/lib/backupStore';
 import type { MbBackup } from '@/lib/matribox';
 import { backupPreset, mbBackupFileName } from '@/lib/matriboxBackups';
@@ -56,7 +57,9 @@ export function MatriboxBackupList({ mb }: { mb: Matribox }) {
             <li key={`${b.index}-${b.createdAt}`} className="backup">
               <div className="backup-head">
                 <div className="backup-title">
-                  <strong>{title(b)}</strong>
+                  <strong>
+                    <span className="pedal-badge pedal-badge-matribox">{PEDAL_NAMES.matribox}</span> {title(b)}
+                  </strong>
                   <span className="muted small">
                     {when(b.createdAt, lang)} · {t('backups.oneSlot')}
                   </span>

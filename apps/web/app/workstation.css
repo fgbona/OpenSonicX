@@ -180,7 +180,7 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
 }
 .editor-toggle.is-dirty > .knob-value { border-radius: 3px; }
 /* A synced Time or Rate shows only its menu: the frame goes on the menu. */
-.editor-toggle.is-dirty > .param-select { outline: 2px solid var(--ws-amber); outline-offset: 2px; }
+.editor-toggle.is-dirty .param-select { outline: 2px solid var(--ws-amber); outline-offset: 2px; }
 .knob-value-spacer { min-height: 1.6em; }
 .ws-role-free { color: var(--label-2); }
 .ws-global { display: grid; gap: 12px; justify-items: start; padding: 16px; }

@@ -1,8 +1,8 @@
 import { decodeGlobals, type GlobalSettings } from './globals.ts';
 import type { Pedal } from './backup.ts';
 import type { CloArrays } from './clo/generate.ts';
-import { profileClearBlob, profileRenameBlob, profileUploadBlob } from './clo/codec.ts';
-import { irClearBlob, irRenameBlob, irSamplesFromWav, irUploadBlob, UploadDomain } from './ir-upload.ts';
+import { profileRenameBlob, profileUploadBlob } from './clo/codec.ts';
+import { IR_SLOTS, irRenameBlob, irSamplesFromWav, irUploadBlob, UploadDomain } from './ir-upload.ts';
 import type { PocketMasterLink } from './link.ts';
 import { diffPresets } from './edit.ts';
 import { decodeCurrentPreset, presetLabel } from './presets.ts';
@@ -129,11 +129,11 @@ async function renameSlot(link: PocketMasterLink, kind: 'ir' | 'profile', slot: 
 }
 
 async function clearSlot(link: PocketMasterLink, kind: 'ir' | 'profile', slot: number): Promise<SlotName[]> {
-  const blob = kind === 'ir' ? irClearBlob(slot) : profileClearBlob(slot); // validates first
+  if (!Number.isInteger(slot) || slot < 0 || slot >= IR_SLOTS) throw new Error(`slot must be 0..${IR_SLOTS - 1}`); // before anything is sent
   const readNames = kind === 'ir' ? readUserIrNames : readProfileNames;
   await link.enterSession();
   await readNames(link);
-  await link.upload(blob, kind === 'ir' ? UploadDomain.IR : UploadDomain.PROFILE);
+  await link.clearSlot(kind === 'ir' ? UploadDomain.IR : UploadDomain.PROFILE, slot);
   const names = await readNames(link);
   if (!names[slot]?.empty) throw new Error(`cleared, but slot ${slot + 1} still reports "${names[slot]?.name ?? ''}"`);
   return names;

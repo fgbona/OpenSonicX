@@ -16,6 +16,8 @@ import {
   paramSpecFor,
   type Preset,
 } from '@pocket-master/core';
+import { ParamSelect } from './ParamSelect';
+import { menuCaption } from '@/lib/menuCaptions';
 import { Knob } from './Knob';
 import { pmRigSpec } from '@/lib/rigIcon';
 import { RigIcon } from './rig/RigIcon';
@@ -196,14 +198,14 @@ export function ModuleEditor({ preset, block, editable, onEdit, irNames, profile
                     {dirty && <DirtyMark />}
                     {/* The menu already shows the choice: an empty row keeps it level with the knobs. */}
                     <span className="knob-value-spacer" aria-hidden="true" />
-                    <select className="param-select" aria-label={p.name} value={Math.round(p.value)} disabled={!editable || !spec} onChange={(e) => send(p.alg, Number(e.target.value))}>
-                      {spec?.options?.map((o, i) => (
-                        <option key={o} value={i}>
-                          {o}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="knob-label">{p.name}</span>
+                    <ParamSelect
+                      label={menuCaption(lang, block.model, p.name)}
+                      value={Math.round(p.value)}
+                      disabled={!editable || !spec}
+                      options={(spec?.options ?? []).map((o, i) => ({ value: i, label: o }))}
+                      onChange={(v) => send(p.alg, Number(v))}
+                    />
+                    <span className="knob-label">{menuCaption(lang, block.model, p.name)}</span>
                   </div>
                 );
               })}

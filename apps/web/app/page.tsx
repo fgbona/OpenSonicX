@@ -124,12 +124,8 @@ export default function EditorPage() {
   // The Matribox II Pro has its own editor; everything below is the Pocket Master's.
   const matribox = linked && pm.pedal === 'matribox' ? pm.matribox : null;
   const connected = linked && !matribox;
-  // The Smart Box speaks the Pocket Master's protocol and uses this editor. In this test version it
-  // takes live edits, chain order, volume, BPM, footswitches, settings, EXP/FS, the tuner, preset loads,
-  // save, rename, copy, Organize, import and IR / capture slot uploads and renames, each read back where
-  // the unit reports it; the other writes (slot deletes, TONE3000 installs) stay in their
-  // place, disabled, with a reason (the link refuses them too), and the factory reset is not offered at all.
-  const readOnly = pm.readOnly;
+  // The Smart Box speaks the Pocket Master's protocol and uses this editor; the core link sends it only
+  // its allowlist (profile.ts), and the slot delete and factory reset only after their typed confirmation.
   const pocketPedal = pm.pedal === 'smart-box' ? 'smart-box' : 'pocket-master';
   // The desktop app's AI connection drives the same assistant tools once a preset is read.
   useAiAgent('pocket', connected && hasPreset ? toneAgent : null);
@@ -204,7 +200,7 @@ export default function EditorPage() {
               <SlotsPanel
                 connected={connected}
                 busy={pm.busy !== null}
-                noClear={pocketPedal === 'smart-box'}
+                captureHint={pocketPedal === 'smart-box'}
                 irNames={pm.irNames}
                 profileNames={pm.profileNames}
                 exclusive={pm.exclusive}
@@ -296,8 +292,6 @@ export default function EditorPage() {
           pm.pedal === 'pocket-master' || pm.pedal === 'smart-box' ? (
             <PresetActions
               pedal={pocketPedal}
-              readOnly={readOnly}
-              presetWrites
               canUndo={pm.canUndo}
               canRedo={pm.canRedo}
               onUndo={pm.undo}
@@ -383,12 +377,7 @@ export default function EditorPage() {
                 {te(pm.error)}
               </p>
             )}
-            {connected && readOnly && (
-              <p className="notice" role="status">
-                {t('smartBox.readOnly')}
-              </p>
-            )}
-            {connected && !readOnly && pm.firmware && pm.firmware !== TESTED_FIRMWARE && (
+            {connected && pocketPedal === 'pocket-master' && pm.firmware && pm.firmware !== TESTED_FIRMWARE && (
               <p className="notice" role="status">
                 {t('firmware.untested', { firmware: pm.firmware, tested: TESTED_FIRMWARE })}
               </p>

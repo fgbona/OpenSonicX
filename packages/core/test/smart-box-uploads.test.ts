@@ -12,7 +12,7 @@ import { factoryReset } from '../src/globals.ts';
 import { fromHex, toHex } from '../src/hex.ts';
 import { chunkFrames, irClearBlob, irRenameBlob, irSamplesFromWav, irUploadBlob, UploadDomain } from '../src/ir-upload.ts';
 import { PocketMasterLink } from '../src/link.ts';
-import { renameUserIr, renameUserProfile, uploadUserIr, uploadUserProfile } from '../src/pedal.ts';
+import { clearUserIr, clearUserProfile, renameUserIr, renameUserProfile, uploadUserIr, uploadUserProfile } from '../src/pedal.ts';
 import { isSmartBoxUpload, isSmartBoxWrite, SMART_BOX_WRITE_REFUSED } from '../src/profile.ts';
 import { pedalPort, wav } from './upload-port.ts';
 
@@ -176,7 +176,6 @@ test('a Smart Box link refuses clears, out-of-range slots and malformed slot wri
   await assert.rejects(link.upload(poke(irRenameBlob(0, 'x'), 2, 5), IR), { message: SMART_BOX_WRITE_REFUSED }, 'IR slot 6');
   await assert.rejects(link.upload(poke(profileRenameBlob(0, 'x'), 2, 5), PROFILE), { message: SMART_BOX_WRITE_REFUSED }, 'capture slot 6');
   await assert.rejects(link.upload(irRenameBlob(0, 'x'), PROFILE), { message: SMART_BOX_WRITE_REFUSED }, 'wrong domain');
-  await assert.rejects(link.factoryReset(), { message: SMART_BOX_WRITE_REFUSED });
   assert.deepEqual(pedal.log, [], 'nothing reached the pedal');
   link.close();
 });
@@ -189,5 +188,57 @@ test('the Pocket Master keeps its upload path unchanged: every slot write, its c
   await link.upload(profileClearBlob(0), PROFILE);
   assert.deepEqual(pedal.names[0], null);
   assert.deepEqual(pedal.profiles[0], null);
+  link.close();
+});
+
+/** pedalPort with every frame it receives recorded as hex. */
+function recordedPort() {
+  const pedal = pedalPort();
+  const sent: string[] = [];
+  return {
+    pedal,
+    sent,
+    port: {
+      ...pedal.port,
+      send: (b: Uint8Array) => {
+        sent.push(toHex(b));
+        pedal.port.send(b);
+      },
+    },
+  };
+}
+const setCommands = (sent: string[]) => sent.filter((hex) => parseFrame(fromHex(hex)).payload[0] === 0x11);
+
+test('Smart Box: clearUserIr / clearUserProfile send exactly one 11 23 / 11 27 frame through link.clearSlot, and read the names back', async () => {
+  const { pedal, sent, port } = recordedPort();
+  const link = new PocketMasterLink(port, () => undefined, undefined, 'smart-box');
+  const names = await clearUserIr(link, 0);
+  assert.equal(names[0]?.empty, true);
+  await clearUserProfile(link, 0);
+  assert.deepEqual(setCommands(sent), [toHex(chunkFrames(irClearBlob(0))[0]!), toHex(chunkFrames(profileClearBlob(0))[0]!)]);
+  assert.ok(
+    setCommands(sent).every((hex) => parseFrame(fromHex(hex)).total === 1),
+    'one packet each',
+  );
+  assert.deepEqual([pedal.names[0], pedal.profiles[0]], [null, null]);
+  // An out-of-range slot or another domain is refused before anything is sent.
+  const before = sent.length;
+  await assert.rejects(clearUserIr(link, 5), /slot must be 0\.\.4/);
+  await assert.rejects(link.clearSlot(UploadDomain.PRESET as never, 0), /only a user IR or capture slot/);
+  assert.equal(sent.length, before);
+  link.close();
+});
+
+test('Smart Box: link.factoryReset sends exactly the 11 3F frame once; edit, presetOperation and upload still refuse it', async () => {
+  const sent: string[] = [];
+  const link = new PocketMasterLink({ send: (b) => void sent.push(toHex(b)), listen: () => undefined }, () => undefined, undefined, 'smart-box');
+  assert.throws(() => link.edit(factoryReset()), { message: SMART_BOX_WRITE_REFUSED });
+  await assert.rejects(link.presetOperation(factoryReset()), { message: SMART_BOX_WRITE_REFUSED });
+  await assert.rejects(link.upload(Uint8Array.from([0x11, 0x3f]), IR), { message: SMART_BOX_WRITE_REFUSED });
+  assert.deepEqual(sent, []);
+  await link.factoryReset();
+  assert.deepEqual(sent, ['F0 04 0B 00 01 00 00 00 02 01 01 03 0F F7']);
+  assert.equal(link.allows(factoryReset()), false, 'still not on the allowlist');
+  assert.throws(() => link.edit(factoryReset()), { message: SMART_BOX_WRITE_REFUSED }, 'and not let through afterwards');
   link.close();
 });
