@@ -24,4 +24,13 @@
 
   /* A dialog keeps a 16px gutter and scrolls inside, whatever the screen's height. */
   .sheet { padding: 20px 16px; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+
+  /* The MIDI controller setup: grid tracks and flex children default to min-content, so a select with long options
+     widened the panel and the .panel overflow clipped it. Let them shrink to the panel and wrap. */
+  .midi, .midi .mb-body, .midi-buttons { grid-template-columns: minmax(0, 1fr); }
+  .midi .mb-control { min-width: 0; max-width: 100%; }
+  .midi .mb-control select { min-width: 0; width: 100%; max-width: 100%; }
+  .midi-button .mb-control { flex-wrap: nowrap; }
+  .midi-button .mb-control label { flex: none; }
+  .midi .mb-body p, .midi-out { overflow-wrap: anywhere; }
 }

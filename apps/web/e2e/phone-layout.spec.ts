@@ -1,6 +1,6 @@
 import { devices, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { connect, expect, test as pmTest } from './fixtures.ts';
+import { connect, expect, openDock, test as pmTest } from './fixtures.ts';
 import { connectMatribox, test as mbTest } from './matribox-fixtures.ts';
 
 /**
@@ -12,6 +12,7 @@ const SIZES = [
   { width: 360, height: 740 },
   { width: 390, height: 844 },
   { width: 430, height: 932 },
+  { width: 440, height: 956 },
 ];
 
 /** Page overflow, controls under 44px (counting a ::after hit area) and what pokes out of the screen. */
@@ -62,6 +63,28 @@ async function expectFits(page: Page) {
   expect(a.small, 'tap targets under 44px').toEqual([]);
 }
 
+/** Nothing inside a panel runs past its right edge: catches clipping that an overflow:hidden ancestor hides from scrollWidth. */
+async function expectNothingClipped(page: Page, panel: ReturnType<Page['locator']>) {
+  const clipped = await panel.evaluate((root) => {
+    const edge = root.getBoundingClientRect().right + 1;
+    return Array.from(root.querySelectorAll('*'))
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width && r.height && r.right > edge;
+      })
+      .map((el) => `${el.tagName}.${String((el as HTMLElement).className).slice(0, 30)} ${(el.textContent ?? '').trim().slice(0, 30)}`);
+  });
+  expect(clipped, 'content running past the panel edge').toEqual([]);
+}
+
+/** The MIDI tab's "Set up my controller" panel (open by default). */
+async function openControllerSetup(page: Page) {
+  await openDock(page, 'MIDI'); // on a phone the dock is stacked, with no tab to press
+  const setup = page.getByRole('region', { name: 'Set up my controller' });
+  await expect(setup).toBeVisible();
+  return setup;
+}
+
 /** An open dialog stays inside the screen with a 16px gutter and scrolls inside when it is taller. */
 async function expectSheetFits(page: Page, name: string | RegExp) {
   const dialog = page.getByRole('dialog', { name });
@@ -95,6 +118,10 @@ for (const size of SIZES) {
       await page.locator('.sidebar-toggle').tap();
       await expectFits(page);
     });
+    pmTest('the MIDI controller setup is not clipped', async ({ page, pedal }) => {
+      await connect(page, pedal);
+      await expectNothingClipped(page, await openControllerSetup(page));
+    });
     pmTest('the import dialog fits', async ({ page, pedal }) => {
       await connect(page, pedal);
       const json = readFileSync(new URL('../../../packages/core/test/fixtures/preset-files/v1-iron-lead.json', import.meta.url));
@@ -119,6 +146,10 @@ for (const size of SIZES) {
       await expectFits(page);
       await page.locator('.sidebar-toggle').tap();
       await expectFits(page);
+    });
+    pmTest('the MIDI controller setup is not clipped', async ({ page, pedal }) => {
+      await connect(page, pedal);
+      await expectNothingClipped(page, await openControllerSetup(page));
     });
   });
 
