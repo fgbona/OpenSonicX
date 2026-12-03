@@ -5769,7 +5769,7 @@
      "fxid": 167772187,
      "index": 7,
      "type": "2x12\"",
-     "basedOn": "",
+     "basedOn": "Fender 2x12 (custom modified)",
      "params": [
       {
        "id": 1,
@@ -5993,7 +5993,7 @@
      "fxid": 167772192,
      "index": 14,
      "type": "4x12\"",
-     "basedOn": "",
+     "basedOn": "Marshall 1968 Basketweave 4x12",
      "params": [
       {
        "id": 1,
@@ -6025,7 +6025,7 @@
      "fxid": 167772193,
      "index": 15,
      "type": "4x12\"",
-     "basedOn": "",
+     "basedOn": "Marshall 4x12 (custom modified)",
      "params": [
       {
        "id": 1,
@@ -6121,7 +6121,7 @@
      "fxid": 167772203,
      "index": 18,
      "type": "4x12\"",
-     "basedOn": "",
+     "basedOn": "Marshall 1968 4x12",
      "params": [
       {
        "id": 1,
@@ -6377,7 +6377,7 @@
      "fxid": 167772172,
      "index": 26,
      "type": "1x12\"",
-     "basedOn": "",
+     "basedOn": "Mesa/Boogie 1x12 (1980s)",
      "params": [
       {
        "id": 1,
@@ -6473,7 +6473,7 @@
      "fxid": 167772189,
      "index": 29,
      "type": "2x12\"",
-     "basedOn": "",
+     "basedOn": "Custom 2x12 (Celestion Alnico Blue)",
      "params": [
       {
        "id": 1,
@@ -6729,7 +6729,7 @@
      "fxid": 167772204,
      "index": 37,
      "type": "4x12\"",
-     "basedOn": "",
+     "basedOn": "WEM 4x12 (vintage)",
      "params": [
       {
        "id": 1,
@@ -6825,7 +6825,7 @@
      "fxid": 167772209,
      "index": 40,
      "type": "4x12\"",
-     "basedOn": "",
+     "basedOn": "Mesa/Boogie Road King 4x12",
      "params": [
       {
        "id": 1,
@@ -6857,7 +6857,7 @@
      "fxid": 167772210,
      "index": 41,
      "type": "1x15\"",
-     "basedOn": "",
+     "basedOn": "Eden 1x15",
      "params": [
       {
        "id": 1,
@@ -6889,7 +6889,7 @@
      "fxid": 167772215,
      "index": 42,
      "type": "4x10\"",
-     "basedOn": "",
+     "basedOn": "Eden 4x10",
      "params": [
       {
        "id": 1,
@@ -6921,7 +6921,7 @@
      "fxid": 167772211,
      "index": 43,
      "type": "1x15\"",
-     "basedOn": "",
+     "basedOn": "SWR 1x15",
      "params": [
       {
        "id": 1,
@@ -6953,7 +6953,7 @@
      "fxid": 167772217,
      "index": 44,
      "type": "4x10\"",
-     "basedOn": "",
+     "basedOn": "SWR Workingman's 4x10",
      "params": [
       {
        "id": 1,
@@ -6985,7 +6985,7 @@
      "fxid": 167772213,
      "index": 45,
      "type": "2x10\"",
-     "basedOn": "",
+     "basedOn": "Mesa/Boogie 2x10",
      "params": [
       {
        "id": 1,
@@ -7145,7 +7145,7 @@
      "fxid": 167772218,
      "index": 50,
      "type": "4x12\"",
-     "basedOn": "",
+     "basedOn": "Hartke 4x12",
      "params": [
       {
        "id": 1,
@@ -7305,7 +7305,7 @@
      "fxid": 167772224,
      "index": 55,
      "type": "Acoustic",
-     "basedOn": "",
+     "basedOn": "Gibson Hummingbird",
      "params": [
       {
        "id": 1,

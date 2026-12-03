@@ -619,8 +619,9 @@
   },
   "CAB:167772187": {
     "name": "Custom 2x12",
-    "en": "An open-back US-style 2x12 with a clean, balanced voice and a slightly warmer top. Good for clean and light crunch. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa 2x12 de fundo aberto estilo americano, de voz limpa e equilibrada e agudos um pouco mais quentes. Boa para limpo e crunch leve. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Fender 2x12 (custom modified)",
+    "en": "Inspired by Fender 2x12 (custom modified). An open-back US-style 2x12 with a clean, balanced voice and a slightly warmer top. Good for clean and light crunch. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Fender 2x12 (custom modified). Caixa 2x12 de fundo aberto estilo americano, de voz limpa e equilibrada e agudos um pouco mais quentes. Boa para limpo e crunch leve. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772182": {
     "name": "US 2x12",
@@ -660,13 +661,15 @@
   },
   "CAB:167772192": {
     "name": "Brit Trad 4x12",
-    "en": "A traditional British 4x12 with a vintage, mid-forward voice and smooth highs. Suits classic rock and crunch. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa 4x12 britânica tradicional, de voz vintage com médios à frente e agudos suaves. Combina com rock clássico e crunch. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Marshall 1968 Basketweave 4x12",
+    "en": "Inspired by Marshall 1968 Basketweave 4x12. A traditional British 4x12 with a vintage, mid-forward voice and smooth highs. Suits classic rock and crunch. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Marshall 1968 Basketweave 4x12. Caixa 4x12 britânica tradicional, de voz vintage com médios à frente e agudos suaves. Combina com rock clássico e crunch. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772193": {
     "name": "Brit Mod 4x12",
-    "en": "A modern British 4x12 with a tighter low end and more presence. Good for hard rock and high-gain rhythm. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa 4x12 britânica moderna, com graves mais firmes e mais presença. Boa para hard rock e base de alto ganho. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Marshall 4x12 (custom modified)",
+    "en": "Inspired by Marshall 4x12 (custom modified). A modern British 4x12 with a tighter low end and more presence. Good for hard rock and high-gain rhythm. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Marshall 4x12 (custom modified). Caixa 4x12 britânica moderna, com graves mais firmes e mais presença. Boa para hard rock e base de alto ganho. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772194": {
     "name": "Green 4x12",
@@ -682,8 +685,9 @@
   },
   "CAB:167772203": {
     "name": "Brit Dark 4x12",
-    "en": "A British 4x12 with a darker, thicker voice and a big low end. Good for heavy riffs and taming bright amps. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa 4x12 britânica de voz mais escura e encorpada, com graves grandes. Boa para riffs pesados e para domar amps brilhantes. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Marshall 1968 4x12",
+    "en": "Inspired by Marshall 1968 4x12. A British 4x12 with a darker, thicker voice and a big low end. Good for heavy riffs and taming bright amps. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Marshall 1968 4x12. Caixa 4x12 britânica de voz mais escura e encorpada, com graves grandes. Boa para riffs pesados e para domar amps brilhantes. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772168": {
     "name": "Chime 1x12",
@@ -729,8 +733,9 @@
   },
   "CAB:167772172": {
     "name": "Studio 1x12",
-    "en": "A compact closed-back US 1x12 with a tight, focused low end and a clear voice. Good for recording at any gain. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa 1x12 americana compacta de fundo fechado, com graves firmes e focados e voz clara. Boa para gravar em qualquer ganho. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Mesa/Boogie 1x12 (1980s)",
+    "en": "Inspired by Mesa/Boogie 1x12 (1980s). A compact closed-back US 1x12 with a tight, focused low end and a clear voice. Good for recording at any gain. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Mesa/Boogie 1x12 (1980s). Caixa 1x12 americana compacta de fundo fechado, com graves firmes e focados e voz clara. Boa para gravar em qualquer ganho. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772183": {
     "name": "Vintage 2x12",
@@ -746,8 +751,9 @@
   },
   "CAB:167772189": {
     "name": "Blue 2x12",
-    "en": "An open 2x12 with a sweet, bell-like top and soft lows. Good for clean, jangly and vintage crunch tones. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa 2x12 aberta, com agudos doces como sinos e graves macios. Boa para limpos, dedilhados e crunch vintage. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Custom 2x12 (Celestion Alnico Blue)",
+    "en": "Inspired by Custom 2x12 (Celestion Alnico Blue). An open 2x12 with a sweet, bell-like top and soft lows. Good for clean, jangly and vintage crunch tones. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Custom 2x12 (Celestion Alnico Blue). Caixa 2x12 aberta, com agudos doces como sinos e graves macios. Boa para limpos, dedilhados e crunch vintage. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772195": {
     "name": "Blitz 4x12",
@@ -793,8 +799,9 @@
   },
   "CAB:167772204": {
     "name": "Classic 4x12",
-    "en": "A classic closed-back 4x12 with a balanced, all-round voice. A safe pick for rock, from crunch to high gain. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa 4x12 clássica de fundo fechado, de voz equilibrada e versátil. Escolha segura para rock, do crunch ao alto ganho. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "WEM 4x12 (vintage)",
+    "en": "Inspired by WEM 4x12 (vintage). A classic closed-back 4x12 with a balanced, all-round voice. A safe pick for rock, from crunch to high gain. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no WEM 4x12 (vintage). Caixa 4x12 clássica de fundo fechado, de voz equilibrada e versátil. Escolha segura para rock, do crunch ao alto ganho. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772205": {
     "name": "Boutique 4x12",
@@ -810,33 +817,39 @@
   },
   "CAB:167772209": {
     "name": "US 4x12",
-    "en": "A big US-style 4x12 with deep lows and a smooth, rounded top. Good for heavy rock rhythm and leads. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa 4x12 grande estilo americano, com graves profundos e agudos suaves e arredondados. Boa para base e solo de rock pesado. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Mesa/Boogie Road King 4x12",
+    "en": "Inspired by Mesa/Boogie Road King 4x12. A big US-style 4x12 with deep lows and a smooth, rounded top. Good for heavy rock rhythm and leads. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Mesa/Boogie Road King 4x12. Caixa 4x12 grande estilo americano, com graves profundos e agudos suaves e arredondados. Boa para base e solo de rock pesado. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772210": {
     "name": "Hi-Fi 1x15",
-    "en": "A clean, hi-fi 1x15 bass cabinet with deep, round lows. Great for warm fingerstyle and vintage bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa de baixo 1x15 limpa e hi-fi, com graves profundos e redondos. Ótima para baixo vintage e tocado com os dedos. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Eden 1x15",
+    "en": "Inspired by Eden 1x15. A clean, hi-fi 1x15 bass cabinet with deep, round lows. Great for warm fingerstyle and vintage bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Eden 1x15. Caixa de baixo 1x15 limpa e hi-fi, com graves profundos e redondos. Ótima para baixo vintage e tocado com os dedos. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772215": {
     "name": "Hi-Fi 4x10",
-    "en": "A clear, hi-fi 4x10 bass cabinet with punch and detail. Suits modern bass, slap and articulate lines. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa de baixo 4x10 clara e hi-fi, com punch e definição. Combina com baixo moderno, slap e linhas articuladas. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Eden 4x10",
+    "en": "Inspired by Eden 4x10. A clear, hi-fi 4x10 bass cabinet with punch and detail. Suits modern bass, slap and articulate lines. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Eden 4x10. Caixa de baixo 4x10 clara e hi-fi, com punch e definição. Combina com baixo moderno, slap e linhas articuladas. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772211": {
     "name": "Pro 1x15",
-    "en": "A solid 1x15 bass cabinet with a big, warm low end. A dependable base for rock and pop bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa de baixo 1x15 robusta, com graves grandes e quentes. Uma base confiável para baixo no rock e no pop. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "SWR 1x15",
+    "en": "Inspired by SWR 1x15. A solid 1x15 bass cabinet with a big, warm low end. A dependable base for rock and pop bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no SWR 1x15. Caixa de baixo 1x15 robusta, com graves grandes e quentes. Uma base confiável para baixo no rock e no pop. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772217": {
     "name": "Pro 4x10",
-    "en": "A punchy 4x10 bass cabinet with tight lows and present mids. Good for rock and funk bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa de baixo 4x10 com punch, graves firmes e médios presentes. Boa para baixo no rock e no funk. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "SWR Workingman's 4x10",
+    "en": "Inspired by SWR Workingman's 4x10. A punchy 4x10 bass cabinet with tight lows and present mids. Good for rock and funk bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no SWR Workingman's 4x10. Caixa de baixo 4x10 com punch, graves firmes e médios presentes. Boa para baixo no rock e no funk. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772213": {
     "name": "Bass 2x10",
-    "en": "A compact 2x10 bass cabinet with a tight, punchy voice. Good for small gigs and bright, defined lines. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa de baixo 2x10 compacta, de voz firme e com punch. Boa para shows pequenos e linhas brilhantes e definidas. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Mesa/Boogie 2x10",
+    "en": "Inspired by Mesa/Boogie 2x10. A compact 2x10 bass cabinet with a tight, punchy voice. Good for small gigs and bright, defined lines. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Mesa/Boogie 2x10. Caixa de baixo 2x10 compacta, de voz firme e com punch. Boa para shows pequenos e linhas brilhantes e definidas. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772214": {
     "name": "Neo 2x10",
@@ -864,8 +877,9 @@
   },
   "CAB:167772218": {
     "name": "Bass 4x12",
-    "en": "A 4x12 bass cabinet with a wide, punchy voice and a bright top. Good for aggressive rock bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Caixa de baixo 4x12 de voz larga e com punch e agudos brilhantes. Boa para baixo de rock agressivo. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Hartke 4x12",
+    "en": "Inspired by Hartke 4x12. A 4x12 bass cabinet with a wide, punchy voice and a bright top. Good for aggressive rock bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Hartke 4x12. Caixa de baixo 4x12 de voz larga e com punch e agudos brilhantes. Boa para baixo de rock agressivo. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772220": {
     "name": "Dreadnought A",
@@ -889,8 +903,9 @@
   },
   "CAB:167772224": {
     "name": "Square Dread",
-    "en": "A square-shoulder dreadnought acoustic body for piezo signals, warm and woody with a sweet midrange. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
-    "pt": "Corpo de violão dreadnought de ombros quadrados para piezo, quente e amadeirado, com médios doces. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
+    "gear": "Gibson Hummingbird",
+    "en": "Inspired by Gibson Hummingbird. A square-shoulder dreadnought acoustic body for piezo signals, warm and woody with a sweet midrange. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
+    "pt": "Inspirado no Gibson Hummingbird. Corpo de violão dreadnought de ombros quadrados para piezo, quente e amadeirado, com médios doces. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772225": {
     "name": "Auditorium",

@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Matribox II Pro: 15 more CAB models now show a real-gear reference in the model menus' "Based on" column, taken from the cabinet list of the Valeton GP-200 platform the unit shares (matched by list order and type): Custom 2x12 (Fender 2x12, custom modified), Brit Trad 4x12 (Marshall 1968 Basketweave 4x12), Brit Mod 4x12 (Marshall 4x12, custom modified), Brit Dark 4x12 (Marshall 1968 4x12), Studio 1x12 (Mesa/Boogie 1x12, 1980s), Blue 2x12 (custom 2x12 with Celestion Alnico Blue), Classic 4x12 (vintage WEM 4x12), US 4x12 (Mesa/Boogie Road King 4x12), Hi-Fi 1x15 and Hi-Fi 4x10 (Eden), Pro 1x15 (SWR) and Pro 4x10 (SWR Workingman's), Bass 2x10 (Mesa/Boogie), Bass 4x12 (Hartke) and Square Dread (Gibson Hummingbird). Set as `gear` in `model-text.json` (the descriptions now open with "Inspired by …" / "Inspirado no …") and as `basedOn` in `models.json`, so a re-run of the generator keeps them. Models with no named gear in any public source stay blank instead of guessed: the generic acoustic bodies (dreadnought, OM, jumbo, GA, nylon, mandolin, fretless, upright), the EQs, and the platform's own dynamics, pitch, filter, modulation, delay and reverb algorithms. Test: spot checks of the new references and that `basedOn` stays a string.
+
 ## [1.11.0] - 2026-12-03
 
 ### Added
