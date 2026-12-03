@@ -17,8 +17,9 @@ test('a list parameter shows its catalog labels in a menu and nothing else', asy
   const mode = page.locator('.editor-params').getByRole('combobox', { name: 'Mode', exact: true });
   await expect(mode).toBeVisible();
   await expect(mode).toHaveText('1');
-  const toggle = page.locator('.editor-toggle').filter({ has: mode });
+  const toggle = page.locator('.editor-toggle').filter({ has: page.getByRole('combobox', { name: 'Mode', exact: true }) });
   await expect(toggle.locator('.knob-value')).toHaveCount(0);
+  await expect(toggle.locator('.knob-label')).toHaveText('Mode');
   // The unit's step is the index into the labels: "4" is stored as 3 (the catalog's range is 0..3).
   await mode.click();
   await expect(page.getByRole('listbox', { name: 'Mode' }).getByRole('option')).toHaveText(['1', '2', '3', '4']);

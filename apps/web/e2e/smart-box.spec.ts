@@ -305,14 +305,14 @@ test('a delay Sync shows the division the unit stores in Time, writes an index, 
   await expect(dly.getByRole('slider', { name: 'Time' })).toHaveAttribute('aria-valuetext', '650 ms');
   await dly.getByRole('switch', { name: 'Sync' }).click();
   // The unit stores 1/4 (index 4) in Time; the editor shows the division, not ms.
-  const time = dly.getByRole('combobox', { name: 'Time' });
+  const time = dly.getByRole('combobox', { name: 'Time (sync)' });
   await expect(time).toHaveText('1/4');
   expect(unitTime()).toBe(4);
   // The menu alone shows the division: no separate value label above it.
   await expect(
     dly
       .locator('.editor-toggle')
-      .filter({ has: page.getByRole('combobox', { name: 'Time' }) })
+      .filter({ has: page.getByRole('combobox', { name: 'Time (sync)' }) })
       .locator('.knob-value'),
   ).toHaveCount(0);
   const writes = pedal.writes.length;

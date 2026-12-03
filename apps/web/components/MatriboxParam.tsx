@@ -5,6 +5,7 @@ import { mbControl, mbSteps } from '@/lib/matriboxLook';
 import { ParamSelect } from './ParamSelect';
 import { Knob } from './Knob';
 import { useI18n } from './I18n';
+import { menuCaption } from '@/lib/menuCaptions';
 import { DirtyMark } from './workstation/DirtyMark';
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
   /** The catalog's parameter: its step, default and the labels of a list's steps. */
   spec: MbParam | undefined;
   disabled: boolean;
+  /** The block's model name: a menu's caption is looked up by model and parameter. */
+  model?: string;
   /** The value differs from what the unit stores. */
   dirty?: boolean;
   /** The parameter's sync switch is on: its value is a tempo division, shown with its ms at this BPM. */
@@ -26,8 +29,9 @@ const round = (n: number) => String(Number(n.toFixed(2)));
  * few whole steps, e.g. Mode 0..3) or a knob. Values are the unit's own numbers; a knob whose
  * range is not 0..100 says it under its name.
  */
-export function MatriboxParam({ param, spec, disabled, dirty = false, sync, onChange }: Props) {
-  const { t } = useI18n();
+export function MatriboxParam({ param, spec, disabled, model, dirty = false, sync, onChange }: Props) {
+  const { t, lang } = useI18n();
+  const caption = menuCaption(lang, model, param.name);
   const range = { min: param.min, max: param.max, step: spec?.step ?? 1 };
   // A value the unit never set reads as not a number: shown as the minimum.
   const value = Number.isFinite(param.value) ? param.value : param.min;
@@ -41,13 +45,13 @@ export function MatriboxParam({ param, spec, disabled, dirty = false, sync, onCh
         {/* The menu already shows the division: an empty row keeps it level with the knobs. */}
         <span className="knob-value-spacer" aria-hidden="true" />
         <ParamSelect
-          label={t('block.syncSelect', { name: param.name })}
+          label={t('block.syncSelect', { name: caption })}
           value={index}
           disabled={disabled}
           options={MB_SYNC_DIVISIONS.map((_, i) => ({ value: i, label: mbFormatValue(i, spec ?? {}, sync) }))}
           onChange={(v) => onChange(Number(v))}
         />
-        <span className="knob-label">{param.name}</span>
+        <span className="knob-label">{caption}</span>
       </div>
     );
   }
@@ -74,14 +78,14 @@ export function MatriboxParam({ param, spec, disabled, dirty = false, sync, onCh
         {/* The menu already shows the choice: an empty row keeps it level with the knobs. */}
         <span className="knob-value-spacer" aria-hidden="true" />
         <ParamSelect
-          label={param.name}
+          label={caption}
           value={steps.includes(value) ? value : ''}
           fallback={round(value)}
           disabled={disabled}
           options={steps.map((step, i) => ({ value: step, label: spec?.options?.[i] ?? round(step) }))}
           onChange={(v) => onChange(Number(v))}
         />
-        <span className="knob-label">{param.name}</span>
+        <span className="knob-label">{caption}</span>
       </div>
     );
   }

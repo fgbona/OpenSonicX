@@ -32,7 +32,7 @@ test('a delay with Sync on shows its tempo division and ms, follows the tempo, w
 
   // Sync on: the unit sets 1/4 (index 4) and the editor shows what the unit holds.
   await echo.getByRole('switch', { name: 'Sync' }).click();
-  const division = echo.getByRole('combobox', { name: 'Time, tempo division' });
+  const division = echo.getByRole('combobox', { name: 'Time (sync), tempo division' });
   await expect(division).toBeVisible();
   await expect(echo.getByRole('slider', { name: 'Time' })).toHaveCount(0);
   await expect(division).toHaveText(`1/4 · ${mbSyncMs(4, bpm)} ms`);

@@ -19,21 +19,23 @@ test('a list parameter is a single themed menu: no value chip, and a pick sends 
   await page.getByRole('option', { name: /^Voks 30TB\b/ }).click();
   await expect(amp(page).locator('.picker-button')).toContainText('Voks 30TB');
 
-  const control = amp(page).getByRole('combobox', { name: 'Char', exact: true });
+  const control = amp(page).getByRole('combobox', { name: 'Voicing', exact: true });
   await expect(control).toHaveText('Cool');
   // The toggle holds the control and its caption only: no readout above it.
   const toggle = amp(page)
     .locator('.editor-toggle')
-    .filter({ has: page.getByRole('combobox', { name: 'Char', exact: true }) });
+    .filter({ has: page.getByRole('combobox', { name: 'Voicing', exact: true }) });
   await expect(toggle.locator('.knob-value')).toHaveCount(0);
-  await expect(toggle.locator('.knob-label')).toHaveText('Char');
+  await expect(toggle.locator('.knob-label')).toHaveText('Voicing');
+  // The caption says what is chosen (Voicing), never an abbreviation of the catalog name (CHAR).
+  await expect(amp(page).getByText('Char', { exact: true })).toHaveCount(0);
   // "Cool" and "Hot" are drawn once each, inside the control and its menu, never on the plate beside them.
   await expect(amp(page).getByText('Cool', { exact: true })).toHaveCount(1);
   await expect(amp(page).getByText('Hot', { exact: true })).toHaveCount(0);
 
   const before = pedal.writes.length;
   await control.click();
-  const menu = amp(page).getByRole('listbox', { name: 'Char' });
+  const menu = amp(page).getByRole('listbox', { name: 'Voicing' });
   await expect(menu.getByRole('option')).toHaveText(['Cool', 'Hot']);
   await expect(menu.getByRole('option', { name: 'Cool' })).toHaveAttribute('aria-selected', 'true');
   await menu.getByRole('option', { name: 'Hot' }).click();
