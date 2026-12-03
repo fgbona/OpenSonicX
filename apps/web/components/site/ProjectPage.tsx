@@ -189,6 +189,11 @@ export function ProjectPage() {
                 <h3>{t('site.pedals.pm.name')}</h3>
                 <p>{t('site.pedals.pm.text')}</p>
               </article>
+              <article className="site-pedal">
+                <p className="site-status site-status-ok">{t('site.pedals.sb.status')}</p>
+                <h3>{t('site.pedals.sb.name')}</h3>
+                <p>{t('site.pedals.sb.text')}</p>
+              </article>
               <article className="site-pedal site-pedal-soon">
                 <p className="site-status site-status-soon">{t('site.pedals.soon.status')}</p>
                 <h3>{t('site.pedals.soon.name')}</h3>

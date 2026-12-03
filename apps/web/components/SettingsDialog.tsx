@@ -26,11 +26,9 @@ interface Props {
   inline?: boolean;
   /** Inline only: asks to read them (the tab shows them once asked, so connecting reads nothing extra). */
   onOpen?: () => void;
-  /** Why the pedal takes no writes (Smart Box): the settings show, every control is disabled with this reason. */
-  readOnly?: string | null;
   /**
-   * The Smart Box has more settings (USB recording mode, re-amp, ECO, the EXP/FS jack and its targets), a
-   * 0..10 backlight and no factory reset at all. The Pocket Master's dialog is unchanged.
+   * The Smart Box has more settings (USB recording mode, re-amp, ECO, the EXP/FS jack and its targets) and a
+   * 0..10 backlight. The Pocket Master's dialog is unchanged; both end with the typed-RESET factory reset.
    */
   pedal?: 'pocket-master' | 'smart-box';
   /** The settings reply a write's read-back found differing from what was written: shown instead of the typed values. */
@@ -96,14 +94,13 @@ export function SettingsDialog({
   onReset,
   inline = false,
   onOpen,
-  readOnly = null,
   pedal = 'pocket-master',
   readback = null,
   section = 'global',
 }: Props) {
   const smart = pedal === 'smart-box';
   const expOnly = smart && section === 'expfs';
-  const { t, te } = useI18n();
+  const { t } = useI18n();
   const [values, setValues] = useState<Values | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState('');
@@ -148,7 +145,7 @@ export function SettingsDialog({
       onReset();
     }
   };
-  const off = busy || values === null || readOnly !== null;
+  const off = busy || values === null;
   const targets = (values?.expFsType ?? 0) === 0 ? EXP_TARGETS : FS_TARGETS;
   const targetSelect = (which: 'target1' | 'target2', label: string) => (
     <label className="settings-row">
@@ -196,11 +193,6 @@ export function SettingsDialog({
         <p className="muted">{busy ? t('settings.reading') : t('settings.unreadable')}</p>
       ) : (
         <div className="settings">
-          {readOnly && (
-            <p className="notice" role="status">
-              {te(readOnly)}
-            </p>
-          )}
           {expOnly ? (
             expFsGroup
           ) : (
@@ -263,37 +255,36 @@ export function SettingsDialog({
                 <Segmented label={t('settings.bootProtection')} value={values.bootProtection} options={flag} disabled={off} onChange={(v) => set('bootProtection', v)} />
                 {smart && <Segmented label={t('settings.eco')} value={values.eco} options={flag} disabled={off} onChange={(v) => set('eco', v)} />}
               </section>
-              {/* The factory reset is never offered for the Smart Box: no button, no typed word. */}
-              {!smart && (
-                <section className="settings-group settings-danger">
-                  <h3>{t('settings.reset')}</h3>
-                  {!confirming ? (
-                    <button type="button" className="btn btn-danger" disabled={busy || readOnly !== null} title={readOnly ? te(readOnly) : undefined} onClick={() => setConfirming(true)}>
-                      {t('settings.reset')}
-                    </button>
-                  ) : (
-                    <>
-                      <p className="small">{t('settings.resetWarning', { word: RESET_WORD })}</p>
-                      <div className="sheet-actions">
-                        <input value={typed} aria-label={t('settings.resetType', { word: RESET_WORD })} placeholder={RESET_WORD} onChange={(e) => setTyped(e.target.value)} />
-                        <button
-                          type="button"
-                          className="btn"
-                          onClick={() => {
-                            setConfirming(false);
-                            setTyped('');
-                          }}
-                        >
-                          {t('action.cancel')}
-                        </button>
-                        <button type="button" className="btn btn-danger" disabled={busy || typed !== RESET_WORD} onClick={() => void reset()}>
-                          {t('settings.resetConfirm')}
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </section>
-              )}
+              {/* Both pedals: the factory reset goes out only after RESET is typed (link.factoryReset). */}
+              <section className="settings-group settings-danger">
+                <h3>{t('settings.reset')}</h3>
+                {!confirming ? (
+                  <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setConfirming(true)}>
+                    {t('settings.reset')}
+                  </button>
+                ) : (
+                  <>
+                    <p className="small">{t('settings.resetWarning', { word: RESET_WORD })}</p>
+                    {smart && <p className="small">{t('smartBox.resetNote')}</p>}
+                    <div className="sheet-actions reset-actions">
+                      <input value={typed} aria-label={t('settings.resetType', { word: RESET_WORD })} placeholder={RESET_WORD} onChange={(e) => setTyped(e.target.value)} />
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() => {
+                          setConfirming(false);
+                          setTyped('');
+                        }}
+                      >
+                        {t('action.cancel')}
+                      </button>
+                      <button type="button" className="btn btn-danger" disabled={busy || typed !== RESET_WORD} onClick={() => void reset()}>
+                        {t('settings.resetConfirm')}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </section>
             </>
           )}
         </div>

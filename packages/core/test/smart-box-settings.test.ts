@@ -172,7 +172,7 @@ function link() {
   };
 }
 
-test('a Smart Box link sends the new writes and never the reset, the clears or an unlisted record', async () => {
+test('a Smart Box link sends the new writes and never the clears (on the upload path) or an unlisted record', async () => {
   const { sent, link: l } = link();
   const ok = [setPresetBpm(90), setGlobal('masterVolume', 40), setExpFsTarget('exp', 3), setFootswitch('fs1', 3, true)];
   for (const bytes of ok) l.edit(bytes);
@@ -180,7 +180,6 @@ test('a Smart Box link sends the new writes and never the reset, the clears or a
   await l.drained();
   assert.deepEqual(sent, [...ok.map(toHex), toHex(tunerMessage(true))]);
   assert.throws(() => l.edit(global(0x08, 0x04, 1)), { message: SMART_BOX_WRITE_REFUSED });
-  await assert.rejects(l.factoryReset(), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(l.upload(irClearBlob(0), 4), { message: SMART_BOX_WRITE_REFUSED });
   await assert.rejects(l.upload(profileClearBlob(0), 3), { message: SMART_BOX_WRITE_REFUSED });
   assert.equal(sent.length, ok.length + 1);

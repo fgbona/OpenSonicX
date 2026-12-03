@@ -14,9 +14,10 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
 - **Sonicake Matribox II Pro**: the full workstation editor, with a signal chain, knobs, 240
   presets, a tone assistant, your own NAM clones, controls and backups ([docs/matribox.md](docs/matribox.md)).
 - **Sonicake Pocket Master**: full editor over USB MIDI or Bluetooth.
-- **Sonicake Smart Box** (in testing, experimental): live edits, presets, global settings, IR and
-  capture slots, TONE3000 and the tone assistant ([docs/smart-box.md](docs/smart-box.md)).
-  The Matribox and Matribox II are planned.
+- **Sonicake Smart Box**: live edits, presets, global settings, IR and capture slots (deleting
+  one and the factory reset need the slot's label or RESET typed first), TONE3000 and the tone
+  assistant ([docs/smart-box.md](docs/smart-box.md)).
+- **Coming soon:** Sonicake Matribox and Matribox II.
 
 ## Quick start
 
@@ -103,7 +104,7 @@ NAM captures and IRs, and has global options and a SysEx log.
 | | |
 |---|---|
 | ![The Smart Box in the workstation editor, in sync with the pedal](docs/media/smart-box.jpg) | ![The Smart Box Controls tab: footswitch FS1 and FS2 blocks and the EXP / FS jack](docs/media/smart-box-controls.jpg) |
-| **Smart Box** (experimental): the same workstation, with its own models. | **Smart Box Controls:** blocks on FS1 and FS2 (up to 3 each) and the EXP / FS jack. |
+| **Smart Box**: the same workstation, with its own models. | **Smart Box Controls:** blocks on FS1 and FS2 (up to 3 each) and the EXP / FS jack. |
 | ![The MIDI tab with Set up my controller filled in for a four-button controller: preset up, preset down, FX1 and FX2](docs/media/midi-controller.jpg) | ![The import dialog showing "Preset converted from Matribox II Pro to Pocket Master" with the list of what changes](docs/media/import-converted.jpg) |
 | **MIDI tab:** tell it what your 4-button controller sends and it shows the CC and SysEx for each button. | **Import:** another pedal's file is converted in one step, with a report of what was approximated. |
 | ![The toolbar with the Use Bluetooth button beside the USB status chip](docs/media/toolbar-bluetooth.jpg) | ![The Pocket Master editor on a phone](docs/media/pocket-master-phone.jpg) |

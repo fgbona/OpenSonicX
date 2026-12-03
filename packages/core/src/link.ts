@@ -4,7 +4,8 @@ import { describeMessage } from './describe.ts';
 import { parseFrame, type Frame } from './frame.ts';
 import { toHex } from './hex.ts';
 import { isReadOnly, isReply, MessageType, Query, queryFrame, type QueryKind } from './queries.ts';
-import { chunkFrames, isUploadBlob, type UploadDomain } from './ir-upload.ts';
+import { chunkFrames, irClearBlob, isUploadBlob, UploadDomain } from './ir-upload.ts';
+import { profileClearBlob } from './clo/codec.ts';
 import { Reassembler } from './reassembler.ts';
 import { decodeAck, isPresetOperation, PresetCommand, tunerMessage } from './slots.ts';
 import type { PocketPedal } from './catalog.ts';
@@ -88,8 +89,12 @@ export class PocketMasterLink {
   #progress = new Set<() => void>();
   /** Waiters of #editAcks(), released together when the last pending acknowledge arrives. */
   readonly #editAcksSettled = new Set<() => void>();
-  /** The chunk frames of the upload in progress, built here from a blob the profile allowed; nothing else multi-packet goes out. */
-  #uploadFrames: ReadonlySet<Uint8Array> = new Set();
+  /**
+   * Frames a dedicated method of this link built itself and may send past the profile's allowlist:
+   * the chunks of an upload the profile allowed, or a slot clear / factory reset (clearSlot,
+   * factoryReset), which the Smart Box's allowlist never takes through the generic paths.
+   */
+  #explicitFrames: ReadonlySet<Uint8Array> = new Set();
   /** `onNotify` gets complete frames no request was waiting for: changes made on the pedal itself. */
   constructor(port: MidiPort, onLog: (entry: LogEntry) => void, onNotify: (frame: Frame) => void = () => undefined, pedal: PocketPedal = 'pocket-master') {
     this.profile = POCKET_PROFILES[pedal];
@@ -193,14 +198,18 @@ export class PocketMasterLink {
    */
   async factoryReset(): Promise<void> {
     if (this.#closed) throw new LinkClosedError();
-    this.#writable(factoryReset());
     await this.drained();
     await this.#editAcks();
     if (this.#closed) throw new LinkClosedError();
+    // The only way 11 3F leaves the link; the Smart Box's allowlist refuses it everywhere else.
+    const frame = factoryReset();
+    this.#explicitFrames = new Set([frame]);
     try {
-      this.#transmit(factoryReset());
+      this.#transmit(frame);
     } catch (error) {
       throw sendError(error);
+    } finally {
+      this.#explicitFrames = new Set();
     }
   }
 
@@ -244,17 +253,32 @@ export class PocketMasterLink {
     if (this.#closed) throw new LinkClosedError();
     const blob = source.slice(); // what is checked is what is sent, even if the caller's array changes meanwhile
     const { writes } = this.profile;
-    // A pedal with an allowlist takes only the slot writes its profile lists (never a clear on the Smart Box).
+    // A pedal with an allowlist takes only the slot writes its profile lists (a clear goes through clearSlot only).
     if (writes && !writes.uploads(blob, domain)) throw new Error(writes.refused);
+    await this.#upload(blob, domain);
+  }
+
+  /**
+   * Empties user IR or capture slot 0..4 (11 23 / 11 27, built here) and waits for the flash write.
+   * The only way a clear leaves the link: on the Smart Box it passes its allowlist here and nowhere
+   * else, so the editor sends it only after the typed confirmation.
+   */
+  async clearSlot(domain: typeof UploadDomain.IR | typeof UploadDomain.PROFILE, slot: number): Promise<void> {
+    if (this.#closed) throw new LinkClosedError();
+    if (domain !== UploadDomain.IR && domain !== UploadDomain.PROFILE) throw new Error('Blocked: only a user IR or capture slot can be cleared.');
+    await this.#upload(domain === UploadDomain.IR ? irClearBlob(slot) : profileClearBlob(slot), domain);
+  }
+
+  async #upload(blob: Uint8Array, domain: UploadDomain): Promise<void> {
     if (!isUploadBlob(blob, domain)) throw new Error('Blocked: only user IR and captured-profile uploads and renames can be sent on the upload path.');
     await this.drained();
     await this.#editAcks();
     const frames = chunkFrames(blob);
-    this.#uploadFrames = new Set(frames);
+    this.#explicitFrames = new Set(frames);
     try {
       await this.#sendChunks(frames);
     } finally {
-      this.#uploadFrames = new Set();
+      this.#explicitFrames = new Set();
     }
     const written = await this.#waitForFrame((f) => f.payload[0] === MessageType.GET && f.payload[1] === FLASH_WRITTEN && f.payload[2] === domain, FLASH_WRITE_TIMEOUT_MS);
     if (this.#closed) throw new LinkClosedError();
@@ -398,7 +422,7 @@ export class PocketMasterLink {
 
   #transmit(bytes: Uint8Array): void {
     // The last line of defence: a pedal with an allowlist never gets anything not on it.
-    if (!this.allows(bytes) && !this.#uploadFrames.has(bytes)) throw new Error(this.profile.writes?.refused ?? 'Blocked.');
+    if (!this.allows(bytes) && !this.#explicitFrames.has(bytes)) throw new Error(this.profile.writes?.refused ?? 'Blocked.');
     this.#log('TX', bytes);
     this.#port.send(bytes);
   }
