@@ -50,6 +50,8 @@ test('Pocket Master: a Matribox file picked in Import goes straight to the impor
   await expect(dialog.getByRole('region', { name: 'What changes from the loaded preset' })).toBeVisible();
   const notice = dialog.locator('.convert-notice');
   await expect(notice).toContainText('“Drive AD” is a Matribox II Pro preset, converted for the Pocket Master');
+  await expect(notice).toHaveAttribute('role', 'status');
+  await expect(notice.getByText('Preset converted from Matribox II Pro → Pocket Master')).toBeVisible();
   const report = notice.getByRole('region', { name: 'What changed' });
   await expect(report).toBeHidden(); // collapsed until opened
   await notice.getByText(/converted for the Pocket Master/).click();

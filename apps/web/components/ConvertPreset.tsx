@@ -6,6 +6,7 @@ import { downloadText } from '@/lib/backupStore';
 import { convert, pedalName, type Conversion, type ConvertSource } from '@/lib/convertPreset';
 import type { MessageKey } from '@/lib/messages';
 import { Dialog } from './Dialog';
+import { ConvertIcon } from './icons';
 import { useI18n } from './I18n';
 
 interface Options {
@@ -141,7 +142,11 @@ export function ConversionNotice({ conversion }: { conversion: Conversion }) {
   const approx = blocks.filter((b) => b.outcome.kind === 'approximated' || b.outcome.kind === 'generic').length;
   const lost = blocks.filter((b) => b.outcome.kind === 'dropped').length + dropped.length;
   return (
-    <div className="convert-notice">
+    <div className={`convert-notice ${approx + lost > 0 ? 'is-warn' : 'is-info'}`} role="status">
+      <p className="convert-notice-title">
+        <ConvertIcon />
+        <strong>{t('convert.noticeTitle', { from, to })}</strong>
+      </p>
       <details>
         <summary>{t('convert.noticeSummary', { name: conversion.source.name || t('presetFile.unnamed'), from, to, approx, dropped: lost })}</summary>
         <p className="muted small">{t('convert.note')}</p>

@@ -37,3 +37,13 @@ export function GearIcon() {
     </svg>
   );
 }
+
+/** Two opposed arrows: a preset converted from one pedal to another. */
+export function ConvertIcon() {
+  return (
+    <svg {...LINE} aria-hidden="true">
+      <path d="M4 8h14l-4-4" />
+      <path d="M20 16H6l4 4" />
+    </svg>
+  );
+}
