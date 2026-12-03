@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Download, Page } from '@playwright/test';
-import { decodePreset, fromHex, MB_CATALOG, parseMatriboxPrst, parseMbPreset, parsePrstFile, parseSmartBoxPrst, resolveMbPreset, writeMatriboxPrst } from '@pocket-master/core';
+import { decodePreset, fromHex, MB_CATALOG, parseMatriboxPrst, parseMbPreset, parsePrstFile, parseSmartBoxPrst, resolveMbPreset, writeMatriboxPrst, writeSmartBoxPrst } from '@pocket-master/core';
+import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { connect, expect, test } from './fixtures.ts';
 import { connectMatribox, test as mbTest } from './matribox-fixtures.ts';
@@ -40,32 +41,52 @@ test('Pocket Master: the loaded preset converts to a Matribox .prst, with a repo
   expect(pedal.pedal.received.filter((r) => !r.startsWith('stored'))).toEqual([]); // nothing sent to the pedal
 });
 
-test('Pocket Master: a Matribox file picked in Import converts and loads into the edit buffer, unsaved', async ({ page, pedal }) => {
+test('Pocket Master: a Matribox file picked in Import goes straight to the import dialog, converted, in one step', async ({ page, pedal }) => {
   await connect(page, pedal);
   await page.getByLabel('Choose a Pocket Master preset file (.json or .prst)').setInputFiles(driveAd());
-  const dialog = page.getByRole('dialog', { name: 'Convert to the Pocket Master' });
-  await expect(dialog.getByText('“Drive AD” from the Matribox II Pro, rebuilt for the Pocket Master.')).toBeVisible();
-  const report = dialog.getByRole('region', { name: 'What changed' });
+  await expect(page.getByRole('dialog', { name: 'Convert to the Pocket Master' })).toHaveCount(0);
+  const dialog = page.getByRole('dialog', { name: 'Import a preset' });
+  await expect(dialog.getByText('Load “Drive AD” into the edit buffer?')).toBeVisible();
+  await expect(dialog.getByRole('region', { name: 'What changes from the loaded preset' })).toBeVisible();
+  const notice = dialog.locator('.convert-notice');
+  await expect(notice).toContainText('“Drive AD” is a Matribox II Pro preset, converted for the Pocket Master');
+  await expect(notice).toHaveAttribute('role', 'status');
+  await expect(notice.getByText('Preset converted from Matribox II Pro → Pocket Master')).toBeVisible();
+  const report = notice.getByRole('region', { name: 'What changed' });
+  await expect(report).toBeHidden(); // collapsed until opened
+  await notice.getByText(/converted for the Pocket Master/).click();
   await expect(report.getByRole('listitem').filter({ hasText: /^DRV CRSH-D/ })).toContainText('JP Dist · same gear');
   await expect(report.getByRole('listitem').filter({ hasText: /^VOL Volume/ })).toContainText('not converted: the Pocket Master has nothing like it');
 
-  await dialog.getByRole('button', { name: 'Load into the edit buffer' }).click();
-  await expect(dialog.getByRole('status')).toHaveText('Loaded into the Pocket Master’s edit buffer, not saved: save it as usual to keep it.');
+  await dialog.getByRole('button', { name: 'Load into the pedal' }).click();
+  await expect(dialog.getByText('“Drive AD” is loaded into the edit buffer')).toBeVisible();
   expect(pmModels(pedal.pedal.editBuffer)).toMatchObject({ drv: 'JP Dist', amp: 'Dark Twin', ir: 'Bog 4x12' });
   expect(pedal.pedal.received.some((r) => r.startsWith('save'))).toBe(false);
-  await expect(
-    report
-      .getByRole('listitem')
-      .filter({ hasText: /^VOL Volume/ })
-      .locator('.changes-values'),
-  ).toHaveClass(/outcome-dropped/);
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('section.block-amp').getByText('Dark Twin')).toBeVisible();
+});
+
+test('Pocket Master: the converted file stays one optional link away in the import dialog', async ({ page, pedal }) => {
+  await connect(page, pedal);
+  await page.getByLabel('Choose a Pocket Master preset file (.json or .prst)').setInputFiles(driveAd());
+  const dialog = page.getByRole('dialog', { name: 'Import a preset' });
   const download = page.waitForEvent('download');
-  await dialog.getByRole('button', { name: 'Download for the Pocket Master' }).click();
+  await dialog.getByRole('button', { name: 'Download converted (.prst)' }).click();
   const file = parsePrstFile(await bytes(download));
   expect(file.name).toBe('Drive AD');
   expect(pmModels(fromHex(file.payload)).drv).toBe('JP Dist');
-  await expect(dialog).toBeHidden(); // downloading closes the dialog
-  await expect(page.locator('section.block-amp').getByText('Dark Twin')).toBeVisible();
+  await expect(dialog).toBeVisible(); // the import stays open
+});
+
+test('Pocket Master: a Smart Box .prst picked in Import loads in one step', async ({ page, pedal }) => {
+  await connect(page, pedal);
+  const sb = writeSmartBoxPrst(new FakePedal({ smartBox: true }).editBuffer, 'Flicker');
+  await page.getByLabel('Choose a Pocket Master preset file (.json or .prst)').setInputFiles({ name: 'sb.prst', mimeType: 'application/octet-stream', buffer: Buffer.from(sb) });
+  const dialog = page.getByRole('dialog', { name: 'Import a preset' });
+  await expect(dialog.locator('.convert-notice')).toContainText('Smart Box preset, converted for the Pocket Master');
+  await dialog.getByRole('button', { name: 'Load into the pedal' }).click();
+  await expect(dialog.getByText('“Flicker” is loaded into the edit buffer')).toBeVisible();
+  expect(pedal.pedal.received.some((r) => r.startsWith('save'))).toBe(false);
 });
 
 mbTest('Matribox: the loaded preset converts to a Pocket Master preset file', async ({ page, unit }) => {
@@ -86,19 +107,25 @@ mbTest('Matribox: the loaded preset converts to a Pocket Master preset file', as
   expect(unit.presetWrites).toHaveLength(0);
 });
 
-mbTest('Matribox: a Pocket Master file picked in Import converts and loads into the edit buffer, unsaved', async ({ page, unit }) => {
+mbTest('Matribox: a Pocket Master file picked in Import goes to the import dialog, converted, in one step', async ({ page, unit }) => {
   await connectMatribox(page);
   await page.getByLabel(MB_PICK).setInputFiles({ name: 'iron.json', mimeType: 'application/json', buffer: readFileSync(IRON_LEAD) });
-  const dialog = page.getByRole('dialog', { name: 'Convert to the Matribox II Pro' });
-  await expect(dialog.getByText('“IRON-LEAD” from the Pocket Master, rebuilt for the Matribox II Pro.')).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Import a preset file' })).toBeHidden();
-  await dialog.getByRole('button', { name: 'Load into the edit buffer' }).click();
-  await expect(dialog.getByRole('status')).toContainText('Loaded into the Matribox II Pro’s edit buffer, not saved');
-  const chain = resolveMbPreset(parseMbPreset(unit.editBuffer), MB_CATALOG).chain.map((b) => `${b.module} ${b.model?.name}`);
-  expect(chain).toContain('AMP BRIT-LD');
-  expect(unit.presetWrites).toHaveLength(0); // the edit buffer only: nothing stored
-  await dialog.getByRole('button', { name: 'Done' }).click();
-  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Convert to the Matribox II Pro' })).toHaveCount(0);
+  const dialog = page.getByRole('dialog', { name: 'Import a preset file' });
+  await expect(dialog.locator('.convert-notice')).toContainText('“IRON-LEAD” is a Pocket Master preset, converted for the Matribox II Pro');
+  await dialog.getByRole('checkbox', { name: /Replace / }).check();
+  await dialog.getByRole('button', { name: /^Import into / }).click();
+  await expect(dialog.getByText(/Imported into .* as “IRON-LEAD”/)).toBeVisible();
+  expect(unit.presetWrites.length).toBeGreaterThan(0); // the native import: stored in the chosen slot, after its backup
+});
+
+mbTest('Matribox: a Smart Box .prst picked in Import goes to the import dialog, converted', async ({ page }) => {
+  await connectMatribox(page);
+  const sb = writeSmartBoxPrst(new FakePedal({ smartBox: true }).editBuffer, 'Flicker');
+  await page.getByLabel(MB_PICK).setInputFiles({ name: 'sb.prst', mimeType: 'application/octet-stream', buffer: Buffer.from(sb) });
+  const dialog = page.getByRole('dialog', { name: 'Import a preset file' });
+  await expect(dialog.locator('.convert-notice')).toContainText('Smart Box preset, converted for the Matribox II Pro');
+  await expect(dialog.getByRole('button', { name: /^Import into / })).toBeDisabled(); // until confirmed, like a native file
 });
 
 test('Pocket Master: the loaded preset converts to a Smart Box .prst (SonicLink), nothing sent to the pedal', async ({ page, pedal }) => {

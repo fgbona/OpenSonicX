@@ -33,7 +33,7 @@ export const siteEn = {
   'site.work.sync.text': 'A preset display shows whether you are in sync with the pedal or edited and not stored in its slot; amber dots mark every edited preset, block and knob.',
   'site.work.safe.title': 'Safe saves',
   'site.work.safe.text':
-    'Save opens ready to pick the slot, its bank role and the name, says which preset it replaces, and keeps a copy of that slot first; whole-unit backups and restores are one click away. Convert preset to… rebuilds the loaded preset for the other pedal and lists, block by block, what was kept, approximated or left out. Organize reorders slots for a setlist: backups first, each slot written and read back.',
+    'Save opens ready to pick the slot, its bank role and the name, says which preset it replaces, and keeps a copy of that slot first; whole-unit backups and restores are one click away. Convert preset to… rebuilds the loaded preset for the other pedal and lists, block by block, what was kept, approximated or left out; importing another pedal’s file converts it on the spot and opens the usual import dialog. Organize reorders slots for a setlist: backups first, each slot written and read back.',
   'site.dock.title': 'The rest of the editor sits in a dock',
   'site.dock.badge': 'Matribox II Pro',
   'site.ai.title': 'Describe a tone, get it on the pedal',
@@ -134,7 +134,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.work.sync.text': 'Um display do preset mostra se você está sincronizado com a pedaleira ou editado e não salvo no slot; pontos âmbar marcam cada preset, bloco e knob editado.',
   'site.work.safe.title': 'Salvar com segurança',
   'site.work.safe.text':
-    'Salvar abre pronto para escolher o slot, o papel no banco e o nome, diz qual preset vai ser substituído e guarda antes uma cópia desse slot; backup e restauração da pedaleira inteira estão a um clique. Converter preset para… refaz o preset carregado para a outra pedaleira e lista, bloco a bloco, o que foi mantido, aproximado ou deixado de fora. Organizar reordena slots para um setlist: backups primeiro, cada slot gravado e conferido por leitura.',
+    'Salvar abre pronto para escolher o slot, o papel no banco e o nome, diz qual preset vai ser substituído e guarda antes uma cópia desse slot; backup e restauração da pedaleira inteira estão a um clique. Converter preset para… refaz o preset carregado para a outra pedaleira e lista, bloco a bloco, o que foi mantido, aproximado ou deixado de fora; importar o arquivo de outra pedaleira converte na hora e abre o diálogo de importação de sempre. Organizar reordena slots para um setlist: backups primeiro, cada slot gravado e conferido por leitura.',
   'site.dock.title': 'O resto do editor fica num dock',
   'site.dock.badge': 'Matribox II Pro',
   'site.ai.title': 'Descreva um timbre e ele vai para a pedaleira',

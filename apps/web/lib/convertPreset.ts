@@ -112,5 +112,11 @@ export function readOtherPedalFile(editor: PedalKind, bytes: Uint8Array): Conver
   return null;
 }
 
+/** A picked file of another pedal, already converted for `editor`'s pedal (what its Import then confirms); null when it is not one. */
+export function convertOtherPedalFile(editor: PedalKind, bytes: Uint8Array): Conversion | null {
+  const other = readOtherPedalFile(editor, bytes);
+  return other && convert(other, editor);
+}
+
 /** "Matribox II Pro". */
 export const pedalName = (kind: PedalKind) => PEDAL_NAMES[kind];

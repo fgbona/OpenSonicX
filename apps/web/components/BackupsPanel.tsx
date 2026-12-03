@@ -21,6 +21,8 @@ interface Props {
   onImport: (file: BackupFile) => void;
   /** A preset file picked here by mistake opens as a preset import instead. */
   onPreset: (file: PresetFile) => void;
+  /** A preset file of another pedal dropped here: converted for the connected pedal and opened in the import dialog; false when it is not one. */
+  onOtherPedal?: (bytes: Uint8Array) => boolean;
   onRestore: (slot: SlotBackup) => Promise<boolean>;
   onBackupAll: () => Promise<boolean>;
   onRestoreAll: (file: BackupFile) => Promise<boolean>;
@@ -44,6 +46,7 @@ export function BackupsPanel({
   onDownload,
   onImport,
   onPreset,
+  onOtherPedal,
   onRestore,
   onBackupAll,
   onRestoreAll,
@@ -79,6 +82,8 @@ export function BackupsPanel({
     try {
       const first = new Uint8Array(await files[0]!.arrayBuffer());
       const smart = isSmartBoxPrst(first);
+      // Another pedal's file (a Smart Box one on the Pocket Master and the other way round): converted, then the same import dialog.
+      if (files.length === 1 && connected && smart !== (pedal === 'smart-box') && onOtherPedal?.(first)) return;
       if (smart && connected && pedal !== 'smart-box') throw new Error('this is a Smart Box .prst file, but the connected pedal is not a Smart Box');
       if (files.length > 1 && prstBatch) {
         if (!smart && connected && pedal === 'smart-box') throw new Error('not a Smart Box .prst file');
@@ -86,6 +91,7 @@ export function BackupsPanel({
       }
       openPreset(smart ? parseSmartBoxPrst(first) : await readPresetFile(files[0]!));
     } catch (e) {
+      if (files.length === 1 && connected && onOtherPedal?.(await files[0]!.arrayBuffer().then((b) => new Uint8Array(b)))) return;
       setImportError(e instanceof PrstFileError ? `${e.fileName}: ${te(e.reason)}` : e instanceof Error ? e.message : String(e));
     }
   };
@@ -118,7 +124,7 @@ export function BackupsPanel({
       try {
         openPreset(parsePresetFile(text));
       } catch {
-        setImportError(e instanceof Error ? e.message : String(e));
+        if (!(connected && onOtherPedal?.(new TextEncoder().encode(text)))) setImportError(e instanceof Error ? e.message : String(e));
       }
     }
   };

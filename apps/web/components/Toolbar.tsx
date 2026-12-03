@@ -5,7 +5,7 @@ import { PEDAL_NAMES, type PedalKind } from '@pocket-master/core';
 import type { MessageKey } from '@/lib/i18n';
 import { LanguageSwitch, useI18n } from './I18n';
 import { type ReactNode, useEffect, useState } from 'react';
-import { bluetoothAvailable } from '@/lib/ble';
+import { bluetoothAvailable, canSwitchToBluetooth } from '@/lib/ble';
 import { ThemeToggle } from './ThemeToggle';
 
 interface Props {
@@ -72,10 +72,17 @@ export function Toolbar(p: Props) {
             )}
           </>
         ) : (
-          // The Matribox editor puts its actions in here too (a portal): the same place on every pedal.
-          <div id={TOOLBAR_ACTIONS_ID} className="toolbar-slot">
-            {p.actions}
-          </div>
+          <>
+            {canSwitchToBluetooth(p.transport, p.pedal, bluetooth) && (
+              <button type="button" className="btn" onClick={p.onBluetooth} disabled={p.status !== 'connected'} aria-label={t('action.useBluetoothLabel')}>
+                {t('action.useBluetooth')}
+              </button>
+            )}
+            {/* The Matribox editor puts its actions in here too (a portal): the same place on every pedal. */}
+            <div id={TOOLBAR_ACTIONS_ID} className="toolbar-slot">
+              {p.actions}
+            </div>
+          </>
         )}
       </div>
     </header>
