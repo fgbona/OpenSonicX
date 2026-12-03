@@ -250,3 +250,17 @@ test('the generator refuses any field outside the schema, trademark signs and ma
   assert.throws(() => buildMap(withWidget({ defaultValue: '101' })), /range/);
   assert.throws(() => buildMap(withWidget({ ID: '1.5' })), /ID is not an integer/);
 });
+
+test('CAB models carry their real-gear reference (GP-200 platform effect list), as plain strings', () => {
+  const cab = MB_CATALOG.modules.find((m) => m.name === 'CAB');
+  const basedOn = (name: string) => cab?.models.find((a) => a.name === name)?.basedOn;
+  assert.equal(basedOn('Brit Trad 4x12'), 'Marshall 1968 Basketweave 4x12');
+  assert.equal(basedOn('Classic 4x12'), 'WEM 4x12 (vintage)');
+  assert.equal(basedOn('Hi-Fi 1x15'), 'Eden 1x15');
+  assert.equal(basedOn('Pro 4x10'), "SWR Workingman's 4x10");
+  assert.equal(basedOn('Bass 4x12'), 'Hartke 4x12');
+  assert.equal(basedOn('Square Dread'), 'Gibson Hummingbird');
+  // Generic body shapes with no named gear stay blank rather than guessed.
+  assert.equal(basedOn('Dreadnought A'), '');
+  for (const m of MB_CATALOG.modules) for (const a of m.models) assert.equal(typeof a.basedOn, 'string', `${m.name}:${a.fxid}`);
+});
