@@ -12,6 +12,7 @@ import { MatriboxToneSearch } from './MatriboxToneSearch';
 import { useTone3000 } from '@/lib/useTone3000';
 import { useUndoKeys } from '@/lib/useUndoKeys';
 import { useMatriboxDevice } from '@/lib/workstation/useDevice';
+import { MidiPanel } from './MidiPanel';
 import { Dock } from './workstation/Dock';
 import { FootswitchStrip } from './workstation/FootswitchStrip';
 import { chipRole } from '@/lib/workstation/banks';
@@ -331,6 +332,11 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                       <MatriboxDrums mb={mb} />
                     </>
                   ),
+                },
+                {
+                  id: 'ws-midi',
+                  label: 'ws.rack.midi',
+                  content: <MidiPanel pedal="matribox" />,
                 },
                 {
                   id: 'ws-assistant',
