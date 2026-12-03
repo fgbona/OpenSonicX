@@ -166,7 +166,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
     {
       title: 'Save to a user slot',
       description:
-        'Saves the edit buffer to a user slot (P05..P50; P01..P04 are protected and refused) under a name, overwriting that slot. By default the slot is first backed up to a file (its path is returned; restore_backup undoes the save). The saved slot is read back and checked.',
+        'Saves the edit buffer to a user slot (P01..P50; slots listed in the OPENSONICX_PROTECTED_SLOTS environment variable are refused) under a name, overwriting that slot. By default the slot is first backed up to a file (its path is returned; restore_backup undoes the save). The saved slot is read back and checked.',
       inputSchema: {
         slot: slot,
         name: z.string().min(1).max(10).describe('Preset name, 1..10 printable ASCII characters'),

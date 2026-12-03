@@ -88,6 +88,8 @@ export interface Tone3000Api {
 export interface Extras {
   readonly tone3000?: { readonly store: Tone3000Store; readonly api?: Tone3000Api };
   readonly convert?: Converter;
+  /** 0-based user slots the write tools refuse (OPENSONICX_PROTECTED_SLOTS); none by default. */
+  readonly protectedSlots?: readonly number[];
 }
 
 const defaultTone3000Api: Tone3000Api = { startDeviceLogin, pollDeviceToken: (o) => pollDeviceToken(o), searchTones, listModels, downloadModel };
@@ -126,6 +128,12 @@ export class Session {
     this.#connect = connect;
     this.#folders = folders;
     this.#extras = extras;
+  }
+
+  /** Refuses a slot listed in OPENSONICX_PROTECTED_SLOTS, before anything is sent. */
+  #refuseProtected(index: number): void {
+    if (this.#extras.protectedSlots?.includes(index))
+      throw new Error(`${presetLabel(index)} is protected (listed in OPENSONICX_PROTECTED_SLOTS): these tools never write it. Use another slot. Nothing was sent.`);
   }
 
   #use<T>(run: (io: PedalIO) => Promise<T>): Promise<T> {
@@ -270,7 +278,7 @@ export class Session {
   async save(options: { slot: string; name: string; confirm: string; backup?: boolean }): Promise<string> {
     const target = parsePresetLabel(options.slot);
     const label = presetLabel(target);
-    refuseOwnerSlot(target);
+    this.#refuseProtected(target);
     requireConfirm(options.confirm, label);
     return this.#use(async (io) => {
       const { paths } = await this.#keepingBackups((onBackup) => saveToSlot(io, { target, name: options.name, backup: options.backup !== false, edited: null, onBackup }));
@@ -287,7 +295,7 @@ export class Session {
       throw new Error(`the backup holds ${backup.slots.map((s) => s.label).join(', ')}; name the one to restore with slot`);
     }
     const slot = slots[0]!;
-    refuseOwnerSlot(slot.index);
+    this.#refuseProtected(slot.index);
     requireConfirm(options.confirm, slot.label);
     return this.#use(async (io) => {
       const { paths } = await this.#keepingBackups((onBackup) => restoreFromBackup(io, slot, { onBackup, backup: true }));
@@ -302,7 +310,7 @@ export class Session {
     const destination = parsePresetLabel(options.destination);
     const label = presetLabel(destination);
     if (destination >= USER_PRESETS) throw new Error('the destination must be a user slot, P01..P50');
-    refuseOwnerSlot(destination);
+    this.#refuseProtected(destination);
     if (destination === source) throw new Error(`${label} cannot be copied onto itself`);
     requireConfirm(options.confirm, label);
     return this.#use(async (io) => {
@@ -583,13 +591,6 @@ export class Session {
       return `Loaded "${preset.name}" into the edit buffer (not saved).\n\n${await this.#describe(io)}`;
     });
   }
-}
-
-/** The owner's own tones live in P01..P04 on the Pocket Master and the Smart Box: no tool writes them. */
-const PROTECTED_SLOTS = 4;
-function refuseOwnerSlot(index: number): void {
-  if (index < PROTECTED_SLOTS)
-    throw new Error(`${presetLabel(index)} is protected: P01..P${String(PROTECTED_SLOTS).padStart(2, '0')} are never written by these tools; use another slot (P05..P50). Nothing was sent.`);
 }
 
 function requireConfirm(confirm: string, label: string): void {
