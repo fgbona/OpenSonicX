@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bleMidiPort, BleSysexAssembler, bleWire, type GattCharacteristic } from '../lib/ble.ts';
+import { bleMidiPort, BleSysexAssembler, bleWire, canSwitchToBluetooth, type GattCharacteristic } from '../lib/ble.ts';
 
 test('bleWire puts the BLE-MIDI header and timestamp before the SysEx, as SonicMaster sends it', () => {
   assert.deepEqual([...bleWire(Uint8Array.of(0xf0, 0x01, 0x02, 0xf7))], [0x80, 0x80, 0xf0, 0x01, 0x02, 0xf7]);
@@ -69,4 +69,13 @@ test('bleMidiPort writes one frame at a time and reports a failed write', async 
   port.listen(null);
   assert.equal(listener, null);
   assert.deepEqual(got, [[0xf0, 0x07, 0xf7]]);
+});
+
+test('the Use Bluetooth control shows only for a USB Pocket Master or Smart Box in a browser with Web Bluetooth', () => {
+  assert.equal(canSwitchToBluetooth('usb', 'pocket-master', true), true);
+  assert.equal(canSwitchToBluetooth('usb', 'smart-box', true), true);
+  assert.equal(canSwitchToBluetooth('usb', 'matribox', true), false);
+  assert.equal(canSwitchToBluetooth('ble', 'pocket-master', true), false);
+  assert.equal(canSwitchToBluetooth(null, null, true), false);
+  assert.equal(canSwitchToBluetooth('usb', 'pocket-master', false), false);
 });
