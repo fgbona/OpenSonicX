@@ -372,6 +372,22 @@ test('the preset BPM is sent and read back; a BPM the unit kept is named', async
   await expect(bpm).toHaveAttribute('aria-valuenow', String(before + 1));
 });
 
+test('a tempo notice from the unit (tap tempo) moves the BPM knob with no read and no write', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  const bpm = page.getByRole('slider', { name: 'BPM' });
+  const reads = pedal.reads.length;
+  const writes = pedal.writes.length;
+  // 12 42 02 20 04 00 <u32 LE>: 143, then 260.
+  await fromUnit(page, [0x12, 0x42, 0x02, 0x20, 0x04, 0x00, 0x8f, 0, 0, 0]);
+  await expect(bpm).toHaveAttribute('aria-valuenow', '143');
+  await fromUnit(page, [0x12, 0x42, 0x02, 0x20, 0x04, 0x00, 0x04, 0x01, 0, 0]);
+  await expect(bpm).toHaveAttribute('aria-valuenow', '260');
+  await settle(page);
+  expect(pedal.reads.slice(reads)).toEqual([]);
+  expect(pedal.writes.slice(writes)).toEqual([]);
+});
+
 test('a block is put on a footswitch and read back; a footswitch write the unit ignored is named', async ({ page, pedal }) => {
   await page.setViewportSize(WIDE);
   await open(page, pedal);

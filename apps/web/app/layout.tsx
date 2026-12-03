@@ -7,6 +7,7 @@ import './workstation.css';
 import './hardware.css';
 import './eq.css';
 import './viz.css';
+import './midi.css';
 import { I18nProvider } from '@/components/I18n';
 import { THEME_BOOT_SCRIPT } from '@/components/ThemeToggle';
 import { UpdatePrompt } from '@/components/UpdatePrompt';
