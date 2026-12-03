@@ -203,6 +203,16 @@ button, select { font: inherit; color: inherit; }
 .param-track { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--fill-strong); overflow: hidden; }
 .param-fill { display: block; height: 100%; border-radius: 2px; background: var(--tint); }
 
+/* Conversion callout in the import dialog: warning tone when something was approximated or lost, info tone otherwise */
+.convert-notice {
+  --tone: var(--blue); display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--radius-small);
+  border-left: 5px solid var(--tone); background: color-mix(in srgb, var(--tone) 12%, var(--surface)); color: var(--label);
+}
+.convert-notice.is-warn { --tone: var(--orange); }
+.convert-notice-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.convert-notice-title svg { flex: none; color: var(--tone); }
+.convert-notice summary { cursor: pointer; font-size: 0.875rem; }
+
 /* Live-edit controls */
 .notice {
   margin: 0; padding: 12px 16px; border-radius: var(--radius);

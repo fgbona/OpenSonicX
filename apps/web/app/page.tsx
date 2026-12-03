@@ -178,6 +178,10 @@ export default function EditorPage() {
           pm.clearError();
           setImporting(file);
         }}
+        onOtherPedal={(bytes) => {
+          pm.clearError();
+          return files.offerOtherPedal(bytes);
+        }}
         onRestore={pm.restore}
         onBackupAll={pm.backupAll}
         onRestoreAll={pm.restoreAll}

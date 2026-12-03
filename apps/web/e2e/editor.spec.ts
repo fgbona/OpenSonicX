@@ -288,14 +288,15 @@ test('a preset file picked in Backups opens as a preset import, and a wrong file
   await expect(backups.getByText(/“SONIC-LEAD” is a preset file, not a backup/)).toBeVisible();
 });
 
-test('a Smart Box .prst picked in Backups is refused with the Pocket Master connected, in English and Portuguese', async ({ page, pedal }) => {
+test('a Smart Box .prst picked in Backups is converted for the connected Pocket Master and opens the usual import dialog', async ({ page, pedal }) => {
   await connect(page, pedal);
   await openDock(page, 'Backups');
   const backups = page.getByRole('region', { name: 'Backups' });
   const smartBoxPrst = { name: 'P31-Creamy OD.prst', mimeType: 'application/octet-stream', buffer: Buffer.from(writeSmartBoxPrst(new FakePedal({ smartBox: true }).editBuffer, 'Creamy OD')) };
   await backups.locator('input[type=file]').setInputFiles(smartBoxPrst);
-  await expect(backups.getByRole('alert')).toHaveText('This is a Smart Box .prst file, but the connected pedal is not a Smart Box.');
-  await expect(page.getByRole('dialog', { name: 'Import a preset' })).toBeHidden();
+  const dialog = page.getByRole('dialog', { name: 'Import a preset' });
+  await expect(dialog.locator('.convert-notice')).toContainText('Smart Box preset, converted for the Pocket Master');
+  await expect(backups.getByRole('alert')).toHaveCount(0);
 });
 
 test('back up all presets to a file, then restore them all', async ({ page, pedal }) => {

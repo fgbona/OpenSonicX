@@ -14,8 +14,8 @@ import {
   type PresetFile,
   type Progress,
 } from '@pocket-master/core';
-import { pocketFile, readOtherPedalFile, type ConvertSource } from '@/lib/convertPreset';
-import { useConvertPreset } from './ConvertPreset';
+import { convertOtherPedalFile, pocketFile, type Conversion } from '@/lib/convertPreset';
+import { ConversionNotice, useConvertPreset } from './ConvertPreset';
 import { Dialog } from './Dialog';
 import { ProgressBar } from './ProgressBar';
 import { useI18n } from './I18n';
@@ -35,8 +35,6 @@ interface Options {
   onError: (message: string) => void;
   /** The connected pedal of the Pocket Master family (the Pocket Master unless told). */
   pedal?: 'pocket-master' | 'smart-box';
-  /** The pedal takes no writes (Smart Box for now): a conversion to it can only be downloaded. */
-  readOnly?: boolean;
 }
 
 /** Preset files the pickers take: ours (.json) and the .prst that Sonicake's own app exports. */
@@ -56,44 +54,52 @@ export async function readPresetFile(file: File, pedal: 'pocket-master' | 'smart
 }
 /**
  * The Pocket Master's preset-file flow behind the header's Import and Convert: `pick` reads a chosen
- * file (a Matribox one is offered as a conversion instead), `convertTo` opens the conversion report,
+ * file (one of another pedal is converted in memory and goes to the same import dialog), `convertTo` opens the conversion report,
  * and `dialogs` holds the import confirmation and the report to render once on the page.
  */
-export function usePresetFiles({ connected, current, presetName, busy, error, pending, onPick, onImport, onError, pedal = 'pocket-master', readOnly = false }: Options): {
+export function usePresetFiles({ connected, current, presetName, busy, error, pending, onPick, onImport, onError, pedal = 'pocket-master' }: Options): {
   pick: (input: HTMLInputElement) => Promise<void>;
+  /** A file's bytes as another pedal's preset, converted and waiting in the import dialog; false when they are not one. */
+  offerOtherPedal: (bytes: Uint8Array) => boolean;
   convertTo: (target: PedalKind) => void;
   dialogs: ReactNode;
 } {
   const { t, te } = useI18n();
   const label = (d: Difference) => (d.what === 'param' ? d.name : t(DIFF_KEY[d.what]));
   const [done, setDone] = useState(false);
-  // A Matribox preset file picked in Import: offered as a conversion instead.
-  const [incoming, setIncoming] = useState<ConvertSource | null>(null);
+  // The conversion of a file of another pedal that is waiting in the import dialog (null for this pedal's own files).
+  const [conversion, setConversion] = useState<Conversion | null>(null);
   useEffect(() => {
     if (pending) setDone(false);
+    else setConversion(null);
   }, [pending]);
+
+  const offerOtherPedal = (bytes: Uint8Array) => {
+    try {
+      const converted = convertOtherPedalFile(pedal, bytes);
+      if (!converted) return false;
+      setConversion(converted);
+      onPick(pocketFile(converted.target.preset as Preset, converted.target.name));
+    } catch (e) {
+      onError(e instanceof Error ? e.message : String(e));
+    }
+    return true;
+  };
 
   const pick = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    setConversion(null);
     try {
       onPick(await readPresetFile(file, pedal));
     } catch (e) {
-      const other = readOtherPedalFile(pedal, new Uint8Array(await file.arrayBuffer()));
-      if (other) setIncoming(other);
-      else onError(e instanceof Error ? e.message : String(e));
+      if (!offerOtherPedal(new Uint8Array(await file.arrayBuffer()))) onError(e instanceof Error ? e.message : String(e));
     }
   };
   const converter = useConvertPreset({
-    pedal,
     loaded: async () => (connected && current ? { kind: pedal, preset: current, name: presetName ?? '' } : null),
-    incoming,
-    onIncomingClose: () => setIncoming(null),
-    onLoad: async (target) => target.kind === pedal && onImport(pocketFile(target.preset, target.name)),
-    readOnly,
     busy: busy !== null,
-    error: incoming ? error : null,
   });
 
   const name = pending?.name || t('presetFile.unnamed');
@@ -120,6 +126,7 @@ export function usePresetFiles({ connected, current, presetName, busy, error, pe
               </p>
               <p>{t('presetFile.note')}</p>
             </div>
+            {conversion && <ConversionNotice conversion={conversion} />}
             {current && pending && <Changes differences={comparePresets(current, decodePreset(fromHex(pending.payload), pending.pedal))} label={label} />}
             {error && (
               <p className="alert" role="alert">
@@ -145,7 +152,7 @@ export function usePresetFiles({ connected, current, presetName, busy, error, pe
       </Dialog>
     </>
   );
-  return { pick, convertTo: converter.start, dialogs };
+  return { pick, offerOtherPedal, convertTo: converter.start, dialogs };
 }
 
 export const DIFF_KEY = { order: 'diff.order', model: 'diff.model', on: 'diff.onOff', volume: 'diff.volume' } as const;

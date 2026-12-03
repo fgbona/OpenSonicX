@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decodePreset, parseMbPreset, parsePrstFile, parseSmartBoxPrst, writePocketMasterPrst, writeSmartBoxPrst, parseMatriboxPrst } from '@pocket-master/core';
-import { convert, readOtherPedalFile, type ConvertSource } from '../lib/convertPreset.ts';
+import { decodePreset, parseMbPreset, parsePrstFile, parseSmartBoxPrst, writeMatriboxPrst, writePocketMasterPrst, writeSmartBoxPrst, parseMatriboxPrst } from '@pocket-master/core';
+import { convert, convertOtherPedalFile, pocketFile, readOtherPedalFile, type ConvertSource } from '../lib/convertPreset.ts';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 
@@ -40,4 +40,20 @@ test('a converted file is read back by the other-pedal reader (both the official
   const bad = Uint8Array.from(pmPrst, (b, i) => (i === 0x100 ? b ^ 1 : b));
   assert.equal(readOtherPedalFile('matribox', bad), null);
   assert.equal(readOtherPedalFile('smart-box', pmPrst)?.kind, 'pocket-master');
+});
+
+test('a foreign file converts in memory for the editor, ready for the native import (no download in between)', () => {
+  const sbPrst = writeSmartBoxPrst(new FakePedal({ smartBox: true }).editBuffer, 'Flicker');
+  const mbPrst = new TextEncoder().encode(writeMatriboxPrst(parseMbPreset(new FakeMatribox().editBuffer)));
+  const pmPrst = writePocketMasterPrst(new FakePedal().editBuffer, 'Lead');
+
+  const intoSb = convertOtherPedalFile('smart-box', mbPrst)!;
+  assert.equal(intoSb.target.kind, 'smart-box');
+  assert.equal(pocketFile(intoSb.target.preset as never, intoSb.target.name).pedal, 'smart-box'); // what Import loads
+  assert.equal(convertOtherPedalFile('smart-box', pmPrst)?.target.kind, 'smart-box');
+  assert.equal(convertOtherPedalFile('pocket-master', sbPrst)?.target.kind, 'pocket-master');
+  const intoMb = convertOtherPedalFile('matribox', sbPrst)!;
+  assert.equal(intoMb.target.kind, 'matribox');
+  assert.ok(intoMb.report.blocks.length > 0);
+  assert.equal(convertOtherPedalFile('matribox', new Uint8Array([1, 2, 3])), null); // not a preset file: the editor reports it as usual
 });
