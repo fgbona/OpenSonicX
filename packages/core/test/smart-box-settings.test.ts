@@ -4,8 +4,8 @@ import { setFootswitch } from '../src/commands.ts';
 import { decodePreset } from '../src/dump.ts';
 import { applyEdit, describeEdits, diffPresets, editToCommands, editsNotTaken, type Edit } from '../src/edit.ts';
 import { buildFrame, parseFrame } from '../src/frame.ts';
-import { decodeGlobals, factoryReset, globalsNotTaken, setExpFsTarget, setGlobal, type GlobalSetting } from '../src/globals.ts';
-import { toHex } from '../src/hex.ts';
+import { decodeGlobals, factoryReset, FS_TARGETS, globalsNotTaken, setExpFsTarget, setGlobal, type GlobalSetting } from '../src/globals.ts';
+import { fromHex, toHex } from '../src/hex.ts';
 import { chunkFrames, irClearBlob } from '../src/ir-upload.ts';
 import { PocketMasterLink, type MidiPort } from '../src/link.ts';
 import { isSmartBoxWrite, SMART_BOX_WRITE_REFUSED } from '../src/profile.ts';
@@ -297,4 +297,62 @@ test('a Pocket Master preset never gets footswitch or BPM edits from a diff (the
   const pm = decodePreset(new FakePedal().editBuffer);
   const other = { ...pm, bpm: 77 };
   assert.deepEqual(diffPresets(pm, other), []);
+});
+
+/**
+ * Packet 5 of 6 of the owner's globals replies (Smart Box V1.0.6, 2026-12-01 logs): its payload is
+ * bytes 76..94 of the 107-byte reply, holding 01 05 (EXP/FS type) and 08 04 (the footswitch targets).
+ * Packets 1-4 and 6 were the same in every capture, so they come from SMART_BOX_GLOBALS.
+ */
+const OWNER_PACKET_5 = {
+  before: 'F0 05 09 00 06 00 04 01 03 00 01 00 05 00 01 00 00 00 00 00 08 00 04 00 06 00 00 00 02 00 00 00 0C 00 00 00 0D 00 00 00 09 00 04 00 02 00 00 F7',
+  singleFs: 'F0 0E 0C 00 06 00 04 01 03 00 01 00 05 00 01 00 00 00 01 00 08 00 04 00 06 00 00 00 02 00 00 00 0C 00 00 00 0D 00 00 00 09 00 04 00 02 00 00 F7',
+  dualFx1Fx2: 'F0 00 08 00 06 00 04 01 03 00 01 00 05 00 01 00 00 00 02 00 08 00 04 00 06 00 00 00 02 00 00 00 04 00 00 00 09 00 00 00 09 00 04 00 02 00 00 F7',
+};
+const withPacket5 = (hex: string) => {
+  const frame = parseFrame(fromHex(hex));
+  assert.ok(frame.crcOk && frame.total === 6 && frame.index === 4);
+  const reply = SMART_BOX_GLOBALS.slice();
+  reply.set(frame.payload, 76);
+  return reply;
+};
+const fsNames = (g: ReturnType<typeof decodeGlobals>) => g?.fsTargets && [FS_TARGETS[g.fsTargets.fs], FS_TARGETS[g.fsTargets.fs1], FS_TARGETS[g.fsTargets.fs2]];
+
+test('the globals reply carries the EXP/FS type (01 05) and the footswitch targets (08 04, u16 at the 11 16 sub-addresses)', () => {
+  const before = decodeGlobals(withPacket5(OWNER_PACKET_5.before))!;
+  assert.equal(before.expFsType, 0);
+  assert.deepEqual(fsNames(before), ['Tap Tempo', 'CTRL 1', 'CTRL 2']);
+  assert.equal(decodeGlobals(withPacket5(OWNER_PACKET_5.singleFs))!.expFsType, 1);
+  // The owner set Dual FS, Function 1 = FX1 and Function 2 = FX2, then refreshed.
+  const after = decodeGlobals(withPacket5(OWNER_PACKET_5.dualFx1Fx2))!;
+  assert.equal(after.expFsType, 2);
+  assert.deepEqual(fsNames(after), ['Tap Tempo', 'FX1', 'FX2']);
+});
+
+test('the footswitch targets are null when 08 04 is missing, short or out of range', () => {
+  const reply = SMART_BOX_GLOBALS.slice();
+  assert.ok(decodeGlobals(reply)!.fsTargets);
+  reply[76 + 5 + 4 + 2] = FS_TARGETS.length; // fs1 past the last target
+  assert.equal(decodeGlobals(reply)!.fsTargets, null);
+  // The Pocket Master's reply has no 08 04 record.
+  assert.equal(decodeGlobals(SMART_BOX_GLOBALS.slice(0, 81))?.fsTargets ?? null, null);
+});
+
+test('a footswitch target write lands in 08 04 of the simulated unit', () => {
+  let reply = SMART_BOX_GLOBALS;
+  for (const [slot, v] of [
+    ['fs', 15],
+    ['fs1', 17],
+    ['fs2', 10],
+  ] as const)
+    reply = applyGlobalWrite(reply, setExpFsTarget(slot, v));
+  assert.deepEqual(decodeGlobals(reply)!.fsTargets, { fs: 15, fs1: 17, fs2: 10 });
+});
+
+test('a footswitch target written with a setting is not reported as 08 04 changing on its own', () => {
+  const type = setGlobal('expFsType', 2);
+  const target = setExpFsTarget('fs1', 4);
+  const after = applyGlobalWrite(applyGlobalWrite(SMART_BOX_GLOBALS, type), target);
+  assert.deepEqual(globalsNotTaken(SMART_BOX_GLOBALS, after, [type, target]), { notTaken: [], changedElsewhere: [] });
+  assert.deepEqual(globalsNotTaken(SMART_BOX_GLOBALS, after, [type]).changedElsewhere, ['08 04']);
 });

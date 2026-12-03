@@ -34,7 +34,7 @@ export class SysexPedal {
   globals: Uint8Array;
   /** The unit acknowledges settings writes but keeps its values (a write that did not take). */
   ignoresGlobals = false;
-  /** The EXP/FS target writes received (11 16 / 11 17), as hex: the unit does not report them. */
+  /** The EXP/FS target writes received (11 16 / 11 17), as hex; the footswitch ones land in the settings reply (08 04). */
   readonly targets: string[] = [];
   /** Every message received that was not a read query (a set, an acknowledged write, a Control Change), as hex. */
   readonly writes: string[] = [];
@@ -74,8 +74,10 @@ export class SysexPedal {
     else if (p[1] === 0x4a) await this.pedal.savePreset(p[2]!, String.fromCharCode(...p.subarray(6, 16)).replace(/\0.*$/, ''));
     else if ([0x42, 0x44, 0x47, 0x48, 0x49, 0x4d].includes(p[1]!)) await this.pedal.sendEdits([sysex]);
     else if (p[1] === 0x11 && !this.ignoresGlobals) this.globals = applyGlobalWrite(this.globals, sysex);
-    else if (p[1] === 0x16 || p[1] === 0x17) this.targets.push(hex);
-    else if (p[1] === 0x23 || p[1] === 0x27) {
+    else if (p[1] === 0x16 || p[1] === 0x17) {
+      this.targets.push(hex);
+      this.globals = applyGlobalWrite(this.globals, sysex);
+    } else if (p[1] === 0x23 || p[1] === 0x27) {
       // 11 23 / 11 27: one-chunk clear of a user IR / profile slot, then the flash-write notice.
       (p[1] === 0x23 ? this.irNames : this.profileNames)[p[2]!] = '';
       return [buildFrame(ACK_OK), buildFrame([GET, 0x1b, p[1] === 0x23 ? 0x04 : 0x03, 0, 0, 0])];
