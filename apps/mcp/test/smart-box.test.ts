@@ -49,6 +49,7 @@ test('the Smart Box tools are offered next to the others', async () => {
     'smart_box_revert_preset',
     'smart_box_save_preset',
     'smart_box_select_preset',
+    'smart_box_set_controls',
     'smart_box_undo_edit',
   ]);
 });
@@ -85,4 +86,60 @@ test('an edit the unit acknowledged but did not take is named', async () => {
   const r = await client.callTool({ name: 'smart_box_edit_preset', arguments: { changes: [{ kind: 'parameter', block: 'AMP', parameter: 'Gain1', value: 11 }] } });
   assert.equal(r.isError, true);
   assert.match(text(r), /Smart Box: the unit did not take/);
+});
+
+test('smart_box_list_models groups a block by sound type', async () => {
+  const { client } = await connected();
+  const amps = text(await client.callTool({ name: 'smart_box_list_models', arguments: { block: 'AMP' } }));
+  assert.match(amps, /\n(Clean|Crunch|High gain)[^\n]*:\n- /);
+  assert.ok(amps.indexOf('Supero 2 OD') > amps.indexOf(':\n- '));
+});
+
+test('every Smart Box tool description names the Smart Box', async () => {
+  const { client } = await connected();
+  for (const t of (await client.listTools()).tools.filter((x) => x.name.startsWith('smart_box_'))) assert.match(t.description ?? '', /Smart Box/, t.name);
+});
+
+test('smart_box_set_controls puts blocks on a footswitch, at most three, and takes them off', async () => {
+  const { client, fake } = await connected();
+  const set = (assignments: unknown[]) => client.callTool({ name: 'smart_box_set_controls', arguments: { assignments } });
+  const done = await set([
+    { footswitch: 'fs1', block: 'DRV', on: true },
+    { footswitch: 'fs1', block: 'DLY', on: true },
+    { footswitch: 'fs1', block: 'RVB', on: true },
+  ]);
+  assert.ok(!done.isError, text(done));
+  assert.match(text(done), /FS1 toggles [^\n]*DRV/);
+  const before = fake.received.length;
+  const full = await set([{ footswitch: 'fs1', block: 'FX1', on: true }]);
+  assert.equal(full.isError, true);
+  assert.match(text(full), /already controls 3 blocks/);
+  assert.equal(fake.received.length, before, 'nothing sent for a refused change');
+  const off = await set([{ footswitch: 'fs1', block: 'DRV', on: false }]);
+  assert.ok(!off.isError, text(off));
+  assert.doesNotMatch(text(off), /FS1 toggles [^\n]*DRV/);
+});
+
+test('smart_box_save_preset refuses P01..P04, saves a scratch slot, and never sends a forbidden frame', async () => {
+  const { client, fake } = await connected();
+  for (const slot of ['P01', 'P02', 'P03', 'P04']) {
+    const before = fake.received.length;
+    const r = await client.callTool({ name: 'smart_box_save_preset', arguments: { slot, name: 'NOPE', confirm: slot } });
+    assert.equal(r.isError, true);
+    assert.match(text(r), /protected/);
+    assert.equal(fake.received.length, before, `${slot}: nothing sent`);
+  }
+  const ok = await client.callTool({ name: 'smart_box_save_preset', arguments: { slot: 'P33', name: 'SCRATCH', confirm: 'P33' } });
+  assert.ok(!ok.isError, text(ok));
+  assert.equal(fake.names[32], 'SCRATCH');
+  assert.ok(!fake.received.some((r) => /^edit (3f|23|27)$/.test(r)), 'factory reset / slot clear sent');
+  assert.ok(fake.received.includes('save 32 SCRATCH'));
+});
+
+test('the Pocket Master tools refuse P01..P04 too', async () => {
+  const session = new Session(() => Promise.reject(new Error('no pedal')), { backups: '', presets: '', irs: '', nams: '' });
+  for (const slot of ['P01', 'P04']) {
+    await assert.rejects(session.save({ slot, name: 'NOPE', confirm: slot }), /protected/);
+    await assert.rejects(session.copy({ source: 'P20', destination: slot, confirm: slot }), /protected/);
+  }
 });
