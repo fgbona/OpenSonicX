@@ -44,6 +44,8 @@ function valueText(t: T, e: MidiCcEntry): string {
 }
 
 const messageText = (m: MidiMessage) => (m.type === 'cc' ? `CC ${m.cc} = ${m.value}` : `PC ${m.program}`);
+/** A toggle's on/off part: "CC 49 127" (the number repeated in both halves, as controller editors want it). */
+const toggleText = (m: MidiMessage) => (m.type === 'cc' ? `CC ${m.cc} ${m.value}` : `PC ${m.program}`);
 
 // ── The layout kept per pedal ────────────────────────────────────────────────────────────────
 
@@ -79,17 +81,19 @@ function ButtonOutput({ impl, channel, action, preset }: { impl: MidiImplementat
   if (!button) return null;
   const bytes = (ms: readonly MidiMessage[]) => ms.map((m) => toHex(midiBytes(channel, m))).join(' · ');
   const press = button.press.map(messageText).join(' → ');
+  const [on, off] = [button.press[0], button.release[0]];
+  const sysex = <>{t('midi.sysex')} </>;
   return (
     <p className="midi-out" aria-live="polite">
       {button.mode === 'momentary' ? (
         <>
-          {t('midi.momentary')} <strong>{press}</strong> <code>{bytes(button.press)}</code>
+          {t('midi.momentary')} <strong>{press}</strong> · {sysex}
+          <code>{bytes(button.press)}</code>
         </>
       ) : (
         <>
-          {t('midi.toggle')} <strong>{`CC ${(button.press[0] as { cc: number }).cc}`}</strong>{' '}
-          {t('midi.onOff', { on: (button.press[0] as { value: number }).value, off: (button.release[0] as { value: number }).value })} <code>{bytes(button.press)}</code> /{' '}
-          <code>{bytes(button.release)}</code>
+          {t('midi.toggle')} <strong>{t('midi.onOff', { on: on ? toggleText(on) : '', off: off ? toggleText(off) : '' })}</strong> · {sysex}
+          {t('midi.sysexOn')} <code>{bytes(button.press)}</code> / {t('midi.sysexOff')} <code>{bytes(button.release)}</code>
         </>
       )}
     </p>
@@ -170,6 +174,7 @@ function ControllerSetup({ impl }: { impl: MidiImplementation }) {
           ))}
         </ol>
         <p className="muted small">{t('midi.chocolate')}</p>
+        <p className="muted small">{t('midi.sysexTip')}</p>
         <p className="muted small">{t('midi.saved')}</p>
       </div>
     </Fold>

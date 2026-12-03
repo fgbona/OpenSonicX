@@ -334,6 +334,11 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                   ),
                 },
                 {
+                  id: 'ws-midi',
+                  label: 'ws.rack.midi',
+                  content: <MidiPanel pedal="matribox" />,
+                },
+                {
                   id: 'ws-assistant',
                   label: 'ws.rack.assistant',
                   content: (
@@ -357,11 +362,6 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                   id: 'ws-global',
                   label: 'ws.rack.global',
                   content: <MatriboxGlobals mb={mb} />,
-                },
-                {
-                  id: 'ws-midi',
-                  label: 'ws.rack.midi',
-                  content: <MidiPanel pedal="matribox" />,
                 },
               ]}
             />

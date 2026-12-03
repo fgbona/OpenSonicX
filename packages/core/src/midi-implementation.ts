@@ -68,6 +68,9 @@ export interface MidiImplementation {
 type Entry = Omit<MidiCcEntry, 'verified' | 'min' | 'max'> & { verified?: boolean; min?: number; max?: number };
 const cc = (e: Entry): MidiCcEntry => Object.freeze({ min: 0, max: 127, verified: false, ...e });
 
+/** Verified: owner, M-Vave Chocolate (Bluetooth), 2026-12-02. The CC the controller sent did what the table says. */
+const OWNER_CHECKED = true;
+
 const POCKET_BLOCKS = ['NR', 'FX1', 'DRV', 'AMP', 'IR', 'EQ', 'FX2', 'DLY', 'RVB'] as const;
 
 /**
@@ -79,11 +82,11 @@ const POCKET_MASTER: readonly MidiCcEntry[] = [
   cc({ cc: 1, kind: 'select', group: 'presets', fn: 'presetSelect', min: 1, max: 100, page: 20 }), // 1..50 P01..P50, 51..100 F01..F50
   cc({ cc: 6, kind: 'range', group: 'volume', fn: 'masterVolume', max: 100, page: 20 }),
   cc({ cc: 7, kind: 'range', group: 'volume', fn: 'presetVolume', max: 100, page: 20 }),
-  cc({ cc: 22, kind: 'trigger', group: 'presets', fn: 'bankDown', page: 20, doubt: 'order' }),
-  cc({ cc: 23, kind: 'trigger', group: 'presets', fn: 'bankUp', page: 20, doubt: 'order' }),
-  cc({ cc: 24, kind: 'trigger', group: 'presets', fn: 'presetDown', page: 20, doubt: 'order' }),
-  cc({ cc: 25, kind: 'trigger', group: 'presets', fn: 'presetUp', page: 20, doubt: 'order' }),
-  ...POCKET_BLOCKS.map((b, i) => cc({ cc: 43 + i, kind: 'switch', group: 'blocks', fn: 'block', arg: b, page: i < 8 ? 20 : 21 })),
+  cc({ cc: 22, kind: 'trigger', group: 'presets', fn: 'bankDown', page: 20 }),
+  cc({ cc: 23, kind: 'trigger', group: 'presets', fn: 'bankUp', page: 20 }),
+  cc({ cc: 24, kind: 'trigger', group: 'presets', fn: 'presetDown', page: 20, verified: OWNER_CHECKED }),
+  cc({ cc: 25, kind: 'trigger', group: 'presets', fn: 'presetUp', page: 20, verified: OWNER_CHECKED }),
+  ...POCKET_BLOCKS.map((b, i) => cc({ cc: 43 + i, kind: 'switch', group: 'blocks', fn: 'block', arg: b, page: i < 8 ? 20 : 21, verified: OWNER_CHECKED && [1, 6].includes(i) })),
   cc({ cc: 58, kind: 'switch', group: 'tuner', fn: 'tuner', page: 21 }),
   cc({ cc: 59, kind: 'switch', group: 'looper', fn: 'looper', page: 21 }),
   cc({ cc: 60, kind: 'trigger', group: 'looper', fn: 'looperRecord', page: 21 }),
@@ -107,13 +110,13 @@ const SMART_BOX: readonly MidiCcEntry[] = [
   cc({ cc: 1, kind: 'select', group: 'presets', fn: 'presetSelect', min: 1, max: 100, page: 30 }),
   cc({ cc: 6, kind: 'range', group: 'volume', fn: 'masterVolume', max: 100, page: 30 }),
   cc({ cc: 7, kind: 'range', group: 'volume', fn: 'presetVolume', max: 100, page: 30, doubt: 'cc7' }),
-  cc({ cc: 22, kind: 'trigger', group: 'presets', fn: 'bankDown', page: 30, doubt: 'order' }),
-  cc({ cc: 23, kind: 'trigger', group: 'presets', fn: 'bankUp', page: 30, doubt: 'order' }),
-  cc({ cc: 24, kind: 'trigger', group: 'presets', fn: 'presetDown', page: 30, doubt: 'order' }),
-  cc({ cc: 25, kind: 'trigger', group: 'presets', fn: 'presetUp', page: 30, doubt: 'order' }),
+  cc({ cc: 22, kind: 'trigger', group: 'presets', fn: 'bankDown', page: 30 }),
+  cc({ cc: 23, kind: 'trigger', group: 'presets', fn: 'bankUp', page: 30 }),
+  cc({ cc: 24, kind: 'trigger', group: 'presets', fn: 'presetDown', page: 30, verified: OWNER_CHECKED }),
+  cc({ cc: 25, kind: 'trigger', group: 'presets', fn: 'presetUp', page: 30, verified: OWNER_CHECKED }),
   cc({ cc: 29, kind: 'switch', group: 'controls', fn: 'footswitchMode', states: ['presetMode', 'stompMode'], page: 30 }),
-  ...POCKET_BLOCKS.map((b, i) => cc({ cc: 43 + i, kind: 'switch', group: 'blocks', fn: 'block', arg: b, page: i < 8 ? 30 : 31 })),
-  cc({ cc: 58, kind: 'switch', group: 'tuner', fn: 'tuner', page: 31 }),
+  ...POCKET_BLOCKS.map((b, i) => cc({ cc: 43 + i, kind: 'switch', group: 'blocks', fn: 'block', arg: b, page: i < 8 ? 30 : 31, verified: OWNER_CHECKED && [1, 6].includes(i) })),
+  cc({ cc: 58, kind: 'switch', group: 'tuner', fn: 'tuner', page: 31, verified: OWNER_CHECKED }),
   cc({ cc: 59, kind: 'switch', group: 'looper', fn: 'looper', page: 31 }),
   cc({ cc: 60, kind: 'trigger', group: 'looper', fn: 'looperRecord', page: 31 }),
   cc({ cc: 62, kind: 'switch', group: 'looper', fn: 'looperPlay', states: ['stop', 'play'], page: 31 }),
@@ -123,7 +126,7 @@ const SMART_BOX: readonly MidiCcEntry[] = [
   cc({ cc: 67, kind: 'switch', group: 'looper', fn: 'looperPlacement', states: ['post', 'pre'], page: 31 }),
   cc({ cc: 68, kind: 'select', group: 'tempo', fn: 'bpmMsb', max: 2, page: 31 }), // BPM = 128 × CC68 + CC69, 40..260
   cc({ cc: 69, kind: 'select', group: 'tempo', fn: 'bpmLsb', page: 31 }),
-  cc({ cc: 70, kind: 'trigger', group: 'tempo', fn: 'tapTempo', page: 31 }),
+  cc({ cc: 70, kind: 'trigger', group: 'tempo', fn: 'tapTempo', page: 31, verified: OWNER_CHECKED }),
   cc({ cc: 71, kind: 'trigger', group: 'controls', fn: 'ctrl', arg: '1', page: 31 }),
   cc({ cc: 72, kind: 'trigger', group: 'controls', fn: 'ctrl', arg: '2', page: 31 }),
   cc({ cc: 92, kind: 'switch', group: 'drums', fn: 'drumMenu', page: 31 }),

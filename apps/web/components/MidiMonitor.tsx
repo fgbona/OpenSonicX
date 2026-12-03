@@ -1,19 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { type MidiCcEntry, type MidiImplementation, pedalOfPort, readControllerMessage } from '@pocket-master/core';
-import type { MessageKey } from '@/lib/i18n';
+import { type MidiImplementation, pedalOfPort, type ReadMessage, readControllerMessage } from '@pocket-master/core';
+import { entryName, monitorLine } from '@/lib/midiMonitorLine';
 import { Fold } from './Fold';
 import { useI18n } from './I18n';
 
-/** A table entry's function in words: "FX1 on/off", "Tuner on/off". */
-export const entryName = (t: ReturnType<typeof useI18n>['t'], e: MidiCcEntry): string => t(`midi.fn.${e.fn}` as MessageKey, { n: e.arg ?? '' });
-
+export { entryName };
 const KEEP = 20;
 
 interface Line {
   readonly key: number;
-  readonly text: string;
+  readonly port: string;
+  readonly read: ReadMessage;
 }
 
 /**
@@ -42,15 +41,6 @@ export function MidiMonitor({ impl }: { impl: MidiImplementation }) {
     [],
   );
 
-  const describeMessage = (port: string, data: Uint8Array): string | null => {
-    const read = readControllerMessage(impl, data);
-    if (!read) return null;
-    const { message: m, entry } = read;
-    const what = m.type === 'cc' ? `CC ${m.cc} = ${m.value}` : `PC ${m.program}`;
-    const means = entry ? entryName(t, entry) : m.type === 'pc' ? t('midi.pc') : t('midi.unlisted');
-    return `${port} · ${t('midi.channelShort', { n: read.channel })} · ${what} → ${means}`;
-  };
-
   const listen = async () => {
     stop();
     setError(false);
@@ -60,11 +50,11 @@ export function MidiMonitor({ impl }: { impl: MidiImplementation }) {
       for (const input of found) {
         const name = input.name ?? input.id;
         input.onmidimessage = (event) => {
-          const text = event.data ? describeMessage(name, event.data) : null;
-          if (!text) return;
+          const read = event.data ? readControllerMessage(impl, event.data) : null;
+          if (!read) return;
           serial.current += 1;
           const key = serial.current;
-          setLines((prev) => [{ key, text }, ...prev].slice(0, KEEP));
+          setLines((prev) => [{ key, port: name, read }, ...prev].slice(0, KEEP));
         };
       }
       inputs.current = found;
@@ -94,7 +84,7 @@ export function MidiMonitor({ impl }: { impl: MidiImplementation }) {
         {lines.length > 0 && (
           <ol className="midi-log" aria-label={t('midi.monitor')}>
             {lines.map((l) => (
-              <li key={l.key}>{l.text}</li>
+              <li key={l.key}>{monitorLine(t, l.port, l.read)}</li>
             ))}
           </ol>
         )}

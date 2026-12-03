@@ -235,6 +235,7 @@ export default function EditorPage() {
               ),
             }
           : { id: 'ws-controls', label: 'ws.rack.controls', content: null, unavailable: 'ws.controlsNone' as const },
+        { id: 'ws-midi', label: 'ws.rack.midi', content: <MidiPanel pedal={pocketPedal} /> },
         ...(pm.preset
           ? [
               {
@@ -274,7 +275,6 @@ export default function EditorPage() {
             />
           ),
         },
-        { id: 'ws-midi', label: 'ws.rack.midi', content: <MidiPanel pedal={pocketPedal} /> },
       ]
     : [{ id: 'ws-backups', label: 'ws.rack.backups', content: backups }];
   return (

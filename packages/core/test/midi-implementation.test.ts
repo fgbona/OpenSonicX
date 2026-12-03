@@ -21,8 +21,12 @@ test('every table: one entry per CC, valid numbers and ranges, a manual page, no
     }
     assert.equal(impl.sends, null);
   }
-  // Only the Matribox entries the owner checked from the app (2026-11-24) are verified.
-  assert.ok(pm.ccs.every((e) => !e.verified) && sb.ccs.every((e) => !e.verified));
+  // Verified: the Matribox entries checked from the app (2026-11-24) and what the owner's M-Vave Chocolate sent (2026-12-02).
+  const verifiedCcs = (impl: typeof pm) => impl.ccs.filter((e) => e.verified).map((e) => e.cc);
+  assert.deepEqual(verifiedCcs(pm), [24, 25, 44, 49]);
+  assert.deepEqual(verifiedCcs(sb), [24, 25, 44, 49, 58, 70]);
+  assert.ok(![...pm.ccs, ...sb.ccs].some((e) => e.doubt === 'order'), 'CC 22-25 order is confirmed there');
+  assert.ok(mb.ccs.filter((e) => e.cc >= 22 && e.cc <= 25).every((e) => e.doubt === 'order' && !e.verified));
   assert.ok(mb.ccs.find((e) => e.cc === 58)?.verified);
   assert.ok(!mb.ccs.find((e) => e.cc === 44)?.verified);
 });

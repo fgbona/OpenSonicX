@@ -35,12 +35,10 @@ pmTest('Pocket Master: its own table, and four buttons set up for preset ± and 
   await panel(page).getByLabel('Button 3', { exact: true }).selectOption({ label: 'FX1 on/off' });
   await panel(page).getByLabel('Button 4', { exact: true }).selectOption({ label: 'FX2 on/off' });
   const outputs = panel(page).locator('.midi-out');
-  await expect(outputs.nth(0)).toContainText('Momentary');
+  await expect(outputs.nth(0)).toContainText('Each press sends CC 25 = 127 · SysEx B0 19 7F');
   await expect(outputs.nth(0)).toContainText('CC 25 = 127');
   await expect(outputs.nth(0)).toContainText('B0 19 7F');
-  await expect(outputs.nth(2)).toContainText('Toggle');
-  await expect(outputs.nth(2)).toContainText('B0 2C 7F');
-  await expect(outputs.nth(2)).toContainText('B0 2C 00');
+  await expect(outputs.nth(2)).toContainText('Each press toggles CC 44 127 on, then CC 44 0 off · SysEx on B0 2C 7F / off B0 2C 00');
   // Channel 3: the bytes follow.
   await panel(page).getByLabel('Controller channel').selectOption('3');
   await expect(outputs.nth(3)).toContainText('B2 31 7F');
@@ -84,6 +82,27 @@ mbTest('Matribox: its table, go to a preset with bank select and Program Change,
   await page.evaluate(() => window.__midi.receive('Chocolate', [0xb0, 58, 127]));
   await expect(panel(page).getByRole('list', { name: 'Monitor a controller' })).toContainText('CC 58 = 127 → Tuner on/off');
   expect(unit.controls).toEqual([]);
+});
+
+const monitorList = (page: Page) => panel(page).getByRole('list', { name: /Monitor a controller|Monitorar um controlador/ });
+const langButton = (page: Page, code: 'PT' | 'EN') => page.getByRole('button', { name: code, exact: true });
+
+mbTest('the monitor rows follow the language of the page, PT to EN and back', async ({ page }) => {
+  await connectMatribox(page);
+  await langButton(page, 'PT').click();
+  await openDock(page, 'MIDI');
+  await page.evaluate(() => window.__midi.plug('Chocolate'));
+  await panel(page).getByRole('heading', { name: 'Monitorar um controlador' }).click();
+  await panel(page).getByRole('button', { name: 'Escutar' }).click();
+  await page.evaluate(() => window.__midi.receive('Chocolate', [0xb0, 58, 127]));
+  await expect(monitorList(page)).toContainText('Chocolate · canal 1 · CC 58 = 127 → Afinador liga/desliga');
+  await langButton(page, 'EN').click();
+  await expect(monitorList(page)).toContainText('Chocolate · ch 1 · CC 58 = 127 → Tuner on/off');
+  await expect(monitorList(page)).not.toContainText('canal');
+  await page.evaluate(() => window.__midi.receive('Chocolate', [0xb0, 99, 1]));
+  await langButton(page, 'PT').click();
+  await expect(monitorList(page)).toContainText('CC 58 = 127 → Afinador liga/desliga');
+  await expect(monitorList(page)).toContainText('CC 99 = 1 → fora da lista desta pedaleira');
 });
 
 pmTest.describe('phone', () => {

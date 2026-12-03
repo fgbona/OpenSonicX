@@ -12,7 +12,7 @@ import { blockPanel, connectMatribox, test as mbTest, turnKnob } from './matribo
 /** The preset actions, in order; the first five stay in the row on a narrow screen, the rest fold. */
 const ACTIONS = ['Undo', 'Redo', 'Read', 'Revert', 'Save…', 'Copy…', 'Export preset', 'Import preset…', 'Convert preset to…', 'Tuner', 'Global options'];
 const ALWAYS = ACTIONS.slice(0, 5);
-const TABS = ['Clones & IRs', 'Controls', 'AI', 'Backups', 'Global & EQ', 'MIDI'];
+const TABS = ['Clones & IRs', 'Controls', 'MIDI', 'AI', 'Backups', 'Global & EQ'];
 const KEPT = [2, 3, 4, 5, 7, 9];
 const kept = (data: Uint8Array) =>
   parseMbPreset(data)
