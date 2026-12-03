@@ -10,8 +10,11 @@ export function toneChanges(before: Preset, after: Preset, off = 'off'): Differe
     const b = blockOf(label);
     return b ? `${label} · ${b.model}${b.on ? '' : ` (${off})`}` : label;
   };
-  return comparePresets(before, after).flatMap((d): Difference[] => {
+  const diffs = comparePresets(before, after);
+  const remodelled = new Set(diffs.flatMap((d) => ('block' in d && d.what === 'model' ? [d.block] : [])));
+  return diffs.flatMap((d): Difference[] => {
     if (!('block' in d)) return [d];
+    if (d.what === 'param' && remodelled.has(d.block)) return []; // the model row lists every value below
     if (d.what === 'param') return [{ ...d, block: title(d.block) }];
     if (d.what !== 'model') return [d];
     const values = (blockOf(d.block)?.params ?? []).map((p): Difference => ({ block: title(d.block), what: 'param', name: p.name, from: '–', to: p.display }));
