@@ -97,6 +97,17 @@ NAM captures and IRs, and has global options and a SysEx log.
 
 ![The Pocket Master in the workstation editor](docs/media/pocket-master.jpg)
 
+## More screens
+
+| | |
+|---|---|
+| ![The Smart Box in the workstation editor, in sync with the pedal](docs/media/smart-box.jpg) | ![The Smart Box Controls tab: footswitch FS1 and FS2 blocks and the EXP / FS jack](docs/media/smart-box-controls.jpg) |
+| **Smart Box** (experimental): the same workstation, with its own models. | **Smart Box Controls:** blocks on FS1 and FS2 (up to 3 each) and the EXP / FS jack. |
+| ![The MIDI tab with Set up my controller filled in for a four-button controller: preset up, preset down, FX1 and FX2](docs/media/midi-controller.jpg) | ![The import dialog showing "Preset converted from Matribox II Pro to Pocket Master" with the list of what changes](docs/media/import-converted.jpg) |
+| **MIDI tab:** tell it what your 4-button controller sends and it shows the CC and SysEx for each button. | **Import:** another pedal's file is converted in one step, with a report of what was approximated. |
+| ![The toolbar with the Use Bluetooth button beside the USB status chip](docs/media/toolbar-bluetooth.jpg) | ![The Pocket Master editor on a phone](docs/media/pocket-master-phone.jpg) |
+| **Use Bluetooth** appears beside the USB chip when the browser supports it. | **Phone:** the editor stacks into one column. |
+
 ## What works where
 
 - **Firmware:** tested on **V1.3.3**; the editor reads the version and warns on another one.

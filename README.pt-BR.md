@@ -93,6 +93,17 @@ NAM e IRs, e tem opções globais e um log SysEx.
 
 ![A Pocket Master no editor estilo estação de trabalho](docs/media/pocket-master.jpg)
 
+## Mais telas
+
+| | |
+|---|---|
+| ![A Smart Box no editor estilo estação de trabalho, em sincronia com a pedaleira](docs/media/smart-box.jpg) | ![A aba Controles da Smart Box: blocos do FS1 e FS2 e a entrada EXP / FS](docs/media/smart-box-controls.jpg) |
+| **Smart Box** (experimental): a mesma estação, com os modelos dela. | **Controles da Smart Box:** blocos no FS1 e FS2 (até 3 cada) e a entrada EXP / FS. |
+| ![A aba MIDI com "Configurar meu controlador" preenchida para um controlador de quatro botões: preset acima, preset abaixo, FX1 e FX2](docs/media/midi-controller.jpg) | ![O diálogo de importação mostrando "Preset convertido de Matribox II Pro para Pocket Master" com a lista do que muda](docs/media/import-converted.jpg) |
+| **Aba MIDI:** diga o que o seu controlador de 4 botões envia e ela mostra o CC e o SysEx de cada botão. | **Importar:** o arquivo de outra pedaleira é convertido num passo, com um relatório do que foi aproximado. |
+| ![A barra de ferramentas com o botão Usar Bluetooth ao lado do indicador USB](docs/media/toolbar-bluetooth.jpg) | ![O editor da Pocket Master no celular](docs/media/pocket-master-phone.jpg) |
+| **Usar Bluetooth** aparece ao lado do indicador USB quando o navegador suporta. | **Celular:** o editor empilha numa coluna. |
+
 ## O que funciona onde
 
 - **Firmware:** testado na **V1.3.3**; o editor lê a versão e avisa se for outra.

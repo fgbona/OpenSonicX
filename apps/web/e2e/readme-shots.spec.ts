@@ -2,9 +2,11 @@
  * The README's screenshots (docs/media), only when README_SHOTS names a folder:
  * `README_SHOTS=/tmp/shots npx playwright test e2e/readme-shots.spec.ts`. Simulated pedals only.
  */
+import { writeMatriboxPrst, parseMbPreset } from '@pocket-master/core';
 import type { Page, Route } from '@playwright/test';
+import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { blockPanel, connectMatribox, expectChain, MODELS, test } from './matribox-fixtures.ts';
-import { connect, test as pmTest } from './fixtures.ts';
+import { connect, openDock, test as pmTest } from './fixtures.ts';
 
 const dir = process.env.README_SHOTS;
 const dark = (page: Page) => page.addInitScript(() => localStorage.setItem('pocket-master-editor.theme', 'dark'));
@@ -90,4 +92,65 @@ pmTest('README: the Pocket Master workstation', async ({ page, pedal }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await connect(page, pedal);
   await page.screenshot(jpg(`${dir}/pocket-master.jpg`));
+});
+
+const WIDE = { width: 1440, height: 900 };
+
+pmTest('README: the MIDI tab with a 4-button controller set up', async ({ page, pedal }) => {
+  pmTest.skip(!dir, 'README_SHOTS not set');
+  await dark(page);
+  await page.setViewportSize(WIDE);
+  await connect(page, pedal);
+  await openDock(page, 'MIDI');
+  const setup = page.getByRole('region', { name: 'Set up my controller' });
+  for (const [n, label] of [[1, 'Preset up'], [2, 'Preset down'], [3, 'FX1 on/off'], [4, 'FX2 on/off']] as const) {
+    await setup.getByLabel(`Button ${n}`, { exact: true }).selectOption({ label });
+  }
+  await setup.scrollIntoViewIfNeeded();
+  await page.screenshot(jpg(`${dir}/midi-controller.jpg`));
+});
+
+pmTest('README: the import dialog with the conversion callout', async ({ page, pedal }) => {
+  pmTest.skip(!dir, 'README_SHOTS not set');
+  await dark(page);
+  await page.setViewportSize(WIDE);
+  await connect(page, pedal);
+  const prst = { name: 'drive.prst', mimeType: 'application/octet-stream', buffer: Buffer.from(writeMatriboxPrst(parseMbPreset(new FakeMatribox().editBuffer))) };
+  await page.getByLabel('Choose a Pocket Master preset file (.json or .prst)').setInputFiles(prst);
+  const dialog = page.getByRole('dialog', { name: 'Import a preset' });
+  await dialog.getByText('Preset converted from Matribox II Pro → Pocket Master').waitFor();
+  await page.screenshot(jpg(`${dir}/import-converted.jpg`));
+});
+
+pmTest('README: the Use Bluetooth button on a USB pedal', async ({ page, pedal }) => {
+  pmTest.skip(!dir, 'README_SHOTS not set');
+  await dark(page);
+  await page.setViewportSize(WIDE);
+  await connect(page, pedal);
+  await page.getByRole('button', { name: /Use Bluetooth/ }).waitFor();
+  await page.screenshot({ ...jpg(`${dir}/toolbar-bluetooth.jpg`), clip: { x: 0, y: 0, width: 1440, height: 160 } });
+});
+
+pmTest('README: the Pocket Master on a phone', async ({ page, pedal }) => {
+  pmTest.skip(!dir, 'README_SHOTS not set');
+  await dark(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await connect(page, pedal);
+  await page.screenshot(jpg(`${dir}/pocket-master-phone.jpg`));
+});
+
+pmTest.describe('Smart Box', () => {
+  pmTest.use({ plugged: ['Smart Box'] });
+
+  pmTest('README: the Smart Box editor and its Controls tab', async ({ page, pedal }) => {
+    pmTest.skip(!dir, 'README_SHOTS not set');
+    await dark(page);
+    await page.setViewportSize(WIDE);
+    await connect(page, pedal);
+    await page.getByText('In sync with the pedal').waitFor();
+    await page.screenshot(jpg(`${dir}/smart-box.jpg`));
+    await openDock(page, 'Controls');
+    await page.getByRole('region', { name: 'EXP / FS jack' }).getByRole('radio', { name: 'EXP', exact: true }).waitFor();
+    await page.screenshot(jpg(`${dir}/smart-box-controls.jpg`));
+  });
 });
