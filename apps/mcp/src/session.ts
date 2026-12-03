@@ -171,12 +171,12 @@ export class Session {
   }
 
   /** Models of one block, or of every block: what each is based on, what it does, its parameters. */
-  listModels(block?: string): Promise<string> {
+  listModels(block?: string, grouped = false): Promise<string> {
     return this.#use(async (io) => {
       const preset = decodePreset(await io.readEditBuffer(), io.pedal);
       const slots = await this.#slots(io);
       const blocks = block === undefined ? preset.chain : [resolveBlock(preset, block)];
-      return blocks.map((b) => formatModels(b.key, b.label, slots, preset.pedal)).join('\n\n');
+      return blocks.map((b) => formatModels(b.key, b.label, slots, preset.pedal, grouped)).join('\n\n');
     });
   }
 
@@ -190,6 +190,27 @@ export class Session {
       const edits: Edit[] = [];
       for (const change of changes) {
         const edit = toEdit(preset, change, slots);
+        commands.push(...editToCommands(preset, edit));
+        edits.push(edit);
+        preset = applyEdit(preset, edit);
+      }
+      await io.sendEdits(commands);
+      await this.#checkTaken(io, edits);
+      this.#undo = [...this.#undo, before].slice(-UNDO_LIMIT);
+      return this.#describe(io);
+    });
+  }
+
+  /** Smart Box: puts blocks on (or takes them off) the unit's FS1 / FS2, like the Controls tab. Checked first, read back after. */
+  setControls(items: readonly { footswitch: 'fs1' | 'fs2'; block: string; on: boolean }[]): Promise<string> {
+    return this.#use(async (io) => {
+      if (io.pedal !== 'smart-box') throw new Error('footswitch assignment is a Smart Box feature');
+      let preset = decodePreset(await io.readEditBuffer(), io.pedal);
+      const before = { index: await io.readCurrentIndex(), before: preset };
+      const commands: Uint8Array[] = [];
+      const edits: Edit[] = [];
+      for (const item of items) {
+        const edit: Edit = { kind: 'footswitch', footswitch: item.footswitch, module: resolveBlock(preset, item.block).module, on: item.on };
         commands.push(...editToCommands(preset, edit));
         edits.push(edit);
         preset = applyEdit(preset, edit);
@@ -249,6 +270,7 @@ export class Session {
   async save(options: { slot: string; name: string; confirm: string; backup?: boolean }): Promise<string> {
     const target = parsePresetLabel(options.slot);
     const label = presetLabel(target);
+    refuseOwnerSlot(target);
     requireConfirm(options.confirm, label);
     return this.#use(async (io) => {
       const { paths } = await this.#keepingBackups((onBackup) => saveToSlot(io, { target, name: options.name, backup: options.backup !== false, edited: null, onBackup }));
@@ -265,6 +287,7 @@ export class Session {
       throw new Error(`the backup holds ${backup.slots.map((s) => s.label).join(', ')}; name the one to restore with slot`);
     }
     const slot = slots[0]!;
+    refuseOwnerSlot(slot.index);
     requireConfirm(options.confirm, slot.label);
     return this.#use(async (io) => {
       const { paths } = await this.#keepingBackups((onBackup) => restoreFromBackup(io, slot, { onBackup, backup: true }));
@@ -279,6 +302,7 @@ export class Session {
     const destination = parsePresetLabel(options.destination);
     const label = presetLabel(destination);
     if (destination >= USER_PRESETS) throw new Error('the destination must be a user slot, P01..P50');
+    refuseOwnerSlot(destination);
     if (destination === source) throw new Error(`${label} cannot be copied onto itself`);
     requireConfirm(options.confirm, label);
     return this.#use(async (io) => {
@@ -559,6 +583,13 @@ export class Session {
       return `Loaded "${preset.name}" into the edit buffer (not saved).\n\n${await this.#describe(io)}`;
     });
   }
+}
+
+/** The owner's own tones live in P01..P04 on the Pocket Master and the Smart Box: no tool writes them. */
+const PROTECTED_SLOTS = 4;
+function refuseOwnerSlot(index: number): void {
+  if (index < PROTECTED_SLOTS)
+    throw new Error(`${presetLabel(index)} is protected: P01..P${String(PROTECTED_SLOTS).padStart(2, '0')} are never written by these tools; use another slot (P05..P50). Nothing was sent.`);
 }
 
 function requireConfirm(confirm: string, label: string): void {

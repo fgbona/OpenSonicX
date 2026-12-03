@@ -208,11 +208,11 @@ in play; if one is added, `applyEdit` refuses a fourth block before a frame is b
 The tests use scripted fakes: no key, no provider call.
 
 The MCP server drives the Smart Box with the `smart_box_` tools (`get_preset`, `list_presets`,
-`list_models`, `edit_preset`, `undo_edit`, `select_preset`, `revert_preset`, `save_preset`): the
+`list_models` (grouped by sound type), `edit_preset`, `set_controls` (FS1/FS2 block assignment), `undo_edit`, `select_preset`, `revert_preset`, `save_preset`): the
 Pocket Master's session over the Smart Box's ports and profile, so the same catalog and the same link
 allowlist apply; `smart_box_edit_preset` reads the edit buffer back and names an edit the unit did not
-take, and `smart_box_save_preset` needs the slot label as `confirm` and backs the slot up first. Slot uploads and
-renames, settings, footswitches and file import are web-editor only. The Pocket Master tools match
+take, and `smart_box_save_preset` needs the slot label as `confirm` and backs the slot up first and refuses P01..P04 (the owner's tones; the Pocket Master tools refuse them too). Slot uploads and
+renames, settings, the EXP/FS jack and file import are web-editor only. The Pocket Master tools match
 only "Pocket Master" ports and never open the Smart Box.
 
 ## Protocol facts confirmed on the unit (firmware V1.0.6)

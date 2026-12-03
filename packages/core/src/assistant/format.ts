@@ -1,6 +1,8 @@
 /** Text the assistant reads: the loaded preset, and the models a block offers. */
 import { catalogFor, findCloneModel, modelsFor, type ParamSpec, type PocketPedal } from '../catalog.ts';
 import type { Preset } from '../dump.ts';
+import { onFootswitch } from '../edit.ts';
+import { groupModels } from '../model-guide.ts';
 import { ampVoice, modelInfo } from '../model-info.ts';
 import { blockModelLabel } from '../model-label.ts';
 import { presetLabel } from '../presets.ts';
@@ -20,18 +22,40 @@ export function formatPreset(index: number, name: string, preset: Preset, slots:
     const params = b.params.map((p) => `${p.name} ${p.display}`).join(', ');
     return `${b.label.padEnd(width)}  ${b.on ? 'on ' : 'off'}  ${model}${params ? `: ${params}` : ''}`;
   });
-  return [head, chain, ...blocks].join('\n');
+  const switches = preset.footswitch
+    ? [
+        `Footswitches: ${(['fs1', 'fs2'] as const)
+          .map(
+            (fs) =>
+              `${fs.toUpperCase()} toggles ${
+                preset.chain
+                  .filter((b) => onFootswitch(preset, fs, b.module))
+                  .map((b) => b.label)
+                  .join(', ') || 'nothing'
+              }`,
+          )
+          .join(' · ')}`,
+      ]
+    : [];
+  return [head, chain, ...blocks, ...switches].join('\n');
 }
 
-export function formatModels(blockKey: string, label: string, slots: SlotNames, pedal?: PocketPedal): string {
-  const lines = modelChoices(blockKey, slots, pedal).map((choice) => {
+export function formatModels(blockKey: string, label: string, slots: SlotNames, pedal?: PocketPedal, grouped = false): string {
+  const line = (choice: ReturnType<typeof modelChoices>[number]) => {
     const catalogModel = choice.clone ? findCloneModel(choice.code) : modelsFor(blockKey, catalogFor(pedal)).find((m) => m.code === choice.code);
     const info = catalogModel ? modelInfo(blockKey, catalogModel.name) : undefined;
     const text = [choice.basedOn ? `based on ${choice.basedOn}.` : '', choice.clone ? 'Captured profile loaded on the pedal.' : (info?.about ?? '')].filter(Boolean).join(' ');
     const params = (catalogModel?.params ?? []).map(formatParamSpec).join(', ');
     return `- ${choice.name}${text ? `: ${text}` : ''}${params ? `\n    params: ${params}` : ''}`;
-  });
-  return `${label} models:\n${lines.join('\n')}`;
+  };
+  const choices = modelChoices(blockKey, slots, pedal);
+  // Grouped by sound type, in the order and with the names the editor's model menu shows.
+  const body = grouped
+    ? groupModels(blockKey, choices, 'en')
+        .map((g) => `${g.name ?? 'Other'}:\n${g.models.map(line).join('\n')}`)
+        .join('\n\n')
+    : choices.map(line).join('\n');
+  return `${label} models:\n${body}`;
 }
 
 /**

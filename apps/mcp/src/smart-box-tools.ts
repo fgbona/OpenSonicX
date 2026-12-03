@@ -32,10 +32,10 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
   tool('smart_box_list_presets', 'names of all 100 presets (P01..P50 user, F01..F50 factory).', READ, {}, () => session.listPresets());
   tool(
     'smart_box_list_models',
-    "every model a block can use on the Smart Box (its own catalog, not the Pocket Master's), with the gear it is based on and its parameters with ranges.",
+    "every model a block can use on the Smart Box (its own catalog, not the Pocket Master's), grouped by sound type as the editor's model menu shows them, with the gear it is based on and its parameters with ranges.",
     READ,
     { block: block.optional() },
-    ({ block }: { block?: string }) => session.listModels(block),
+    ({ block }: { block?: string }) => session.listModels(block, true),
   );
   tool(
     'smart_box_edit_preset',
@@ -44,12 +44,24 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
     { changes: z.array(change).min(1).max(50) },
     ({ changes }: { changes: Parameters<Session['edit']>[0] }) => session.edit(changes),
   );
+  tool(
+    'smart_box_set_controls',
+    "assigns blocks to the unit's footswitches FS1 / FS2 (what a footswitch press toggles), in the edit buffer only (nothing is saved). At most 3 blocks per footswitch; checked before anything is sent, read back, and one the unit did not take is reported. EXP / FS jack and global settings stay in the web editor.",
+    LIVE,
+    {
+      assignments: z
+        .array(z.object({ footswitch: z.enum(['fs1', 'fs2']), block, on: z.boolean().describe('true = the footswitch toggles this block, false = it no longer does') }))
+        .min(1)
+        .max(18),
+    },
+    ({ assignments }: { assignments: Parameters<Session['setControls']>[0] }) => session.setControls(assignments),
+  );
   tool('smart_box_undo_edit', 'puts the edit buffer back as it was before the last smart_box_edit_preset.', LIVE, {}, () => session.undo());
   tool('smart_box_select_preset', 'loads a preset, like turning the preset knob. Unsaved edits are lost.', LIVE, { preset: slot }, ({ preset }: { preset: string }) => session.select(preset));
   tool('smart_box_revert_preset', 'reloads the loaded preset from its slot, discarding every unsaved edit.', LIVE, {}, () => session.revert());
   tool(
     'smart_box_save_preset',
-    'saves the edit buffer to a user slot (P01..P50, never a factory slot) under a name, backing the slot up first (the path is returned) and reading it back. Only when the user asked for that slot.',
+    "saves the edit buffer to a user slot (P05..P50: P01..P04 are the owner's and always refused, and never a factory slot) under a name, backing the slot up first (the path is returned) and reading it back. Only when the user asked for that slot.",
     WRITE_SLOT,
     { slot, name: z.string().min(1).max(10), confirm: z.string().describe('Must repeat the slot label (e.g. "P31")') },
     (args: { slot: string; name: string; confirm: string }) => session.save({ ...args, backup: true }),

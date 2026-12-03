@@ -116,17 +116,17 @@ test('move puts a block at a 1-based position in the chain', async () => {
 
 test('select loads a preset by label; revert reloads the saved slot', async () => {
   const { session, fake, block } = setup();
-  await session.select('P03');
-  assert.equal(fake.current, 2);
+  await session.select('P33');
+  assert.equal(fake.current, 32);
   await session.edit([{ kind: 'parameter', block: 'amp', parameter: 'gain', value: 1 }]);
   await session.revert();
-  assert.deepEqual(fake.editBuffer, fake.slots[2]);
+  assert.deepEqual(fake.editBuffer, fake.slots[32]);
   assert.notEqual(block('amp').params.find((p) => p.name === 'Gain')!.value, 1);
 });
 
 test('save refuses without a confirmation that names the slot, and sends nothing', async () => {
   const { session, fake } = setup();
-  await assert.rejects(session.save({ slot: 'P03', name: 'CRUNCH', confirm: 'yes' }), /confirm must be "P03"/);
+  await assert.rejects(session.save({ slot: 'P33', name: 'CRUNCH', confirm: 'yes' }), /confirm must be "P33"/);
   assert.equal(
     fake.received.some((r) => r.startsWith('save')),
     false,
@@ -135,32 +135,32 @@ test('save refuses without a confirmation that names the slot, and sends nothing
 
 test('save backs the target slot up to a file first, then saves and checks it', async () => {
   const { session, fake, dir } = setup();
-  const old = fake.slots[2]!.slice();
-  const text = await session.save({ slot: 'P03', name: 'CRUNCH', confirm: 'P03' });
-  assert.equal(fake.names[2], 'CRUNCH');
+  const old = fake.slots[32]!.slice();
+  const text = await session.save({ slot: 'P33', name: 'CRUNCH', confirm: 'P33' });
+  assert.equal(fake.names[32], 'CRUNCH');
   const files = readdirSync(join(dir, 'backups'));
   assert.equal(files.length, 1);
   const backup = parseBackupFile(readFileSync(join(dir, 'backups', files[0]!), 'utf8'));
-  assert.equal(backup.slots[0]!.label, 'P03');
+  assert.equal(backup.slots[0]!.label, 'P33');
   assert.equal(backup.slots[0]!.payload, Buffer.from(old).toString('hex').toUpperCase());
-  assert.match(text, /Saved P03 "CRUNCH"/);
-  assert.match(text, /Backup of the old P03: /);
+  assert.match(text, /Saved P33 "CRUNCH"/);
+  assert.match(text, /Backup of the old P33: /);
 });
 
 test('save with backup false writes no file', async () => {
   const { session, dir } = setup();
-  await session.save({ slot: 'P03', name: 'CRUNCH', confirm: 'P03', backup: false });
+  await session.save({ slot: 'P33', name: 'CRUNCH', confirm: 'P33', backup: false });
   assert.throws(() => readdirSync(join(dir, 'backups')));
 });
 
 test('restore writes a backed-up slot back, after backing up what it overwrites', async () => {
   const { session, fake, dir } = setup();
-  const old = fake.slots[2]!.slice();
-  await session.save({ slot: 'P03', name: 'CRUNCH', confirm: 'P03' });
+  const old = fake.slots[32]!.slice();
+  await session.save({ slot: 'P33', name: 'CRUNCH', confirm: 'P33' });
   const file = join(dir, 'backups', readdirSync(join(dir, 'backups'))[0]!);
-  await assert.rejects(session.restore({ file, confirm: 'P04' }), /confirm must be "P03"/);
-  await session.restore({ file, confirm: 'P03' });
-  assert.deepEqual(fake.slots[2], old);
+  await assert.rejects(session.restore({ file, confirm: 'P34' }), /confirm must be "P33"/);
+  await session.restore({ file, confirm: 'P33' });
+  assert.deepEqual(fake.slots[32], old);
   assert.equal(readdirSync(join(dir, 'backups')).length, 2);
 });
 
@@ -186,7 +186,7 @@ test('copy backs the destination up, then copies the stored preset over it; the 
 test('copy refuses a factory destination and copying a slot onto itself', async () => {
   const { session } = setup();
   await assert.rejects(session.copy({ source: 'P02', destination: 'F01', confirm: 'F01' }), /P01\.\.P50/);
-  await assert.rejects(session.copy({ source: 'P02', destination: 'P02', confirm: 'P02' }), /itself/);
+  await assert.rejects(session.copy({ source: 'P35', destination: 'P35', confirm: 'P35' }), /itself/);
 });
 
 test('the tuner turns on and off, and the reply says the pedal does not report it', async () => {
@@ -237,9 +237,9 @@ test('import loads a preset file into the edit buffer without saving it', async 
   const { session, fake } = setup();
   const file = 'p08.json';
   await session.exportPreset(file);
-  await session.select('P03');
+  await session.select('P33');
   await session.importPreset(file);
-  assert.equal(fake.current, 2, 'still on P03, nothing selected');
+  assert.equal(fake.current, 32, 'still on P33, nothing selected');
   assert.equal(
     fake.received.some((r) => r.startsWith('save')),
     false,
@@ -264,13 +264,13 @@ function prst(name: string, payload: Uint8Array): Uint8Array {
 test('a .prst from the Sonicake app is listed and imported like a preset file', async () => {
   const { session, fake, dir } = setup();
   await session.exportPreset('seed.json'); // creates the presets folder
-  writeFileSync(join(dir, 'presets', 'sonic.prst'), prst('SONIC-LEAD', fake.slots[2]!));
+  writeFileSync(join(dir, 'presets', 'sonic.prst'), prst('SONIC-LEAD', fake.slots[32]!));
   writeFileSync(join(dir, 'presets', 'broken.prst'), 'nope');
   const list = await session.listPresetFiles();
   assert.match(list, /- sonic\.prst: "SONIC-LEAD" \(\d{4}-\d\d-\d\d\)/);
   assert.match(list, /- broken\.prst: not a readable preset file/);
   assert.match(await session.importPreset('sonic.prst'), /Loaded "SONIC-LEAD"/);
-  assert.deepEqual(decodePreset(fake.editBuffer), decodePreset(fake.slots[2]!));
+  assert.deepEqual(decodePreset(fake.editBuffer), decodePreset(fake.slots[32]!));
   await assert.rejects(session.importPreset('broken.prst'), /not a Pocket Master \.prst file/);
 });
 
@@ -297,20 +297,20 @@ test('a failed call still closes its connection and does not block the next one'
 
 test('a save the pedal refuses still keeps the backup file, and the error says where', async () => {
   const { session, dir } = setup(8, { nack: true });
-  await assert.rejects(session.save({ slot: 'P03', name: 'CRUNCH', confirm: 'P03' }), /save failed.*backup kept: .*P03\.json/);
+  await assert.rejects(session.save({ slot: 'P33', name: 'CRUNCH', confirm: 'P33' }), /save failed.*backup kept: .*P33\.json/);
   assert.equal(readdirSync(join(dir, 'backups')).length, 1);
 });
 
 test('a backup that cannot be written stops the save before the slot is touched', async () => {
   const { session, fake, dir } = setup();
   writeFileSync(join(dir, 'backups'), 'not a folder');
-  const old = fake.slots[2]!.slice();
-  await assert.rejects(session.save({ slot: 'P03', name: 'CRUNCH', confirm: 'P03' }));
+  const old = fake.slots[32]!.slice();
+  await assert.rejects(session.save({ slot: 'P33', name: 'CRUNCH', confirm: 'P33' }));
   assert.equal(
     fake.received.some((r) => r.startsWith('save')),
     false,
   );
-  assert.deepEqual(fake.slots[2], old);
+  assert.deepEqual(fake.slots[32], old);
 });
 
 test('a value of the wrong type for the parameter is refused, not coerced', async () => {
@@ -329,7 +329,7 @@ test('files stay inside the editor folders', async () => {
   await assert.rejects(session.exportPreset('../escape.json'), /inside .*presets/);
   await assert.rejects(session.exportPreset(join(dir, 'abs.json')), /inside .*presets/);
   await assert.rejects(session.importPreset('/etc/hosts'), /inside .*presets/);
-  await assert.rejects(session.restore({ file: '/etc/hosts', confirm: 'P03' }), /inside .*backups/);
+  await assert.rejects(session.restore({ file: '/etc/hosts', confirm: 'P33' }), /inside .*backups/);
   await session.exportPreset('sub/ok.json');
 });
 
