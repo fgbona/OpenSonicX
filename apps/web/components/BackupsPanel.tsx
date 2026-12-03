@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { isSmartBoxPrst, parseBackupFile, parsePresetFile, parseSmartBoxPrst, type BackupFile, type PresetFile, type Progress, type SlotBackup } from '@pocket-master/core';
+import { useMemo, useState } from 'react';
+import { isSmartBoxPrst, PEDAL_NAMES, parseBackupFile, parsePresetFile, parseSmartBoxPrst, type BackupFile, type PresetFile, type Progress, type SlotBackup } from '@pocket-master/core';
 import { Dialog } from './Dialog';
 import { FlowBackups } from './FlowBackups';
 import { useI18n } from './I18n';
@@ -10,6 +10,7 @@ import { PRESET_FILE_ACCEPT, isPrstFile, readPresetFile } from './PresetFiles';
 import { RestoreAllChanges, RestoreSingleChanges, type ReadSlot } from './RestoreChanges';
 import { PrstExportDialog, PrstImportDialog, type PrstBatch } from './PrstBatch';
 import { PrstFileError, readPrstEntries, type PrstEntry } from '@/lib/prstBatch';
+import { backupPedal, type BackupPedal } from '@/lib/backupPedal';
 
 interface Props {
   backups: readonly BackupFile[];
@@ -72,6 +73,12 @@ export function BackupsPanel({
   const [batch, setBatch] = useState<readonly PrstEntry[] | null>(null);
   const [exporting, setExporting] = useState(false);
   const { t, te, lang } = useI18n();
+  /** Which pedal each backup came from; with a pedal connected the list shows its own unless "All pedals" is picked. */
+  const [allPedals, setAllPedals] = useState(false);
+  const sources = useMemo(() => new Map(backups.map((b) => [b, backupPedal(b)])), [backups]);
+  const pedalOf = (b: BackupFile): BackupPedal => sources.get(b) ?? backupPedal(b);
+  const pedalLabel = (p: BackupPedal) => (p === 'unknown' ? t('backups.unknownPedal') : PEDAL_NAMES[p]);
+  const shown = connected && !allPedals ? backups.filter((b) => pedalOf(b) === pedal) : backups;
 
   const openPreset = (preset: PresetFile) => {
     onPreset(preset);
@@ -137,7 +144,7 @@ export function BackupsPanel({
     <section className="panel" aria-label={t('backups.title')}>
       <header className="panel-head">
         <h2>
-          {t('backups.title')} <span className="muted">{backups.length}</span>
+          {t('backups.title')} <span className="muted">{shown.length}</span>
         </h2>
         <div className="backup-actions">
           <button type="button" className="btn btn-small btn-primary" disabled={!connected || busy !== null} onClick={() => void onBackupAll()}>
@@ -160,12 +167,29 @@ export function BackupsPanel({
           {te(importError)}
         </p>
       )}
-      {backups.length === 0 ? (
+      {connected && backups.length > 0 && (
+        <div className="backup-scope">
+          <span className="segmented" role="radiogroup" aria-label={t('backups.scope')}>
+            <button type="button" role="radio" aria-checked={!allPedals} className={allPedals ? '' : 'is-on'} onClick={() => setAllPedals(false)}>
+              {t('backups.thisPedal', { pedal: PEDAL_NAMES[pedal] })}
+            </button>
+            <button type="button" role="radio" aria-checked={allPedals} className={allPedals ? 'is-on' : ''} onClick={() => setAllPedals(true)}>
+              {t('backups.allPedals')}
+            </button>
+          </span>
+          {!allPedals && backups.length > shown.length && <span className="muted small">{t('backups.hidden', { count: backups.length - shown.length })}</span>}
+        </div>
+      )}
+      {shown.length === 0 ? (
         <p className="muted small panel-empty">{t('backups.empty')}</p>
       ) : (
         <ul className="backups">
-          {backups.map((b) => {
+          {shown.map((b) => {
             const id = `${b.kind}-${b.createdAt}`;
+            const from = pedalOf(b);
+            // Another pedal's backup is never written raw: its restore is disabled and the reason shown.
+            const foreign = connected && from !== pedal;
+            const canRestore = connected && busy === null && !foreign;
             const restoreSlot = (slot: SlotBackup) => {
               setDone(false);
               setPending(slot);
@@ -175,7 +199,9 @@ export function BackupsPanel({
                 {/* The actions are on the card itself; only the slot list folds away. */}
                 <div className="backup-head">
                   <div className="backup-title">
-                    <strong>{b.kind === 'session' ? t('backups.all') : `${b.slots[0]?.label} “${b.slots[0]?.name}”`}</strong>
+                    <strong>
+                      <span className={`pedal-badge pedal-badge-${from}`}>{pedalLabel(from)}</span> {b.kind === 'session' ? t('backups.all') : `${b.slots[0]?.label} “${b.slots[0]?.name}”`}
+                    </strong>
                     <span className="muted small">
                       {when(b.createdAt, lang)} · {b.slots.length === 1 ? t('backups.oneSlot') : t('backups.slots', { count: b.slots.length })}
                     </span>
@@ -185,7 +211,8 @@ export function BackupsPanel({
                       <button
                         type="button"
                         className="btn btn-small btn-primary"
-                        disabled={!connected || busy !== null}
+                        disabled={!canRestore}
+                        aria-describedby={foreign ? `${id}-foreign` : undefined}
                         onClick={() => {
                           setDoneAll(false);
                           setPendingAll(b);
@@ -195,7 +222,13 @@ export function BackupsPanel({
                       </button>
                     ) : (
                       b.slots[0] && (
-                        <button type="button" className="btn btn-small btn-primary" disabled={!connected || busy !== null} onClick={() => restoreSlot(b.slots[0]!)}>
+                        <button
+                          type="button"
+                          className="btn btn-small btn-primary"
+                          disabled={!canRestore}
+                          aria-describedby={foreign ? `${id}-foreign` : undefined}
+                          onClick={() => restoreSlot(b.slots[0]!)}
+                        >
                           {t('backups.restoreTo', { slot: b.slots[0].label })}
                         </button>
                       )
@@ -208,6 +241,11 @@ export function BackupsPanel({
                     </button>
                   </div>
                 </div>
+                {foreign && (
+                  <p id={`${id}-foreign`} className="muted small backup-foreign">
+                    {t('backups.otherPedal', { pedal: pedalLabel(from), current: PEDAL_NAMES[pedal] })}
+                  </p>
+                )}
                 {b.slots.length > 1 && (
                   <details open={opened === id || undefined}>
                     <summary className="btn btn-small backup-toggle">{t('backups.showSlots', { count: b.slots.length })}</summary>
@@ -217,7 +255,7 @@ export function BackupsPanel({
                           <span>
                             {s.label} · {s.name || t('backups.unnamed')}
                           </span>
-                          <button type="button" className="btn btn-small" disabled={!connected || busy !== null} onClick={() => restoreSlot(s)}>
+                          <button type="button" className="btn btn-small" disabled={!canRestore} onClick={() => restoreSlot(s)}>
                             {t('backups.restoreTo', { slot: s.label })}
                           </button>
                         </li>

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { MESSAGES, translate, detectLang, translateError, progressText } from '../lib/i18n.ts';
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -106,4 +107,32 @@ test('translateError translates the copy and footswitch-limit errors of the core
   assert.equal(translateError('pt', 'the pedal reported that the copy failed; P32 was not changed'), 'O pedal informou que a cópia falhou; o P32 não foi alterado.');
   assert.equal(translateError('pt', 'FS1 already controls 3 blocks (the Smart Box maximum); nothing was sent'), 'FS1 já controla 3 blocos (máximo da Smart Box); nada foi enviado.');
   assert.equal(translateError('en', 'copied, but P32 does not hold the same preset as P01'), 'Copied, but P32 does not hold the same preset as P01.');
+});
+
+/** Connection, status and error text in the USB, Bluetooth and connection code; a sample stands for each ${…}. */
+function connectionMessages(): string[] {
+  const files = ['../lib/usePocketMaster.ts', '../lib/useMatribox.ts', '../lib/ble.ts', '../lib/midi.ts'];
+  const found = files.flatMap((file) => {
+    const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+    return [...source.matchAll(/(?:error:\s*|Error\(\s*|return\s+|\?\s*)(['`])((?:(?!\1)[^\n])+)\1/g)].map((m) => m[2]!);
+  });
+  // Sentences only: a capital letter and a space; keys, ids and tags are not shown text.
+  // A device name is not a message.
+  const names = new Set(['Bluetooth MIDI']);
+  return found.filter((s) => /^[A-Z]/.test(s) && s.includes(' ') && !names.has(s)).map((s) => s.replace(/\$\{[^}]*\}/g, 'P01'));
+}
+
+test('every English connection, status and error message in the USB/BLE code goes through i18n', () => {
+  const messages = connectionMessages();
+  assert.ok(messages.length > 5, 'the scan found the messages');
+  const untranslated = messages.filter((text) => translateError('pt', text) === text);
+  assert.deepEqual(untranslated, []);
+});
+
+test('the Bluetooth disconnect and connect failures read in Portuguese', () => {
+  assert.equal(translateError('pt', 'The pedal disconnected from Bluetooth.'), 'A pedaleira se desconectou do Bluetooth.');
+  assert.equal(
+    translateError('pt', 'Could not connect over Bluetooth: This browser has no Web Bluetooth. Use Chrome or Edge.'),
+    'Não foi possível conectar por Bluetooth: Este navegador não tem Web Bluetooth. Use Chrome ou Edge.',
+  );
 });

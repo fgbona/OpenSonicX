@@ -266,7 +266,7 @@ export function SettingsDialog({
                   <>
                     <p className="small">{t('settings.resetWarning', { word: RESET_WORD })}</p>
                     {smart && <p className="small">{t('smartBox.resetNote')}</p>}
-                    <div className="sheet-actions">
+                    <div className="sheet-actions reset-actions">
                       <input value={typed} aria-label={t('settings.resetType', { word: RESET_WORD })} placeholder={RESET_WORD} onChange={(e) => setTyped(e.target.value)} />
                       <button
                         type="button"

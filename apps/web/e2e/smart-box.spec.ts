@@ -625,6 +625,67 @@ const prstFile = (pedal: SysexPedal, fileName: string, name: string) => ({
 });
 const backupsRegion = (page: Page) => page.getByRole('region', { name: 'Backups' });
 
+// F3: each backup names its pedal; the list shows the connected pedal's, the others behind All pedals, never restorable here.
+test.describe('backups of several pedals', () => {
+  const hexOf = (bytes: Uint8Array) => toHex(bytes).replace(/ /g, '');
+  const slot = (payload: string, name: string, pedal?: 'smart-box') => ({ index: 30, label: 'P31', name, payload, ...(pedal ? { pedal } : {}) });
+  const seed = (page: Page, sb: Uint8Array) => {
+    const pm = hexOf(new FakePedal().slots[30]!);
+    const list = [
+      { format: 'pocket-master-backup', version: 1, kind: 'slot', createdAt: '2026-12-01T10:00:00.000Z', slots: [slot(hexOf(sb), 'SB New', 'smart-box')] },
+      // An older Smart Box backup, from before the pedal field: inferred from its models.
+      { format: 'pocket-master-backup', version: 1, kind: 'slot', createdAt: '2026-11-30T10:00:00.000Z', slots: [slot(hexOf(sb), 'SB Old')] },
+      { format: 'pocket-master-backup', version: 1, kind: 'session', createdAt: '2026-11-29T10:00:00.000Z', slots: [slot(pm, 'PM One'), { ...slot(pm, 'PM Two'), index: 31, label: 'P32' }] },
+    ];
+    return page.addInitScript((json) => {
+      if (!sessionStorage.getItem('seeded')) localStorage.setItem('pocket-master-editor.backups.v1', json);
+      sessionStorage.setItem('seeded', '1');
+    }, JSON.stringify(list));
+  };
+
+  test('each entry has its pedal badge; This pedal is the default and All pedals shows the rest, which cannot be restored', async ({ page, pedal }) => {
+    await seed(page, pedal.pedal.slots[30]!);
+    await open(page, pedal);
+    await openDock(page, 'Backups');
+    const region = backupsRegion(page);
+    const entries = region.locator('li.backup');
+    await expect(region.getByRole('radio', { name: 'This pedal (Smart Box)' })).toHaveAttribute('aria-checked', 'true');
+    await expect(entries).toHaveCount(2);
+    await expect(entries.filter({ hasText: 'SB New' }).locator('.pedal-badge')).toHaveText('Smart Box');
+    await expect(entries.filter({ hasText: 'SB Old' }).locator('.pedal-badge')).toHaveText('Smart Box');
+    await expect(entries.filter({ hasText: 'SB Old' }).getByRole('button', { name: 'Restore to P31' })).toBeEnabled();
+    await expect(region.getByText('1 of other pedals hidden')).toBeVisible();
+    await region.getByRole('radio', { name: 'All pedals' }).click();
+    await expect(entries).toHaveCount(3);
+    const pm = entries.filter({ hasText: 'All user presets' });
+    await expect(pm.locator('.pedal-badge')).toHaveText('Pocket Master');
+    await expect(pm.getByRole('button', { name: 'Restore all' })).toBeDisabled();
+    await expect(pm.getByText('Made on the Pocket Master: it cannot be restored into the Smart Box', { exact: false })).toBeVisible();
+    await pm.locator('summary').click();
+    await expect(pm.getByRole('button', { name: 'Restore to P31' })).toBeDisabled();
+    // The download names the pedal.
+    const download = page.waitForEvent('download');
+    await entries.filter({ hasText: 'SB Old' }).getByRole('button', { name: 'Download file' }).click();
+    expect((await download).suggestedFilename()).toMatch(/^smart-box-backup-P31-/);
+    expect(pedal.writes).toEqual([]);
+  });
+
+  test.describe('in Portuguese', () => {
+    test.use({ locale: 'pt-BR' });
+    test('the badge and the filter read in Portuguese', async ({ page, pedal }) => {
+      await seed(page, pedal.pedal.slots[30]!);
+      await open(page, pedal);
+      await openDock(page, 'Backups');
+      const region = backupsRegion(page);
+      await expect(region.getByRole('radio', { name: 'Este pedal (Smart Box)' })).toHaveAttribute('aria-checked', 'true');
+      await region.getByRole('radio', { name: 'Todos os pedais' }).click();
+      const pm = region.locator('li.backup').filter({ hasText: 'Todos os presets de usuário' });
+      await expect(pm.locator('.pedal-badge')).toHaveText('Pocket Master');
+      await expect(pm.getByText('Feito na Pocket Master: não pode ser restaurado na Smart Box', { exact: false })).toBeVisible();
+    });
+  });
+});
+
 test('a Smart Box .prst picked in Backups opens as a preset import instead of "not a Pocket Master .prst"', async ({ page, pedal }) => {
   await open(page, pedal);
   await openDock(page, 'Backups');
@@ -776,6 +837,37 @@ test.describe('settings in Portuguese', () => {
     await page.keyboard.press('ArrowUp');
     await expect(page.locator('p.alert').first()).toContainText('Smart Box: não aplicado: Master.');
   });
+
+  // F2: the typed RESET, Cancel and the red button stay inside the card, at desktop and phone width, in both themes.
+  for (const [name, size] of [
+    ['desktop', WIDE],
+    ['phone', { width: 375, height: 812 }],
+  ] as const) {
+    for (const theme of ['dark', 'light'] as const) {
+      test(`the factory reset controls stay inside their card (${name}, ${theme})`, async ({ page, pedal }) => {
+        await page.setViewportSize(size);
+        await page.addInitScript((t) => localStorage.setItem('pocket-master-editor.theme', t), theme);
+        await open(page, pedal);
+        const region = page.getByRole('region', { name: 'Opções globais' });
+        // Desktop: the toolbar button opens the Global tab; phone: the stacked panel's own Show button.
+        const toolbar = page.getByRole('button', { name: 'Opções globais', exact: true });
+        await (size === WIDE ? toolbar : region.getByRole('button', { name: 'Mostrar os ajustes globais' })).click();
+        await region.getByRole('button', { name: /^restaurar fábrica$/i }).click();
+        const card = region.locator('.settings-danger');
+        const controls = [region.getByRole('textbox', { name: /RESET/ }), region.getByRole('button', { name: /^cancelar$/i }), region.getByRole('button', { name: /^restaurar o pedal$/i })];
+        await card.scrollIntoViewIfNeeded();
+        const box = (await card.boundingBox())!;
+        for (const control of controls) {
+          await expect(control).toBeVisible();
+          const b = (await control.boundingBox())!;
+          expect(b.x).toBeGreaterThanOrEqual(box.x - 0.5);
+          expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
+          expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height + 0.5);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      });
+    }
+  }
 });
 
 test('the loaded preset converts from the Smart Box to the Pocket Master, download only', async ({ page, pedal }) => {
@@ -867,6 +959,47 @@ test('a WAV goes into a user IR slot: an occupied slot needs the confirmation, a
   expect(commands(pedal)).toEqual([]);
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(slots.getByText('Test Cab')).toBeVisible();
+});
+
+// A11: Delete sits next to Rename on every filled slot, inside the panel, in Portuguese (the longest labels) at desktop and phone width.
+test.describe('slots in Portuguese', () => {
+  test.use({ locale: 'pt-BR' });
+  for (const [name, size] of [
+    ['desktop', WIDE],
+    ['phone', { width: 375, height: 812 }],
+  ] as const) {
+    test(`a slot loaded with a WAV shows Apagar next to Renomear; empty slots show it disabled with the hint (${name})`, async ({ page, pedal }) => {
+      await page.setViewportSize(size);
+      await open(page, pedal);
+      await openDock(page, 'Clones e IRs');
+      const slots = page.getByRole('region', { name: 'Slots da pedaleira' });
+      await slots.locator('label', { hasText: 'Carregar WAV' }).locator('input[type=file]').setInputFiles(syntheticWav('Test Cab.wav'));
+      const dialog = page.getByRole('dialog', { name: 'Instalar na pedaleira' });
+      await dialog.getByLabel('Slot de IR').selectOption({ label: 'Slot 5: vazio' });
+      await dialog.getByRole('button', { name: 'Instalar' }).click();
+      await expect(dialog.getByText('“Test Cab” está no slot de IR 5.', { exact: false })).toBeVisible({ timeout: 20_000 });
+      await dialog.getByRole('button', { name: 'Concluído' }).click();
+      const loaded = slots.locator('li', { hasText: 'Test Cab' });
+      const remove = loaded.getByRole('button', { name: 'Apagar' });
+      await expect(loaded.getByRole('button', { name: 'Renomear' })).toBeVisible();
+      await expect(remove).toBeVisible();
+      await expect(remove).toBeEnabled();
+      // Not clipped by the panel: the whole button is inside it.
+      const panel = (await slots.boundingBox())!;
+      const b = (await remove.boundingBox())!;
+      expect(b.x + b.width).toBeLessThanOrEqual(panel.x + panel.width + 0.5);
+      expect(b.x).toBeGreaterThanOrEqual(panel.x - 0.5);
+      // An empty slot: the action is there, disabled, and the hint says why.
+      const empty = slots.locator('li', { hasText: 'Vazio' }).first();
+      await expect(empty.getByRole('button', { name: 'Apagar' })).toBeDisabled();
+      await expect(slots.getByText('Um slot vazio não tem o que apagar.', { exact: false })).toBeVisible();
+      await remove.click();
+      const confirm = page.getByRole('dialog', { name: 'Apagar “Test Cab”?' });
+      await expect(confirm.getByRole('textbox', { name: 'Digite IR5 para confirmar' })).toBeVisible();
+      await confirm.getByRole('button', { name: 'Cancelar' }).click();
+      expect(pedal.irNames[4]).toBe('Test Cab'); // nothing deleted
+    });
+  }
 });
 
 test('an IR slot and a capture slot are deleted only after their label is typed, each with exactly one 11 23 / 11 27 frame, and read back', async ({ page, pedal }) => {

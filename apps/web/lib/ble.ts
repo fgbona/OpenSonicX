@@ -1,4 +1,5 @@
 import type { MidiPort } from '@pocket-master/core';
+import { en } from './messages.ts';
 
 /**
  * Bluetooth LE MIDI link to the pedal (Web Bluetooth, Chrome and Edge on desktop and Android).
@@ -111,10 +112,10 @@ export interface BleConnection {
  * the pedal goes away (switched off, out of range).
  */
 export async function connectBluetooth(onError: (error: unknown) => void, onDrop: () => void): Promise<BleConnection> {
-  if (!bluetoothAvailable()) throw new Error('This browser has no Web Bluetooth. Use Chrome or Edge.');
+  if (!bluetoothAvailable()) throw new Error(en['error.noWebBluetooth']);
   const bluetooth = (navigator as unknown as { bluetooth: Bluetooth }).bluetooth;
   const device = await bluetooth.requestDevice({ filters: [{ services: [BLE_MIDI_SERVICE] }] });
-  if (!device.gatt) throw new Error('The chosen device has no Bluetooth LE services.');
+  if (!device.gatt) throw new Error(en['error.bleNoServices']);
   const server = await device.gatt.connect();
   const characteristic = await (await server.getPrimaryService(BLE_MIDI_SERVICE)).getCharacteristic(BLE_MIDI_CHARACTERISTIC);
   await characteristic.startNotifications?.();

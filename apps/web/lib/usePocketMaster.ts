@@ -388,7 +388,7 @@ export function usePocketMaster() {
     const on = await pedal.readCurrentIndex();
     if (on !== index) throw new Error(`Smart Box: the unit did not load ${presetLabel(index)} (it is on ${presetLabel(on)}). Nothing was sent again.`);
     const buffer = decodePreset(await pedal.readEditBuffer(), current.profile.pedal);
-    if (!pedal.readStoredPreset) throw new Error('this connection cannot read a stored preset without loading it');
+    if (!pedal.readStoredPreset) throw new Error(en['error.cannotReadStored']);
     const stored = decodePreset(await pedal.readStoredPreset(index), current.profile.pedal);
     const left = diffPresets(buffer, stored);
     if (left.length > 0) throw new Error(`Smart Box: ${presetLabel(index)} loaded, but the unit's edit buffer differs from the stored preset (${describeEdits(left, stored)}).`);
@@ -431,8 +431,8 @@ export function usePocketMaster() {
     (edits: readonly Edit[], history?: History): string | null => {
       const current = link.current;
       const preset = presetRef.current;
-      if (!current || !preset) return 'The pedal is not connected.';
-      if (busyRef.current) return 'The editor is busy (saving or loading).';
+      if (!current || !preset) return en['error.notConnected'];
+      if (busyRef.current) return en['error.editorBusyShort'];
       if (edits.length === 0) return null;
       try {
         // Validate and build everything first; queue only when the whole list is good.
@@ -457,7 +457,7 @@ export function usePocketMaster() {
         if (edits.some((e) => e.kind === 'model' || e.kind === 'chain')) scheduleReread();
         return null;
       } catch (e) {
-        if (e instanceof LinkClosedError) return 'The connection to the pedal was closed.';
+        if (e instanceof LinkClosedError) return en['error.linkClosed'];
         console.error('edit failed', e);
         patch({ error: message(e) });
         return message(e);
@@ -499,7 +499,7 @@ export function usePocketMaster() {
    */
   /** Throws the reason the assistant cannot change the sound now, if there is one. */
   const ready = () => {
-    if (busyRef.current) throw new Error('The editor is busy (saving or loading); try again in a moment.');
+    if (busyRef.current) throw new Error(en['error.editorBusy']);
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: ready only reads busyRef, so the copy from any render gives the same answer
   const assistantBase = useMemo(
@@ -508,7 +508,7 @@ export function usePocketMaster() {
         const s = stateRef.current;
         const preset = presetRef.current;
         const index = indexRef.current;
-        if (!preset || index === null) throw new Error('No preset has been read from the pedal yet.');
+        if (!preset || index === null) throw new Error(en['error.noPresetRead']);
         return {
           index,
           name: (s.names?.[index] ?? '').trim(),
@@ -531,7 +531,7 @@ export function usePocketMaster() {
       },
       async revert() {
         ready();
-        if (!(await revertRef.current())) throw new Error('The pedal did not reload the preset.');
+        if (!(await revertRef.current())) throw new Error(en['error.noReload']);
       },
     }),
     [send],
@@ -682,7 +682,7 @@ export function usePocketMaster() {
           link.current?.close();
           link.current = null;
           transportClose.current = null;
-          patch({ status: idle(), transport: null, error: 'The pedal disconnected from Bluetooth.' });
+          patch({ status: idle(), transport: null, error: en['error.bleDropped'] });
           lookAgain();
         },
       );
@@ -749,11 +749,11 @@ export function usePocketMaster() {
     async <T>(step: string, run: (current: PocketMasterLink) => Promise<T>): Promise<T | null> => {
       const current = link.current;
       if (!current) {
-        patch({ error: 'Connect the pedal first.' });
+        patch({ error: en['error.connectFirst'] });
         return null;
       }
       if (busyRef.current) {
-        patch({ error: 'The pedal is busy with another operation; try again when it ends.' });
+        patch({ error: en['error.pedalBusy'] });
         return null;
       }
       busyRef.current = true;
@@ -765,7 +765,7 @@ export function usePocketMaster() {
         await current.drained();
         result = await run(current);
       } catch (e) {
-        failure = e instanceof LinkClosedError ? 'The connection to the pedal was closed during the operation.' : message(e);
+        failure = e instanceof LinkClosedError ? en['error.closedDuringOp'] : message(e);
       }
       // The follow-up reads still hold the lock, so nothing else talks to the pedal in between.
       try {
@@ -962,7 +962,7 @@ export function usePocketMaster() {
       ...s,
       backups: list,
       flowBackups: [...s.flowBackups, file],
-      storageWarning: stored ? s.storageWarning : 'This browser could not keep the backup. Download it now and keep the file.',
+      storageWarning: stored ? s.storageWarning : en['error.storage'],
     }));
     return stored;
   }, []);
@@ -992,7 +992,7 @@ export function usePocketMaster() {
         return true;
       } catch (e) {
         console.error('save flow failed', e);
-        failure = e instanceof LinkClosedError ? 'The connection to the pedal was closed during the save.' : message(e);
+        failure = e instanceof LinkClosedError ? en['error.closedDuringSave'] : message(e);
       }
       busyRef.current = false;
       // Re-sync the screen with the pedal first; the error is set after, so the read cannot clear it.
@@ -1048,7 +1048,7 @@ export function usePocketMaster() {
       try {
         await current.drained();
         const pedal = linkPedal(current);
-        if (!pedal.readStoredPreset) throw new Error('this connection cannot read a stored preset without loading it');
+        if (!pedal.readStoredPreset) throw new Error(en['error.cannotReadStored']);
         const write = prstWriter(pedal.pedal);
         const names = await pedal.readNames();
         const files: { bytes: Uint8Array<ArrayBuffer>; fileName: string }[] = [];
@@ -1155,14 +1155,14 @@ export function usePocketMaster() {
   const organize = useCallback(
     async (writes: readonly SlotWrite[]) => {
       if (safeModified(presetRef.current, restoreRef.current) || pedalModifiedRef.current === true) {
-        patch({ error: 'Save or revert the edits of the loaded preset first: organizing loads other slots, which discards them.' });
+        patch({ error: en['error.organizeUnsaved'] });
         return false;
       }
       patch({ flowBackups: [] });
       const done = await exclusive('Preparing', async (current) => {
         const pedal = linkPedal(current);
         const onBackup = (file: BackupFile) => {
-          if (!keepBackup(file)) throw new Error('this browser would not keep it; download it from the Backups tab');
+          if (!keepBackup(file)) throw new Error(en['error.notKeptOne']);
         };
         await reorderPresets(pedal, writes, { onBackup, onProgress: (busy) => patch({ busy }) });
         patch({ names: await pedal.readNames() });
@@ -1245,7 +1245,7 @@ export function usePocketMaster() {
         return true;
       } catch (e) {
         console.error('import failed', e);
-        failure = e instanceof LinkClosedError ? 'The connection to the pedal was closed during the save.' : message(e);
+        failure = e instanceof LinkClosedError ? en['error.closedDuringSave'] : message(e);
       }
       busyRef.current = false;
       if (link.current === current) await readRef.current();
@@ -1269,7 +1269,7 @@ export function usePocketMaster() {
     (file: BackupFile) => {
       const { list, stored } = storeBackup(backupsRef.current, file);
       backupsRef.current = list;
-      patch({ backups: list, storageWarning: stored ? null : 'This browser could not keep the imported backup; keep the file.' });
+      patch({ backups: list, storageWarning: stored ? null : en['error.storageImport'] });
     },
     [patch],
   );
@@ -1278,7 +1278,7 @@ export function usePocketMaster() {
     (file: BackupFile) => {
       const { list, stored } = removeBackup(backupsRef.current, file);
       backupsRef.current = list;
-      patch({ backups: list, storageWarning: stored ? null : 'This browser could not save the change; the backup may come back after a reload.' });
+      patch({ backups: list, storageWarning: stored ? null : en['mb.backupDeleteFailed'] });
     },
     [patch],
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { clearUserIr, clearUserProfile, renameUserIr, renameUserProfile } from '@pocket-master/core';
 import { Dialog } from './Dialog';
 import { InstallDialog } from './InstallDialog';
@@ -47,6 +47,7 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
     if (ok !== null) setDeleting(null);
   };
   const disabled = !connected || busy;
+  const emptyHint = useId();
 
   const pick = (input: HTMLInputElement, kind: SlotKind) => {
     const file = input.files?.[0];
@@ -94,6 +95,14 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
               </button>
             </span>
           )}
+          {!names?.[i] && (
+            <span className="slot-buttons">
+              {/* An empty slot has nothing to delete: the action shows, disabled, so its place is known. */}
+              <button type="button" className="btn btn-small slot-rename" disabled aria-describedby={emptyHint}>
+                {t('slots.delete')}
+              </button>
+            </span>
+          )}
         </li>
       ))}
     </ol>
@@ -127,6 +136,9 @@ export function SlotsPanel({ connected, busy, irNames, profileNames, exclusive, 
           {list('ir', irNames)}
         </div>
       </div>
+      <p id={emptyHint} className="muted small slots-hint">
+        {t('slots.deleteHint')}
+      </p>
       <Dialog open={renaming !== null} title={t('slots.renameTitle')} onClose={() => setRenaming(null)} locked={busy}>
         {renaming && (
           <>
