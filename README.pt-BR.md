@@ -50,7 +50,9 @@ Axe-Edit); a pedaleira continua sendo a fonte da verdade.
 
 - Lista de presets com marcas de sincronia e edição, cadeia de blocos (adicionar, remover, mover,
   trocar modelo, bypass) e knobs, tudo ao vivo na pedaleira, com Desfazer e Refazer.
-- Ações do cabeçalho: Ler, Reverter, Salvar…, Copiar…, Exportar, Importar, **Converter preset
+- Ações do cabeçalho: Ler, Reverter, Salvar…, Copiar…, Exportar (o `.prst` oficial da Sonicake, igual em
+  todas as pedaleiras), Importar (`.prst` ou `.json`, até de outra pedaleira: é convertido num passo
+  só e o relatório diz o que foi aproximado), **Converter preset
   para…**, **Organizar…** (reordenar slots), Afinador e Opções globais.
 - Footswitches A-D sob a cadeia; no celular tudo empilha numa coluna:
 
@@ -82,8 +84,8 @@ Footswitches, chaves CTRL, knobs rápidos, pedal de expressão, afinador, tap te
 
 ### Backups, Global e EQ
 
-Backup e restauração dos 240 presets (todo salvamento faz backup do slot antes); opções globais
-e EQ global.
+Backup e restauração dos 240 presets (todo salvamento faz backup do slot antes; ao restaurar, o
+editor mostra o que muda antes de você confirmar); opções globais e EQ global.
 
 ## A Pocket Master
 
@@ -168,6 +170,8 @@ claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 
 Documentação completa (ferramentas, segurança, outros clientes, TONE3000, arquivos, em inglês):
 [apps/mcp/README.md](apps/mcp/README.md).
+Para proteger timbres que importam, defina `OPENSONICX_PROTECTED_SLOTS` (por exemplo `P01-P04`): o
+servidor passa a recusar a escrita nesses slots. É opcional; sem ela, nenhum slot é protegido.
 
 ## Protocolo
 

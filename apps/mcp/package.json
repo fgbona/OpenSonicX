@@ -1,6 +1,6 @@
 {
   "name": "sonicake-opensonicx-mcp",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Unofficial MCP server for the Sonicake Pocket Master, Matribox II Pro and Smart Box: let an AI assistant build tones from a record, edit and save presets over USB MIDI.",
   "keywords": [
     "mcp",
