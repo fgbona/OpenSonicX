@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFrame } from '../src/frame.ts';
+import { buildFrame, collapse, parseFrame } from '../src/frame.ts';
 import { decodeNotification, describeChainNotice } from '../src/notify.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { Reassembler } from '../src/reassembler.ts';
@@ -68,4 +68,23 @@ test('a chain order change on the unit (12 44) asks for a re-read; its payload i
 test('12 1B 01 and unknown 12 1B kinds ask for a re-read; the flash-write notices 02/03/04 do not', () => {
   for (const kind of [0x01, 0x00, 0x05]) assert.deepEqual(decodeNotification(Uint8Array.from([0x12, 0x1b, kind, 0, 0, 0]), p08()), { kind: 'reread' });
   for (const kind of [0x02, 0x03, 0x04]) assert.equal(decodeNotification(Uint8Array.from([0x12, 0x1b, kind, 0, 0, 0]), p08()), null);
+});
+
+// The Smart Box's tap-tempo notices: nibble-expanded on the wire (08 0F 00 00 … = 8F 00 00 00), a u32 LE after 12 42 02 20 04 00.
+const bpmNotice = (...nibbles: number[]) => parseFrame(buildFrame([0x12, 0x42, 0x02, 0x20, 0x04, 0x00, ...Array.from(collapse(nibbles))])).payload;
+
+test('a tempo change made on the unit (tap tempo) becomes a BPM edit', () => {
+  const p = p08();
+  assert.deepEqual(decodeNotification(bpmNotice(0x08, 0x0f, 0, 0, 0, 0, 0, 0), p), { kind: 'bpm', value: 143 });
+  assert.deepEqual(decodeNotification(bpmNotice(0x07, 0x0d, 0, 0, 0, 0, 0, 0), p), { kind: 'bpm', value: 125 });
+  assert.deepEqual(decodeNotification(bpmNotice(0x00, 0x04, 0x00, 0x01, 0, 0, 0, 0), p), { kind: 'bpm', value: 260 });
+});
+
+test('a BPM notice out of range, truncated, or for another preset field is ignored', () => {
+  const p = p08();
+  assert.equal(decodeNotification(bpmNotice(0x02, 0x07, 0, 0, 0, 0, 0, 0), p), null, '39 is below the floor');
+  assert.deepEqual(decodeNotification(bpmNotice(0x02, 0x08, 0, 0, 0, 0, 0, 0), p), { kind: 'bpm', value: 40 });
+  assert.equal(decodeNotification(Uint8Array.from([0x12, 0x42, 0x02, 0x20, 0x04, 0x00, 0x8f]), p), null, 'truncated');
+  assert.equal(decodeNotification(Uint8Array.from([0x12, 0x42, 0x01, 0x20, 0x04, 0x00, 50, 0, 0, 0]), p), null, 'volume field');
+  assert.equal(decodeNotification(Uint8Array.from([0x12, 0x42, 0x02, 0x20, 0x04, 0x00, 0x05, 0x01, 0, 0]), p), null, '261');
 });
