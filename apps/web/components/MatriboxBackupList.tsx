@@ -7,6 +7,7 @@ import { backupPreset, mbBackupFileName } from '@/lib/matriboxBackups';
 import type { Matribox } from '@/lib/useMatribox';
 import { when } from './BackupsPanel';
 import { Dialog } from './Dialog';
+import { MatriboxRestoreChanges } from './MatriboxRestoreChanges';
 import { useI18n } from './I18n';
 
 /**
@@ -130,6 +131,7 @@ export function MatriboxBackupList({ mb }: { mb: Matribox }) {
                 </p>
                 <p>{t('mb.restoreNote', { slot: restoring.label })}</p>
               </div>
+              <MatriboxRestoreChanges mb={mb} backup={restoring} />
               {(mb.error || badBackup) && (
                 <p className="alert" role="alert">
                   {te(mb.error ?? badBackup ?? '')}

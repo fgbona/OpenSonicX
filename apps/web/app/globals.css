@@ -1027,3 +1027,10 @@ button, select { font: inherit; color: inherit; }
 .ai-facts dd { margin: 0; overflow-wrap: anywhere; }
 .ai-setup-title { font-size: 0.9375rem; font-weight: 600; margin: 4px 0 0; }
 .ai-command { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--fill); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8125rem; }
+/* Restore dialogs: the per-slot list and the name line above a block diff. */
+.restore-slot-list { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; font-size: 0.875rem; }
+.restore-slot-list li { padding: 4px 0; border-bottom: 0.5px solid var(--separator); }
+.restore-slot-list summary { cursor: pointer; padding: 6px 0; overflow-wrap: anywhere; }
+.restore-slot-list .changes { margin-top: 4px; }
+.restore-slot-list .changes h3 { display: none; }
+.restore-names { overflow-wrap: anywhere; }

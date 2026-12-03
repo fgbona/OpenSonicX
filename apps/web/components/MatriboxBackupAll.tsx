@@ -60,6 +60,7 @@ export function MatriboxBackupAll({ mb, loaded }: Props) {
     if (await mb.restoreAll(file, before)) setRestored(true);
   };
   const count = pending?.presets.length ?? 0;
+  const nameChanges = (pending?.presets ?? []).map((p) => ({ index: p.index, label: p.label, from: mb.unit?.names[p.index]?.name.trim() ?? '', to: p.name.trim() })).filter((c) => c.from !== c.to);
 
   return (
     <section className="panel" aria-label={t('mb.allTitle')}>
@@ -130,6 +131,18 @@ export function MatriboxBackupAll({ mb, loaded }: Props) {
               </p>
               <p>{t('mb.restoreAllNote', { slot: loaded })}</p>
             </div>
+            <section className="restore-all-changes" aria-label={t('restoreDiff.allTitle')}>
+              <h3>{t('restoreDiff.allTitle')}</h3>
+              <p className="muted small">{t('mb.restoreAllNames')}</p>
+              <p className="small">{t('mb.restoreAllSummary', { changed: nameChanges.length, unchanged: count - nameChanges.length })}</p>
+              <ul className="restore-slot-list">
+                {nameChanges.map((c) => (
+                  <li key={c.index}>
+                    {c.label} “{c.from || t('backups.unnamed')}” → “{c.to || t('backups.unnamed')}”
+                  </li>
+                ))}
+              </ul>
+            </section>
             <label className="mb-confirm">
               <input type="checkbox" checked={backupFirst} onChange={(e) => setBackupFirst(e.target.checked)} />
               <span>{t('mb.restoreAllBackupFirst', { total: MB_PRESET_COUNT })}</span>

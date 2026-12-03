@@ -463,3 +463,42 @@ test('Backups imports two Pocket Master .prst files into chosen slots, each slot
   expect(pedal.pedal.names[39]).toBe('One');
   expect(pedal.pedal.names[40]).toBe('Lead Two');
 });
+
+test('restoring one preset shows what changes before it is confirmed', async ({ page, pedal }) => {
+  await connect(page, pedal);
+  await openDock(page, 'Backups');
+  const backups = page.getByRole('region', { name: 'Backups' });
+  await backups.getByRole('button', { name: 'Back up all presets' }).click();
+  await expect(backups.getByText('All user presets')).toBeVisible();
+  // P04 now holds another preset under another name; the stored read (no load) is what the dialog compares.
+  pedal.pedal.slots[3] = pedal.pedal.slots[10]!.slice();
+  pedal.pedal.names[3] = 'CHANGED';
+  await backups.getByText('Show the 50 presets').click();
+  await backups.getByRole('button', { name: 'Restore to P04' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Restore P04' });
+  await expect(dialog.getByRole('region', { name: 'What changes in P04' })).toBeVisible();
+  await expect(dialog.locator('.restore-names')).toContainText('“CHANGED” →');
+  expect(pedal.pedal.received.filter((r) => r.startsWith('select'))).toHaveLength(0);
+  await expect(dialog.getByRole('button', { name: 'Restore', exact: true })).toHaveClass(/btn-danger/);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('restoring all lists the slots that change and counts the ones that do not', async ({ page, pedal }) => {
+  test.setTimeout(120_000);
+  await connect(page, pedal);
+  await openDock(page, 'Backups');
+  const backups = page.getByRole('region', { name: 'Backups' });
+  await backups.getByRole('button', { name: 'Back up all presets' }).click();
+  await expect(backups.getByText('All user presets')).toBeVisible();
+  pedal.pedal.slots[3] = pedal.pedal.slots[10]!.slice();
+  pedal.pedal.names[3] = 'CHANGED';
+  await backups.getByText('All user presets').click();
+  await backups.getByRole('button', { name: 'Restore all' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Restore all 50 presets' });
+  const list = dialog.getByRole('region', { name: 'Slots that change' });
+  await expect(list.getByText('1 slots change, 49 stay as they are.')).toBeVisible({ timeout: 60_000 });
+  await expect(list.getByText(/P04 “CHANGED” →/)).toBeVisible();
+  await list.locator('summary').first().click();
+  await expect(list.locator('.changes li').first()).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+});
