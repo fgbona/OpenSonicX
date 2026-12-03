@@ -35,19 +35,20 @@ test('a delay with Sync on shows its tempo division and ms, follows the tempo, w
   const division = echo.getByRole('combobox', { name: 'Time, tempo division' });
   await expect(division).toBeVisible();
   await expect(echo.getByRole('slider', { name: 'Time' })).toHaveCount(0);
-  await expect(division.locator('option:checked')).toHaveText(`1/4 · ${mbSyncMs(4, bpm)} ms`);
+  await expect(division).toHaveText(`1/4 · ${mbSyncMs(4, bpm)} ms`);
   await settled(unit);
   expect(stored(unit, 1)).toBe(4);
   expect(stored(unit, 3)).toBe(1);
 
   // A tempo notice (04 00 05 01 + u32 BPM) changes the ms, not the Time value the unit holds.
   await fromUnit(page, replyFrames(wrapMbMessage(1, 0x10, [0x04, 0x00, 0x05, 0x01, 0x2c, 0x01, 0, 0]))[0] as Uint8Array);
-  await expect(division.locator('option:checked')).toHaveText('1/4 · 200 ms');
+  await expect(division).toHaveText('1/4 · 200 ms');
   expect(stored(unit, 1)).toBe(4);
 
   // Picking a division writes its index: 1/8D is index 8, 150 ms at 300 BPM.
-  await division.selectOption({ label: '1/8D · 150 ms' });
-  await expect(division.locator('option:checked')).toHaveText('1/8D · 150 ms');
+  await division.click();
+  await echo.getByRole('option', { name: '1/8D · 150 ms' }).click();
+  await expect(division).toHaveText('1/8D · 150 ms');
   await settled(unit);
   expect(stored(unit, 1)).toBe(8);
 

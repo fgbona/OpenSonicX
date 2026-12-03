@@ -306,13 +306,18 @@ test('a delay Sync shows the division the unit stores in Time, writes an index, 
   await dly.getByRole('switch', { name: 'Sync' }).click();
   // The unit stores 1/4 (index 4) in Time; the editor shows the division, not ms.
   const time = dly.getByRole('combobox', { name: 'Time' });
-  await expect(time).toHaveValue('4');
-  await expect(time.locator('option:checked')).toHaveText('1/4');
+  await expect(time).toHaveText('1/4');
   expect(unitTime()).toBe(4);
   // The menu alone shows the division: no separate value label above it.
-  await expect(dly.locator('.editor-toggle:has(select[aria-label="Time"]) .knob-value')).toHaveCount(0);
+  await expect(
+    dly
+      .locator('.editor-toggle')
+      .filter({ has: page.getByRole('combobox', { name: 'Time' }) })
+      .locator('.knob-value'),
+  ).toHaveCount(0);
   const writes = pedal.writes.length;
-  await time.selectOption({ label: '1/8' });
+  await time.click();
+  await dly.getByRole('option', { name: '1/8', exact: true }).click();
   await expect.poll(() => pedal.writes.length).toBe(writes + 1);
   const sent = parseFrame(fromHex(pedal.writes[writes]!)).payload;
   expect(new DataView(sent.buffer, sent.byteOffset).getFloat32(10, true)).toBe(7);
