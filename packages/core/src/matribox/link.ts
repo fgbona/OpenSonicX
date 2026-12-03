@@ -102,6 +102,11 @@ const SET_VOLUME = Uint8Array.of(0x03, 0x00, 0x05, 0x01);
  * the same queue with another notice, which lets the held echo out first (as the knob flush does).
  */
 const isDragWrite = (flag: number, cmd: number, data: Uint8Array) => flag === 1 && (cmd === 0x11 || (cmd === 0x10 && (startsWith(data, SET_PARAM) || startsWith(data, SET_VOLUME))));
+/**
+ * Times a read is asked again after a timeout. A read is pure, so asking again is safe; the unit has let
+ * one time out on connect while it streamed expression notices, then answered the same read at once.
+ */
+const READ_RETRIES = 1;
 /** Messages from the unit kept for a failed exchange's log. */
 const HEARD_KEPT = 10;
 const hexOf = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
@@ -178,7 +183,7 @@ export function matriboxLink(port: MidiPort, timeoutMs: number = MATRIBOX_TIMEOU
   };
   const listenIdle = () => port.listen(noticeHandler ? idle : null);
   /** Sends `frames` and resolves with the data of the first message `answer` takes. */
-  const exchange = async (frames: readonly Uint8Array[], answer: Answer, what: string, noAnswer: string, wait: number = timeoutMs): Promise<Uint8Array> => {
+  const exchange = async (frames: readonly Uint8Array[], answer: Answer, what: string, noAnswer: string, wait: number = timeoutMs, retries = 0): Promise<Uint8Array> => {
     return new Promise((resolve, reject) => {
       let pages: MbFrame[] = [];
       /** The unit's last messages, for the log of a failed exchange. */
@@ -191,11 +196,23 @@ export function matriboxLink(port: MidiPort, timeoutMs: number = MATRIBOX_TIMEOU
         if (error) reject(error);
         else resolve(data as Uint8Array);
       };
+      const log = (message: string) => `Matribox: ${message}\nsent: ${frames.map(hexOf).join(' | ')}\nheard (last ${HEARD_KEPT}, decompressed):\n${heard.join('\n') || '(nothing)'}`;
       const failed = (message: string) => {
-        console.error(`Matribox: ${message}\nsent: ${frames.map(hexOf).join(' | ')}\nheard (last ${HEARD_KEPT}, decompressed):\n${heard.join('\n') || '(nothing)'}`);
+        console.error(log(message));
         finish(new Error(message));
       };
-      const timer = setTimeout(() => failed(`Matribox II PRO did not ${noAnswer} (${what}) within ${wait} ms. Is it on, and is the official editor closed?`), wait);
+      let left = retries;
+      const timedOut = () => {
+        if (left-- > 0) {
+          console.warn(log(`no answer (${what}) within ${wait} ms, asking again`));
+          timer = setTimeout(timedOut, wait);
+          frames.forEach((frame) => port.send(frame));
+          return;
+        }
+        const asked = retries > 0 ? `, asked ${retries === 1 ? 'twice' : `${retries + 1} times`}` : '';
+        failed(`Matribox II PRO did not ${noAnswer} (${what}) within ${wait} ms${asked}. Is it on, and is the official editor closed?`);
+      };
+      let timer = setTimeout(timedOut, wait);
       const onMessage = (joined: Uint8Array) => {
         try {
           const m = unwrapMbMessage(joined);
@@ -241,7 +258,7 @@ export function matriboxLink(port: MidiPort, timeoutMs: number = MATRIBOX_TIMEOU
     const want = sentMessage([frame], type);
     const answer: Answer = { flag: want.flag, cmd: want.cmd, accepts: (data) => accepts(data, want.data), refuses: refuses && ((data) => refuses(data, want.data)) };
     const frames = type === MB_WRITE && isDragWrite(want.flag, want.cmd, want.data) ? [frame, mbReadPresetTempo()] : [frame];
-    return exchange(frames, answer, `flag ${want.flag}, cmd ${hex(want.cmd)}`, noAnswer);
+    return exchange(frames, answer, `flag ${want.flag}, cmd ${hex(want.cmd)}`, noAnswer, timeoutMs, type === MB_READ ? READ_RETRIES : 0);
   };
   return {
     read: (request) => own(request, MB_READ, startsWith, 'answer the read'),

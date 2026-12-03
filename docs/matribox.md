@@ -439,8 +439,9 @@ Pocket Master keeps its tools; the Matribox's start with `matribox_`, and nothin
 
 Each call opens the ports, sends only the official editor's read requests (`11` frames), collects
 and joins the reply pages, and closes. A reply is matched by its flag, cmd and the argument it
-repeats, so notifications the unit sends on its own (footswitches, knobs) are skipped; no answer in
-3 seconds is an error. Tests run against a simulated unit that answers with our captured replies.
+repeats, so notifications the unit sends on its own (footswitches, knobs) are skipped; a read with
+no answer in 3 seconds is asked once more (logged as a warning: on connect the unit once streamed
+expression notices, `08`/`09 00 05 01`, for 3 s before answering), and a second timeout is an error. Tests run against a simulated unit that answers with our captured replies.
 
 The write tools (every answer says to check the result with `matribox_get_preset` and by ear):
 
