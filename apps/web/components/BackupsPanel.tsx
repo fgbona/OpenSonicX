@@ -7,6 +7,7 @@ import { FlowBackups } from './FlowBackups';
 import { useI18n } from './I18n';
 import { ProgressBar } from './ProgressBar';
 import { PRESET_FILE_ACCEPT, isPrstFile, readPresetFile } from './PresetFiles';
+import { RestoreAllChanges, RestoreSingleChanges, type ReadSlot } from './RestoreChanges';
 import { PrstExportDialog, PrstImportDialog, type PrstBatch } from './PrstBatch';
 import { PrstFileError, readPrstEntries, type PrstEntry } from '@/lib/prstBatch';
 
@@ -26,6 +27,8 @@ interface Props {
   onRestore: (slot: SlotBackup) => Promise<boolean>;
   onBackupAll: () => Promise<boolean>;
   onRestoreAll: (file: BackupFile) => Promise<boolean>;
+  /** What a slot holds today (edit buffer for the loaded one, the stored-preset read otherwise); the restore dialogs compare it with the backup. */
+  readSlot?: ReadSlot;
   onDelete: (file: BackupFile) => void;
   /** The connected pedal of the Pocket Master family: a Smart Box .prst is refused on any other. */
   pedal?: 'pocket-master' | 'smart-box';
@@ -50,6 +53,7 @@ export function BackupsPanel({
   onRestore,
   onBackupAll,
   onRestoreAll,
+  readSlot,
   onDelete,
   pedal = 'pocket-master',
   prstBatch,
@@ -279,6 +283,7 @@ export function BackupsPanel({
             <div className="sheet-note">
               <p>{t('restoreAll.note')}</p>
             </div>
+            {readSlot && <RestoreAllChanges file={pendingAll} readSlot={readSlot} />}
             {error && (
               <p className="alert" role="alert">
                 {te(error)}
@@ -321,6 +326,7 @@ export function BackupsPanel({
               </p>
               <p>{t('restore.note', { slot: pending.label })}</p>
             </div>
+            {readSlot && <RestoreSingleChanges slot={pending} readSlot={readSlot} />}
             {error && (
               <p className="alert" role="alert">
                 {te(error)}

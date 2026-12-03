@@ -31,6 +31,7 @@ import {
   forPedal,
   pedalOfPort,
   presetLabel,
+  readStoredPreset,
   restoreAllFromBackup,
   restoreFromBackup,
   reorderPresets,
@@ -54,6 +55,7 @@ import { EMPTY_HISTORY, record, redo as redoStep, undo as undoStep, type History
 import { connectBluetooth } from './ble';
 import { en } from './messages';
 
+import type { SlotToday } from './restoreDiff';
 import { batchBackup, prstFileName, prstWriter } from './prstBatch';
 import { downloadBackup, downloadText, loadBackups, removeBackup, storeBackup } from './backupStore';
 
@@ -1189,6 +1191,24 @@ export function usePocketMaster() {
     [patch],
   );
 
+  /**
+   * What slot `index` holds today, for the restore dialogs (read-only): the loaded preset comes from the edit
+   * buffer (unsaved edits included, `edited` says so), any other slot from the stored-preset read (12 4F), no load.
+   * Null when the link cannot read it.
+   */
+  const readSlot = useCallback(
+    async (index: number): Promise<SlotToday | null> => {
+      const current = link.current;
+      if (!current) return null;
+      if (index === state.presetIndex && state.preset) {
+        return { name: state.names?.[index] ?? '', preset: state.preset, edited: safeModified(presetRef.current, restoreRef.current) || pedalModifiedRef.current === true };
+      }
+      const stored = await readStoredPreset(current, index);
+      return { name: stored.name, preset: stored.preset, edited: false };
+    },
+    [state.presetIndex, state.preset, state.names],
+  );
+
   const restore = useCallback((slot: SlotBackup) => runFlow(slot.index, (pedal, onProgress) => restoreFromBackup(pedal, slot, { onProgress, onBackup: keepBackup })), [runFlow, keepBackup]);
 
   /** Re-reads the edit buffer from the pedal and hands it over as a preset file. */
@@ -1293,6 +1313,7 @@ export function usePocketMaster() {
     copyPreset,
     backupAll,
     restoreAll,
+    readSlot,
     organize,
     setTuner,
     restore,

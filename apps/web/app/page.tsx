@@ -185,6 +185,7 @@ export default function EditorPage() {
         onRestore={pm.restore}
         onBackupAll={pm.backupAll}
         onRestoreAll={pm.restoreAll}
+        readSlot={pm.readSlot}
         pedal={pocketPedal}
         prstBatch={{ names: pm.names, onExport: pm.exportPrstSlots, onImport: pm.importPrstSlots }}
       />
