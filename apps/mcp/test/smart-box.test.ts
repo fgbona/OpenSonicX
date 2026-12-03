@@ -7,6 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { decodePreset } from '@pocket-master/core';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
+import { parseProtectedSlots } from '../src/protected-slots.ts';
 import { Session, type PedalIO } from '../src/session.ts';
 import { createServer } from '../src/tools.ts';
 
@@ -14,7 +15,7 @@ const GLOBALS = { masterVolume: 80, inputLevel: -3, fxRecLevel: 2, monitorLevel:
 const text = (r: unknown) => (r as { content: { text: string }[] }).content.map((c) => c.text).join('\n');
 
 /** The server over a simulated Smart Box (and no Pocket Master: its tools are never called here). */
-async function connected(options: ConstructorParameters<typeof FakePedal>[0] = {}) {
+async function connected(options: ConstructorParameters<typeof FakePedal>[0] = {}, protectedSlots: readonly number[] = []) {
   const fake = new FakePedal({ smartBox: true, ...options }, 8);
   const io: PedalIO = Object.assign(fake, {
     readSlotNames: async () => ({ irNames: null, profileNames: null }),
@@ -30,7 +31,7 @@ async function connected(options: ConstructorParameters<typeof FakePedal>[0] = {
   });
   const dir = mkdtempSync(join(tmpdir(), 'sb-tools-'));
   const folders = { backups: join(dir, 'b'), presets: join(dir, 'p'), irs: join(dir, 'i'), nams: join(dir, 'n') };
-  const smartBox = new Session(() => ({ io, close: () => undefined }), folders);
+  const smartBox = new Session(() => ({ io, close: () => undefined }), folders, { protectedSlots });
   const pocket = new Session(() => Promise.reject(new Error('no Pocket Master here')), folders);
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test', version: '0' });
@@ -120,8 +121,15 @@ test('smart_box_set_controls puts blocks on a footswitch, at most three, and tak
   assert.doesNotMatch(text(off), /FS1 toggles [^\n]*DRV/);
 });
 
-test('smart_box_save_preset refuses P01..P04, saves a scratch slot, and never sends a forbidden frame', async () => {
+test('smart_box_save_preset saves P02 when no slot is protected', async () => {
   const { client, fake } = await connected();
+  const r = await client.callTool({ name: 'smart_box_save_preset', arguments: { slot: 'P02', name: 'OPEN', confirm: 'P02' } });
+  assert.ok(!r.isError, text(r));
+  assert.equal(fake.names[1], 'OPEN');
+});
+
+test('with OPENSONICX_PROTECTED_SLOTS=P01-P04 smart_box_save_preset refuses P01..P04, saves a scratch slot, and never sends a forbidden frame', async () => {
+  const { client, fake } = await connected({}, parseProtectedSlots('P01-P04'));
   for (const slot of ['P01', 'P02', 'P03', 'P04']) {
     const before = fake.received.length;
     const r = await client.callTool({ name: 'smart_box_save_preset', arguments: { slot, name: 'NOPE', confirm: slot } });
@@ -136,10 +144,22 @@ test('smart_box_save_preset refuses P01..P04, saves a scratch slot, and never se
   assert.ok(fake.received.includes('save 32 SCRATCH'));
 });
 
-test('the Pocket Master tools refuse P01..P04 too', async () => {
-  const session = new Session(() => Promise.reject(new Error('no pedal')), { backups: '', presets: '', irs: '', nams: '' });
+test('the Pocket Master tools refuse the protected slots only when configured', async () => {
+  const folders = { backups: '', presets: '', irs: '', nams: '' };
+  const session = new Session(() => Promise.reject(new Error('no pedal')), folders, { protectedSlots: parseProtectedSlots('P01-P04') });
   for (const slot of ['P01', 'P04']) {
     await assert.rejects(session.save({ slot, name: 'NOPE', confirm: slot }), /protected/);
     await assert.rejects(session.copy({ source: 'P20', destination: slot, confirm: slot }), /protected/);
   }
+  // Unprotected: the guard does not fire (the call then fails on the missing pedal instead).
+  const open = new Session(() => Promise.reject(new Error('no pedal')), folders);
+  await assert.rejects(open.save({ slot: 'P02', name: 'OK', confirm: 'P02' }), /no pedal/);
+});
+
+test('parseProtectedSlots reads ranges and lists, and rejects bad values', () => {
+  assert.deepEqual(parseProtectedSlots(undefined), []);
+  assert.deepEqual(parseProtectedSlots(' '), []);
+  assert.deepEqual(parseProtectedSlots('P01-P04'), [0, 1, 2, 3]);
+  assert.deepEqual(parseProtectedSlots('p05, P01,P02'), [0, 1, 4]);
+  for (const bad of ['P00', 'P51', 'F01', 'P04-P01', 'abc', 'P01-P02-P03', 'P01,,P02']) assert.throws(() => parseProtectedSlots(bad), /OPENSONICX_PROTECTED_SLOTS/, bad);
 });
