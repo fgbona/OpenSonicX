@@ -15,16 +15,16 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
   com cadeia de sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM,
   controles e backups ([docs/matribox.md](docs/matribox.md), em inglês).
 - **Sonicake Pocket Master**: editor completo, por USB MIDI ou Bluetooth.
-- **Em breve:** Sonicake Smart Box, Matribox e Matribox II. A Smart Box está em testes,
-  experimental: o editor lê a pedaleira e envia edições ao vivo, ordem da cadeia, volume, carga de
+- **Sonicake Smart Box**: o editor lê a pedaleira e envia edições ao vivo, ordem da cadeia, volume, carga de
   presets, salvar, renomear, copiar, Organizar, importar e exportar (`.json` e `.prst` do SonicLink),
   BPM, blocos dos footswitches (até 3 por footswitch), ajustes globais, EXP/FS e afinador, cada um
   conferido por leitura quando a pedaleira permite; acompanha mudanças de ordem da cadeia e dos
   blocos dos footswitches feitas na pedaleira; slots de IR e captura funcionam (confirmado na
   pedaleira), o bloco AMP troca para o modo captura, capturas e IRs do TONE3000 são instalados pelos
   mesmos envios de slot, e o assistente de tom (aba IA e ferramentas MCP `smart_box_`, sobre os
-  modelos da própria Smart Box) monta um tom nela
-  ([docs/smart-box.md](docs/smart-box.md), em inglês). A Matribox e a Matribox II estão planejadas.
+  modelos da própria Smart Box) monta um tom nela. Apagar um slot de IR ou captura e restaurar a
+  fábrica pedem que se digite antes o rótulo do slot ou RESET ([docs/smart-box.md](docs/smart-box.md), em inglês).
+- **Em breve:** Sonicake Matribox e Matribox II.
 
 Sem driver e sem botão Conectar: abra a página no Chrome, Edge ou Opera e ligue a pedaleira; o
 editor reconhece qual pedaleira é e carrega os presets dela.

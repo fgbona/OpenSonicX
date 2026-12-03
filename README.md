@@ -15,14 +15,14 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
   knobs, 240 presets, a tone assistant, your own NAM clones, controls and backups
   ([docs/matribox.md](docs/matribox.md)).
 - **Sonicake Pocket Master**: full editor over USB MIDI or Bluetooth.
-- **Coming soon:** Sonicake Smart Box, Matribox and Matribox II. The Smart Box is in testing,
-  experimental: the editor reads it and sends live edits, chain order, volume, preset loads, save,
+- **Sonicake Smart Box**: the editor reads it and sends live edits, chain order, volume, preset loads, save,
   rename, copy, Organize, import and export (`.json` and SonicLink `.prst`), BPM, footswitch blocks (up to 3 per footswitch), global settings,
   EXP/FS and the tuner, each read back where the unit allows, and it follows chain reorders and footswitch block toggles made on the unit; IR and capture uploads and renames work
   (confirmed on the unit), the AMP block switches to capture mode, TONE3000 captures and IRs install
   through the same slot uploads, and the tone assistant (the AI tab and the `smart_box_` MCP tools,
-  over the Smart Box's own models) builds a tone on it
-  ([docs/smart-box.md](docs/smart-box.md)). The Matribox and Matribox II are planned.
+  over the Smart Box's own models) builds a tone on it. Deleting an IR or capture slot and the factory
+  reset need the slot's label or RESET typed first ([docs/smart-box.md](docs/smart-box.md)).
+- **Coming soon:** Sonicake Matribox and Matribox II.
 
 No driver and no Connect button: open the page in Chrome, Edge or Opera and plug the pedal in;
 the editor recognises which pedal it is and loads its presets.

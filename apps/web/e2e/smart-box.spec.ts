@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import {
   applyEdit,
   buildFrame,
+  chunkFrames,
+  irClearBlob,
+  profileClearBlob,
   selectModel,
   setParam,
   setAmpMode,
@@ -29,11 +32,9 @@ import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { expect, loadedPreset, openDock, test } from './fixtures.ts';
 import type { SysexPedal } from './sysex-pedal.ts';
 
-/** A Smart Box plugged in (firmware V1.0.6 shape): live edits, chain, volume, BPM, footswitches, settings, EXP/FS, tuner, loads, save, copy, Organize, import; the rest blocked. */
+/** A Smart Box plugged in (firmware V1.0.6 shape): every write on its allowlist, plus the slot delete and factory reset behind their typed confirmation. */
 test.use({ plugged: ['Smart Box'] });
 
-const BLOCKED =
-  'Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches, settings, EXP/FS, tuner, Organize, import, loading or renaming IR and capture slots and TONE3000 installs enabled for testing; deleting a slot, factory reset and the rest still blocked.';
 const EDIT_BUFFER = 0x41;
 const NAMES = 0x40;
 const STORED = 0x4f;
@@ -65,10 +66,11 @@ async function open(page: Page, pedal: SysexPedal) {
   await expect(loadedPreset(page, pedal)).toBeVisible();
 }
 
-test('a Smart Box is found by its port name; the notice says what is enabled and what is still blocked', async ({ page, pedal }) => {
+test('a Smart Box is found by its port name, with no test-phase notice', async ({ page, pedal }) => {
   await open(page, pedal);
   await expect(page.locator('.brand-pedal')).toContainText('Smart Box');
-  await expect(page.getByRole('status').filter({ hasText: BLOCKED }).first()).toBeVisible();
+  await expect(page.getByText(/enabled for testing|still blocked|test version/)).toHaveCount(0);
+  await expect(page.locator('main p.notice')).toHaveCount(0);
   await expect(page.getByText(/the editor was tested on/)).toHaveCount(0);
   expect(pedal.writes).toEqual([]);
 });
@@ -431,12 +433,10 @@ test('a footswitch holds at most three blocks: the fourth toggle is disabled and
   expect(onUnit(pedal).footswitch?.fs1).toBe((1 << 2) | (1 << 3) | (1 << 7));
 });
 
-test('Global options: a setting is written and read back, a setting the unit kept is named, and there is no factory reset', async ({ page, pedal }) => {
+test('Global options: a setting is written and read back, and a setting the unit kept is named', async ({ page, pedal }) => {
   await open(page, pedal);
   await openSettings(page);
   const region = settings(page);
-  await expect(region.getByText('Factory reset')).toHaveCount(0);
-  await expect(region.getByRole('button', { name: /reset/i })).toHaveCount(0);
   const master = region.getByRole('slider', { name: 'Master' });
   await expect(master).toHaveAttribute('aria-valuenow', '60');
   const reads = pedal.reads.length;
@@ -458,6 +458,26 @@ test('Global options: a setting is written and read back, a setting the unit kep
   await expect(page.locator('p.alert').first()).toContainText('Smart Box: not applied: Master.');
   await expect(master).toHaveAttribute('aria-valuenow', '61'); // the dialog read the unit again
   expect(pedal.writes.filter((w) => hex(factoryReset()) === w)).toEqual([]);
+});
+
+test('Global options: the factory reset needs RESET typed, then sends exactly the 11 3F frame, once', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openSettings(page);
+  const region = settings(page);
+  await region.getByRole('button', { name: 'Factory reset' }).click();
+  await expect(region.getByText('Smart Box: do this over USB, not Bluetooth.', { exact: false })).toBeVisible();
+  const confirm = region.getByRole('button', { name: 'Reset the pedal' });
+  const word = region.getByRole('textbox', { name: 'Type RESET to confirm' });
+  await expect(confirm).toBeDisabled();
+  await word.fill('reset');
+  await expect(confirm).toBeDisabled();
+  await word.fill('RESE');
+  await expect(confirm).toBeDisabled();
+  expect(pedal.writes).toEqual([]);
+  await word.fill('RESET');
+  await confirm.click();
+  await expect.poll(() => pedal.writes.length).toBe(1);
+  expect(pedal.writes).toEqual(['F0 04 0B 00 01 00 00 00 02 01 01 03 0F F7']);
 });
 
 test('Global options: USB recording and re-amp are written as settings 11 11, each read back', async ({ page, pedal }) => {
@@ -849,15 +869,43 @@ test('a WAV goes into a user IR slot: an occupied slot needs the confirmation, a
   await expect(slots.getByText('Test Cab')).toBeVisible();
 });
 
-test('a capture slot and an IR slot are renamed and read back; Delete is never offered on the Smart Box', async ({ page, pedal }) => {
+test('an IR slot and a capture slot are deleted only after their label is typed, each with exactly one 11 23 / 11 27 frame, and read back', async ({ page, pedal }) => {
   await open(page, pedal);
   await openDock(page, 'Clones & IRs');
   const slots = page.getByRole('region', { name: 'Pedal slots' });
-  for (const name of ['Randall SA', 'Marshal 80', 'Brutal Pri']) {
-    const del = slots.locator('li', { hasText: name }).getByRole('button', { name: 'Delete' });
-    await expect(del).toBeDisabled();
-    await expect(del).toHaveAttribute('title', /deleting an IR or capture slot is never sent/);
-  }
+  await slots.locator('li', { hasText: 'Brutal Pri' }).getByRole('button', { name: 'Delete' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete “Brutal Pri”?' });
+  const submit = dialog.getByRole('button', { name: 'Delete' });
+  const word = dialog.getByRole('textbox', { name: 'Type IR2 to confirm' });
+  await expect(submit).toBeDisabled();
+  await word.fill('IR1'); // another slot's label
+  await expect(submit).toBeDisabled();
+  await word.fill('ir2');
+  await expect(submit).toBeDisabled();
+  expect(commands(pedal)).toEqual([]);
+  await word.fill('IR2');
+  await submit.click();
+  await expect(dialog).toBeHidden();
+  await expect(slots.getByText('Brutal Pri')).toBeHidden();
+  expect(pedal.irNames[1]).toBe('');
+  // The only write is the one clear packet; the session and the names around it are reads.
+  expect(commands(pedal)).toEqual(['11 23']);
+  expect(pedal.writes).toEqual([toHex(chunkFrames(irClearBlob(1))[0]!)]);
+  await slots.locator('li', { hasText: 'Randall SA' }).getByRole('button', { name: 'Delete' }).click();
+  const second = page.getByRole('dialog', { name: 'Delete “Randall SA”?' });
+  await second.getByRole('textbox', { name: 'Type PROFILE1 to confirm' }).fill('PROFILE1');
+  await second.getByRole('button', { name: 'Delete' }).click();
+  await expect(second).toBeHidden();
+  expect(pedal.profileNames[0]).toBe('');
+  expect(commands(pedal)).toEqual(['11 23', '11 27']);
+  expect(pedal.writes).toEqual([toHex(chunkFrames(irClearBlob(1))[0]!), toHex(chunkFrames(profileClearBlob(0))[0]!)]);
+  expect(pedal.writes).not.toContain(hex(factoryReset()));
+});
+
+test('a capture slot and an IR slot are renamed and read back', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await openDock(page, 'Clones & IRs');
+  const slots = page.getByRole('region', { name: 'Pedal slots' });
   await slots.locator('li', { hasText: 'Randall SA' }).getByRole('button', { name: 'Rename' }).click();
   const dialog = page.getByRole('dialog', { name: 'Rename the slot' });
   await dialog.getByLabel('Name on the pedal').fill('Randall Lead');
@@ -870,7 +918,7 @@ test('a capture slot and an IR slot are renamed and read back; Delete is never o
   await expect(slots.getByText('Brutal 2')).toBeVisible();
   expect(pedal.uploads).toEqual(['11 26 0 Randall Lead', '11 22 1 Brutal 2']);
   expect([pedal.profileNames[0], pedal.irNames[1]]).toEqual(['Randall Lead', 'Brutal 2']);
-  expect(commands(pedal)).toEqual([]); // no 11 23, 11 27 or 11 3F: no single-packet set at all
+  expect(commands(pedal)).toEqual([]); // a rename is an upload: no single-packet set at all
 });
 
 test('capture mode: the unit switches the AMP, the picker names the capture and the switch is sent both ways', async ({ page, pedal }) => {

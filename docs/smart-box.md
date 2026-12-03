@@ -1,18 +1,21 @@
 # Sonicake Smart Box (QME-20): live edits, storing presets, settings and IR / capture slots, with readback
 
-Status: **experimental** (2.0 phase "IR and capture slots", after "settings", "read-only support", "live edits with
-readback" and "storing presets"). The web editor opens a Smart Box, reads it, follows it, and sends it only the
-writes below, each read back from the unit, through the same frames and flows the Pocket Master
-editor uses. Everything else stays refused. The plan and the desk research that came before the
+Status: **supported** (2.0.0, after the phases "read-only support", "live edits with readback", "storing
+presets", "settings" and "IR and capture slots"). The web editor opens a Smart Box, reads it, follows it, and
+sends it only the writes below, each read back from the unit, through the same frames and flows the
+Pocket Master editor uses. The two destructive commands (slot clear, factory reset) go out only through
+their dedicated link methods after a typed confirmation. Everything else stays refused. The plan and the desk research that came before the
 unit are in [smart-box-2.0.md](smart-box-2.0.md).
 
 ## What is allowed and what is refused
 
 | Allowed (each read back) | Refused, disabled in place with the reason |
 |---|---|
-| User IR upload `11 21` and rename `11 22`, capture upload `11 25` and rename `11 26`, slots 1..5; names read back (below) | Deleting a slot: IR clear `11 23`, capture clear `11 27` (never; Delete is disabled with the reason) |
-| A knob on the edit buffer: `11 48` module 0..9, alg 0..7, f32 (module 9: the knobs of a capture) | IR clear `11 23`, capture clear `11 27`, any firmware or bootloader message (never) |
-| Block on/off: `11 49` module 0..8, 0/1; amp-mode switch: `11 49` module 9, 0 (normal) / 1 (capture mode) | Factory reset (`11 3F`, never) |
+| User IR upload `11 21` and rename `11 22`, capture upload `11 25` and rename `11 26`, slots 1..5; names read back (below) | Any firmware or bootloader message (never) |
+| Deleting a slot: IR clear `11 23`, capture clear `11 27`, slots 1..5, only through `link.clearSlot` (`clearUserIr` / `clearUserProfile`) after typing the slot's label (`IR2`, `PROFILE1`); names read back | The clears on any other path (`edit`, `presetOperation`, `upload`) |
+| A knob on the edit buffer: `11 48` module 0..9, alg 0..7, f32 (module 9: the knobs of a capture) | |
+| Block on/off: `11 49` module 0..8, 0/1; amp-mode switch: `11 49` module 9, 0 (normal) / 1 (capture mode) | |
+| Factory reset `11 3F`, only through `link.factoryReset` after typing `RESET` in Global options (as on the Pocket Master) | The reset on any other path |
 | Model swap within a module: `11 47` module, module, code, the code a model of that block in the Smart Box catalog; module 9: the code of a capture (the AMP picker lists the occupied capture slots by name) | Battery-only and unidentified globals records |
 | Chain order (drag and arrows): `11 44` nine modules + `09`, DRV-AMP-IR-EQ together | |
 | Preset volume: `11 42 01 20 01 00` v, v 0..100 | |
@@ -24,16 +27,12 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Undo / Redo / Revert (live edits and a `11 43`) | |
 | Preset BPM: `11 42 02 20 01 00 lo hi`, 40..260; read back from the edit buffer's record `0x2002` | |
 | Global settings: `11 11 a0 a1 00 00 int32` for master 0..100, input / FX rec / monitor / BT rec -20..20, USB recording 0/1, re-amp 0/1, ECO 0/1, boot protection 0/1, EXP/FS type 0..2, backlight 0..10; read back from `12 10` | Battery-only (`06 02`) and every unidentified globals record (`02 01`, `01 02`, `03 04`, `08 04`, `09 04`, the firmware record) |
-| EXP/FS targets: `11 17 01 v` (0..7), `11 16 00|02|04 v` (0..17); sent, **not** read back (not in `12 10`) | Factory reset (`11 3F`, never; the dialog has no reset button and no typed word for this pedal) |
+| EXP/FS targets: `11 17 01 v` (0..7), `11 16 00|02|04 v` (0..17); sent, **not** read back (not in `12 10`) | |
 | Footswitch per block: `11 4D switch module on`, switch 0/1, module 0..8, on 0/1; read back from the edit buffer's group `0x0003` | Footswitch for module 9 (amp mode) |
 | Tuner: the Control Change `B0 3A 7F` / `B0 3A 00`; not read back (the unit does not report it) | Any other Control Change |
 
-The editor shows the notice "Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia,
-volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar, carregar ou renomear slots
-de IR e captura e instalar do TONE3000 liberados para teste; apagar slot, restaurar fábrica e o resto
-ainda bloqueados." (EN "Smart Box: live edits, save, rename, copy, chain order, volume, BPM, footswitches,
-settings, EXP/FS, tuner, Organize, import, loading or renaming IR and capture slots and TONE3000 installs
-enabled for testing; deleting a slot, factory reset and the rest still blocked.").
+No test-phase notice is shown any more (2.0.0). A write refused by the allowlist reads "Smart Box: the
+editor never sends this write to this pedal. Nothing was sent to the pedal."
 
 TONE3000 installs use the Pocket Master's flow (search, pick a model, pick the slot and name, "Replace"
 confirmation over an occupied slot) and add no write: the downloaded WAV or converted `.nam` goes out
@@ -212,7 +211,8 @@ The MCP server drives the Smart Box with the `smart_box_` tools (`get_preset`, `
 Pocket Master's session over the Smart Box's ports and profile, so the same catalog and the same link
 allowlist apply; `smart_box_edit_preset` reads the edit buffer back and names an edit the unit did not
 take, and `smart_box_save_preset` needs the slot label as `confirm` and backs the slot up first and refuses the slots listed in `OPENSONICX_PROTECTED_SLOTS` (none by default; the Pocket Master tools honour the same list). To keep your own tones safe, set it when adding the server, for example `claude mcp add opensonicx -e OPENSONICX_PROTECTED_SLOTS=P01-P04 -- npx -y sonicake-opensonicx-mcp`; the value is a range (`P01-P04`) or a list (`P01,P02,P05`), and an invalid value stops the server at startup. Slot uploads and
-renames, settings, the EXP/FS jack and file import are web-editor only. The Pocket Master tools match
+renames, slot deletes, settings, the EXP/FS jack, the factory reset and file import are web-editor only (the
+MCP has no factory reset for either pedal). The Pocket Master tools match
 only "Pocket Master" ports and never open the Smart Box.
 
 ## Protocol facts confirmed on the unit (firmware V1.0.6)
@@ -299,15 +299,15 @@ A decoded preset carries `pedal: 'smart-box'`, so its models and parameters reso
 catalog everywhere (notices, edits, conversion). Preset files carry it too (`"pedal": "smart-box"`);
 the Pocket Master editor refuses such a file as its own and offers the conversion instead.
 
-## Never sent (refused by both allowlists; the tests assert `11 3F`, `11 23` and `11 27` by frame and as upload blobs, every slot)
+## Refused by both allowlists (the tests assert `11 3F`, `11 23` and `11 27` by frame and as upload blobs, every slot, and sweep every other command id)
 
-| Command | Why |
-|---|---|
-| Factory reset `11 3F` (`F0 04 0B 00 01 00 00 00 02 01 01 03 0F F7`) | wipes every preset and setting, the unit reboots. Owner's experience: a factory reset over Bluetooth hung the unit |
-| User IR clear `11 23` | latching on the Pocket Master: the unit stops committing IR writes until a power cycle |
-| Capture clear `11 27` | same mechanism, assume it latches |
-| Firmware update / bootloader | the official app's native library (`deviceStartBoot`, `deviceStartUpdate`); could brick the unit |
-| Battery-only `11 11 06 02` and the unidentified globals records | meaning not confirmed on the Smart Box |
+| Command | How it leaves the link, if at all | Why |
+|---|---|---|
+| Factory reset `11 3F` (`F0 04 0B 00 01 00 00 00 02 01 01 03 0F F7`) | only `link.factoryReset`, after `RESET` is typed; never from the MCP | wipes every preset and setting, the unit reboots. Owner's experience: a factory reset over Bluetooth hung the unit (use USB) |
+| User IR clear `11 23` (6-byte blob `11 23 slot 00 10 0A`, one packet) | only `link.clearSlot`, after the slot label is typed | empties the slot. SonicMaster saw the Pocket Master then refuse IR writes until a power cycle; the owner's Pocket Master did not. Unconfirmed on the Smart Box |
+| Capture clear `11 27` (6-byte blob `11 27 slot 00 00 0F`, one packet) | only `link.clearSlot`, after the slot label is typed | same mechanism; unconfirmed on the Smart Box |
+| Firmware update / bootloader | never | the official app's native library (`deviceStartBoot`, `deviceStartUpdate`); could brick the unit |
+| Battery-only `11 11 06 02` and the unidentified globals records | never | meaning not confirmed on the Smart Box |
 
 Owner's experience (2026-12-01): importing a Pocket Master preset into the Smart Box with the
 official app froze the unit; the factory reset over Bluetooth hung; the physical reset button

@@ -13,7 +13,7 @@ import { MessageType } from './queries.ts';
 import { BPM_RANGE, encodeName, NAME_LENGTH, PresetCommand } from './slots.ts';
 
 /** Why the link refuses a write to a Smart Box that is not on its allowlist (SMART_BOX_WRITES). */
-export const SMART_BOX_WRITE_REFUSED = 'Smart Box: this write is still blocked in this test version. Nothing was sent to the pedal.';
+export const SMART_BOX_WRITE_REFUSED = 'Smart Box: the editor never sends this write to this pedal. Nothing was sent to the pedal.';
 
 /** 10 name bytes exactly as encodeName writes them: 1..10 printable ASCII, no outer spaces, zero padded. */
 function isStoredName(bytes: Uint8Array): boolean {
@@ -54,12 +54,20 @@ const isTunerMessage = (b: Uint8Array) => b.length === 3 && b[0] === TUNER_CC[0]
 const SAVE_PAYLOAD = 2 + 4 + NAME_LENGTH + 3;
 
 /**
- * The Smart Box's allowlist (2.0 phases "live edits with readback", "storing presets" and
- * "settings"): the only set commands it may receive, each as the Pocket Master editor builds it, and
- * the tuner's Control Change. Anything not listed (the chunked slot uploads and renames go through
- * SMART_BOX_UPLOADS; the clears 11 23 / 11 27 never), factory reset 11 3F, any other Control Change or message) is refused.
- * Payload lengths are exact and every value is range-checked, so a malformed frame of an allowed
- * type is refused too; factory slots F01..F50 are never a save or copy destination.
+ * The Smart Box's allowlist (2.0.0, final): the only set commands the generic write paths (edit,
+ * presetOperation) may send it, each exactly as the Pocket Master editor builds it, plus the tuner's
+ * Control Change. Payload lengths are exact and every value is range-checked, so a malformed frame of
+ * an allowed type is refused too; factory slots F01..F50 are never a save or copy destination.
+ *
+ * Deliberately absent:
+ * - Factory reset 11 3F and the slot clears 11 23 / 11 27: destructive, so they leave the link only
+ *   through its dedicated methods (factoryReset, clearSlot), which the editor calls after a typed
+ *   confirmation ("RESET", the slot's label). Never through edit, presetOperation or upload.
+ * - Firmware update and bootloader messages: they can brick the unit; no path sends them, ever.
+ * - Battery-only (11 11 06 02) and the unidentified globals records: their meaning on the Smart Box
+ *   is not confirmed (isSmartBoxGlobalWrite).
+ * - Any other Control Change or message, and the footswitch for module 9 (the amp-mode switch).
+ * Slot uploads and renames (11 21 / 11 22 / 11 25 / 11 26) are chunked and checked by SMART_BOX_UPLOADS.
  */
 const SMART_BOX_WRITES: Readonly<Record<number, (payload: Uint8Array, view: DataView) => boolean>> = {
   // 11 48 module, alg, f32: a parameter of a block's model; module 9 holds the knobs of a capture.
@@ -133,8 +141,8 @@ const DATA_AT = NAME_AT + 64;
  * The Smart Box's upload-path allowlist (2.0 phase "IR and capture slots"): the four slot writes as
  * irUploadBlob, irRenameBlob, profileUploadBlob and profileRenameBlob build them (SonicMaster's
  * ir_upload_frame / clo_upload_frame), exact length, every fixed header byte, slot 0..4, name and
- * data checked. The clears 11 23 / 11 27 (they latch the unit's flash writes), the factory reset
- * 11 3F and every other command are absent, so they are refused.
+ * data checked. The clears 11 23 / 11 27 and the factory reset 11 3F are absent: they go only
+ * through the link's clearSlot / factoryReset. Every other command is refused.
  */
 const SMART_BOX_UPLOADS: Readonly<Record<number, { readonly domain: UploadDomain; readonly ok: (b: Uint8Array) => boolean }>> = {
   // 11 21 00 00 00 00 slot 00 10 0A name[64] int24[512]: a user IR.

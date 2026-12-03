@@ -67,10 +67,13 @@ export const siteEn = {
   'site.pedals.pm.status': 'Stable',
   'site.pedals.pm.text': 'Full editor over USB MIDI or Bluetooth. Reading, live editing and saving are checked on a real pedal, on a computer and on an Android tablet. Tested with firmware V1.3.3.',
   'site.pedals.pm.alt': 'The Pocket Master in the workstation editor',
+  'site.pedals.sb.name': 'Sonicake Smart Box',
+  'site.pedals.sb.status': 'Supported',
+  'site.pedals.sb.text':
+    'The same editor as the Pocket Master, with the Smart Box’s own models: live edits, presets (.json and SonicLink .prst), footswitches, settings, IR and captures, TONE3000 and the tone assistant, each write read back from the unit. Tested with firmware V1.0.6.',
   'site.pedals.soon.status': 'Coming soon',
-  'site.pedals.soon.name': 'Sonicake Smart Box, Matribox and Matribox II',
-  'site.pedals.soon.text':
-    'The Smart Box is in testing and experimental: live edits, presets (.json and SonicLink .prst), IR and captures, TONE3000 and the tone assistant. The Matribox and Matribox II are planned.',
+  'site.pedals.soon.name': 'Sonicake Matribox and Matribox II',
+  'site.pedals.soon.text': 'Planned.',
   'site.pedals.browsers':
     'Chrome, Edge and Opera on a computer over USB; Bluetooth in Chrome and Edge. Not supported: Safari and every browser on iPhone and iPad (no Web MIDI there). The desktop app covers macOS, Windows and Linux without a browser.',
   'site.privacy.title': 'Your keys stay with you',
@@ -169,10 +172,13 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.pedals.pm.text':
     'Editor completo, por USB MIDI ou Bluetooth. Leitura, edição ao vivo e salvar foram conferidos numa pedaleira real, no computador e num tablet Android. Testado com o firmware V1.3.3.',
   'site.pedals.pm.alt': 'A Pocket Master no editor estilo estação de trabalho',
+  'site.pedals.sb.name': 'Sonicake Smart Box',
+  'site.pedals.sb.status': 'Suportada',
+  'site.pedals.sb.text':
+    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (.json e .prst do SonicLink), footswitches, ajustes, IR e capturas, TONE3000 e o assistente de tom, cada gravação conferida por leitura na unidade. Testado com o firmware V1.0.6.',
   'site.pedals.soon.status': 'Em breve',
-  'site.pedals.soon.name': 'Sonicake Smart Box, Matribox e Matribox II',
-  'site.pedals.soon.text':
-    'A Smart Box está em testes, experimental: edições ao vivo, presets (.json e .prst do SonicLink), IR e capturas, TONE3000 e o assistente de tom. A Matribox e a Matribox II estão planejadas.',
+  'site.pedals.soon.name': 'Sonicake Matribox e Matribox II',
+  'site.pedals.soon.text': 'Planejadas.',
   'site.pedals.browsers':
     'Chrome, Edge e Opera no computador, por USB; Bluetooth no Chrome e no Edge. Sem suporte: Safari e todos os navegadores no iPhone e no iPad (não têm Web MIDI). O app desktop cobre macOS, Windows e Linux sem navegador.',
   'site.privacy.title': 'Suas chaves ficam com você',

@@ -66,9 +66,6 @@ const SETTLE_MS = 250;
 /** A Smart Box edit is read back once the editor has been quiet this long (a knob drag sends many). */
 const VERIFY_MS = 400;
 
-/** Why the Smart Box's remaining writes (slot deletes, factory reset, the assistant) are disabled (messages.ts smartBox.readOnly). */
-export const SMART_BOX_PARTIAL = en['smartBox.readOnly'];
-
 /** One pending Smart Box read-back check per thing an edit sets; a later edit of it replaces the earlier. */
 const checkKey = (e: Edit) =>
   e.kind === 'param' ? `param:${e.module}:${e.alg}` : e.kind === 'on' || e.kind === 'model' ? `${e.kind}:${e.module}` : e.kind === 'footswitch' ? `footswitch:${e.footswitch}:${e.module}` : e.kind;
@@ -1291,12 +1288,6 @@ export function usePocketMaster() {
   stateRef.current = state;
   return {
     ...state,
-    /**
-     * Why the connected pedal's writes other than the preset ones (live edits, chain, volume, load,
-     * save, rename, copy, Organize, import) are disabled (the Smart Box in this test version); null
-     * when every write is enabled.
-     */
-    readOnly: state.pedal === 'smart-box' ? SMART_BOX_PARTIAL : null,
     assistantBase,
     modified,
     enable,
