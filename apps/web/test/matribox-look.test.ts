@@ -62,6 +62,31 @@ test('a parameter is a switch (0..1), a small selector (a few whole steps) or a 
   assert.equal(mbControl({ min: 0, max: 1, step: 0.01 }), 'knob');
   assert.equal(mbControl({ min: -80, max: 0, step: 1 }), 'knob');
   assert.equal(mbControl({ min: 0, max: 3, step: 0 }), 'knob');
+  // A named list is a menu, even a two-step one (Cool/Hot) or a long one (a key's twelve notes); On/Off stays a switch.
+  assert.equal(mbControl({ min: 0, max: 1, step: 1 }, ['Cool', 'Hot']), 'select');
+  assert.equal(
+    mbControl(
+      { min: 0, max: 11, step: 1 },
+      Array.from({ length: 12 }, (_, i) => String(i)),
+    ),
+    'select',
+  );
+  assert.equal(mbControl({ min: 0, max: 1, step: 1 }, ['Off', 'On']), 'switch');
   assert.deepEqual(mbSteps({ min: 0, max: 3, step: 1 }), [0, 1, 2, 3]);
   assert.deepEqual(mbSteps({ min: 1, max: 2, step: 0.5 }), [1, 1.5, 2]);
+});
+
+test('every Matribox list parameter (named steps that are not On/Off) is drawn as a menu, never a switch or knob', async () => {
+  const { MB_CATALOG } = await import('@pocket-master/core');
+  let lists = 0;
+  for (const mod of MB_CATALOG.modules)
+    for (const model of mod.models)
+      for (const p of model.params) {
+        const named = p.options && p.options.length > 1 && !(p.options.length === 2 && p.options[0] === 'Off' && p.options[1] === 'On');
+        if (named && Number.isInteger((p.max - p.min) / p.step) && p.options!.length === (p.max - p.min) / p.step + 1) {
+          lists++;
+          assert.equal(mbControl(p, p.options), 'select', `${mod.name} ${model.name} ${p.name}`);
+        }
+      }
+  assert.ok(lists >= 15);
 });

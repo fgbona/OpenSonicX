@@ -2,6 +2,7 @@
 
 import { MB_SYNC_DIVISIONS, mbFormatValue, mbSyncIndex, type MbParam, type MbResolvedParam } from '@pocket-master/core';
 import { mbControl, mbSteps } from '@/lib/matriboxLook';
+import { ParamSelect } from './ParamSelect';
 import { Knob } from './Knob';
 import { useI18n } from './I18n';
 import { DirtyMark } from './workstation/DirtyMark';
@@ -30,7 +31,7 @@ export function MatriboxParam({ param, spec, disabled, dirty = false, sync, onCh
   const range = { min: param.min, max: param.max, step: spec?.step ?? 1 };
   // A value the unit never set reads as not a number: shown as the minimum.
   const value = Number.isFinite(param.value) ? param.value : param.min;
-  const kind = mbControl(range);
+  const kind = mbControl(range, spec?.options);
 
   if (sync) {
     const index = mbSyncIndex(value);
@@ -39,13 +40,13 @@ export function MatriboxParam({ param, spec, disabled, dirty = false, sync, onCh
         {dirty && <DirtyMark />}
         {/* The menu already shows the division: an empty row keeps it level with the knobs. */}
         <span className="knob-value-spacer" aria-hidden="true" />
-        <select className="param-select" aria-label={t('block.syncSelect', { name: param.name })} value={index} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
-          {MB_SYNC_DIVISIONS.map((_, i) => (
-            <option key={i} value={i}>
-              {mbFormatValue(i, spec ?? {}, sync)}
-            </option>
-          ))}
-        </select>
+        <ParamSelect
+          label={t('block.syncSelect', { name: param.name })}
+          value={index}
+          disabled={disabled}
+          options={MB_SYNC_DIVISIONS.map((_, i) => ({ value: i, label: mbFormatValue(i, spec ?? {}, sync) }))}
+          onChange={(v) => onChange(Number(v))}
+        />
         <span className="knob-label">{param.name}</span>
       </div>
     );
@@ -72,20 +73,14 @@ export function MatriboxParam({ param, spec, disabled, dirty = false, sync, onCh
         {dirty && <DirtyMark />}
         {/* The menu already shows the choice: an empty row keeps it level with the knobs. */}
         <span className="knob-value-spacer" aria-hidden="true" />
-        <select
-          className="param-select"
-          aria-label={param.name}
+        <ParamSelect
+          label={param.name}
           value={steps.includes(value) ? value : ''}
+          fallback={round(value)}
           disabled={disabled}
-          onChange={(e) => e.target.value !== '' && onChange(Number(e.target.value))}
-        >
-          {!steps.includes(value) && <option value="">{round(value)}</option>}
-          {steps.map((step, i) => (
-            <option key={step} value={step}>
-              {spec?.options?.[i] ?? round(step)}
-            </option>
-          ))}
-        </select>
+          options={steps.map((step, i) => ({ value: step, label: spec?.options?.[i] ?? round(step) }))}
+          onChange={(v) => onChange(Number(v))}
+        />
         <span className="knob-label">{param.name}</span>
       </div>
     );
