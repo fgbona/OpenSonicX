@@ -67,10 +67,14 @@ export const siteEn = {
   'site.pedals.pm.status': 'Stable',
   'site.pedals.pm.text': 'Full editor over USB MIDI or Bluetooth. Reading, live editing and saving are checked on a real pedal, on a computer and on an Android tablet. Tested with firmware V1.3.3.',
   'site.pedals.pm.alt': 'The Pocket Master in the workstation editor',
+  'site.pedals.sb.name': 'Sonicake Smart Box',
+  'site.pedals.sb.status': 'Supported',
+  'site.pedals.sb.text':
+    'The same editor as the Pocket Master, with the Smart Box’s own models: live edits, presets (the official .prst and .json), a Controls tab with footswitch and EXP / FS jack settings, IR and captures, TONE3000 and the tone assistant, each write read back from the unit. Deleting a slot and the factory reset ask you to type the slot’s label or RESET first. Tested with firmware V1.0.6.',
   'site.pedals.soon.status': 'Coming soon',
-  'site.pedals.soon.name': 'Sonicake Smart Box, Matribox and Matribox II',
+  'site.pedals.soon.name': 'Sonicake Matribox and Matribox II',
   'site.pedals.soon.text':
-    'The Smart Box is in testing and experimental: live edits, presets (the official .prst and .json), a Controls tab with footswitch and EXP / FS jack settings read back from the unit, IR and captures, TONE3000 and the tone assistant. A MIDI tab shows each pedal’s MIDI implementation and helps set up a controller, and a USB pedal can switch to Bluetooth from the toolbar. The editor also works on a phone. The Matribox and Matribox II are planned.',
+    'Planned. Every pedal also gets a MIDI tab that shows its MIDI implementation and helps set up a controller, a USB pedal can switch to Bluetooth from the toolbar, and the editor works on a phone.',
   'site.pedals.browsers':
     'Chrome, Edge and Opera on a computer over USB; Bluetooth in Chrome and Edge. Not supported: Safari and every browser on iPhone and iPad (no Web MIDI there). The desktop app covers macOS, Windows and Linux without a browser.',
   'site.privacy.title': 'Your keys stay with you',
@@ -170,10 +174,14 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.pedals.pm.text':
     'Editor completo, por USB MIDI ou Bluetooth. Leitura, edição ao vivo e salvar foram conferidos numa pedaleira real, no computador e num tablet Android. Testado com o firmware V1.3.3.',
   'site.pedals.pm.alt': 'A Pocket Master no editor estilo estação de trabalho',
+  'site.pedals.sb.name': 'Sonicake Smart Box',
+  'site.pedals.sb.status': 'Suportada',
+  'site.pedals.sb.text':
+    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (o .prst oficial e .json), uma aba Controles com footswitches e a entrada EXP / FS, IR e capturas, TONE3000 e o assistente de tom, cada gravação conferida por leitura na unidade. Apagar um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET. Testado com o firmware V1.0.6.',
   'site.pedals.soon.status': 'Em breve',
-  'site.pedals.soon.name': 'Sonicake Smart Box, Matribox e Matribox II',
+  'site.pedals.soon.name': 'Sonicake Matribox e Matribox II',
   'site.pedals.soon.text':
-    'A Smart Box está em testes, experimental: edições ao vivo, presets (o .prst oficial e .json), uma aba Controles com footswitches e a entrada EXP / FS lidos de volta da pedaleira, IR e capturas, TONE3000 e o assistente de tom. Uma aba MIDI mostra a implementação MIDI de cada pedaleira e ajuda a configurar um controlador, e uma pedaleira USB pode passar para Bluetooth pela barra de ferramentas. O editor também funciona no celular. A Matribox e a Matribox II estão planejadas.',
+    'Planejadas. Toda pedaleira tem também uma aba MIDI que mostra a implementação MIDI dela e ajuda a configurar um controlador, uma pedaleira USB pode passar para Bluetooth pela barra de ferramentas, e o editor funciona no celular.',
   'site.pedals.browsers':
     'Chrome, Edge e Opera no computador, por USB; Bluetooth no Chrome e no Edge. Sem suporte: Safari e todos os navegadores no iPhone e no iPad (não têm Web MIDI). O app desktop cobre macOS, Windows e Linux sem navegador.',
   'site.privacy.title': 'Suas chaves ficam com você',

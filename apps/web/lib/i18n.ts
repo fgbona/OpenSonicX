@@ -40,11 +40,32 @@ const EXACT: ReadonlyArray<[string, MessageKey]> = [
   ['the Smart Box .prst file is damaged (checksum mismatch)', 'smartBox.prstChecksum'],
   // Raised by the core link for a write not on the Smart Box's allowlist (profile.ts SMART_BOX_WRITE_REFUSED).
   [en['smartBox.writeRefused'], 'smartBox.writeRefused'],
-  // usePocketMaster: why the Smart Box's other writes are disabled, .
-  [en['smartBox.readOnly'], 'smartBox.readOnly'],
   [en['smartBox.copyBackup'], 'smartBox.copyBackup'],
   [en['smartBox.importBackup'], 'smartBox.importBackup'],
   ['the .prst file is damaged and cannot be read', 'error.damagedPresetFile'],
+  // Connection and status messages raised by usePocketMaster, useMatribox and ble.ts.
+  ...(
+    [
+      'error.bleDropped',
+      'error.noWebBluetooth',
+      'error.bleNoServices',
+      'error.connectFirst',
+      'error.pedalBusy',
+      'error.editorBusy',
+      'error.noPresetRead',
+      'error.noReload',
+      'error.cannotReadStored',
+      'error.organizeUnsaved',
+      'error.notKeptOne',
+      'error.notKeptMany',
+      'error.mbNotConnected',
+      'mb.backupDeleteFailed',
+      'error.notConnected',
+      'error.editorBusyShort',
+      'error.linkClosed',
+      'error.closedDuringOp',
+    ] as const
+  ).map((key): [string, MessageKey] => [en[key], key]),
   // Raised by lib/matriboxPresetFile.ts when a picked file is read.
   ['not a Matribox II Pro preset file (.prst)', 'error.notMbPreset'],
   ['this is a Pocket Master .prst file, a different format: the Matribox II Pro cannot load it', 'error.pocketMasterPrst'],
@@ -53,6 +74,8 @@ const EXACT: ReadonlyArray<[string, MessageKey]> = [
 const PREFIXES: ReadonlyArray<[string, MessageKey]> = [
   ['Could not open the ports: ', 'error.openPorts'],
   ['Factory reset was not sent: ', 'error.factoryReset'],
+  ['Could not connect over Bluetooth: ', 'error.bleConnect'],
+  ['Bluetooth: ', 'error.ble'],
 ];
 
 /** Core messages with values inside, by pattern; the named groups fill the placeholders. */
@@ -121,7 +144,7 @@ export function translateError(lang: Lang, text: string): string {
     if (groups) return translate(lang, key, groups);
   }
   const prefixed = PREFIXES.find(([prefix]) => text.startsWith(prefix));
-  if (prefixed) return translate(lang, prefixed[1], { reason: text.slice(prefixed[0].length) });
+  if (prefixed) return translate(lang, prefixed[1], { reason: translateError(lang, text.slice(prefixed[0].length)) });
   return text;
 }
 

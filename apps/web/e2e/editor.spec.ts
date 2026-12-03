@@ -372,7 +372,7 @@ test('a backup card shows its actions at once; one preset restores from its list
   await expect(backups.locator('.backup')).toHaveCount(1);
 });
 
-test('a capture or IR slot can be deleted, after a confirmation', async ({ page, pedal }) => {
+test('a capture or IR slot can be deleted, after its label is typed', async ({ page, pedal }) => {
   await connect(page, pedal);
   await openDock(page, 'Clones & IRs');
   const slots = page.getByRole('region', { name: 'Pedal slots' });
@@ -380,12 +380,15 @@ test('a capture or IR slot can be deleted, after a confirmation', async ({ page,
   await irs.getByRole('button', { name: 'Delete' }).click();
   const dialog = page.getByRole('dialog', { name: 'Delete “Brutal Pri”?' });
   await expect(dialog.getByText(/switch it off and on and try again/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Delete' })).toBeDisabled();
+  await dialog.getByRole('textbox', { name: 'Type IR2 to confirm' }).fill('IR2');
   await dialog.getByRole('button', { name: 'Delete' }).click();
   await expect(dialog).toBeHidden();
   await expect(slots.getByText('Brutal Pri')).toBeHidden();
   expect(pedal.irNames[1]).toBe('');
   await slots.locator('li', { hasText: 'Randall SA' }).getByRole('button', { name: 'Delete' }).click();
   const second = page.getByRole('dialog', { name: 'Delete “Randall SA”?' });
+  await second.getByRole('textbox', { name: 'Type PROFILE1 to confirm' }).fill('PROFILE1');
   await second.getByRole('button', { name: 'Delete' }).click();
   await expect(second).toBeHidden();
   await expect(slots.getByText('Randall SA')).toBeHidden();

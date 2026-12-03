@@ -53,6 +53,17 @@ test('the Smart Box tools are offered next to the others', async () => {
     'smart_box_set_controls',
     'smart_box_undo_edit',
   ]);
+  // 2.0.0: the factory reset and the slot delete stay web-editor only (typed confirmation); no tool resets any pedal.
+  const all = (await client.listTools()).tools.map((t) => t.name);
+  assert.deepEqual(
+    all.filter((n) => /factory|(^|_)reset/i.test(n)),
+    [],
+  );
+  assert.deepEqual(
+    all.filter((n) => /delete|clear/i.test(n)),
+    ['delete_slot'],
+    'only the Pocket Master delete_slot',
+  );
 });
 
 test('smart_box_list_models offers the Smart Box models and smart_box_edit_preset takes one', async () => {

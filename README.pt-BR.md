@@ -15,9 +15,10 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
   sinal, knobs, 240 presets, assistente de timbre, seus próprios clones NAM, controles e backups
   ([docs/matribox.md](docs/matribox.md), em inglês).
 - **Sonicake Pocket Master**: editor completo, por USB MIDI ou Bluetooth.
-- **Sonicake Smart Box** (em testes, experimental): edições ao vivo, presets, ajustes globais,
-  slots de IR e captura, TONE3000 e o assistente de tom ([docs/smart-box.md](docs/smart-box.md),
-  em inglês). A Matribox e a Matribox II estão planejadas.
+- **Sonicake Smart Box**: edições ao vivo, presets, ajustes globais, slots de IR e captura (apagar
+  um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET), TONE3000 e o
+  assistente de tom ([docs/smart-box.md](docs/smart-box.md), em inglês).
+- **Em breve:** Sonicake Matribox e Matribox II.
 
 ## Início rápido
 
@@ -100,7 +101,7 @@ NAM e IRs, e tem opções globais e um log SysEx.
 | | |
 |---|---|
 | ![A Smart Box no editor estilo estação de trabalho, em sincronia com a pedaleira](docs/media/smart-box.jpg) | ![A aba Controles da Smart Box: blocos do FS1 e FS2 e a entrada EXP / FS](docs/media/smart-box-controls.jpg) |
-| **Smart Box** (experimental): a mesma estação, com os modelos dela. | **Controles da Smart Box:** blocos no FS1 e FS2 (até 3 cada) e a entrada EXP / FS. |
+| **Smart Box**: a mesma estação, com os modelos dela. | **Controles da Smart Box:** blocos no FS1 e FS2 (até 3 cada) e a entrada EXP / FS. |
 | ![A aba MIDI com "Configurar meu controlador" preenchida para um controlador de quatro botões: preset acima, preset abaixo, FX1 e FX2](docs/media/midi-controller.jpg) | ![O diálogo de importação mostrando "Preset convertido de Matribox II Pro para Pocket Master" com a lista do que muda](docs/media/import-converted.jpg) |
 | **Aba MIDI:** diga o que o seu controlador de 4 botões envia e ela mostra o CC e o SysEx de cada botão. | **Importar:** o arquivo de outra pedaleira é convertido num passo, com um relatório do que foi aproximado. |
 | ![A barra de ferramentas com o botão Usar Bluetooth ao lado do indicador USB](docs/media/toolbar-bluetooth.jpg) | ![O editor da Pocket Master no celular](docs/media/pocket-master-phone.jpg) |

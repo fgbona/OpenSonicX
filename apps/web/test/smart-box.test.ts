@@ -8,8 +8,6 @@ import { en } from '../lib/messages.ts';
 import { decodePreset, forPedal, parseSmartBoxPrst, presetFile } from '@pocket-master/core';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 
-const SMART_BOX_PARTIAL = en['smartBox.readOnly'];
-
 const port = (id: string, name: string) => ({ id, name, state: 'connected' }) as MIDIPort;
 
 test('findPedal opens a Smart Box by its port name, after a Pocket Master', () => {
@@ -18,13 +16,10 @@ test('findPedal opens a Smart Box by its port name, after a Pocket Master', () =
   assert.equal(findPedal([port('i1', 'Smart Box'), port('i2', 'Pocket Master')], [port('o1', 'Smart Box'), port('o2', 'Pocket Master')])?.kind, 'pocket-master');
 });
 
-test("the link's refusal, the notice and a read-back mismatch read in Portuguese", () => {
-  assert.match(translateError('pt', SMART_BOX_WRITE_REFUSED), /^Smart Box: esta gravação ainda está bloqueada nesta versão de testes/);
+test("the link's refusal and a read-back mismatch read in Portuguese; no test-phase wording is left", () => {
+  assert.equal(translateError('pt', SMART_BOX_WRITE_REFUSED), 'Smart Box: o editor nunca envia esta gravação a esta pedaleira. Nada foi enviado à pedaleira.');
   assert.equal(translateError('pt', `${SMART_BOX_WRITE_REFUSED} Refused: FX2 Sync.`), `${translateError('pt', SMART_BOX_WRITE_REFUSED)} Recusado: FX2 Sync.`);
-  assert.equal(
-    translateError('pt', SMART_BOX_PARTIAL),
-    'Smart Box: edições ao vivo, salvar, renomear, copiar, ordem da cadeia, volume, BPM, footswitches, ajustes, EXP/FS, afinador, Organizar, importar, carregar ou renomear slots de IR e captura e instalar do TONE3000 liberados para teste; apagar slot, restaurar fábrica e o resto ainda bloqueados.',
-  );
+  for (const [key, text] of Object.entries(en)) if (key.startsWith('smartBox.')) assert.doesNotMatch(text, /test version|for testing|still blocked/, key);
   assert.equal(
     translateError('pt', 'Smart Box: the unit did not take DLY Time, AMP model. The screen shows what it holds now; nothing was sent again.'),
     'Smart Box: a unidade não aceitou DLY Time, AMP model. A tela mostra o que ela tem agora; nada foi reenviado.',
