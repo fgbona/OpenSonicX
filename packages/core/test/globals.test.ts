@@ -50,6 +50,7 @@ test('the globals reply decodes by record address, not by byte position', () => 
     reamp: null,
     eco: null,
     expFsType: null,
+    fsTargets: null,
     firmware: 'V1.3.3',
   });
   assert.equal(decodeGlobals(Uint8Array.from([0x12, 0x41, ...OWNER_GLOBALS.slice(2)])), null);

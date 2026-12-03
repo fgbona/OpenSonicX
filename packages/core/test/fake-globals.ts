@@ -14,15 +14,19 @@ export const SMART_BOX_GLOBALS = fromHex(
 );
 
 /**
- * What the unit does with `11 11 a0 a1 00 00 <int32>`: the value goes into the record at that
- * address (its first `length` bytes, little endian), every other byte of the reply stays as it is.
+ * What the unit does with a settings or footswitch target write: the value goes into its record
+ * (little endian), every other byte of the reply stays as it is.
  */
 export function applyGlobalWrite(reply: Uint8Array, frame: Uint8Array): Uint8Array {
   const p = parseFrame(frame).payload;
   const out = reply.slice();
+  // `11 11 a0 a1 00 00 <int32>` writes record a0 a1; a footswitch target `11 16 <sub> <v>` writes the
+  // u16 at byte <sub> of 08 04 (the owner's V1.0.6 logs). The EXP target (11 17) is not in the reply.
+  const [a0, a1, at, value] = p[1] === 0x16 ? [0x08, 0x04, p[2]!, [p[3]!, 0]] : [p[2], p[3], 0, Array.from(p.subarray(6))];
+  if (p[1] !== 0x11 && p[1] !== 0x16) return out;
   for (let o = 2; o + 4 <= out.length; ) {
     const length = out[o + 2]! | (out[o + 3]! << 8);
-    if (out[o] === p[2] && out[o + 1] === p[3]) for (let i = 0; i < length; i++) out[o + 4 + i] = p[6 + i] ?? 0;
+    if (out[o] === a0 && out[o + 1] === a1) for (let i = at; i < length && i - at < value.length; i++) out[o + 4 + i] = value[i - at]!;
     o += 4 + length;
   }
   return out;

@@ -30,6 +30,12 @@ export interface GlobalSettings {
   readonly eco: number | null;
   /** 0 expression pedal, 1 single footswitch, 2 dual footswitch. */
   readonly expFsType: number | null;
+  /**
+   * Footswitch targets (FS_TARGETS indexes) from record 08 04, three u16 LE at the byte offsets the
+   * `11 16` writes address: `fs` (single FS) at 0, `fs1` / `fs2` (dual FS) at 2 / 4. Null when the reply
+   * has no such record (the Pocket Master) or a value is out of range. The EXP pedal target is not decoded.
+   */
+  readonly fsTargets?: { readonly fs: number; readonly fs1: number; readonly fs2: number } | null;
   /** Firmware version, e.g. "V1.3.3"; null when the reply has no version record. */
   readonly firmware?: string | null;
 }
@@ -84,7 +90,8 @@ export function setGlobal(setting: GlobalSetting, value: number): Uint8Array {
 
 /**
  * Target of the external control. `exp`: the expression pedal; `fs`: a single footswitch;
- * `fs1` / `fs2`: the two functions of a dual footswitch. Not in the dump, so write-only.
+ * `fs1` / `fs2`: the two functions of a dual footswitch. The footswitch ones read back through
+ * `fsTargets` (record 08 04, Smart Box V1.0.6); where the unit keeps the EXP target is not known.
  */
 export function setExpFsTarget(slot: 'exp' | 'fs' | 'fs1' | 'fs2', value: number): Uint8Array {
   const targets = slot === 'exp' ? EXP_TARGETS : FS_TARGETS;
@@ -138,6 +145,14 @@ export function isSmartBoxGlobalWrite(payload: Uint8Array): boolean {
 }
 
 const TARGET_LENGTH = 4;
+/** The reply record holding the footswitch targets (see GlobalSettings.fsTargets). */
+const FS_TARGETS_RECORD = '8:4';
+
+/** True for a footswitch target write, `11 16 <sub> <v>`. */
+export function isFsTargetWrite(frame: Uint8Array): boolean {
+  const p = parseFrame(frame).payload;
+  return p[0] === MessageType.SET && p[1] === FS_REGISTER;
+}
 const SETTING_LENGTH = 10;
 
 /**
@@ -163,9 +178,11 @@ const hexPair = (key: string) =>
  * its value, and every other record is byte for byte as it was (the unit changed nothing on its own).
  * `notTaken` names the settings that did not take; `changedElsewhere` the records ("08 04") that
  * moved, appeared or vanished without being written. The later write to a setting is the one checked.
+ * A footswitch target write (11 16) among `writes` accounts for 08 04 moving; its value is not checked.
  */
 export function globalsNotTaken(before: Uint8Array, after: Uint8Array, writes: readonly Uint8Array[]): { readonly notTaken: GlobalSetting[]; readonly changedElsewhere: string[] } {
   const wanted = new Map<string, { setting: GlobalSetting; value: number }>();
+  const fsTargetWritten = writes.some((f) => isFsTargetWrite(f));
   for (const frame of writes) {
     const w = decodeGlobalWrite(parseFrame(frame).payload);
     if (w) wanted.set(GLOBAL_SETTINGS[w.setting].address.join(':'), w);
@@ -174,7 +191,9 @@ export function globalsNotTaken(before: Uint8Array, after: Uint8Array, writes: r
   const now = globalRecords(after) ?? new Map<string, Uint8Array>();
   const notTaken = [...wanted].filter(([key, w]) => now.get(key)?.[0] !== (w.value & 0xff)).map(([, w]) => w.setting);
   const same = (a?: Uint8Array, b?: Uint8Array) => a !== undefined && b !== undefined && a.length === b.length && a.every((x, i) => x === b[i]);
-  const changedElsewhere = [...new Set([...was.keys(), ...now.keys()])].filter((key) => !wanted.has(key) && !same(was.get(key), now.get(key))).map(hexPair);
+  const changedElsewhere = [...new Set([...was.keys(), ...now.keys()])]
+    .filter((key) => !wanted.has(key) && !(fsTargetWritten && key === FS_TARGETS_RECORD) && !same(was.get(key), now.get(key)))
+    .map(hexPair);
   return { notTaken, changedElsewhere };
 }
 
@@ -214,6 +233,12 @@ export function decodeFirmware(payload: Uint8Array): string | null {
   return v && v.length >= 3 ? `V${v[2]}.${v[1]}.${v[0]}` : null;
 }
 
+function decodeFsTargets(v: Uint8Array | undefined): GlobalSettings['fsTargets'] {
+  if (!v || v.length < 6) return null;
+  const [fs, fs1, fs2] = [0, 2, 4].map((o) => (v[o] as number) | ((v[o + 1] as number) << 8)) as [number, number, number];
+  return [fs, fs1, fs2].every((t) => t < FS_TARGETS.length) ? { fs, fs1, fs2 } : null;
+}
+
 export function decodeGlobals(payload: Uint8Array): GlobalSettings | null {
   const values = globalRecords(payload);
   if (!values) return null;
@@ -238,6 +263,7 @@ export function decodeGlobals(payload: Uint8Array): GlobalSettings | null {
     reamp: byte('reamp'),
     eco: byte('eco'),
     expFsType: byte('expFsType'),
+    fsTargets: decodeFsTargets(values.get(FS_TARGETS_RECORD)),
     firmware: decodeFirmware(payload),
   };
 }
