@@ -14,9 +14,9 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
 - **Sonicake Matribox II Pro**: the full workstation editor, with a signal chain, knobs, 240
   presets, a tone assistant, your own NAM clones, controls and backups ([docs/matribox.md](docs/matribox.md)).
 - **Sonicake Pocket Master**: full editor over USB MIDI or Bluetooth.
-- **Sonicake Smart Box**: live edits, presets, global settings, IR and capture slots (deleting
-  one and the factory reset need the slot's label or RESET typed first), TONE3000 and the tone
-  assistant ([docs/smart-box.md](docs/smart-box.md)).
+- **Sonicake Smart Box**: officially supported since 2.0: live edits, presets, global settings,
+  IR and capture slots (deleting one and the factory reset need the slot's label or RESET typed
+  first), TONE3000 and the tone assistant ([docs/smart-box.md](docs/smart-box.md)).
 - **Coming soon:** Sonicake Matribox and Matribox II.
 
 ## Quick start
@@ -34,12 +34,22 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
 Unofficial: not affiliated with or endorsed by Sonicake. Product names are
 trademarks of their owners, used only to describe the modeled gear.
 
-> **Status: 1.x.** The Pocket Master editor is stable: reading, live editing and saving are
+> **Status: 2.0.** The Pocket Master editor is stable: reading, live editing and saving are
 > checked on a real pedal, on a computer and on an Android tablet (USB and Bluetooth). Every save
 > backs up the slot it overwrites, unless you opt out for that save. The Matribox II Pro editor is
 > stable too: every feature is checked on a real unit, reading, live editing, saving, backups,
-> IRs, clones, controls and the AI assistant. The screenshots here are taken against simulated
+> IRs, clones, controls and the AI assistant. The Smart Box is supported as of 2.0, including
+> the slot delete and the factory reset. The screenshots here are taken against simulated
 > pedals.
+
+### New in 2.0
+
+- **Smart Box is officially supported.** Deleting an IR or capture slot
+  and the factory reset are enabled, each behind a typed confirmation (the slot's label, or `RESET`).
+- **Backups say which pedal they came from**, with a "This pedal / All pedals" filter.
+- **Restore shows "What changes"**: model changes plus the parameters the old and new models share.
+- **List parameters are one menu** with a descriptive caption ("Voicing: Cool/Hot"), on every pedal.
+- **Matribox CAB menus show real-gear references** ("Based on …").
 
 ## The workstation
 
@@ -87,8 +97,10 @@ Footswitch and CTRL assignments, quick knobs, expression pedal, tuner, tap tempo
 
 ### Backups, Global & EQ
 
-Back up and restore all 240 presets (every save backs up its slot first; restoring shows what
-changes before you confirm); device-wide options and global EQ. [More](docs/features.md#backups-global--eq).
+Back up and restore all 240 presets (every save backs up its slot first). Backups are labelled
+per pedal, with a "This pedal / All pedals" filter. Restoring shows what changes before you
+confirm: model changes plus the parameters the old and new models share. Device-wide options and
+global EQ. [More](docs/features.md#backups-global--eq).
 
 ## The Pocket Master
 

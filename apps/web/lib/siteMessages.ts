@@ -53,7 +53,7 @@ export const siteEn = {
   'site.controls.alt': 'The Controls tab',
   'site.backups.title': 'Backups, Global & EQ',
   'site.backups.text':
-    'Back up all 240 presets in one file and restore them, or restore, download or delete the backup of a single slot from the list kept in the browser; restoring shows what changes before you confirm. The device-wide options and the global EQ are drawn as a frequency-response graph with a draggable node per band.',
+    'Back up all 240 presets in one file and restore them, or restore, download or delete the backup of a single slot from the list kept in the browser; backups are labelled per pedal (with a “This pedal / All pedals” filter), and restoring shows what changes before you confirm, including the parameters shared by a changed model. The device-wide options and the global EQ are drawn as a frequency-response graph with a draggable node per band.',
   'site.phone.title': 'Fits a phone and the pedalboard',
   'site.phone.text':
     'On a phone the same editor stacks into one column. The web editor also installs like an app and then opens without an internet connection, for example on an Android tablet on the pedalboard.',
@@ -159,7 +159,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.controls.alt': 'A aba Controles',
   'site.backups.title': 'Backups, Global e EQ',
   'site.backups.text':
-    'Faça backup dos 240 presets num arquivo só e restaure, ou restaure, baixe ou apague o backup de um slot na lista guardada no navegador; ao restaurar, o editor mostra o que muda antes de você confirmar. As opções do aparelho e o EQ global são desenhados como um gráfico de resposta em frequência, com um ponto arrastável por banda.',
+    'Faça backup dos 240 presets num arquivo só e restaure, ou restaure, baixe ou apague o backup de um slot na lista guardada no navegador; os backups levam o rótulo da pedaleira (com o filtro “Este pedal / Todos os pedais”) e, ao restaurar, o editor mostra o que muda antes de você confirmar, inclusive os parâmetros em comum de um modelo trocado. As opções do aparelho e o EQ global são desenhados como um gráfico de resposta em frequência, com um ponto arrastável por banda.',
   'site.phone.title': 'Cabe no celular e na pedalboard',
   'site.phone.text':
     'No celular o mesmo editor se empilha numa coluna. O editor web também se instala como um app e depois abre sem conexão com a internet, por exemplo num tablet Android na pedalboard.',
