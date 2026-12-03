@@ -661,7 +661,21 @@ export function usePocketMaster() {
     pedalModifiedRef.current = null;
     const idle = () => (access.current ? 'ready' : 'idle') as Status;
     historyRef.current = EMPTY_HISTORY;
-    patch({ status: 'connecting', error: null, restorePoint: null, names: null, history: EMPTY_HISTORY, firmware: null, tuner: false, pedal: 'pocket-master', matribox: null });
+    // preset and friends are cleared too: switching from a live USB link must not leave a preset the refs no longer hold.
+    patch({
+      status: 'connecting',
+      error: null,
+      restorePoint: null,
+      names: null,
+      history: EMPTY_HISTORY,
+      firmware: null,
+      tuner: false,
+      pedal: 'pocket-master',
+      matribox: null,
+      preset: null,
+      presetIndex: null,
+      pedalModified: null,
+    });
     try {
       const ble = await connectBluetooth(
         (e) => patch({ error: `Bluetooth: ${message(e)}` }),

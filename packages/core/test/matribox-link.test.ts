@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mbReadPresetNames, mbRequest, parseMbPresetNames } from '../src/matribox/message.ts';
 import { mbAddBlock, mbExpressionWrites, mbAssignCtrl, mbAssignQuickKnob, mbSetFootswitchFunction, mbSavePreset, mbSetBlockOn, mbSetExpressionMax, mbSetPatchVolume } from '../src/matribox/write.ts';
@@ -7,7 +7,8 @@ import { mbAssignments } from '../src/matribox/assignments.ts';
 import { parseMbPreset } from '../src/matribox/preset.ts';
 import { matriboxLink } from '../src/matribox/link.ts';
 import { pedalOfPort } from '../src/pedals.ts';
-import { FakeMatribox } from './fake-matribox.ts';
+import { FakeMatribox, replyFrames } from './fake-matribox.ts';
+import { wrapMbMessage } from '../src/matribox/message.ts';
 
 const link = (fake = new FakeMatribox(), timeoutMs = 1000) => matriboxLink({ send: (b) => fake.send(b), listen: (r) => fake.listen(r ?? (() => undefined)) }, timeoutMs);
 
@@ -19,6 +20,52 @@ test('the link joins a paged reply, skips unrelated notifications and returns th
 
 test('the link times out with a clear error when the unit does not answer', async () => {
   await assert.rejects(link(new FakeMatribox(), 50).read(mbRequest(0, 0x1e)), /Matribox II PRO did not answer.*cmd 0x1e/);
+});
+
+// The owner's connect (2026-12-03): the unit sent expression notices (`08`/`09 00 05 01`, flag 1 cmd 0x10,
+// the preset-list read's own flag and cmd) instead of the list for 3 s; the same read right after was answered.
+const EXPRESSION_NOTICES = [8, 9].map((n) => replyFrames(wrapMbMessage(1, 0x10, [n, 0x00, 0x05, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, ...new Array(12).fill(0)]))[0] as Uint8Array);
+
+test('a read the unit lets time out while it sends notices is asked again, with a warning and no error', async () => {
+  const fake = new FakeMatribox();
+  let sent = 0;
+  let receiver: (bytes: Uint8Array) => void = () => undefined;
+  const port = {
+    send: (b: Uint8Array) => {
+      if (sent++ === 0) setImmediate(() => [...EXPRESSION_NOTICES, ...EXPRESSION_NOTICES].forEach((f) => receiver(f)));
+      else fake.send(b);
+    },
+    listen: (r: ((bytes: Uint8Array) => void) | null) => {
+      receiver = r ?? (() => undefined);
+      fake.listen(receiver);
+    },
+  };
+  const error = mock.method(console, 'error', () => undefined);
+  const warn = mock.method(console, 'warn', () => undefined);
+  try {
+    const data = await matriboxLink(port, 50).read(mbReadPresetNames());
+    assert.equal(data.length, 7444);
+    assert.equal(sent, 2);
+    assert.equal(error.mock.callCount(), 0);
+    assert.equal(warn.mock.callCount(), 1);
+    assert.match(String(warn.mock.calls[0]?.arguments[0]), /asking again/);
+  } finally {
+    error.mock.restore();
+    warn.mock.restore();
+  }
+});
+
+test('a read that times out again fails with the error, once', async () => {
+  const error = mock.method(console, 'error', () => undefined);
+  const warn = mock.method(console, 'warn', () => undefined);
+  try {
+    await assert.rejects(link(new FakeMatribox(), 30).read(mbRequest(0, 0x1e)), /did not answer the read.*cmd 0x1e.*asked twice/);
+    assert.equal(error.mock.callCount(), 1);
+    assert.equal(warn.mock.callCount(), 1);
+  } finally {
+    error.mock.restore();
+    warn.mock.restore();
+  }
 });
 
 test('the link refuses a read that is not a read request, and post refuses anything but a write', async () => {

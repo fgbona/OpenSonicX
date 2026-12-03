@@ -19,6 +19,16 @@ test('the plugged-in pedal is found and read on load, with no ports or connect b
   await expect(page.getByRole('combobox', { name: 'Output' })).toHaveCount(0);
 });
 
+test('a USB pedal can be switched to Bluetooth from the toolbar, USB staying the default', async ({ page, pedal }) => {
+  await page.goto('/');
+  await expect(loadedPreset(page, pedal)).toBeVisible();
+  await expect(chip(page)).toHaveText('Pocket Master · USB');
+  await page.getByRole('button', { name: /Use Bluetooth/ }).click();
+  await expect(chip(page)).toHaveText('Pocket Master · Bluetooth');
+  await expect(loadedPreset(page, pedal)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Use Bluetooth/ })).toHaveCount(0);
+});
+
 test.describe('with no pedal plugged in', () => {
   test.use({ plugged: [] });
 
