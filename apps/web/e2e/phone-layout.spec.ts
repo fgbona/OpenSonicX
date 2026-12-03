@@ -1,4 +1,4 @@
-import { devices, type Page } from '@playwright/test';
+import { devices, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { connect, expect, openDock, test as pmTest } from './fixtures.ts';
 import { connectMatribox, test as mbTest } from './matribox-fixtures.ts';
@@ -64,7 +64,7 @@ async function expectFits(page: Page) {
 }
 
 /** Nothing inside a panel runs past its right edge: catches clipping that an overflow:hidden ancestor hides from scrollWidth. */
-async function expectNothingClipped(page: Page, panel: ReturnType<Page['locator']>) {
+async function expectNothingClipped(panel: Locator) {
   const clipped = await panel.evaluate((root) => {
     const edge = root.getBoundingClientRect().right + 1;
     return Array.from(root.querySelectorAll('*'))
@@ -120,7 +120,7 @@ for (const size of SIZES) {
     });
     pmTest('the MIDI controller setup is not clipped', async ({ page, pedal }) => {
       await connect(page, pedal);
-      await expectNothingClipped(page, await openControllerSetup(page));
+      await expectNothingClipped(await openControllerSetup(page));
     });
     pmTest('the import dialog fits', async ({ page, pedal }) => {
       await connect(page, pedal);
@@ -149,7 +149,7 @@ for (const size of SIZES) {
     });
     pmTest('the MIDI controller setup is not clipped', async ({ page, pedal }) => {
       await connect(page, pedal);
-      await expectNothingClipped(page, await openControllerSetup(page));
+      await expectNothingClipped(await openControllerSetup(page));
     });
   });
 
