@@ -21,6 +21,16 @@ Claude Code:
 claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 ```
 
+Optional: protect slots from the write tools (`save_preset`, `restore_backup`,
+`copy_preset` and the Smart Box save) with `OPENSONICX_PROTECTED_SLOTS`, a range or
+a list of user slots (`P01-P04`, `P01,P02,P05`). Unset, nothing is protected. A
+protected slot is refused with nothing sent, and an invalid value stops the server
+at startup.
+
+```sh
+claude mcp add opensonicx -e OPENSONICX_PROTECTED_SLOTS=P01-P04 -- npx -y sonicake-opensonicx-mcp
+```
+
 Claude Desktop and other clients: run `npx -y sonicake-opensonicx-mcp` as
 a stdio server.
 

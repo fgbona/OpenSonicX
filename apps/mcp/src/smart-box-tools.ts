@@ -61,7 +61,7 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
   tool('smart_box_revert_preset', 'reloads the loaded preset from its slot, discarding every unsaved edit.', LIVE, {}, () => session.revert());
   tool(
     'smart_box_save_preset',
-    "saves the edit buffer to a user slot (P05..P50: P01..P04 are the owner's and always refused, and never a factory slot) under a name, backing the slot up first (the path is returned) and reading it back. Only when the user asked for that slot.",
+    'saves the edit buffer to a user slot (P01..P50, never a factory slot; slots listed in the OPENSONICX_PROTECTED_SLOTS environment variable are refused) under a name, backing the slot up first (the path is returned) and reading it back. Only when the user asked for that slot.',
     WRITE_SLOT,
     { slot, name: z.string().min(1).max(10), confirm: z.string().describe('Must repeat the slot label (e.g. "P31")') },
     (args: { slot: string; name: string; confirm: string }) => session.save({ ...args, backup: true }),
