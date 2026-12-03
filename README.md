@@ -286,109 +286,15 @@ them. The token is never logged. More in [SECURITY.md](SECURITY.md).
 
 ## Use it from an AI assistant (MCP)
 
-> Pocket Master: reading, live edits, revert and saving with backup are checked on a pedal;
-> restores and preset files are checked against a simulated pedal. Matribox II Pro: the write
-> tools are checked on the owner's unit.
-
-`apps/mcp` lets an assistant such as Claude read and tweak your sound in
-conversation ("more gain on the amp", "try the Randall profile", "save this
-as P12"). It runs on your computer and talks to the pedal over USB, so the
-pedal must be plugged into the machine running the assistant. macOS and
-Linux (x64, arm64) are supported.
+`apps/mcp` lets Claude or any other MCP client read and tweak your sound in conversation
+("more gain on the amp", "build the Black Album rhythm tone on P50 and save it"). It runs on
+your computer and talks over USB to a Pocket Master, a Smart Box or a Matribox II Pro.
 
 ```sh
 claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 ```
 
-The package is [`sonicake-opensonicx-mcp`](https://www.npmjs.com/package/sonicake-opensonicx-mcp)
-(unofficial). The older name `sonicake-pocket-master-mcp` still works and is the same server. For other MCP clients, run `npx -y sonicake-opensonicx-mcp` as
-a stdio server. From a clone of this repository, use
-`node apps/mcp/src/server.ts` instead.
-Close the web editor's connection first if both would talk to the pedal at
-the same time.
-
-Tools: `get_preset`, `list_presets`, `list_models`, `edit_preset`,
-`select_preset`, `revert_preset`, `undo_edit`, `save_preset`, `restore_backup`,
-`export_preset`, `list_preset_files`, `import_preset`, `load_ir`, `load_nam`,
-`tone3000_login`, `search_tone3000`, `install_tone`, `rename_slot`, `delete_slot`,
-`copy_preset`, `set_tuner`, `backup_all_presets`,
-`get_global_settings`, `set_global_settings`, `convert_preset`.
-
-- Blocks, parameters and models are named as on the pedal; user IRs and
-  captured profiles go by the names of the files you loaded. The server
-  knows the real gear behind each model (from the Pocket Master manual), so
-  "build me the Black Album rhythm tone on P50 and save it" works without
-  naming models. A name that is
-  unknown or ambiguous fails with the valid choices, and nothing is sent.
-- Edits only change the edit buffer. `save_preset` overwrites a user slot
-  only with `confirm` repeating that slot (e.g. `"P12"`), and first backs the
-  slot up to `~/.pocket-master-editor/backups`; `restore_backup` undoes it.
-- `load_ir` writes a WAV impulse response from `~/.pocket-master-editor/irs`
-  into a user IR slot. The pedal cannot send an IR back, so an occupied slot
-  is only overwritten when you say so; keep the WAVs you load.
-- [TONE3000](https://www.tone3000.com) captures go straight to the pedal:
-  `tone3000_login` signs you in with a code you approve on the site,
-  `search_tone3000` finds NAM amp captures or cabinet IRs (for gear the
-  pedal has no model of), and `install_tone` downloads one, converts a NAM
-  capture into the pedal's captured-profile format (about a minute or more)
-  and writes it to a profile slot, or writes an IR to a user IR slot.
-  `load_nam` does the same with a `.nam` in `~/.pocket-master-editor/nams`.
-  You sign in with your own TONE3000 account; the package already carries
-  the editor's app key. To use an app key of your own instead, put
-  `TONE3000_CLIENT_ID=...` in `~/.pocket-master-editor/tone3000.env`. The conversion
-  downloads a reference DI signal from SonicMaster's repository once (it is
-  not part of this project) and checks it by SHA-256.
-- `get_global_settings` and `set_global_settings` read and change the
-  device-wide options (master volume, input/FX-rec/monitor/BT-rec levels,
-  backlight, boot anti-touch protection). They affect every preset. Factory reset
-  is only in the web editor, behind a typed confirmation.
-- Tones you like can be kept: say "keep this tone" and the assistant exports
-  it with notes (e.g. which record it matches). `list_preset_files` shows
-  them, and asking for the same tone again loads it at once instead of
-  rebuilding it.
-- Building a tone takes about a minute, almost all of it the assistant's
-  reasoning; the pedal side takes a fraction of a second per call (each call
-  is logged in `~/.pocket-master-editor/timings.log`). For quicker answers,
-  start the session with `claude --effort low`.
-- Preset files use the same [format](docs/preset-file-format.md) as the web editor's Export/Import and
-  live in `~/.pocket-master-editor/presets` (set `POCKET_MASTER_HOME` to
-  move both folders). The server reads and writes files only inside these
-  folders.
-- `.prst` preset files exported by Sonicake's own app can be imported too, here and in the web editor's Import preset.
-- **Matribox II Pro:** the same server reads and edits a Matribox II Pro.
-  `which_pedal` says which pedal is plugged in. Reading: `matribox_get_preset`,
-  `matribox_list_presets`, `matribox_list_models`, `matribox_list_irs`, `matribox_list_captures`.
-  Editing the loaded preset live: `matribox_set_param`, `matribox_set_module_on`,
-  `matribox_set_model`, `matribox_add_block`, `matribox_remove_block`, `matribox_move_block`,
-  `matribox_select_preset`, and `matribox_build_tone`, which builds a whole chain in one call
-  ("Appetite for Destruction rhythm tone"), picking models by the real gear they are based on.
-  `matribox_save_preset` stores it with `confirm` repeating the slot label (e.g. `"58D"`) after a
-  backup to `~/.pocket-master-editor/backups`. Whole presets: `matribox_export_preset` writes the
-  loaded preset or a slot as a `.prst` (the format of Sonicake's own app) in
-  `~/.pocket-master-editor/presets/matribox`, `matribox_import_preset` stores one in a slot
-  you confirm, and `matribox_restore_backup` puts a backup back into its slot.
-  `matribox_backup_all_presets` keeps all 240 presets in one file in `~/.pocket-master-editor/backups`
-  and `matribox_restore_all_presets` writes them back (`confirm: "ALL"`; all 240 are backed up
-  first unless `backup: false`). The unit only shows what a slot stores once it is loaded, so these
-  load slots in turn: unsaved edits of the loaded preset are lost. Import and restore
-  send the whole preset in one write, as the official app does (chain, parameters, knob,
-  expression-pedal and footswitch assignments, volume and tempo), and the unit keeps it in that
-  slot at once; the slot is backed up first. Checked on one unit so far, the official app's write and ours
-  (the same data, uncompressed).
-  Live controls: `matribox_get_assignments`, `matribox_set_volume`, `matribox_assign_footswitch`,
-  `matribox_assign_expression`, `matribox_set_expression_range` (decoded from the official app),
-  and the manual's MIDI Control Changes `matribox_tuner`, `matribox_tap_tempo`,
-  `matribox_set_bpm`, `matribox_looper`, `matribox_drum`, `matribox_ctrl`, `matribox_quick_knob`
-  (on the unit's MIDI channel, default 1; its MIDI In Source must include USB). The model list is built in.
-  `matribox_load_ir` loads a WAV from
-  `~/.pocket-master-editor/irs` into user IR slot 1..20, converted the way the official editor does
-  it and rebuilt byte for byte from its uploads; `confirm` repeats `IR<slot>` and an occupied slot
-  is only overwritten with `replace: true`. `matribox_upload_clone` writes a NAM capture
-  (found with `search_tone3000`, or a `.nam` in `~/.pocket-master-editor/nams`) to a CLONE slot,
-  converted and checked first; `confirm` repeats `CLONE<slot>` and an occupied slot is only
-  overwritten with `replace: true`. Also `matribox_set_drums`, `matribox_assign_ctrl`,
-  `matribox_assign_quick_knob`, `matribox_set_footswitch_function` and `matribox_rename_ir`.
-  See [docs/matribox.md](docs/matribox.md).
+Full docs (tools, safety, other clients, TONE3000, files): [apps/mcp/README.md](apps/mcp/README.md).
 
 ## Protocol
 
