@@ -103,7 +103,8 @@ const POCKET_MASTER: readonly MidiCcEntry[] = [
 
 /**
  * Smart Box (QME-20) manual, firmware V1.0.1, "MIDI LIST", pages 30-31 (English section). Same
- * as the Pocket Master's list plus footswitch mode, preset BPM (40..260), tap tempo and CTRL 1-2.
+ * as the Pocket Master's list plus footswitch mode, preset BPM (40..260), tap tempo and CTRL 1-2
+ * (verified: each presses the unit's FS1 / FS2, which toggles the blocks assigned to it in the preset).
  * The manual lists CC 7 twice (preset volume and EXP); kept once, with the doubt.
  */
 const SMART_BOX: readonly MidiCcEntry[] = [
@@ -127,8 +128,8 @@ const SMART_BOX: readonly MidiCcEntry[] = [
   cc({ cc: 68, kind: 'select', group: 'tempo', fn: 'bpmMsb', max: 2, page: 31 }), // BPM = 128 × CC68 + CC69, 40..260
   cc({ cc: 69, kind: 'select', group: 'tempo', fn: 'bpmLsb', page: 31 }),
   cc({ cc: 70, kind: 'trigger', group: 'tempo', fn: 'tapTempo', page: 31, verified: OWNER_CHECKED }),
-  cc({ cc: 71, kind: 'trigger', group: 'controls', fn: 'ctrl', arg: '1', page: 31 }),
-  cc({ cc: 72, kind: 'trigger', group: 'controls', fn: 'ctrl', arg: '2', page: 31 }),
+  cc({ cc: 71, kind: 'trigger', group: 'controls', fn: 'fsPress', arg: '1', page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 72, kind: 'trigger', group: 'controls', fn: 'fsPress', arg: '2', page: 31, verified: OWNER_CHECKED }),
   cc({ cc: 92, kind: 'switch', group: 'drums', fn: 'drumMenu', page: 31 }),
   cc({ cc: 93, kind: 'switch', group: 'drums', fn: 'drumPlay', states: ['stop', 'play'], page: 31 }),
   cc({ cc: 94, kind: 'select', group: 'drums', fn: 'drumRhythm', max: 9, page: 31 }),

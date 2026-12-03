@@ -174,6 +174,8 @@ function ControllerSetup({ impl }: { impl: MidiImplementation }) {
           ))}
         </ol>
         <p className="muted small">{t('midi.chocolate')}</p>
+        {impl.pedal !== 'matribox' && <p className="muted small">{t('midi.phaseTip')}</p>}
+        {impl.pedal === 'smart-box' && <p className="muted small">{t('midi.ctrlTip')}</p>}
         <p className="muted small">{t('midi.sysexTip')}</p>
         <p className="muted small">{t('midi.saved')}</p>
       </div>

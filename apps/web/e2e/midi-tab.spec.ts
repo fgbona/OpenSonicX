@@ -29,6 +29,8 @@ pmTest('Pocket Master: its own table, and four buttons set up for preset ± and 
   await expect(row(page, 70)).toHaveCount(0);
   await expect(panel(page)).toContainText('No Program Change is documented');
   await expect(panel(page)).toContainText('nothing documented in the manual');
+  await expect(panel(page)).toContainText('out of step');
+  await expect(panel(page)).not.toContainText('Recommended for on/off on the Smart Box');
 
   await panel(page).getByLabel('Button 1', { exact: true }).selectOption({ label: 'Preset up' });
   await panel(page).getByLabel('Button 2', { exact: true }).selectOption({ label: 'Preset down' });
@@ -59,7 +61,10 @@ pmTest.describe('Smart Box', () => {
     await openDock(page, 'MIDI');
     await expect(panel(page).getByRole('heading', { name: 'MIDI reference: Smart Box' })).toBeVisible();
     await expect(row(page, 70)).toContainText('Tap tempo');
-    await expect(row(page, 71)).toContainText('CTRL 1');
+    await expect(row(page, 71)).toContainText('CTRL 1: presses FS1 of the pedal');
+    await expect(row(page, 71)).toContainText('Checked on a unit');
+    await expect(panel(page)).toContainText('Recommended for on/off on the Smart Box: CTRL 1/2');
+    await expect(panel(page)).toContainText('out of step');
     await expect(row(page, 7)).toContainText('also lists EXP on CC 7');
   });
 });

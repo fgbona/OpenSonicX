@@ -22,6 +22,10 @@ export const midiEn = {
   'midi.chocolate': 'For example an M-Vave Chocolate has 4 buttons: set each one, in the controller’s own editor, to the message type, number, value and mode shown here. Its manual says how.',
   'midi.sysexTip':
     'Tip: if your controller has a SysEx (hex) field, like the M-Vave Chocolate, try sending the bytes shown here through it (e.g. B0 31 7F). They are the same bytes as the CC command, but on some controllers that field responds faster.',
+  'midi.phaseTip':
+    'Heads up: a toggle button sends 127 then 0, but the pedal reads a block’s CC as an absolute on/off. After a preset change (or a press made on the pedal) the block can be in the opposite state, and the button is then out of step until you press it again.',
+  'midi.ctrlTip':
+    'Recommended for on/off on the Smart Box: CTRL 1/2 (CC 71/72 = 127, momentary, one message) and assign the blocks to FS1/FS2 in the Controls tab. The pedal keeps the on/off state, so your controller never gets out of step after a preset change.',
   'midi.saved': 'This layout is kept in this browser for this pedal.',
   'midi.reference': 'MIDI reference: {pedal}',
   'midi.source': 'Source: the {pedal} manual, firmware {firmware}, pages {pages}. Our own summary; entries marked “Not checked” come from the manual only.',
@@ -94,6 +98,7 @@ export const midiEn = {
   'midi.fn.bpmLsb': 'Preset BPM, fine part',
   'midi.fn.tapTempo': 'Tap tempo',
   'midi.fn.ctrl': 'CTRL {n}',
+  'midi.fn.fsPress': 'CTRL {n}: presses FS{n} of the pedal (toggles the blocks assigned to that footswitch in the Controls tab, per preset)',
   'midi.fn.exp1': 'EXP 1',
   'midi.fn.exp1Mode': 'EXP 1 A/B',
   'midi.fn.quickKnob': 'Quick knob {n} value',
@@ -131,6 +136,10 @@ export const midiPt: Record<keyof typeof midiEn, string> = {
     'Por exemplo, um M-Vave Chocolate tem 4 botões: ajuste cada um, no editor do próprio controlador, com o tipo de mensagem, número, valor e modo mostrados aqui. O manual dele explica como.',
   'midi.sysexTip':
     'Dica: se o seu controlador tiver um campo SysEx (hex), como o M-Vave Chocolate, experimente enviar por ele os bytes mostrados aqui (ex.: B0 31 7F). São os mesmos bytes do comando CC, mas em alguns controladores a resposta fica mais rápida por esse campo.',
+  'midi.phaseTip':
+    'Atenção: um botão alternado envia 127 e depois 0, mas a pedaleira lê o CC de um bloco como liga/desliga absoluto. Depois de trocar de preset (ou de um toque feito na própria pedaleira) o bloco pode estar no estado oposto, e o botão fica fora de fase até você apertá-lo de novo.',
+  'midi.ctrlTip':
+    'Recomendado para liga/desliga na Smart Box: CTRL 1/2 (CC 71/72 = 127, momentâneo, uma só mensagem) e atribua os blocos ao FS1/FS2 na aba Controles. A pedaleira guarda o estado ligado/desligado, então o seu controlador nunca sai de fase depois de trocar de preset.',
   'midi.saved': 'Esta configuração fica guardada neste navegador para esta pedaleira.',
   'midi.reference': 'Referência MIDI: {pedal}',
   'midi.source': 'Fonte: manual da {pedal}, firmware {firmware}, páginas {pages}. Resumo nosso; itens marcados “Não conferido” vêm só do manual.',
@@ -203,6 +212,7 @@ export const midiPt: Record<keyof typeof midiEn, string> = {
   'midi.fn.bpmLsb': 'BPM do preset, parte baixa',
   'midi.fn.tapTempo': 'Tap tempo',
   'midi.fn.ctrl': 'CTRL {n}',
+  'midi.fn.fsPress': 'CTRL {n}: aperta o FS{n} da pedaleira (alterna os blocos atribuídos a esse footswitch na aba Controles, por preset)',
   'midi.fn.exp1': 'EXP 1',
   'midi.fn.exp1Mode': 'EXP 1 A/B',
   'midi.fn.quickKnob': 'Knob rápido {n}, valor',
