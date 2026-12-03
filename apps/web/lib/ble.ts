@@ -88,6 +88,14 @@ export function bleMidiPort(characteristic: GattCharacteristic, onError: (error:
   };
 }
 
+/** Pedals reachable over Bluetooth LE MIDI (the Matribox II Pro has no BLE flow). */
+const BLE_PEDALS: readonly string[] = ['pocket-master', 'smart-box'];
+
+/** True when a USB-connected pedal could be switched to Bluetooth from the toolbar. */
+export function canSwitchToBluetooth(transport: 'usb' | 'ble' | null, pedal: string | null, available: boolean): boolean {
+  return available && transport === 'usb' && pedal !== null && BLE_PEDALS.includes(pedal);
+}
+
 export function bluetoothAvailable(): boolean {
   return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
 }
