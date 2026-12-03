@@ -53,7 +53,7 @@ export const siteEn = {
   'site.controls.alt': 'The Controls tab',
   'site.backups.title': 'Backups, Global & EQ',
   'site.backups.text':
-    'Back up all 240 presets in one file and restore them, or restore, download or delete the backup of a single slot from the list kept in the browser. The device-wide options and the global EQ are drawn as a frequency-response graph with a draggable node per band.',
+    'Back up all 240 presets in one file and restore them, or restore, download or delete the backup of a single slot from the list kept in the browser; restoring shows what changes before you confirm. The device-wide options and the global EQ are drawn as a frequency-response graph with a draggable node per band.',
   'site.phone.title': 'Fits a phone and the pedalboard',
   'site.phone.text':
     'On a phone the same editor stacks into one column. The web editor also installs like an app and then opens without an internet connection, for example on an Android tablet on the pedalboard.',
@@ -70,10 +70,11 @@ export const siteEn = {
   'site.pedals.sb.name': 'Sonicake Smart Box',
   'site.pedals.sb.status': 'Supported',
   'site.pedals.sb.text':
-    'The same editor as the Pocket Master, with the Smart Box’s own models: live edits, presets (.json and SonicLink .prst), footswitches, settings, IR and captures, TONE3000 and the tone assistant, each write read back from the unit. Tested with firmware V1.0.6.',
+    'The same editor as the Pocket Master, with the Smart Box’s own models: live edits, presets (the official .prst and .json), a Controls tab with footswitch and EXP / FS jack settings, IR and captures, TONE3000 and the tone assistant, each write read back from the unit. Deleting a slot and the factory reset ask you to type the slot’s label or RESET first. Tested with firmware V1.0.6.',
   'site.pedals.soon.status': 'Coming soon',
   'site.pedals.soon.name': 'Sonicake Matribox and Matribox II',
-  'site.pedals.soon.text': 'Planned.',
+  'site.pedals.soon.text':
+    'Planned. Every pedal also gets a MIDI tab that shows its MIDI implementation and helps set up a controller, a USB pedal can switch to Bluetooth from the toolbar, and the editor works on a phone.',
   'site.pedals.browsers':
     'Chrome, Edge and Opera on a computer over USB; Bluetooth in Chrome and Edge. Not supported: Safari and every browser on iPhone and iPad (no Web MIDI there). The desktop app covers macOS, Windows and Linux without a browser.',
   'site.privacy.title': 'Your keys stay with you',
@@ -86,7 +87,8 @@ export const siteEn = {
   'site.get.desktop.text':
     'Installers for macOS (Apple Silicon and Intel), Windows and Linux. It works offline and updates itself. macOS builds are not notarized: the first time, right-click the app and choose Open.',
   'site.get.mcp.title': 'MCP server',
-  'site.get.mcp.text': 'Lets an assistant such as Claude read and tweak your sound in conversation. It runs on your computer and talks to the pedal over USB (macOS and Linux).',
+  'site.get.mcp.text':
+    'Lets an assistant such as Claude read and tweak your sound in conversation. It runs on your computer and talks to the pedal over USB (macOS and Linux). It can also refuse to write the slots you choose (opt-in, through OPENSONICX_PROTECTED_SLOTS; none are protected by default).',
   'site.get.docker.title': 'Docker',
   'site.get.docker.text': 'From a clone of the repository, this serves the editor on localhost:3000 with a hardened runtime.',
   'site.get.copy': 'Copy',
@@ -157,7 +159,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.controls.alt': 'A aba Controles',
   'site.backups.title': 'Backups, Global e EQ',
   'site.backups.text':
-    'Faça backup dos 240 presets num arquivo só e restaure, ou restaure, baixe ou apague o backup de um slot na lista guardada no navegador. As opções do aparelho e o EQ global são desenhados como um gráfico de resposta em frequência, com um ponto arrastável por banda.',
+    'Faça backup dos 240 presets num arquivo só e restaure, ou restaure, baixe ou apague o backup de um slot na lista guardada no navegador; ao restaurar, o editor mostra o que muda antes de você confirmar. As opções do aparelho e o EQ global são desenhados como um gráfico de resposta em frequência, com um ponto arrastável por banda.',
   'site.phone.title': 'Cabe no celular e na pedalboard',
   'site.phone.text':
     'No celular o mesmo editor se empilha numa coluna. O editor web também se instala como um app e depois abre sem conexão com a internet, por exemplo num tablet Android na pedalboard.',
@@ -175,10 +177,11 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.pedals.sb.name': 'Sonicake Smart Box',
   'site.pedals.sb.status': 'Suportada',
   'site.pedals.sb.text':
-    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (.json e .prst do SonicLink), footswitches, ajustes, IR e capturas, TONE3000 e o assistente de tom, cada gravação conferida por leitura na unidade. Testado com o firmware V1.0.6.',
+    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (o .prst oficial e .json), uma aba Controles com footswitches e a entrada EXP / FS, IR e capturas, TONE3000 e o assistente de tom, cada gravação conferida por leitura na unidade. Apagar um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET. Testado com o firmware V1.0.6.',
   'site.pedals.soon.status': 'Em breve',
   'site.pedals.soon.name': 'Sonicake Matribox e Matribox II',
-  'site.pedals.soon.text': 'Planejadas.',
+  'site.pedals.soon.text':
+    'Planejadas. Toda pedaleira tem também uma aba MIDI que mostra a implementação MIDI dela e ajuda a configurar um controlador, uma pedaleira USB pode passar para Bluetooth pela barra de ferramentas, e o editor funciona no celular.',
   'site.pedals.browsers':
     'Chrome, Edge e Opera no computador, por USB; Bluetooth no Chrome e no Edge. Sem suporte: Safari e todos os navegadores no iPhone e no iPad (não têm Web MIDI). O app desktop cobre macOS, Windows e Linux sem navegador.',
   'site.privacy.title': 'Suas chaves ficam com você',
@@ -191,7 +194,8 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.get.desktop.text':
     'Instaladores para macOS (Apple Silicon e Intel), Windows e Linux. Funciona sem internet e se atualiza sozinho. As versões para macOS não são notarizadas: na primeira vez, clique com o botão direito no app e escolha Abrir.',
   'site.get.mcp.title': 'Servidor MCP',
-  'site.get.mcp.text': 'Deixa um assistente como o Claude ler e ajustar o seu som numa conversa. Roda no seu computador e fala com a pedaleira por USB (macOS e Linux).',
+  'site.get.mcp.text':
+    'Deixa um assistente como o Claude ler e ajustar o seu som numa conversa. Roda no seu computador e fala com a pedaleira por USB (macOS e Linux). Também pode recusar a escrita nos slots que você escolher (opcional, por OPENSONICX_PROTECTED_SLOTS; nenhum é protegido por padrão).',
   'site.get.docker.title': 'Docker',
   'site.get.docker.text': 'A partir de um clone do repositório, serve o editor em localhost:3000 com um ambiente de execução reforçado.',
   'site.get.copy': 'Copiar',
