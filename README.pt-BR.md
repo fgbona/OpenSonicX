@@ -157,10 +157,18 @@ Cada [versão](https://github.com/fgbona/OpenSonicX/releases/latest) traz instal
 | Windows | `OpenSonicX-<versão>-win-x64.exe` |
 | Linux | `OpenSonicX-<versão>-linux-x86_64.AppImage` |
 
-Roda o mesmo editor sem internet e se atualiza sozinho. Os builds do macOS não são notarizados: na
-primeira vez, clique com o botão direito no app e escolha *Abrir*. O Windows pode mostrar um aviso
+Roda o mesmo editor sem internet e se atualiza sozinho. O Windows pode mostrar um aviso
 do SmartScreen: *Mais informações > Executar assim mesmo*. Mais detalhes (renomeação, build a
 partir do repositório): [docs/desktop.md](docs/desktop.md) (em inglês).
+
+### Abrindo o app no macOS pela primeira vez
+
+O app não é assinado com um Apple Developer ID pago (é de código aberto e compilado pelo GitHub
+Actions a partir deste repositório), então o macOS o bloqueia na primeira vez:
+
+1. Abra o app uma vez; o macOS bloqueia.
+2. Vá em *Ajustes do Sistema > Privacidade e Segurança*, clique em *Abrir Mesmo Assim* e confirme.
+3. Ou rode `xattr -dr com.apple.quarantine /Applications/OpenSonicX.app` no Terminal.
 
 ### Conexão da IA (só no app desktop)
 
