@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Editor header: the gear (Global options) now toggles the bottom dock. A click while the dock is open on Global & EQ folds it, as "Fold the dock" does; with the dock folded or on another tab it opens Global & EQ as before. The gear carries `aria-expanded` (and `aria-controls`), keeps its label, and stays focused. The logic sits in the shared `PresetActions` button (new `optionsOpen` prop) and the Pocket Master, Smart Box and Matribox editors pass it. Test: e2e on the Matribox editor.
+
 ## [2.0.0] - 2026-12-03
 
 ### Added

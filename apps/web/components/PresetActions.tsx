@@ -36,6 +36,8 @@ export interface PresetActionsProps {
   readonly tuner: boolean;
   readonly onTuner: (on: boolean) => void;
   readonly onOptions: () => void;
+  /** The dock is open on the settings: the gear then folds it instead of opening it. */
+  readonly optionsOpen: boolean;
   /** An action the pedal's editor is busy or locked for: all the file and write actions wait. */
   readonly locked: boolean;
 }
@@ -79,7 +81,16 @@ export function PresetActions(p: PresetActionsProps) {
         <button type="button" className={`btn${p.tuner ? ' btn-primary' : ''}`} aria-pressed={p.tuner} disabled={live} onClick={() => p.onTuner(!p.tuner)}>
           {t('action.tuner')}
         </button>
-        <button type="button" className="btn btn-icon act-options" aria-label={t('settings.open')} title={t('settings.open')} disabled={p.locked} onClick={p.onOptions}>
+        <button
+          type="button"
+          className="btn btn-icon act-options"
+          aria-label={t('settings.open')}
+          title={t('settings.open')}
+          aria-expanded={p.optionsOpen}
+          aria-controls="ws-global"
+          disabled={p.locked}
+          onClick={p.onOptions}
+        >
           <GearIcon />
           <span className="act-options-label" aria-hidden="true">
             {t('settings.open')}

@@ -19,6 +19,27 @@ async function openGlobals(page: Page) {
   return page.getByRole('region', { name: 'Global options' });
 }
 
+test('The gear toggles the dock: a second click folds it, another tab is switched to settings', async ({ page }) => {
+  // Tabs and the fold button exist only from 1280 px; below it the panels stack.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connectMatribox(page);
+  const gear = page.getByRole('button', { name: 'Global options' });
+  const fold = page.locator('.ws-dock-fold');
+  await expect(gear).toHaveAttribute('aria-expanded', 'false');
+  await gear.click();
+  await expect(gear).toHaveAttribute('aria-expanded', 'true');
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await gear.click();
+  await expect(gear).toHaveAttribute('aria-expanded', 'false');
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  // Open on another tab: the gear opens the settings instead of folding.
+  await openDock(page, 'Controls');
+  await expect(gear).toHaveAttribute('aria-expanded', 'false');
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await gear.click();
+  await expect(gear).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('Global options shows what the unit holds and writes each change to it', async ({ page, unit }) => {
   const dialog = await openGlobals(page);
   const general = () => unit.globals.general;
