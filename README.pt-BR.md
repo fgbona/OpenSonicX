@@ -157,7 +157,7 @@ Cada [versão](https://github.com/fgbona/OpenSonicX/releases/latest) traz instal
 | Windows | `OpenSonicX-<versão>-win-x64.exe` |
 | Linux | `OpenSonicX-<versão>-linux-x86_64.AppImage` |
 
-Roda o mesmo editor sem internet e se atualiza sozinho. O Windows pode mostrar um aviso
+Roda o mesmo editor sem internet e se atualiza sozinho; a janela redimensiona e entra em tela cheia. O Windows pode mostrar um aviso
 do SmartScreen: *Mais informações > Executar assim mesmo*. Mais detalhes (renomeação, build a
 partir do repositório): [docs/desktop.md](docs/desktop.md) (em inglês).
 
