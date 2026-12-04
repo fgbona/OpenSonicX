@@ -47,6 +47,15 @@ jobs:
           v="${GITHUB_REF_NAME#v}"
           awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md > notes.md
           test -s notes.md || { echo "::error::No CHANGELOG.md section for $v"; exit 1; }
+          cat >> notes.md <<'MACOS'
+
+          ### Opening the app on macOS the first time
+
+          The macOS app is not signed with a paid Apple Developer ID; it is open source and built by GitHub Actions from this repository, so macOS blocks it the first time.
+          1. Open the app once; macOS blocks it.
+          2. Right away, open System Settings > Privacy & Security and scroll to the bottom: the OpenSonicX notice shows there for a short while, with an "Open Anyway" button. Click it and confirm.
+          3. Or run `xattr -dr com.apple.quarantine /Applications/OpenSonicX.app` in Terminal.
+          MACOS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-notes
@@ -151,6 +160,9 @@ jobs:
       - run: npm run dist -w @pocket-master/desktop
         env:
           NEXT_PUBLIC_TONE3000_CLIENT_ID: ${{ vars.TONE3000_CLIENT_ID }}
+      - name: Verify the macOS ad-hoc signature
+        if: runner.os == 'macOS'
+        run: scripts/verify-mac-signature.sh
       - name: Attach the installers and the updater metadata to the release
         shell: bash
         env:

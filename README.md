@@ -161,10 +161,18 @@ Each [release](https://github.com/fgbona/OpenSonicX/releases/latest) attaches in
 | Windows | `OpenSonicX-<version>-win-x64.exe` |
 | Linux | `OpenSonicX-<version>-linux-x86_64.AppImage` |
 
-It runs the same editor offline and updates itself. macOS builds are not notarized: the first
-time, right-click the app and choose *Open*. Windows may show a SmartScreen warning: *More info >
-Run anyway*. Renaming from *Pocket Master Editor*, building from the repository and the rest:
+It runs the same editor offline and updates itself. Windows may show a SmartScreen warning: *More
+info > Run anyway*. Renaming from *Pocket Master Editor*, building from the repository and the rest:
 [docs/desktop.md](docs/desktop.md).
+
+### Opening the app on macOS the first time
+
+The app is not signed with a paid Apple Developer ID (it is open source and built by GitHub Actions
+from this repository), so macOS blocks it the first time:
+
+1. Open the app once; macOS blocks it.
+2. Right away, open *System Settings > Privacy & Security* and scroll to the bottom: the OpenSonicX notice shows there for a short while, with an *Open Anyway* button. Click it and confirm.
+3. Or run `xattr -dr com.apple.quarantine /Applications/OpenSonicX.app` in Terminal.
 
 ### AI connection (desktop app only)
 

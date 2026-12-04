@@ -30,6 +30,12 @@ jobs:
       # The MCP package is macOS/Linux only; the desktop app does not use it, so Windows skips that check.
       - run: npm ci ${{ runner.os == 'Windows' && '--force' || '' }}
       - run: npm run dist -w @pocket-master/desktop
+        env:
+          # electron-builder skips signing on pull requests; the ad-hoc identity needs no secret.
+          CSC_FOR_PULL_REQUEST: 'true'
+      - name: Verify the macOS ad-hoc signature
+        if: runner.os == 'macOS'
+        run: scripts/verify-mac-signature.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.os }}

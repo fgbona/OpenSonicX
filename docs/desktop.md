@@ -21,15 +21,27 @@ The app runs the same editor without a browser or an internet connection; only T
 - **The app updates itself** on every system: a new version downloads in the
   background and installs when you choose *Restart now* (or the next time you
   open the app).
-- **macOS** builds are not notarized (no Apple Developer account). The first
-  time, right-click the app and choose *Open* (or allow it in *System Settings >
-  Privacy & Security*). Updates after that need nothing.
+- **macOS** builds are ad-hoc signed (valid signature, no Apple Developer ID) and not notarized;
+  see [Opening the app on macOS the first time](#opening-the-app-on-macos-the-first-time).
+  Updates after that need nothing.
 - Windows may show a SmartScreen warning for the unsigned installer: *More info >
   Run anyway*.
 
 From the repository: `npm run start -w @pocket-master/desktop` builds and opens
 it; `npm run dist -w @pocket-master/desktop` makes the installer for your
 system in `apps/desktop/release`.
+
+### Opening the app on macOS the first time
+
+The app is not signed with a paid Apple Developer ID (it is open source and built by GitHub Actions
+from this repository), so macOS blocks it the first time:
+
+1. Open the app once; macOS blocks it.
+2. Right away, open *System Settings > Privacy & Security* and scroll to the bottom: the OpenSonicX notice shows there for a short while, with an *Open Anyway* button. Click it and confirm.
+3. Or run `xattr -dr com.apple.quarantine /Applications/OpenSonicX.app` in Terminal.
+
+CI checks the signature of every macOS build (`scripts/verify-mac-signature.sh`:
+`codesign --verify --deep --strict` and `Signature=adhoc`).
 
 ### AI connection (desktop app only)
 
