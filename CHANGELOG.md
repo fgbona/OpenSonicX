@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Pocket Master and Smart Box: an IR or capture upload chunk the pedal refuses (`14 08 01`) is now sent again, up to 3 tries, instead of stopping the whole upload at once. A chunk with no acknowledge was already resent (up to 10 tries). Only the failed chunk's identical frame is resent, never an earlier one; after the last try the error names the chunk ("refused chunk 3 of 36 3 times"). Frame bytes are unchanged. The Matribox II Pro upload has a single acknowledge for the whole message, so it is not affected. Tests: core link tests on a fake transport (refused once, timeout once, refused every time).
+
 ## [2.0.0] - 2026-12-03
 
 ### Added
