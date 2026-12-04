@@ -5,12 +5,14 @@
  * GitHub Releases: electron-updater on Windows and Linux, our own swap on macOS (mac-update.ts),
  * where it only announces the update when the app cannot replace itself.
  */
-import { app, BrowserWindow, dialog, net, protocol, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, Menu, net, protocol, session, shell } from 'electron';
 import electronUpdater from 'electron-updater';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setupAiConnection } from './ai-connection.ts';
+import { APP_ID, APP_NAME, userDataDir } from './app-identity.ts';
 import { appBundle, canReplace, pickZip, prepare, startSwap } from './mac-update.ts';
+import { menuTemplate } from './menu.ts';
 import { grantsWithoutPrompt } from './permissions.ts';
 import { resolveAppFile } from './serve.ts';
 
@@ -20,9 +22,13 @@ const BLUETOOTH_TIMEOUT_MS = 15_000;
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 
+// The package name ("@pocket-master/desktop") would otherwise leak into the macOS app menu, the
+// About panel and notifications in dev runs; packaged builds take productName.
+app.setName(APP_NAME);
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID); // taskbar grouping and toast name; matches electron-builder's appId
 // Renamed from "Pocket Master Editor" in 1.0.0. Electron names the data folder (backups, keys,
-// settings) after the product, so keep the old folder: nothing is lost.
-app.setPath('userData', join(app.getPath('appData'), 'Pocket Master Editor'));
+// settings) after the app name, so pin the old folder: nothing is lost or orphaned (app-identity.ts).
+app.setPath('userData', userDataDir(app.getPath('appData')));
 
 const pt = () => app.getLocale().toLowerCase().startsWith('pt');
 const text = {
@@ -41,6 +47,10 @@ function createWindow(): BrowserWindow {
     height: 900,
     minWidth: 360,
     minHeight: 600,
+    // Freely resizable, maximizable and full-screen capable on every OS (no max size, no aspect ratio).
+    resizable: true,
+    maximizable: true,
+    fullscreenable: true,
     title: 'OpenSonicX', // the page then names the connected pedal
     // The preload only exposes the AI connection's narrow bridge (preload.ts).
     webPreferences: { contextIsolation: true, sandbox: true, preload: join(app.getAppPath(), 'dist', 'preload.cjs') },
@@ -129,6 +139,8 @@ void app.whenReady().then(() => {
   // The check answers navigator.permissions.query too: "granted" lets the page open the pedal on load.
   session.defaultSession.setPermissionCheckHandler((_wc, permission, origin) => grantsWithoutPrompt(origin, permission));
   const ai = setupAiConnection({ userData: app.getPath('userData'), window: () => mainWindow, origin: ORIGIN, pt });
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate(process.platform === 'darwin')));
+  app.setAboutPanelOptions({ applicationName: APP_NAME, applicationVersion: app.getVersion(), copyright: 'MIT License' });
   mainWindow = createWindow();
   mainWindow.webContents.on('did-start-loading', () => ai.reset());
   mainWindow.on('closed', () => {
