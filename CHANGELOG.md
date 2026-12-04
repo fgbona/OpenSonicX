@@ -6,6 +6,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- README: the downloads badge shows the exact count (for example 1,017) instead of Shields' rounded "1k". It is now a Shields endpoint badge fed by `downloads.json`, which the Pages workflow writes into the site (sum of `download_count` over all release assets, read with the workflow's own `GITHUB_TOKEN`). The Pages workflow also runs daily and on every published release, so the number stays fresh with no commits to main. The badge goes live after the workflow's first run on main.
 ### Fixed
 
 - Pocket Master and Smart Box: with the app in Portuguese, a query the pedal never answered showed its error in English ("The pedal did not answer query 12 40 after 3 tries."), seen on the Smart Box over Bluetooth when Read and the Global options settings read both went unanswered. The message now goes through i18n like the other connection errors (PT-BR "A pedaleira não respondeu à consulta 12 40 depois de 3 tentativas."), keeping the query code and the try count. Nothing sent to the pedal changes. Diagnosis: the link sends one query at a time (the idle heartbeat of #354 goes through the same queue), so a late `12 43` cannot answer `12 40` or `12 10`; both unanswered means the unit (or its Bluetooth link) stopped answering. Tests: the exact text the core link throws for an unanswered `12 40`, translated in EN and PT.
