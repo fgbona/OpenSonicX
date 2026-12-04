@@ -329,7 +329,14 @@ live edits of known models are sent.
    message and the unit sends nothing back. Is there a notice for the tuner, the drum machine or the looper?
    Do `11 42 02` (BPM), `11 4D` (footswitch), USB recording mode and re-amp take on the Smart Box (the
    Pocket Master ignores all four)? All of it is in the owner's checklist H0-H9 (PR for this phase).
-6. Bluetooth MIDI name (`Smart Box BLE`?), and does the Bluetooth link behave like USB?
+6. Bluetooth MIDI name (`Smart Box BLE`?) is still open. ~~Does the Bluetooth link behave like USB?~~ Yes
+   (owner's hardware test, 2026-12-04, fw V1.0.6): over Bluetooth the unit answered every query as over
+   USB: names `12 40` (about 18 BLE packets in about 1 s), globals `12 10`, current preset `12 43`, and
+   `12 41`/`12 45`/`12 20`/`12 24`. Replies took 40-90 ms over BLE versus 10-20 ms over USB. Once the BLE
+   link went silent while still "connected" (`12 40` and `12 10` both got no answer after 3 tries); it
+   could not be reproduced, and the idle heartbeat (#354, GET `12 43` every 5 s) now detects such a silent
+   link. Switching the unit off over BLE fires `gattserverdisconnected` at once; since #357 the app
+   returns to the start screen.
 7. ~~Live edits with read-back~~ Owner's checklist E1-E8 passed on the unit (2026-12-01). Storing presets
    (save, rename, copy, chain order, volume, Organize, import): owner's checklist G1-G8 on scratch slots
    P48-P50, still to run. Sync/Trail switches and BPM remain, one at a time.

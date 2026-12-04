@@ -124,7 +124,7 @@ NAM captures and IRs, and has global options and a SysEx log.
 
 ## What works where
 
-- **Firmware:** tested on **V1.3.3**; the editor reads the version and warns on another one.
+- **Firmware:** tested on **V1.3.3** (Pocket Master), **V1.0.6** (Smart Box) and **V1.2.2** (Matribox II Pro); the editor reads the version and warns on another one.
 - **Browsers:** Chrome, Edge and Opera on a computer, over USB; Bluetooth in Chrome and Edge.
   Not supported: Safari and every browser on iPhone and iPad (no Web MIDI); Firefox is untested.
   The desktop app covers macOS, Windows and Linux without a browser.
