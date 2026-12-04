@@ -41,7 +41,9 @@ const ACK = { TYPE: 0x14, COMMAND: 0x08 } as const;
 const EDIT_ACK_WAIT_MS = 300;
 /** Upload chunks: the pedal sometimes drops one acknowledge, so a chunk is sent again (SonicMaster). */
 const UPLOAD_ACK_TIMEOUT_MS = 1200;
+/** Tries per chunk when its acknowledge is missing, and when the pedal refuses it (`14 08 01`). */
 const UPLOAD_TRIES = 10;
+const UPLOAD_REFUSED_TRIES = 3;
 /** After the last chunk the pedal writes flash (2-3 s) and then sends 12 1B <domain>. */
 const FLASH_WRITE_TIMEOUT_MS = 5000;
 const FLASH_WRITTEN = 0x1b;
@@ -352,11 +354,16 @@ export class PocketMasterLink {
     }
   }
 
-  /** Sends each chunk and waits for its acknowledge, sending it again when one is dropped. */
+  /**
+   * Sends each chunk and waits for its acknowledge. A missing acknowledge (UPLOAD_TRIES) or a refusal
+   * (UPLOAD_REFUSED_TRIES) sends that same frame again; chunks already acknowledged are never resent.
+   */
   async #sendChunks(frames: readonly Uint8Array[]): Promise<void> {
     for (const [i, frame] of frames.entries()) {
-      let ack: Frame | null = null;
-      for (let attempt = 0; attempt < UPLOAD_TRIES && !ack; attempt++) {
+      const which = `chunk ${i + 1} of ${frames.length}`;
+      let refused = 0;
+      let accepted = false;
+      for (let attempt = 0; attempt < UPLOAD_TRIES && !accepted; attempt++) {
         const reply = this.#waitForAck(UPLOAD_ACK_TIMEOUT_MS);
         try {
           this.#transmit(frame);
@@ -365,12 +372,15 @@ export class PocketMasterLink {
           await reply;
           throw sendError(error);
         }
-        ack = await reply;
+        const ack = await reply;
         if (this.#closed) throw new LinkClosedError();
+        if (!ack) continue;
+        accepted = decodeAck(ack.payload);
+        if (!accepted && ++refused >= UPLOAD_REFUSED_TRIES) {
+          throw new Error(`The pedal refused ${which} ${refused} times; the upload stopped and nothing was saved.`);
+        }
       }
-      const which = `chunk ${i + 1} of ${frames.length}`;
-      if (!ack) throw new Error(`The pedal sent no acknowledge for ${which}; the upload stopped and nothing was saved.`);
-      if (!decodeAck(ack.payload)) throw new Error(`The pedal refused ${which}; the upload stopped and nothing was saved.`);
+      if (!accepted) throw new Error(`The pedal sent no acknowledge for ${which}; the upload stopped and nothing was saved.`);
     }
   }
 

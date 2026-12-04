@@ -377,13 +377,55 @@ test('a chunk without acknowledge is sent again, then the upload fails after ten
   assert.equal(new Set(f.sent).size, 1, 'always the same chunk');
 });
 
-test('a refused chunk stops the upload at once', async () => {
+const nack = () => buildFrame([0x14, 0x08, 0x01]);
+
+test('a chunk refused once is sent again alone, then the upload completes', async () => {
   const f = fakes();
-  const outcome = assert.rejects(f.link.upload(irRenameBlob(0, 'X'), UploadDomain.IR), /refused chunk 1 of 2/);
+  const blob = irRenameBlob(0, 'Holy'); // two chunks
+  const upload = f.link.upload(blob, UploadDomain.IR);
   await flush();
-  f.receive(buildFrame([0x14, 0x08, 0x01]));
+  f.receive(nack()); // chunk 1 refused
+  await flush();
+  assert.equal(f.sent.length, 2, 'chunk 1 sent again');
+  assert.equal(f.sent[0], f.sent[1]);
+  f.receive(uploadAck());
+  await flush();
+  assert.equal(f.sent.length, 3, 'chunk 2 follows once, after chunk 1 is acknowledged');
+  assert.notEqual(f.sent[2], f.sent[0]);
+  f.receive(uploadAck());
+  await flush();
+  f.receive(flashWritten(UploadDomain.IR));
+  await upload;
+  assert.equal(f.sent.length, 3, 'no earlier chunk is ever sent again');
+});
+
+test('a chunk that times out once is sent again, the other chunks go once', async () => {
+  const f = fakes();
+  const upload = f.link.upload(irRenameBlob(0, 'Holy'), UploadDomain.IR);
+  await flush();
+  f.receive(uploadAck()); // chunk 1 ok
+  await flush();
+  mock.timers.tick(1200); // chunk 2: no acknowledge
+  await flush();
+  assert.equal(f.sent.length, 3);
+  assert.equal(f.sent[1], f.sent[2]);
+  f.receive(uploadAck());
+  await flush();
+  f.receive(flashWritten(UploadDomain.IR));
+  await upload;
+  assert.equal(f.sent.length, 3);
+});
+
+test('a chunk refused on every try fails after three tries naming the chunk, and sends nothing further', async () => {
+  const f = fakes();
+  const outcome = assert.rejects(f.link.upload(irRenameBlob(0, 'Holy'), UploadDomain.IR), /refused chunk 1 of 2 3 times/);
+  for (let i = 0; i < 3; i++) {
+    await flush();
+    f.receive(nack());
+  }
   await outcome;
-  assert.equal(f.sent.length, 1);
+  assert.equal(f.sent.length, 3);
+  assert.equal(new Set(f.sent).size, 1, 'only chunk 1, never chunk 2');
 });
 
 test('without the flash-write notice the upload fails and says it was not saved', async () => {
