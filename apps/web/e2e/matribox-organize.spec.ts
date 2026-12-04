@@ -53,7 +53,7 @@ test('a write the unit does not keep stops Organize and says which slots were wr
   await expect(dialog.getByText('2 slots change')).toBeVisible();
   await dialog.getByRole('button', { name: 'Apply…' }).click();
   await dialog.getByRole('button', { name: 'Write 2 slots' }).click();
-  await expect(dialog.getByRole('alert')).toContainText(/Organize stopped at 1B: .*Already written: 1A\..*restore them from Backups/);
+  await expect(dialog.getByRole('alert')).toContainText(/Organize stopped at 1B: .*Already written: 1A\..*restore them from Backups/, { timeout: 30_000 }); // each slot is selected, written and read back
   expect(nameIn(unit, 0)).toBe('Crunch');
   expect(nameIn(unit, 1)).toBe('Crunch');
   expect((await storedBackups(page)).map((b) => b.label).sort()).toEqual(['1A', '1B']);

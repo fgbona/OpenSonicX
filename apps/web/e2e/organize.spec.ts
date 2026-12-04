@@ -59,7 +59,8 @@ test('a write that fails stops Organize and says which slots were already writte
   await dialog.getByRole('button', { name: /^Swap P02 with P05 / }).click();
   await dialog.getByRole('button', { name: 'Apply…' }).click();
   await dialog.getByRole('button', { name: 'Write 2 slots' }).click();
-  await expect(dialog.getByRole('alert')).toContainText(/Organize stopped at P05: .*Already written: P02\..*restore them from Backups/);
+  // Two slots loaded, saved and read back, then the name checks of the failed save (about 3.7 s on an idle machine): slow on a busy CI runner.
+  await expect(dialog.getByRole('alert')).toContainText(/Organize stopped at P05: .*Already written: P02\..*restore them from Backups/, { timeout: 30_000 });
   expect(pedal.pedal.slots[1]).toEqual(before[4]);
   expect(pedal.pedal.slots[4]).toEqual(before[4]);
   expect((await storedBackups(page))[0]?.slots.map((s) => s.label)).toEqual(['P02', 'P05']);
