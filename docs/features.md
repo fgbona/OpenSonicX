@@ -151,7 +151,7 @@ Backups, Global & EQ; Controls stays disabled here) under the same header action
   the patch volume, footswitch and expression assignments, user IRs and NAM clones, following the
   unit's knobs, tap tempo and expression pedal, and the snake layout with a long preset.
 
-- **Pedal firmware:** tested on **V1.3.3**. The editor reads the version from the pedal
+- **Pedal firmware:** tested on **V1.3.3** (Pocket Master), **V1.0.6** (Smart Box) and **V1.2.2** (Matribox II Pro). The editor reads the version from the pedal
   (shown in *Global options*) and warns when it is another one, which may behave differently.
 - **Browsers:** Chrome, Edge and Opera on a computer, over USB. Bluetooth in Chrome and Edge,
   checked in desktop Chrome and in Chrome on an Android tablet (USB and Bluetooth).

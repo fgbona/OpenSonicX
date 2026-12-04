@@ -120,7 +120,7 @@ NAM e IRs, e tem opções globais e um log SysEx.
 
 ## O que funciona onde
 
-- **Firmware:** testado na **V1.3.3**; o editor lê a versão e avisa se for outra.
+- **Firmware:** testado na **V1.3.3** (Pocket Master), **V1.0.6** (Smart Box) e **V1.2.2** (Matribox II Pro); o editor lê a versão e avisa se for outra.
 - **Navegadores:** Chrome, Edge e Opera no computador, por USB; Bluetooth no Chrome e no Edge. Sem
   suporte: Safari e qualquer navegador no iPhone e iPad (sem Web MIDI); Firefox não foi testado. O
   app desktop cobre macOS, Windows e Linux sem navegador.
