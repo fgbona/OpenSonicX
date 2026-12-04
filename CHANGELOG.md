@@ -6,10 +6,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-04
+
 ### Added
 
 - macOS desktop build: CI (Desktop and Release workflows) now verifies the ad-hoc signature of every packaged `OpenSonicX.app` (`scripts/verify-mac-signature.sh`: `codesign --verify --deep --strict --verbose=2` plus `Signature=adhoc`), so a broken signature fails the build instead of showing "OpenSonicX is damaged" to users. No certificate or notarization involved (`mac.identity: "-"`, hardened runtime off, `NSBluetoothAlwaysUsageDescription` already set). New "Opening the app on macOS the first time" section in README, README.pt-BR and docs/desktop.md, and the same text is appended to the GitHub release notes by the Release workflow.
-
 - Pocket Master and Smart Box: a silently dead connection is now noticed. While the link is idle (no request, queued edit, upload, preset operation, backup or restore running) the core link sends the read-only current-preset query (`12 43`, the one the editor already uses to read the selected preset) every 5 s; after 2 unanswered probes in a row (each already retried by the link) the editor closes the connection and shows "The pedal stopped answering" (PT-BR too) instead of hanging. Over Bluetooth it then looks again for a plugged-in USB pedal, as after a Bluetooth drop; over USB a dead port is reopened only by a plug, as after an unplug. New `link.startHeartbeat(onDead, canProbe)`; `close()` stops the timer. No new frame: nothing but the existing read query is sent. The Matribox II Pro has no such probe (its editor does not use this link and USB only), so it keeps relying on the USB unplug event. Tests: core unit tests with fake timers on the fake transport (no probe before the interval or while a request is in flight or the editor is busy, a healthy reply resets the miss counter, 2 misses call `onDead` exactly once and stop probing, `close()` clears the timer).
 ### Changed
 
@@ -2298,7 +2299,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/fgbona/OpenSonicX/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/fgbona/OpenSonicX/compare/v1.11.0...v2.0.0
 [1.11.0]: https://github.com/fgbona/OpenSonicX/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/fgbona/OpenSonicX/compare/v1.9.0...v1.10.0

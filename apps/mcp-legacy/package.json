@@ -1,6 +1,6 @@
 {
   "name": "sonicake-pocket-master-mcp",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Compatibility name for sonicake-opensonicx-mcp, the unofficial MCP server for the Sonicake Pocket Master, Matribox II Pro and Smart Box.",
   "keywords": [
     "mcp",
@@ -38,6 +38,6 @@
     "access": "public"
   },
   "dependencies": {
-    "sonicake-opensonicx-mcp": "2.0.0"
+    "sonicake-opensonicx-mcp": "2.0.1"
   }
 }

@@ -161,7 +161,7 @@ Each [release](https://github.com/fgbona/OpenSonicX/releases/latest) attaches in
 | Windows | `OpenSonicX-<version>-win-x64.exe` |
 | Linux | `OpenSonicX-<version>-linux-x86_64.AppImage` |
 
-It runs the same editor offline and updates itself. Windows may show a SmartScreen warning: *More
+It runs the same editor offline and updates itself; the window resizes and goes full screen. Windows may show a SmartScreen warning: *More
 info > Run anyway*. Renaming from *Pocket Master Editor*, building from the repository and the rest:
 [docs/desktop.md](docs/desktop.md).
 

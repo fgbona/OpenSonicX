@@ -130,7 +130,9 @@ Backups, Global & EQ; Controls stays disabled here) under the same header action
 - Finds the plugged-in pedal by itself: on load (the browser asks for MIDI access the first time
   only), when plugged in later, and again after it is unplugged or power-cycled. With both pedals
   plugged in, the Pocket Master is opened first. Bluetooth has its own button: the browser needs
-  that click.
+  that click. A pedal that stops answering (Pocket Master and Smart Box) is detected by an idle
+  heartbeat, and a Bluetooth drop returns to the start screen like an unplug. A refused IR or
+  capture upload chunk is resent, and errors follow the app language (Portuguese too).
 - Reads the edit buffer and live-edits parameters, block on/off, models and chain order. Revert
   reloads the preset from its slot.
 - Saves to a user slot (P01..P50), backing up the slot it overwrites first (you can skip that per
@@ -141,7 +143,7 @@ Backups, Global & EQ; Controls stays disabled here) under the same header action
 - The same tone assistant, a tuner switch, 100 presets with a filter.
 - Loads a NAM capture (`.nam`) into a captured-profile slot, a WAV into a user IR slot, and
   searches and installs from TONE3000 in one go; comments on those slots stay in the browser.
-- Global options (gear button): input and USB/Bluetooth levels, boot protection, backlight.
+- Global options (gear button, which also folds the dock when it is open on Global & EQ): input and USB/Bluetooth levels, boot protection, backlight.
 - A SysEx log (hidden by default) with every message sent and received.
 
 ## What works where

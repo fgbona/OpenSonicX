@@ -85,7 +85,7 @@ export const siteEn = {
   'site.get.web.text': 'Nothing to install. Open the editor in Chrome, Edge or Opera and plug the pedal in.',
   'site.get.desktop.title': 'Desktop app',
   'site.get.desktop.text':
-    'Installers for macOS (Apple Silicon and Intel), Windows and Linux. It works offline and updates itself. macOS builds are not notarized: the first time, right-click the app and choose Open.',
+    'Installers for macOS (Apple Silicon and Intel), Windows and Linux. It works offline and updates itself. macOS builds are ad-hoc signed, not notarized: the first time, open System Settings > Privacy & Security and click Open Anyway. The window resizes and goes full screen.',
   'site.get.mcp.title': 'MCP server',
   'site.get.mcp.text':
     'Lets an assistant such as Claude read and tweak your sound in conversation. It runs on your computer and talks to the pedal over USB (macOS and Linux). It can also refuse to write the slots you choose (opt-in, through OPENSONICX_PROTECTED_SLOTS; none are protected by default).',
@@ -192,7 +192,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.get.web.text': 'Nada para instalar. Abra o editor no Chrome, Edge ou Opera e ligue a pedaleira.',
   'site.get.desktop.title': 'App desktop',
   'site.get.desktop.text':
-    'Instaladores para macOS (Apple Silicon e Intel), Windows e Linux. Funciona sem internet e se atualiza sozinho. As versões para macOS não são notarizadas: na primeira vez, clique com o botão direito no app e escolha Abrir.',
+    'Instaladores para macOS (Apple Silicon e Intel), Windows e Linux. Funciona sem internet e se atualiza sozinho. As versões para macOS têm assinatura ad-hoc, sem notarização: na primeira vez, abra Ajustes do Sistema > Privacidade e Segurança e clique em Abrir Mesmo Assim. A janela redimensiona e entra em tela cheia.',
   'site.get.mcp.title': 'Servidor MCP',
   'site.get.mcp.text':
     'Deixa um assistente como o Claude ler e ajustar o seu som numa conversa. Roda no seu computador e fala com a pedaleira por USB (macOS e Linux). Também pode recusar a escrita nos slots que você escolher (opcional, por OPENSONICX_PROTECTED_SLOTS; nenhum é protegido por padrão).',
