@@ -3,7 +3,8 @@ name: Pages
 # Run workflow). Without a custom domain the site lives under /<repository>; set the repository
 # variable PAGES_DOMAIN (the domain also configured in Settings > Pages) to serve it from the root.
 # The build also writes downloads.json (the README's exact download-count badge); the daily schedule
-# and the release trigger redeploy so the count stays fresh without commits.
+# and the release trigger redeploy so the count stays fresh without commits; every run builds a
+# release tag (never main), so the site always matches the latest release.
 on:
   push:
     tags: ['v*.*.*']
@@ -27,7 +28,25 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # The site must match the latest release, never unreleased main: tag pushes build their own tag,
+      # a release event builds its tag, schedule and manual runs build the latest release tag.
+      - name: Resolve the ref to build
+        id: ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            push) ref="$GITHUB_REF_NAME" ;;
+            release) ref="$RELEASE_TAG" ;;
+            *) ref=$(gh release view --json tagName -q .tagName) ;;
+          esac
+          [ -n "$ref" ] || { echo "no release tag to build" >&2; exit 1; }
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.ref.outputs.ref }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
