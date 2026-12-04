@@ -318,7 +318,9 @@ export default function EditorPage() {
               onConvert={files.convertTo}
               tuner={pm.tuner}
               onTuner={pm.setTuner}
+              optionsOpen={dock === 'ws-global'}
               onOptions={() => {
+                if (dock === 'ws-global') return setDock(null);
                 pm.clearError();
                 setSettingsOpen(true);
                 setDock('ws-global');
