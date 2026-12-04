@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Pocket Master and Smart Box: an IR or capture upload chunk the pedal refuses (`14 08 01`) is now sent again, up to 3 tries, instead of stopping the whole upload at once. A chunk with no acknowledge was already resent (up to 10 tries). Only the failed chunk's identical frame is resent, never an earlier one; after the last try the error names the chunk ("refused chunk 3 of 36 3 times"). Frame bytes are unchanged. The Matribox II Pro upload has a single acknowledge for the whole message, so it is not affected. Tests: core link tests on a fake transport (refused once, timeout once, refused every time).
 - Editor header: the gear (Global options) now toggles the bottom dock. A click while the dock is open on Global & EQ folds it, as "Fold the dock" does; with the dock folded or on another tab it opens Global & EQ as before. The gear carries `aria-expanded` (and `aria-controls`), keeps its label, and stays focused. The logic sits in the shared `PresetActions` button (new `optionsOpen` prop) and the Pocket Master, Smart Box and Matribox editors pass it. Test: e2e on the Matribox editor.
 
 ## [2.0.0] - 2026-12-03
