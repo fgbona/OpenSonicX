@@ -41,11 +41,17 @@ const ACK = { TYPE: 0x14, COMMAND: 0x08 } as const;
 const EDIT_ACK_WAIT_MS = 300;
 /** Upload chunks: the pedal sometimes drops one acknowledge, so a chunk is sent again (SonicMaster). */
 const UPLOAD_ACK_TIMEOUT_MS = 1200;
+/** Tries per chunk when its acknowledge is missing, and when the pedal refuses it (`14 08 01`). */
 const UPLOAD_TRIES = 10;
+const UPLOAD_REFUSED_TRIES = 3;
 /** After the last chunk the pedal writes flash (2-3 s) and then sends 12 1B <domain>. */
 const FLASH_WRITE_TIMEOUT_MS = 5000;
 const FLASH_WRITTEN = 0x1b;
 const SESSION_TIMEOUT_MS = 1000;
+/** Idle link: how often a read-only 12 43 (current preset) checks that the pedal still answers. */
+export const HEARTBEAT_INTERVAL_MS = 5000;
+/** Probes in a row that got no answer (each after its own retries) before the link counts as dead. */
+export const HEARTBEAT_MAX_MISSES = 2;
 
 let nextLogId = 0; // module-wide so log keys stay unique across reconnects
 
@@ -84,6 +90,9 @@ export class PocketMasterLink {
   /** Edits sent whose 14 08 acknowledge has not arrived yet; those acknowledges are consumed here. */
   #editAcksPending = 0;
   #requests: Promise<unknown> = Promise.resolve();
+  #heartbeat: ReturnType<typeof setTimeout> | null = null;
+  /** Uploads and preset operations running; the heartbeat stays quiet meanwhile. */
+  #exclusive = 0;
   #inFlight = 0;
   /** Timeout restarts of the requests waiting for a reply, called as its packets arrive. */
   #progress = new Set<() => void>();
@@ -110,10 +119,50 @@ export class PocketMasterLink {
     this.#port.listen(null);
     if (this.#pumpTimer) clearTimeout(this.#pumpTimer);
     this.#pumpTimer = null;
+    this.stopHeartbeat();
     this.#queue = [];
     this.#resolveDrained();
     this.#pending.forEach((cancel) => cancel());
     this.#listeners.clear();
+  }
+
+  /**
+   * Probes the pedal while the link is idle, to notice a link that died without any event (a
+   * Bluetooth link on Android, a USB port that stays listed). The probe is the same read-only
+   * current-preset query the editor already sends (request 12 43), so it can change nothing on the
+   * pedal. It is skipped while a request, queued edit, upload or preset operation is running, or
+   * when `canProbe` says the editor is busy (a backup or restore). After HEARTBEAT_MAX_MISSES
+   * unanswered probes in a row `onDead` runs once and probing stops; a close() also stops it.
+   */
+  startHeartbeat(onDead: () => void, canProbe: () => boolean = () => true): void {
+    this.stopHeartbeat();
+    let misses = 0;
+    const idle = () => this.#inFlight === 0 && this.#exclusive === 0 && this.#queue.length === 0 && this.#editAcksPending === 0 && canProbe();
+    const beat = async () => {
+      this.#heartbeat = null;
+      if (this.#closed) return;
+      if (idle()) {
+        try {
+          await this.request(Query.CURRENT_PRESET);
+          misses = 0;
+        } catch (error) {
+          if (error instanceof LinkClosedError) return;
+          misses += 1;
+        }
+        if (this.#closed) return;
+        if (misses >= HEARTBEAT_MAX_MISSES) {
+          onDead();
+          return;
+        }
+      }
+      this.#heartbeat = setTimeout(() => void beat(), HEARTBEAT_INTERVAL_MS);
+    };
+    this.#heartbeat = setTimeout(() => void beat(), HEARTBEAT_INTERVAL_MS);
+  }
+
+  stopHeartbeat(): void {
+    if (this.#heartbeat) clearTimeout(this.#heartbeat);
+    this.#heartbeat = null;
   }
 
   /**
@@ -218,6 +267,15 @@ export class PocketMasterLink {
    * pedal's acknowledge (true ok, false failed); it is never re-sent and no acknowledge rejects.
    */
   async presetOperation(bytes: Uint8Array): Promise<boolean> {
+    this.#exclusive += 1;
+    try {
+      return await this.#presetOperation(bytes);
+    } finally {
+      this.#exclusive -= 1;
+    }
+  }
+
+  async #presetOperation(bytes: Uint8Array): Promise<boolean> {
     if (this.#closed) throw new LinkClosedError();
     this.#writable(bytes);
     if (!isPresetOperation(bytes)) throw new Error('Blocked: only preset selections, user-slot saves and copies can be sent here.');
@@ -270,6 +328,15 @@ export class PocketMasterLink {
   }
 
   async #upload(blob: Uint8Array, domain: UploadDomain): Promise<void> {
+    this.#exclusive += 1;
+    try {
+      await this.#uploadNow(blob, domain);
+    } finally {
+      this.#exclusive -= 1;
+    }
+  }
+
+  async #uploadNow(blob: Uint8Array, domain: UploadDomain): Promise<void> {
     if (!isUploadBlob(blob, domain)) throw new Error('Blocked: only user IR and captured-profile uploads and renames can be sent on the upload path.');
     await this.drained();
     await this.#editAcks();
@@ -287,11 +354,16 @@ export class PocketMasterLink {
     }
   }
 
-  /** Sends each chunk and waits for its acknowledge, sending it again when one is dropped. */
+  /**
+   * Sends each chunk and waits for its acknowledge. A missing acknowledge (UPLOAD_TRIES) or a refusal
+   * (UPLOAD_REFUSED_TRIES) sends that same frame again; chunks already acknowledged are never resent.
+   */
   async #sendChunks(frames: readonly Uint8Array[]): Promise<void> {
     for (const [i, frame] of frames.entries()) {
-      let ack: Frame | null = null;
-      for (let attempt = 0; attempt < UPLOAD_TRIES && !ack; attempt++) {
+      const which = `chunk ${i + 1} of ${frames.length}`;
+      let refused = 0;
+      let accepted = false;
+      for (let attempt = 0; attempt < UPLOAD_TRIES && !accepted; attempt++) {
         const reply = this.#waitForAck(UPLOAD_ACK_TIMEOUT_MS);
         try {
           this.#transmit(frame);
@@ -300,12 +372,15 @@ export class PocketMasterLink {
           await reply;
           throw sendError(error);
         }
-        ack = await reply;
+        const ack = await reply;
         if (this.#closed) throw new LinkClosedError();
+        if (!ack) continue;
+        accepted = decodeAck(ack.payload);
+        if (!accepted && ++refused >= UPLOAD_REFUSED_TRIES) {
+          throw new Error(`The pedal refused ${which} ${refused} times; the upload stopped and nothing was saved.`);
+        }
       }
-      const which = `chunk ${i + 1} of ${frames.length}`;
-      if (!ack) throw new Error(`The pedal sent no acknowledge for ${which}; the upload stopped and nothing was saved.`);
-      if (!decodeAck(ack.payload)) throw new Error(`The pedal refused ${which}; the upload stopped and nothing was saved.`);
+      if (!accepted) throw new Error(`The pedal sent no acknowledge for ${which}; the upload stopped and nothing was saved.`);
     }
   }
 

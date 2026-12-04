@@ -1,6 +1,7 @@
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { PocketMasterLink } from '@pocket-master/core';
 import { MESSAGES, translate, detectLang, translateError, progressText } from '../lib/i18n.ts';
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -135,4 +136,25 @@ test('the Bluetooth disconnect and connect failures read in Portuguese', () => {
     translateError('pt', 'Could not connect over Bluetooth: This browser has no Web Bluetooth. Use Chrome or Edge.'),
     'Não foi possível conectar por Bluetooth: Este navegador não tem Web Bluetooth. Use Chrome ou Edge.',
   );
+});
+
+test('translateError translates the link timeout a query reports when the pedal stays silent', async () => {
+  // The exact text the core link throws after its retries (a port that never answers).
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const link = new PocketMasterLink({ send: () => undefined, listen: () => undefined }, () => undefined);
+    const failed = link.request(0x40).then(
+      () => assert.fail('the silent pedal answered'),
+      (e: Error) => e.message,
+    );
+    for (let i = 0; i < 3; i++) {
+      mock.timers.tick(1500);
+      await new Promise((r) => setImmediate(r));
+    }
+    const raw = await failed;
+    assert.equal(translateError('en', raw), 'The pedal did not answer query 12 40 after 3 tries.');
+    assert.equal(translateError('pt', raw), 'A pedaleira não respondeu à consulta 12 40 depois de 3 tentativas.');
+  } finally {
+    mock.timers.reset();
+  }
 });

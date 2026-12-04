@@ -377,13 +377,55 @@ test('a chunk without acknowledge is sent again, then the upload fails after ten
   assert.equal(new Set(f.sent).size, 1, 'always the same chunk');
 });
 
-test('a refused chunk stops the upload at once', async () => {
+const nack = () => buildFrame([0x14, 0x08, 0x01]);
+
+test('a chunk refused once is sent again alone, then the upload completes', async () => {
   const f = fakes();
-  const outcome = assert.rejects(f.link.upload(irRenameBlob(0, 'X'), UploadDomain.IR), /refused chunk 1 of 2/);
+  const blob = irRenameBlob(0, 'Holy'); // two chunks
+  const upload = f.link.upload(blob, UploadDomain.IR);
   await flush();
-  f.receive(buildFrame([0x14, 0x08, 0x01]));
+  f.receive(nack()); // chunk 1 refused
+  await flush();
+  assert.equal(f.sent.length, 2, 'chunk 1 sent again');
+  assert.equal(f.sent[0], f.sent[1]);
+  f.receive(uploadAck());
+  await flush();
+  assert.equal(f.sent.length, 3, 'chunk 2 follows once, after chunk 1 is acknowledged');
+  assert.notEqual(f.sent[2], f.sent[0]);
+  f.receive(uploadAck());
+  await flush();
+  f.receive(flashWritten(UploadDomain.IR));
+  await upload;
+  assert.equal(f.sent.length, 3, 'no earlier chunk is ever sent again');
+});
+
+test('a chunk that times out once is sent again, the other chunks go once', async () => {
+  const f = fakes();
+  const upload = f.link.upload(irRenameBlob(0, 'Holy'), UploadDomain.IR);
+  await flush();
+  f.receive(uploadAck()); // chunk 1 ok
+  await flush();
+  mock.timers.tick(1200); // chunk 2: no acknowledge
+  await flush();
+  assert.equal(f.sent.length, 3);
+  assert.equal(f.sent[1], f.sent[2]);
+  f.receive(uploadAck());
+  await flush();
+  f.receive(flashWritten(UploadDomain.IR));
+  await upload;
+  assert.equal(f.sent.length, 3);
+});
+
+test('a chunk refused on every try fails after three tries naming the chunk, and sends nothing further', async () => {
+  const f = fakes();
+  const outcome = assert.rejects(f.link.upload(irRenameBlob(0, 'Holy'), UploadDomain.IR), /refused chunk 1 of 2 3 times/);
+  for (let i = 0; i < 3; i++) {
+    await flush();
+    f.receive(nack());
+  }
   await outcome;
-  assert.equal(f.sent.length, 1);
+  assert.equal(f.sent.length, 3);
+  assert.equal(new Set(f.sent).size, 1, 'only chunk 1, never chunk 2');
 });
 
 test('without the flash-write notice the upload fails and says it was not saved', async () => {
@@ -522,4 +564,98 @@ test('a copy waits for its acknowledge; the tuner goes out as its exact control 
   await f.link.setTuner(true);
   await f.link.setTuner(false);
   assert.deepEqual(f.sent.slice(1), ['B0 3A 7F', 'B0 3A 00']);
+});
+
+// Heartbeat: a read-only 12 43 probe while idle; a silent link death ends in one onDead call.
+const BEAT = 5000;
+const missRound = async () => {
+  mock.timers.tick(BEAT);
+  await flush();
+  for (let i = 0; i < 3; i++) {
+    mock.timers.tick(1500); // the probe's three tries
+    await flush();
+  }
+};
+
+test('heartbeat sends the read-only query after the interval, not before', async () => {
+  const f = fakes();
+  f.link.startHeartbeat(() => undefined);
+  mock.timers.tick(BEAT - 1);
+  await flush();
+  assert.equal(f.sent.length, 0);
+  mock.timers.tick(1);
+  await flush();
+  assert.equal(f.sent.length, 1);
+  f.link.close();
+});
+
+test('heartbeat sends nothing while a request is in flight', async () => {
+  const f = fakes();
+  f.link.startHeartbeat(() => undefined);
+  mock.timers.tick(BEAT - 1);
+  const pending = f.link.request(CURRENT_PRESET);
+  assert.equal(f.sent.length, 1);
+  mock.timers.tick(1); // the beat is due while the request waits for its reply
+  await flush();
+  assert.equal(f.sent.length, 1);
+  f.receive(reply);
+  await pending;
+  f.link.close();
+});
+
+test('heartbeat skips while canProbe says busy', async () => {
+  const f = fakes();
+  let busy = true;
+  f.link.startHeartbeat(
+    () => undefined,
+    () => !busy,
+  );
+  mock.timers.tick(BEAT);
+  await flush();
+  assert.equal(f.sent.length, 0);
+  busy = false;
+  mock.timers.tick(BEAT);
+  await flush();
+  assert.equal(f.sent.length, 1);
+  f.link.close();
+});
+
+test('a healthy reply resets the miss counter', async () => {
+  const f = fakes();
+  const dead = mock.fn();
+  f.link.startHeartbeat(dead);
+  await missRound(); // one miss
+  mock.timers.tick(BEAT);
+  await flush();
+  f.receive(reply); // healthy
+  await flush();
+  await missRound(); // one miss again, not two in a row
+  assert.equal(dead.mock.callCount(), 0);
+  f.link.close();
+});
+
+test('two missed probes in a row declare the link dead, once', async () => {
+  const f = fakes();
+  const dead = mock.fn();
+  f.link.startHeartbeat(dead);
+  await missRound();
+  assert.equal(dead.mock.callCount(), 0);
+  await missRound();
+  assert.equal(dead.mock.callCount(), 1);
+  const sent = f.sent.length;
+  mock.timers.tick(BEAT * 4);
+  await flush();
+  assert.equal(dead.mock.callCount(), 1);
+  assert.equal(f.sent.length, sent); // no probing after the verdict
+});
+
+test('close stops the heartbeat timer', async () => {
+  const f = fakes();
+  const dead = mock.fn();
+  f.link.startHeartbeat(dead);
+  f.link.close();
+  mock.timers.tick(BEAT * 10);
+  await flush();
+  assert.equal(f.sent.length, 0);
+  assert.equal(dead.mock.callCount(), 0);
 });

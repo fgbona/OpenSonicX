@@ -226,6 +226,8 @@ export function usePocketMaster() {
   /** The plugged-in pedal ports last seen (pedalPortsKey): a change is a plug or an unplug. */
   const seenPorts = useRef<string | null>(null);
   const syncRef = useRef<() => void>(() => undefined);
+  /** The heartbeat's verdict (a link that went silent): the link it watched, and whether it ran over Bluetooth. */
+  const deadRef = useRef<(dead: PocketMasterLink, ble: boolean) => void>(() => undefined);
   const rebootTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Counts USB connection attempts; drop() bumps it so an attempt in flight gives up. */
   const attempts = useRef(0);
@@ -627,7 +629,12 @@ export function usePocketMaster() {
           return;
         }
         // The Smart Box shares the Pocket Master's protocol; its link sends read queries only for now.
-        link.current = new PocketMasterLink(port, appendLog, (f) => notifyRef.current(f), kind === 'smart-box' ? 'smart-box' : 'pocket-master');
+        const usbLink = new PocketMasterLink(port, appendLog, (f) => notifyRef.current(f), kind === 'smart-box' ? 'smart-box' : 'pocket-master');
+        link.current = usbLink;
+        usbLink.startHeartbeat(
+          () => deadRef.current(usbLink, false),
+          () => !busyRef.current,
+        );
         patch({ status: 'connected', transport: 'usb', error: null, irNames: null, profileNames: null });
         await read();
         await refreshSlotNames();
@@ -721,7 +728,12 @@ export function usePocketMaster() {
       transportClose.current = ble.close;
       // "Smart Box BLE" advertises itself by name; any other BLE MIDI device is taken as a Pocket Master, as before.
       const blePedal = pedalOfPort(ble.name) === 'smart-box' ? 'smart-box' : 'pocket-master';
-      link.current = new PocketMasterLink(ble.port, appendLog, (f) => notifyRef.current(f), blePedal);
+      const bleLink = new PocketMasterLink(ble.port, appendLog, (f) => notifyRef.current(f), blePedal);
+      link.current = bleLink;
+      bleLink.startHeartbeat(
+        () => deadRef.current(bleLink, true),
+        () => !busyRef.current,
+      );
       patch({ status: 'connected', transport: 'ble', pedal: blePedal, error: null, irNames: null, profileNames: null });
       await read();
       await refreshSlotNames();
@@ -875,6 +887,14 @@ export function usePocketMaster() {
     if (found) void connect(found);
   }, [drop, connect]);
   syncRef.current = sync;
+  // A silently dead link takes the disconnect path of an unplug (USB) or a Bluetooth drop. A USB
+  // pedal is opened again only by a plug, as after an unplug, so a dead port cannot loop.
+  deadRef.current = (dead, ble) => {
+    if (link.current !== dead) return;
+    drop();
+    patch({ error: en['error.linkDead'] });
+    if (ble) lookAgain();
+  };
 
   /** After a factory reset: the pedal reboots; it is opened again when it comes back. */
   const reconnect = useCallback(() => {
