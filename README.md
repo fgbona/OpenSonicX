@@ -171,7 +171,7 @@ The app is not signed with a paid Apple Developer ID (it is open source and buil
 from this repository), so macOS blocks it the first time:
 
 1. Open the app once; macOS blocks it.
-2. Go to *System Settings > Privacy & Security*, click *Open Anyway* and confirm.
+2. Right away, open *System Settings > Privacy & Security* and scroll to the bottom: the OpenSonicX notice shows there for a short while, with an *Open Anyway* button. Click it and confirm.
 3. Or run `xattr -dr com.apple.quarantine /Applications/OpenSonicX.app` in Terminal.
 
 ### AI connection (desktop app only)

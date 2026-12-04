@@ -167,7 +167,7 @@ O app não é assinado com um Apple Developer ID pago (é de código aberto e co
 Actions a partir deste repositório), então o macOS o bloqueia na primeira vez:
 
 1. Abra o app uma vez; o macOS bloqueia.
-2. Vá em *Ajustes do Sistema > Privacidade e Segurança*, clique em *Abrir Mesmo Assim* e confirme.
+2. Logo em seguida, abra *Ajustes do Sistema > Privacidade e Segurança* e desça até o fim da página: o aviso do OpenSonicX aparece lá, por pouco tempo, com o botão *Abrir Mesmo Assim*. Clique nele e confirme.
 3. Ou rode `xattr -dr com.apple.quarantine /Applications/OpenSonicX.app` no Terminal.
 
 ### Conexão da IA (só no app desktop)
