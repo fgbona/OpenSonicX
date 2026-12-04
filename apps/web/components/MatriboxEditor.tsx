@@ -122,6 +122,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
   const [dock, setDock] = useState<string | null>(null);
   // Global options are the dock's Global & EQ tab; below the shell the button scrolls to them.
   const openGlobals = () => {
+    if (dock === 'ws-global') return setDock(null);
     mb.clearError();
     setDock('ws-global');
     requestAnimationFrame(() => document.getElementById('ws-global')?.scrollIntoView({ block: 'start' }));
@@ -221,6 +222,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                     tuner={mb.tuner}
                     onTuner={(on) => void mb.setTuner(on)}
                     onOptions={openGlobals}
+                    optionsOpen={dock === 'ws-global'}
                     locked={disabled}
                   />,
                   toolbar,
