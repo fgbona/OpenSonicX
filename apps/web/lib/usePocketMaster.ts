@@ -652,6 +652,39 @@ export function usePocketMaster() {
     [patch, appendLog, read, refreshSlotNames, readFirmware],
   );
 
+  /** Closes the connection and forgets the pedal's preset: the page goes back to waiting for one. */
+  const drop = useCallback(() => {
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+    if (verifyTimer.current) clearTimeout(verifyTimer.current);
+    pendingChecks.current = new Map();
+    attempts.current += 1;
+    connecting.current = false;
+    link.current?.close();
+    link.current = null;
+    transportClose.current?.();
+    transportClose.current = null;
+    usbPorts.current = null;
+    restoreRef.current = null;
+    presetRef.current = null;
+    indexRef.current = null;
+    pedalModifiedRef.current = null;
+    historyRef.current = EMPTY_HISTORY;
+    patch({
+      status: access.current ? 'ready' : 'idle',
+      transport: null,
+      tuner: false,
+      pedal: null,
+      matribox: null,
+      preset: null,
+      presetIndex: null,
+      restorePoint: null,
+      pedalModified: null,
+      history: EMPTY_HISTORY,
+      names: null,
+      firmware: null,
+    });
+  }, [patch]);
+
   /** Connects over Bluetooth LE MIDI instead of USB; the browser's chooser needs this click. */
   const connectBle = useCallback(async () => {
     if (connecting.current) return;
@@ -686,10 +719,9 @@ export function usePocketMaster() {
       const ble = await connectBluetooth(
         (e) => patch({ error: `Bluetooth: ${message(e)}` }),
         () => {
-          link.current?.close();
-          link.current = null;
-          transportClose.current = null;
-          patch({ status: idle(), transport: null, error: en['error.bleDropped'] });
+          // The shared drop path, like a USB unplug: the start screen, not a stale editor.
+          drop();
+          patch({ error: en['error.bleDropped'] });
           lookAgain();
         },
       );
@@ -718,7 +750,7 @@ export function usePocketMaster() {
       connecting.current = false;
       if (!link.current) lookAgain(); // a USB pedal still plugged in is opened again
     }
-  }, [patch, appendLog, read, refreshSlotNames, readFirmware, lookAgain]);
+  }, [patch, appendLog, read, refreshSlotNames, readFirmware, lookAgain, drop]);
 
   /**
    * A device-wide setting write (setGlobal / setExpFsTarget bytes); queued like an edit. On the
@@ -830,39 +862,6 @@ export function usePocketMaster() {
     },
     [exclusive, verifyLoaded],
   );
-
-  /** Closes the connection and forgets the pedal's preset: the page goes back to waiting for one. */
-  const drop = useCallback(() => {
-    if (settleTimer.current) clearTimeout(settleTimer.current);
-    if (verifyTimer.current) clearTimeout(verifyTimer.current);
-    pendingChecks.current = new Map();
-    attempts.current += 1;
-    connecting.current = false;
-    link.current?.close();
-    link.current = null;
-    transportClose.current?.();
-    transportClose.current = null;
-    usbPorts.current = null;
-    restoreRef.current = null;
-    presetRef.current = null;
-    indexRef.current = null;
-    pedalModifiedRef.current = null;
-    historyRef.current = EMPTY_HISTORY;
-    patch({
-      status: access.current ? 'ready' : 'idle',
-      transport: null,
-      tuner: false,
-      pedal: null,
-      matribox: null,
-      preset: null,
-      presetIndex: null,
-      restorePoint: null,
-      pedalModified: null,
-      history: EMPTY_HISTORY,
-      names: null,
-      firmware: null,
-    });
-  }, [patch]);
 
   /**
    * Follows the USB pedals (MIDIAccess statechange): drops the connection when its ports are
