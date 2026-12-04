@@ -81,6 +81,8 @@ const PREFIXES: ReadonlyArray<[string, MessageKey]> = [
 
 /** Core messages with values inside, by pattern; the named groups fill the placeholders. */
 const PATTERNS: ReadonlyArray<[RegExp, MessageKey]> = [
+  // Core link (link.ts #requestNow): a query the pedal never answered, after every retry.
+  [/^The pedal did not answer query 12 (?<kind>[0-9A-F]{2}) after (?<tries>\d+) tries\.$/, 'error.noAnswer'],
   [/^saved, but (?<slot>P\d\d) is named "(?<got>.*)" instead of "(?<want>.*)"$/, 'error.savedOtherName'],
   [/^Matribox II PRO did not confirm the write \((?<what>[^)]*)\) within (?<ms>\d+) ms\. Is it on, and is the official editor closed\?$/, 'error.mbNoConfirm'],
   [/^Matribox II PRO took the write for parameter (?<got>\d+) instead of (?<want>\d+) \(slot (?<slot>\d+)\): the block's model has no such parameter\.$/, 'error.mbWrongParam'],
