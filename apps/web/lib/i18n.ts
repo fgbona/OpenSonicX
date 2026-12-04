@@ -47,6 +47,7 @@ const EXACT: ReadonlyArray<[string, MessageKey]> = [
   ...(
     [
       'error.bleDropped',
+      'error.linkDead',
       'error.noWebBluetooth',
       'error.bleNoServices',
       'error.connectFirst',

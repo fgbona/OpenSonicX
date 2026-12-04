@@ -523,3 +523,97 @@ test('a copy waits for its acknowledge; the tuner goes out as its exact control 
   await f.link.setTuner(false);
   assert.deepEqual(f.sent.slice(1), ['B0 3A 7F', 'B0 3A 00']);
 });
+
+// Heartbeat: a read-only 12 43 probe while idle; a silent link death ends in one onDead call.
+const BEAT = 5000;
+const missRound = async () => {
+  mock.timers.tick(BEAT);
+  await flush();
+  for (let i = 0; i < 3; i++) {
+    mock.timers.tick(1500); // the probe's three tries
+    await flush();
+  }
+};
+
+test('heartbeat sends the read-only query after the interval, not before', async () => {
+  const f = fakes();
+  f.link.startHeartbeat(() => undefined);
+  mock.timers.tick(BEAT - 1);
+  await flush();
+  assert.equal(f.sent.length, 0);
+  mock.timers.tick(1);
+  await flush();
+  assert.equal(f.sent.length, 1);
+  f.link.close();
+});
+
+test('heartbeat sends nothing while a request is in flight', async () => {
+  const f = fakes();
+  f.link.startHeartbeat(() => undefined);
+  mock.timers.tick(BEAT - 1);
+  const pending = f.link.request(CURRENT_PRESET);
+  assert.equal(f.sent.length, 1);
+  mock.timers.tick(1); // the beat is due while the request waits for its reply
+  await flush();
+  assert.equal(f.sent.length, 1);
+  f.receive(reply);
+  await pending;
+  f.link.close();
+});
+
+test('heartbeat skips while canProbe says busy', async () => {
+  const f = fakes();
+  let busy = true;
+  f.link.startHeartbeat(
+    () => undefined,
+    () => !busy,
+  );
+  mock.timers.tick(BEAT);
+  await flush();
+  assert.equal(f.sent.length, 0);
+  busy = false;
+  mock.timers.tick(BEAT);
+  await flush();
+  assert.equal(f.sent.length, 1);
+  f.link.close();
+});
+
+test('a healthy reply resets the miss counter', async () => {
+  const f = fakes();
+  const dead = mock.fn();
+  f.link.startHeartbeat(dead);
+  await missRound(); // one miss
+  mock.timers.tick(BEAT);
+  await flush();
+  f.receive(reply); // healthy
+  await flush();
+  await missRound(); // one miss again, not two in a row
+  assert.equal(dead.mock.callCount(), 0);
+  f.link.close();
+});
+
+test('two missed probes in a row declare the link dead, once', async () => {
+  const f = fakes();
+  const dead = mock.fn();
+  f.link.startHeartbeat(dead);
+  await missRound();
+  assert.equal(dead.mock.callCount(), 0);
+  await missRound();
+  assert.equal(dead.mock.callCount(), 1);
+  const sent = f.sent.length;
+  mock.timers.tick(BEAT * 4);
+  await flush();
+  assert.equal(dead.mock.callCount(), 1);
+  assert.equal(f.sent.length, sent); // no probing after the verdict
+});
+
+test('close stops the heartbeat timer', async () => {
+  const f = fakes();
+  const dead = mock.fn();
+  f.link.startHeartbeat(dead);
+  f.link.close();
+  mock.timers.tick(BEAT * 10);
+  await flush();
+  assert.equal(f.sent.length, 0);
+  assert.equal(dead.mock.callCount(), 0);
+});
