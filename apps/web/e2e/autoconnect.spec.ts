@@ -61,6 +61,21 @@ test.describe('with no pedal plugged in', () => {
   });
 });
 
+test.describe('a Bluetooth pedal switched off', () => {
+  test.use({ plugged: [] });
+
+  test('returns to the start screen, with the reason shown', async ({ page, pedal }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Connect via Bluetooth' }).click();
+    await expect(loadedPreset(page, pedal)).toBeVisible();
+    await page.evaluate(() => window.__bleDrop());
+    await expect(waiting(page)).toBeVisible();
+    await expect(loadedPreset(page, pedal)).toHaveCount(0);
+    await expect(chip(page)).toHaveText('Waiting for a pedal');
+    await expect(page.locator('main > p.alert')).toHaveText('The pedal disconnected from Bluetooth.');
+  });
+});
+
 test.describe('when MIDI access is refused', () => {
   test.use({ denials: 1 });
 

@@ -14,6 +14,8 @@ declare global {
     __pedalSend(port: string, bytes: number[]): Promise<number[][]>;
     /** Plugs a pedal's ports in (fresh port objects, like after a power cycle) or pulls them out. */
     __midi: { plug(name: string): void; unplug(name: string): void; receive(name: string, bytes: number[]): void };
+    /** Simulates the Bluetooth pedal being switched off. */
+    __bleDrop: () => void;
   }
 }
 
@@ -116,6 +118,10 @@ export function installFakeMidi({ plugged, denials }: FakeMidiOptions) {
     getPrimaryService: async () => ({ getCharacteristic: async () => characteristic }),
   };
   const device = Object.assign(new EventTarget(), { name: 'Pocket Master', gatt: server });
+  window.__bleDrop = () => {
+    server.connected = false;
+    device.dispatchEvent(new Event('gattserverdisconnected'));
+  };
   Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device } });
   // The dev server's indicator sits over the preset list; the published site has none.
   document.addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: 'nextjs-portal { display: none !important; }' })));

@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Bluetooth: switching the pedal off (or any BLE drop) now returns to the start screen, like unplugging USB. The `gattserverdisconnected` handler only closed the link and left the preset, edit buffer, names and history in state, so the editor stayed on screen as stale data; it now goes through the shared `drop()`, which also covers the heartbeat's dead-link path. The "The pedal disconnected from Bluetooth." banner still shows on the start screen. Test: e2e with the simulated pedal (`__bleDrop`).
 - Editor header: the gear (Global options) now toggles the bottom dock. A click while the dock is open on Global & EQ folds it, as "Fold the dock" does; with the dock folded or on another tab it opens Global & EQ as before. The gear carries `aria-expanded` (and `aria-controls`), keeps its label, and stays focused. The logic sits in the shared `PresetActions` button (new `optionsOpen` prop) and the Pocket Master, Smart Box and Matribox editors pass it. Test: e2e on the Matribox editor.
 
 ## [2.0.0] - 2026-12-03
