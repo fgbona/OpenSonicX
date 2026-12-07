@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "@pocket-master/core": "*",
     "electron": "45.6.1",
     "electron-builder": "26.18.0",
     "electron-updater": "6.8.11",

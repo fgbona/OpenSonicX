@@ -77,7 +77,7 @@ test('a tone through Groq: the model edits, then answers; the key only in the Au
     messages.map((m) => m.role),
     ['system', 'user', 'assistant', 'user', 'assistant', 'tool'],
   );
-  assert.match(messages[3]!.content!, /^Loaded preset now:\n/);
+  assert.match(messages[3]!.content!, /^Model names are not repeated after the first message: call list_models for the block before changing its model\.\n\nLoaded preset now:\n/);
   assert.equal(messages[5]!.tool_call_id, 'call_1');
 });
 

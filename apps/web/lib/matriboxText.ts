@@ -2,7 +2,21 @@
  * The Matribox II Pro as text for the tone assistant (the catalog, a module's models, the loaded
  * preset) and what an answer changed, in the rows the Pocket Master's "What changed" uses.
  */
-import { gainClass, mbAmpVoice, mbIsSynced, mbSyncName, MB_SYNC_DIVISIONS, type Difference, type MbCatalog, type MbModel, type MbModule, type MbParam, type MbPreset } from '@pocket-master/core';
+import {
+  gainClass,
+  mbAmpVoice,
+  mbFindModel,
+  mbSameName,
+  mbIsSynced,
+  mbSyncName,
+  MB_SYNC_DIVISIONS,
+  type Difference,
+  type MbCatalog,
+  type MbModel,
+  type MbModule,
+  type MbParam,
+  type MbPreset,
+} from '@pocket-master/core';
 import type { Lang } from './i18n.ts';
 import { mbFxidHex as fxidHex } from './matriboxLook.ts';
 import { modelOf, moduleName, type MbChainBlock } from './matriboxPlan.ts';
@@ -30,21 +44,48 @@ export function mbCatalogText(catalog: MbCatalog, withParams: boolean): string {
   return `${lines.join('\n')}${withParams ? `\n(Parameters are 0..100 unless a range is given. ${SYNC_NOTE})` : ''}`;
 }
 
+/** What list_models narrows its answer to: only some models, and no descriptions on free plans. */
+export interface MbModelsFilter {
+  /** Model names (or the gear they are based on): only these are listed. */
+  readonly models?: readonly string[];
+  /** Leaves out the descriptions (free plans: every character counts against tokens a minute). */
+  readonly brief?: boolean;
+}
+
+/** The models of `mod` that `name` names: its exact name in any module first, else its gear. */
+function named(picked: readonly MbModule[], name: string): { mod: MbModule; model: MbModel }[] {
+  const exact = picked.flatMap((mod) => mod.models.filter((m) => mbSameName(m.name, name)).map((model) => ({ mod, model })));
+  if (exact.length > 0) return exact;
+  return picked.flatMap((mod) => {
+    try {
+      return [{ mod, model: mbFindModel(mod, name) }];
+    } catch {
+      return [];
+    }
+  });
+}
+
 /** The models of the modules asked for (all when none), with every parameter's range and default and the description in `lang`. */
-export function mbModelsText(catalog: MbCatalog, modules?: readonly string[], lang: Lang = 'en'): string {
+export function mbModelsText(catalog: MbCatalog, modules?: readonly string[], lang: Lang = 'en', filter: MbModelsFilter = {}): string {
   const find = (name: string) => {
     const found = catalog.modules.find((m) => m.name.toLowerCase() === String(name).trim().toLowerCase());
     if (!found) throw new Error(`No module "${name}". Modules: ${catalog.modules.map((m) => m.name).join(', ')}`);
     return found;
   };
-  const picked = modules?.length ? modules.map(find) : catalog.modules;
+  const inModules = modules?.length ? modules.map(find) : catalog.modules;
+  const wanted = filter.models?.length ? filter.models.map((n) => ({ name: String(n), found: named(inModules, String(n)) })) : null;
+  const keep = (mod: MbModule, m: MbModel) => !wanted || wanted.some((w) => w.found.some((f) => f.mod === mod && f.model === m));
+  const picked = inModules.map((mod) => ({ mod, models: mod.models.filter((m) => keep(mod, m)) })).filter((p) => p.models.length > 0);
   const param = (m: MbModel, p: MbParam) =>
     `${p.name} ${round(p.min)}..${round(p.max)} (default ${round(p.defaultValue)}${p.syncId === undefined ? '' : `; a tempo division while ${m.params.find((q) => q.id === p.syncId)?.name ?? 'Sync'} is on`})`;
-  const about = (m: MbModel) => (m.description[lang] ? `\n  ${m.description[lang]}` : '');
+  const about = (m: MbModel) => (!filter.brief && m.description[lang] ? `\n  ${m.description[lang]}` : '');
   const text = picked
-    .map((mod) => [mod.name, ...mod.models.map((m) => `- ${withGear(m, 'based on ')}: ${m.params.map((p) => param(m, p)).join(', ') || 'no parameters'}${about(m)}`)].join('\n'))
+    .map(({ mod, models }) => [mod.name, ...models.map((m) => `- ${withGear(m, 'based on ')}: ${m.params.map((p) => param(m, p)).join(', ') || 'no parameters'}${about(m)}`)].join('\n'))
     .join('\n\n');
-  return picked.some((mod) => mod.models.some((m) => m.params.some((p) => p.syncId !== undefined))) ? `${text}\n\n(${SYNC_NOTE})` : text;
+  const missing = (wanted ?? []).filter((w) => w.found.length === 0).map((w) => `"${w.name}"`);
+  const notFound = missing.length ? `\n\nNo model named ${missing.join(', ')}: check the names in the first message, or call list_models with modules only.` : '';
+  const synced = picked.some(({ models }) => models.some((m) => m.params.some((p) => p.syncId !== undefined)));
+  return `${synced ? `${text}\n\n(${SYNC_NOTE})` : text}${notFound}`.trimStart();
 }
 
 function blockLine(catalog: MbCatalog, b: MbChainBlock, i: number): string {

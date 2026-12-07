@@ -2,11 +2,11 @@
  * The desktop app's AI connection, editor side: an AI client's tool calls (over the app's local MCP
  * server, apps/desktop/src/ai-server.ts) run on the same tone assistants the chat uses, so every
  * change shows on screen, goes through the editor's busy lock and Undo, and saving opens its Save
- * dialog. The Pocket Master's tools keep their names (and the MCP server's contract); the
+ * dialog. The Pocket Master's (and Smart Box's) tools keep their names (and the MCP server's contract); the
  * Matribox's get the matribox_ prefix, as in the stdio server.
  */
 import { useEffect, useSyncExternalStore } from 'react';
-import { CHAT_TOOLS, type ChatTool } from '@pocket-master/core';
+import { SMART_BOX_CHAT_TOOLS, type ChatTool } from '@pocket-master/core';
 import type { ToneAgent } from './assistant.ts';
 import { MB_CHAT_TOOLS } from './matriboxAgent.ts';
 
@@ -46,7 +46,7 @@ declare global {
   }
 }
 
-const NAMES: Record<AiPedal, string> = { pocket: 'Pocket Master', matribox: 'Matribox II Pro' };
+const NAMES: Record<AiPedal, string> = { pocket: 'Pocket Master or Smart Box', matribox: 'Matribox II Pro' };
 const PREFIX: Record<AiPedal, string> = { pocket: '', matribox: 'matribox_' };
 
 const def = (prefix: string, t: ChatTool): AiToolDef => ({ name: `${prefix}${t.name}`, description: t.description, inputSchema: { ...t.parameters, type: 'object' } });
@@ -55,10 +55,11 @@ const def = (prefix: string, t: ChatTool): AiToolDef => ({ name: `${prefix}${t.n
 export const AI_TOOLS: readonly AiToolDef[] = [
   {
     name: 'which_pedal',
-    description: 'Which pedal is connected to the OpenSonicX editor now, and which tools drive it (no prefix: Pocket Master; matribox_: Matribox II Pro).',
+    description: 'Which pedal is connected to the OpenSonicX editor now, and which tools drive it (no prefix: Pocket Master or Smart Box; matribox_: Matribox II Pro).',
     inputSchema: { type: 'object', properties: {} },
   },
-  ...CHAT_TOOLS.map((t) => def(PREFIX.pocket, t)),
+  // The Smart Box's set (BPM and footswitch changes too); the Pocket Master refuses those two with an error.
+  ...SMART_BOX_CHAT_TOOLS.map((t) => def(PREFIX.pocket, t)),
   ...MB_CHAT_TOOLS.map((t) => def(PREFIX.matribox, t)),
 ];
 
@@ -86,7 +87,9 @@ export async function runAiTool(name: string, args: unknown): Promise<Result> {
   if (name === 'which_pedal') {
     const connected = [...active.keys()];
     if (connected.length === 0) return { ok: true, text: 'No pedal is connected to the OpenSonicX editor. Ask the person to plug it in (USB) and wait until the editor shows its preset.' };
-    return { ok: true, text: connected.map((p) => `${NAMES[p]} connected: use the ${p === 'pocket' ? 'tools without a prefix' : 'matribox_ tools'}.`).join('\n') };
+    // The pedal by its own name: a Smart Box on the unprefixed tools is not a Pocket Master.
+    const named = (p: AiPedal) => active.get(p)?.agent.pedalName?.() ?? NAMES[p];
+    return { ok: true, text: connected.map((p) => `${named(p)} connected: use the ${p === 'pocket' ? 'tools without a prefix' : 'matribox_ tools'}.`).join('\n') };
   }
   if (!AI_TOOLS.some((t) => t.name === name)) return { ok: false, text: `Error: unknown tool ${name}` };
   const pedal = pedalOf(name);

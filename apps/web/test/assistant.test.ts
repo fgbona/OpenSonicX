@@ -1,6 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ask, askedToSave, BUSY_WAIT_MS, BusyError, KeyError, post, QuotaError, ROUTE, type AiModel, type Converse } from '../lib/assistant.ts';
+import {
+  ask,
+  askedToSave,
+  BUSY_WAIT_MS,
+  BusyError,
+  guardedRunner,
+  KeyError,
+  MAX_TOOL_FAILURES,
+  post,
+  QuotaError,
+  requestTexts,
+  ROUTE,
+  ToolLoopError,
+  type AiModel,
+  type Converse,
+  type ToneAgent,
+} from '../lib/assistant.ts';
 import { chatInstructions, TONE_STYLE_GUIDE, type ToneHost } from '@pocket-master/core';
 import { pocketMasterAgent } from '../lib/pocketAgent.ts';
 
@@ -164,4 +180,60 @@ test('the Pocket Master and Smart Box instructions carry the shared style rules'
     assert.match(text, /pickup names as written/);
     assert.match(text, /Cabinet or IR blocks off when the person plays into an amp's FX return/);
   }
+});
+
+test('ordinary sentences with numbers after a save are not slots; real slot requests still are', () => {
+  assert.equal(askedToSave('salva e aumenta o volume em 5'), null);
+  assert.equal(askedToSave('salva, depois sobe o delay para 30'), null);
+  assert.equal(askedToSave('save it and raise the gain to 7'), null);
+  assert.equal(askedToSave('salve isso no 12'), 11);
+  assert.equal(askedToSave('salva e aumenta o volume, no p05'), 4, 'an explicit P05 counts anywhere');
+  assert.equal(askedToSave('save to slot 3 and add more gain'), 2);
+});
+
+/** An agent whose runner answers with the scripted results in order. */
+function scriptedAgent(results: { ok: boolean; text: string }[], seen: boolean[] = []): ToneAgent {
+  return {
+    tools: [],
+    acts: new Set(),
+    instructions: () => '',
+    context: () => 'CONTEXT',
+    current: () => 'PRESET',
+    runner: (brief) => {
+      seen.push(brief ?? false);
+      return async () => results.shift() ?? { ok: true, text: 'ok' };
+    },
+    watch: () => () => [],
+    offerSave: () => null,
+  };
+}
+
+test('the guard lets a model fix one error and trip on another, and stops a resend of the same failure or a third failure', async () => {
+  const fail = (text: string) => ({ ok: false, text: `Error: ${text}` });
+  const differing = guardedRunner(scriptedAgent([fail('No AMP model "X"'), fail('Gain must be 0..100, got 120'), { ok: true, text: 'done' }]));
+  assert.equal((await differing('edit_preset', {})).ok, false);
+  assert.equal((await differing('edit_preset', {})).ok, false, 'another error: the model gets its try');
+  assert.equal((await differing('edit_preset', {})).ok, true);
+
+  const same = guardedRunner(scriptedAgent([fail('No AMP model "X"'), fail('No AMP model "X"')]));
+  await same('edit_preset', {});
+  await assert.rejects(same('edit_preset', {}), (e: unknown) => e instanceof ToolLoopError && e.tool === 'edit_preset' && e.reason === 'No AMP model "X"');
+
+  assert.equal(MAX_TOOL_FAILURES, 3);
+  const many = guardedRunner(scriptedAgent([fail('a'), fail('b'), fail('c')]));
+  await many('edit_preset', {});
+  await many('list_models', {});
+  await assert.rejects(many('build_tone', {}), ToolLoopError);
+
+  const seen: boolean[] = [];
+  guardedRunner(scriptedAgent([], seen), true);
+  guardedRunner(scriptedAgent([], seen));
+  assert.deepEqual(seen, [true, false], 'free plans get the brief tool texts');
+});
+
+test('follow-up messages say the model names are not repeated, so the model looks them up', () => {
+  const agent = scriptedAgent([]);
+  assert.doesNotMatch(requestTexts(agent, [], 'hi').first, /not repeated/);
+  const later = requestTexts(agent, [{ role: 'user', text: 'hi' }], 'more gain').first;
+  assert.match(later, /^Model names are not repeated after the first message: call list_models for the block before changing its model\.\n\nLoaded preset now:\nPRESET/);
 });

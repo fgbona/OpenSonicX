@@ -3,6 +3,7 @@
  * find a module, model or parameter by the name the catalog shows (case and outer spaces ignored)
  * and check a value against its range. Pure: nothing here talks to the unit.
  */
+import { pickByName } from '../resolve.ts';
 import type { MbCatalog, MbModel, MbModule, MbParam } from './catalog.ts';
 import { mbIsSynced, mbSyncFind, mbSyncToggleValues, MB_SYNC_DIVISIONS } from './sync.ts';
 import { MB_SLOTS } from './write.ts';
@@ -17,11 +18,16 @@ export function mbFindModule(catalog: MbCatalog, name: string): MbModule {
   return found;
 }
 
-/** A model of `module` by name. */
+/**
+ * A model of `module` by name, else by a unique prefix, else by the words of the gear it is based
+ * on ("JCM800"), as the Pocket Master's names resolve. Never guesses: none or several throw, listing
+ * each model with its gear.
+ */
 export function mbFindModel(module: MbModule, name: string): MbModel {
-  const found = module.models.find((m) => mbSameName(m.name, name));
-  if (!found) throw new Error(`No ${module.name} model "${name}". Models: ${module.models.map((m) => m.name).join(', ')}`);
-  return found;
+  const exact = module.models.find((m) => mbSameName(m.name, name));
+  if (exact) return exact;
+  const choices = module.models.map((m) => ({ names: [m.name], value: m, label: m.basedOn ? `${m.name} (${m.basedOn})` : m.name, also: m.basedOn }));
+  return pickByName(`${module.name} model`, name, choices);
 }
 
 /** A parameter of `model` by name. */

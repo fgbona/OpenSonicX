@@ -2,7 +2,7 @@
  * The tone assistant on the Pocket Master and the Smart Box: core's chat tools, instructions and preset text over the
  * editor's ToneHost.
  */
-import { CHAT_INSTRUCTIONS_THOROUGH, chatInstructions, CHAT_TOOLS, chatContext, currentPresetText, presetLabel, runChatTool, type ChatGuard, type ToneHost } from '@pocket-master/core';
+import { CHAT_INSTRUCTIONS_THOROUGH, chatInstructions, chatTools, chatContext, currentPresetText, presetLabel, runChatTool, type ChatGuard, type ToneHost } from '@pocket-master/core';
 import { askedToSave, type ToneAgent } from './assistant.ts';
 import { toneChanges } from './tone-changes.ts';
 
@@ -10,12 +10,20 @@ const ACTS = new Set(['edit_preset', 'undo_edit', 'revert_preset', 'select_prese
 
 export function pocketMasterAgent(host: ToneHost): ToneAgent {
   return {
-    tools: CHAT_TOOLS,
+    // Read on every request: the Smart Box adds BPM and footswitch changes.
+    get tools() {
+      try {
+        return chatTools(host.snapshot().preset.pedal);
+      } catch {
+        return chatTools(); // no preset read yet: the request that follows fails on its own
+      }
+    },
     acts: ACTS,
     instructions: (thorough) => {
       const base = chatInstructions(host.snapshot().preset.pedal);
       return thorough ? `${base} ${CHAT_INSTRUCTIONS_THOROUGH}` : base;
     },
+    pedalName: () => (host.snapshot().preset.pedal === 'smart-box' ? 'Smart Box' : 'Pocket Master'),
     context: (thorough) => chatContext(host, thorough ? 'full' : 'compact'),
     current: () => currentPresetText(host),
     runner: () => {

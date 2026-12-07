@@ -5,7 +5,8 @@
   "type": "module",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./style": "./src/assistant/style.ts"
   },
   "scripts": {
     "test": "node --test --experimental-test-coverage --test-coverage-include='src/**' 'test/**/*.test.ts'",

@@ -180,3 +180,10 @@ test('requests past the rate limit get 429', async () => {
     await limited.close();
   }
 });
+
+test("the AI connection's instructions carry the gain staging every pedal's assistant uses", async () => {
+  const { INSTRUCTIONS } = await import('../src/ai-server.ts');
+  const { TONE_STYLE_GUIDE } = await import('@pocket-master/core/style');
+  assert.ok(INSTRUCTIONS.includes(TONE_STYLE_GUIDE));
+  assert.match(INSTRUCTIONS, /Pocket Master or the Smart Box/);
+});

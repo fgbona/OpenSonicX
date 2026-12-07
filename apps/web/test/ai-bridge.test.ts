@@ -36,7 +36,7 @@ test('with no pedal connected, every tool answers with a clear error', async () 
   assert.match((await runAiTool('which_pedal', {})).text, /No pedal is connected/);
   const pm = await runAiTool('get_preset', {});
   assert.equal(pm.ok, false);
-  assert.match(pm.text, /no Pocket Master is connected/);
+  assert.match(pm.text, /no Pocket Master or Smart Box is connected/);
   const mb = await runAiTool('matribox_get_preset', {});
   assert.equal(mb.ok, false);
   assert.match(mb.text, /no Matribox II Pro is connected/);
@@ -66,4 +66,17 @@ test('withdrawing an old registration leaves a newer one in place', async () => 
   assert.deepEqual(await runAiTool('get_preset', {}), { ok: true, text: 'ran get_preset' });
   assert.equal(calls.length, 1);
   second();
+});
+
+test('which_pedal names a Smart Box on the unprefixed tools as a Smart Box, not a Pocket Master', async () => {
+  const off = registerAiAgent('pocket', { ...agent([]), pedalName: () => 'Smart Box' });
+  try {
+    const text = (await runAiTool('which_pedal', {})).text;
+    assert.match(text, /^Smart Box connected: use the tools without a prefix\.$/);
+    assert.doesNotMatch(text, /Pocket Master/);
+  } finally {
+    off();
+  }
+  assert.match(AI_TOOLS.find((t) => t.name === 'edit_preset')!.description, /edit buffer/);
+  assert.match(JSON.stringify(AI_TOOLS.find((t) => t.name === 'edit_preset')!.inputSchema), /"footswitch"/, 'the Smart Box changes are offered');
 });

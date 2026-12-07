@@ -94,7 +94,7 @@ export async function converseGeminiModel(modelId: string, options: ConverseOpti
   const input: Step[] = [...options.turns.map((t): Step => (t.role === 'user' ? { type: 'user_input', content: t.text } : { type: 'model_output', content: [{ type: 'text', text: t.text }] }))];
   const text = requestTexts(agent, options.turns, options.message, options.language, options.thorough);
   const asked = input.push({ type: 'user_input', content: text.first }) - 1;
-  const run = guardedRunner(agent);
+  const run = guardedRunner(agent, !options.thorough);
   for (let request = 0; request < MAX_REQUESTS; request++) {
     onRequest();
     const r = await post(

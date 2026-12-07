@@ -103,7 +103,7 @@ export async function converseChat(endpoint: ChatEndpoint, options: ConverseOpti
   const messages: Message[] = [{ role: 'system', content: agent.instructions(options.thorough ?? false) }, ...options.turns.map((t): Message => ({ role: t.role, content: t.text }))];
   const text = requestTexts(agent, options.turns, options.message, options.language, options.thorough);
   const asked = messages.push({ role: 'user', content: text.first }) - 1;
-  const run = guardedRunner(agent);
+  const run = guardedRunner(agent, !options.thorough);
   let toolCallRetries = 0;
   let waited = 0;
   for (let request = 0; request < MAX_REQUESTS; request++) {

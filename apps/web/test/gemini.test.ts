@@ -107,7 +107,10 @@ test('the next message carries the earlier texts and the preset as it is now, no
   );
   assert.equal(input[0]!.content, 'hi');
   assert.deepEqual(input[1]!.content, [{ type: 'text', text: 'Hello' }]);
-  assert.match(String(input[2]!.content), /^Loaded preset now:\nP08 "IRON-RHY"[\s\S]*\n\nRequest: more gain$/);
+  assert.match(
+    String(input[2]!.content),
+    /^Model names are not repeated after the first message: call list_models for the block before changing its model\.\n\nLoaded preset now:\nP08 "IRON-RHY"[\s\S]*\n\nRequest: more gain$/,
+  );
   assert.doesNotMatch(String(input[2]!.content), /models:/);
   assert.equal(requests[0]!.body.model, GEMINI_MODELS.lite.id);
 });

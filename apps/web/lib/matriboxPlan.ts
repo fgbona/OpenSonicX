@@ -12,6 +12,7 @@ import {
   mbFindModel as findModel,
   mbFindModule as findModule,
   mbSameName as same,
+  changesFailed,
   type MbBlock,
   type MbCatalog,
   type MbModel,
@@ -66,8 +67,21 @@ function newBlock(catalog: MbCatalog, block: ToneBlock): MbChainBlock {
 /** A whole tone in signal order, checked against the catalog before anything is sent. */
 export function planTone(catalog: MbCatalog, blocks: readonly ToneBlock[]): readonly MbChainBlock[] {
   checkLength(blocks.length);
-  return blocks.map((b) => newBlock(catalog, b));
+  // Every block is checked, and every error comes back at once, so one resend can fix them all.
+  const errors: string[] = [];
+  const planned = blocks.flatMap((b, i) => {
+    try {
+      return [newBlock(catalog, b)];
+    } catch (error) {
+      errors.push(`block ${i + 1}: ${messageOf(error)}`);
+      return [];
+    }
+  });
+  if (errors.length > 0) throw new Error(blocks.length === 1 ? errors[0]!.replace(/^block 1: /, '') : changesFailed(errors, blocks.length).replace(/changes/g, 'blocks'));
+  return planned;
 }
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** A block by its 1-based chain position ("2") or its module name ("DRV", when the chain has only one). */
 export function findBlock(catalog: MbCatalog, chain: readonly MbChainBlock[], block: string): number {
@@ -131,7 +145,18 @@ function applyChange(catalog: MbCatalog, chain: readonly MbChainBlock[], c: Chai
 /** Small edits applied in order (each names blocks as the chain is after the edits before it). */
 export function editChain(catalog: MbCatalog, chain: readonly MbChainBlock[], changes: readonly ChainChange[]): readonly MbChainBlock[] {
   if (!Array.isArray(changes) || changes.length === 0) throw new Error('changes must be a non-empty list');
-  return changes.reduce((acc, c) => applyChange(catalog, acc, c), chain);
+  // A bad change is skipped so the ones after it are checked too; nothing is sent unless all are good.
+  const errors: string[] = [];
+  const edited = changes.reduce((acc, c, i) => {
+    try {
+      return applyChange(catalog, acc, c);
+    } catch (error) {
+      errors.push(`change ${i + 1}: ${messageOf(error)}`);
+      return acc;
+    }
+  }, chain);
+  if (errors.length > 0) throw new Error(changesFailed(errors, changes.length));
+  return edited;
 }
 
 const key = (b: Pick<MbChainBlock, 'moduleIndex' | 'fxid'>) => `${b.moduleIndex}:${b.fxid}`;

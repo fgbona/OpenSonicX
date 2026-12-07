@@ -336,7 +336,8 @@ export const en = {
   'assistant.cutOff': 'The answer was cut off before it finished, and no other model could take over. Try again, or ask for something smaller.',
   'assistant.stepLimit':
     'The assistant used every step of this message without finishing. What it changed is listed below (Undo takes it back). Ask for one thing at a time: the chain first, then the adjustments.',
-  'assistant.toolLoop': 'Stopped: {tool} failed twice in a row, so the assistant did not try again. Reason: {reason} Check that the pedal is on and connected, then ask again.',
+  'assistant.toolLoop':
+    'Stopped: {tool} kept failing, so the assistant did not try again. Reason: {reason} Ask again in other words (another model name or value), or check the pedal if the reason says it is not connected.',
   'presetFile.title': 'Import a preset',
   'presetFile.unnamed': 'unnamed preset',
   'presetFile.confirm': 'Load “{name}” into the edit buffer?',
@@ -1181,7 +1182,8 @@ export const pt: Record<MessageKey, string> = {
   'assistant.cutOff': 'A resposta foi cortada antes de terminar e nenhum outro modelo pôde assumir. Tente de novo ou peça algo menor.',
   'assistant.stepLimit':
     'O assistente usou todas as etapas desta mensagem sem terminar. O que ele mudou aparece abaixo (Desfazer volta atrás). Peça uma coisa de cada vez: primeiro a cadeia, depois os ajustes.',
-  'assistant.toolLoop': 'Parei: {tool} falhou duas vezes seguidas, então o assistente não tentou de novo. Motivo: {reason} Confira se o pedal está ligado e conectado e peça de novo.',
+  'assistant.toolLoop':
+    'Parei: {tool} continuou falhando, então o assistente não tentou de novo. Motivo: {reason} Peça de novo com outras palavras (outro nome de modelo ou valor), ou confira o pedal se o motivo disser que ele não está conectado.',
   'presetFile.title': 'Importar um preset',
   'presetFile.unnamed': 'preset sem nome',
   'presetFile.confirm': 'Carregar “{name}” no edit buffer?',

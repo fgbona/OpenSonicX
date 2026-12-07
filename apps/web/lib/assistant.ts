@@ -25,14 +25,26 @@ export interface Turn {
 export const SAVE_VERB = /\b(salv\w*|save|store|gravar?|grave\s+(?:no|na|em)\b)/i;
 const SLOT_WORD = /\b(?:p|preset|slot)\s*0?(\d{1,2})\b/i;
 const SLOT_AFTER = /\b(?:no|na|em|in|to|into)\s+0?(\d{1,2})\b/i;
+const CLAUSE_END = /[,;.!?]|\s(?:e|and|then|depois|mas|but)\s/i;
+
+/**
+ * The message from its save verb to the end of that clause, or null without one: "salva e aumenta
+ * o volume em 5" saves nowhere, since "em 5" belongs to the clause after "e".
+ */
+export function saveClause(message: string): string | null {
+  const verb = SAVE_VERB.exec(message);
+  return verb ? (message.slice(verb.index).split(CLAUSE_END)[0] ?? '') : null;
+}
 
 /**
  * The user slot (0-based) a message asks to save in ("salve no p47", "save it to P45"), or null.
  * Weaker models sometimes say "saved" without proposing the save; the editor opens it instead.
+ * A bare number counts only right after a preposition in the save's own clause ("grave no 38").
  */
 export function askedToSave(message: string): number | null {
-  if (!SAVE_VERB.test(message)) return null;
-  const slot = Number((SLOT_WORD.exec(message) ?? SLOT_AFTER.exec(message))?.[1]);
+  const clause = saveClause(message);
+  if (clause === null) return null;
+  const slot = Number((SLOT_WORD.exec(message) ?? SLOT_AFTER.exec(clause))?.[1]);
   return slot >= 1 && slot <= 50 ? slot - 1 : null;
 }
 
@@ -46,29 +58,36 @@ export class StepLimitError extends Error {
   }
 }
 
-/** The same tool failed twice in one message: the message stops there, with the tool and its last error. */
+/** A tool kept failing in one message: the message stops there, with the tool and its last error. */
 export class ToolLoopError extends Error {
   readonly tool: string;
   readonly reason: string;
   constructor(tool: string, reason: string) {
-    super(`${tool} failed twice: ${reason}`);
+    super(`${tool} kept failing: ${reason}`);
     this.tool = tool;
     this.reason = reason;
   }
 }
 
+/** Failed tool calls one message may make before it stops: a fix can take a try or two. */
+export const MAX_TOOL_FAILURES = 3;
+
 /**
- * The agent's tool runner for one message, stopped (ToolLoopError) the second time the same tool
- * fails: a model retrying a failing write only repeats it until the step limit.
+ * The agent's tool runner for one message, stopped (ToolLoopError) when a tool fails again with the
+ * very same error (the model resent what failed) or after MAX_TOOL_FAILURES failures: a model that
+ * fixes one name and then trips on another still gets its try. `brief`: free plans, shorter tool texts.
  */
-export function guardedRunner(agent: ToneAgent): (name: string, args: unknown) => Promise<{ ok: boolean; text: string }> {
-  const run = agent.runner();
-  const failed = new Set<string>();
+export function guardedRunner(agent: ToneAgent, brief = false): (name: string, args: unknown) => Promise<{ ok: boolean; text: string }> {
+  const run = agent.runner(brief);
+  const last = new Map<string, string>();
+  let failures = 0;
   return async (name, args) => {
     const result = await run(name, args);
     if (!result.ok) {
-      if (failed.has(name)) throw new ToolLoopError(name, result.text.replace(/^Error:\s*/, ''));
-      failed.add(name);
+      failures += 1;
+      const reason = result.text.replace(/^Error:\s*/, '');
+      if (last.get(name) === reason || failures >= MAX_TOOL_FAILURES) throw new ToolLoopError(name, reason);
+      last.set(name, reason);
     }
     return result;
   };
@@ -115,7 +134,7 @@ export function errorClass(error: unknown): string {
   if (error instanceof QuotaError) return 'quota used up';
   if (error instanceof KeyError) return 'key rejected';
   if (error instanceof RegionError) return 'region not supported';
-  if (error instanceof ToolLoopError) return 'tool failed twice';
+  if (error instanceof ToolLoopError) return 'tool kept failing';
   if (error instanceof StepLimitError) return 'too many steps';
   return 'provider error';
 }
@@ -150,10 +169,12 @@ export interface ToneAgent {
   context(thorough: boolean): string;
   /** The loaded preset as it is now. */
   current(): string;
-  /** Runs the tools of one message; it refuses sound changes once the person loads another preset. */
-  runner(): (name: string, args: unknown) => Promise<{ ok: boolean; text: string }>;
+  /** Runs the tools of one message; it refuses sound changes once the person loads another preset. `brief`: free plans (shorter lookups). */
+  runner(brief?: boolean): (name: string, args: unknown) => Promise<{ ok: boolean; text: string }>;
   /** Called as a message is sent; the function it returns lists what the answer changed (undefined: another preset is loaded now). */
   watch(off: string): (moved: { loaded: boolean; saved: boolean }) => readonly Difference[] | undefined;
+  /** The connected pedal's name ("Smart Box"), when the agent serves more than one. */
+  pedalName?(): string;
   /** The message asked to save in a slot the model did not propose: opens the Save dialog and returns the slot's label, else null. */
   offerSave(message: string): string | null;
 }
@@ -170,6 +191,9 @@ export class KeyError extends Error {
 /** Google does not offer the Gemini API (or its free tier) where the person is. */
 export class RegionError extends Error {}
 
+/** Said on follow-up messages, which carry the preset but not the model list. */
+export const MODELS_NOT_REPEATED = 'Model names are not repeated after the first message: call list_models for the block before changing its model.';
+
 /**
  * The new message's text for the first request, and for the later ones of the same message: the
  * model list goes only once (the model has picked by then, and list_models is there), which keeps
@@ -177,7 +201,7 @@ export class RegionError extends Error {}
  */
 export function requestTexts(agent: ToneAgent, turns: readonly Turn[], message: string, language?: string, thorough = false): { first: string; later: string } {
   const tail = `\n\nRequest: ${message}${language ? `\n\nAnswer in ${language}.` : ''}`;
-  const later = `${turns.length === 0 ? 'Loaded preset' : 'Loaded preset now'}:\n${agent.current()}${tail}`;
+  const later = `${turns.length === 0 ? 'Loaded preset' : `${MODELS_NOT_REPEATED}\n\nLoaded preset now`}:\n${agent.current()}${tail}`;
   return { first: turns.length === 0 ? `${agent.context(thorough)}${tail}` : later, later };
 }
 
