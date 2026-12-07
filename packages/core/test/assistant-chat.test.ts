@@ -187,14 +187,14 @@ test('the first message fits a free Groq minute: models are listed compactly, wi
   const { host } = fakeHost();
   const context = chatContext(host);
   assert.match(context, /^- A-Chorus \(Arion SCH-1 Stereo Chorus\): Depth, Rate 0\.1\.\.10 Hz, Tone$/m);
-  assert.match(context, /^- Brit 800 \(Marshall JCM800; crunch to high gain; Classic 80s Marshall hard rock crunch to high gain when cranked\): /m);
-  assert.match(context, /^- Halen 51 \(Peavey 5150, Lead channel; high gain; Saturated 90s\/2000s metal high gain\): /m);
-  assert.match(context, /^- Dark Twin \(Fender '65 Twin Reverb; clean; Loud, sparkling Fender clean\): /m);
+  assert.match(context, /^- Brit 800 \(Marshall JCM800; crunch to high gain; Classic 80s Marshall hard rock crunch to high gain when cranked\)$/m);
+  assert.match(context, /^- Halen 51 \(Peavey 5150, Lead channel; high gain\): /m);
+  assert.match(context, /^- Dark Twin \(Fender '65 Twin Reverb; clean\): /m);
   assert.doesNotMatch(context, /Chorus with depth, rate and tone/, 'descriptions are left to list_models');
   // Groq's free plan allows 8,000 tokens a minute, counting the answer it may write (2,500 at most,
-  // apps/web/lib/groq.ts). 17,000 characters of names, numbers and JSON are about 4,900 tokens.
+  // apps/web/lib/groq.ts). 15,500 characters of names, numbers and JSON are about 4,500 tokens.
   const total = CHAT_INSTRUCTIONS.length + JSON.stringify(CHAT_TOOLS).length + context.length;
-  assert.ok(total < 17_000, `first request is ${total} characters`);
+  assert.ok(total < 15_500, `first request is ${total} characters`);
 });
 
 test('a paid request can carry the full model descriptions and a more thorough instruction', () => {
@@ -233,10 +233,12 @@ test("the first message says where the person plays when they play into an amp's
   assert.match(chatContext({ ...host, rig: () => 'amp-return' }), /^How the person plays: into a real amp's FX return[^\n]*no CAB or IR/);
 });
 
-test('the compact context gives each amp its first sentence, so a free plan can tell Brit 800 from Brit 900', () => {
+test("the compact context adds an amp's sentence only when it says more than its tag, and shares what FX2 repeats from FX1", () => {
   const { host } = fakeHost();
   const context = chatContext(host);
-  assert.match(context, /^- Halen 51 \(Peavey 5150, Lead channel; high gain; Saturated 90s\/2000s metal high gain\): /m);
-  assert.match(context, /^- Dark Twin \(Fender '65 Twin Reverb; clean; Loud, sparkling Fender clean\): /m);
-  assert.doesNotMatch(context, /^- Scream \([^)]*Mid-focused/m, 'only amps get the sentence');
+  assert.match(context, /^- Brit 50JP \([^)]*when cranked/m);
+  assert.doesNotMatch(context, /Saturated 90s/, 'a sentence that only repeats the tag is left out');
+  assert.match(context, /^Also these FX1 models, same parameters: COMP 1,/m);
+  assert.match(context, /AMP models:\n\(parameters Gain, Pres, Vol, Bass, Middle, Treble unless listed\)\n/);
+  assert.doesNotMatch(context, /^- Boost \(.*\n(?:.*\n)*FX2 models:(?:.*\n)*- Boost /m, "FX2 does not list FX1's models again");
 });

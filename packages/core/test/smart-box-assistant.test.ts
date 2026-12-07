@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAT_INSTRUCTIONS, chatInstructions, runChatTool, chatContext, type ToneHost } from '../src/assistant/chat.ts';
+import { CHAT_INSTRUCTIONS, CHAT_TOOLS, chatInstructions, runChatTool, chatContext, type ToneHost } from '../src/assistant/chat.ts';
 import { catalog, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, editToCommands, type Edit } from '../src/edit.ts';
@@ -122,4 +122,12 @@ test('the instructions name the pedal the preset comes from', () => {
   assert.doesNotMatch(chatInstructions('smart-box'), /Pocket Master/);
   assert.equal(chatInstructions(), CHAT_INSTRUCTIONS);
   assert.equal(chatInstructions('pocket-master'), CHAT_INSTRUCTIONS);
+});
+
+test('the Smart Box first message stays well under what it was (20,023 characters before the shared compaction) for a free Groq minute', () => {
+  const { host } = smartBoxHost();
+  const total = chatInstructions('smart-box').length + JSON.stringify(CHAT_TOOLS).length + chatContext(host).length;
+  // Groq's free plan: 8,000 tokens a minute including the 2,500 the answer may use. The Pocket Master's
+  // limit is 15,500; the Smart Box lists more models (FX, amps), so its ceiling is higher but never above today's size.
+  assert.ok(total < 17_500, `first request is ${total} characters`);
 });

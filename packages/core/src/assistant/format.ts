@@ -63,21 +63,42 @@ export function formatModels(blockKey: string, label: string, slots: SlotNames, 
  * (or, without one, the short description) and the parameter names, with a range only when it is
  * not 0..100. Groq's free plan allows 8,000 tokens a minute; list_models gives the full text.
  */
-export function formatModelsCompact(blockKey: string, label: string, slots: SlotNames, pedal?: PocketPedal): string {
-  const lines = modelChoices(blockKey, slots, pedal).map((choice) => {
+export function formatModelsCompact(blockKey: string, label: string, slots: SlotNames, pedal?: PocketPedal, shared?: SharedModels): string {
+  const rows = modelChoices(blockKey, slots, pedal).map((choice) => {
     const catalogModel = choice.clone ? findCloneModel(choice.code) : modelsFor(blockKey, catalogFor(pedal)).find((m) => m.code === choice.code);
     const about = choice.clone
       ? 'captured profile'
       : choice.basedOn
-        ? [choice.basedOn, gainTag(blockKey, catalogModel?.name), blockKey === 'amp' ? fullSentence(catalogModel ? modelInfo(blockKey, catalogModel.name)?.about : undefined) : undefined]
+        ? [choice.basedOn, gainTag(blockKey, catalogModel?.name), blockKey === 'amp' ? ampNote(catalogModel ? modelInfo(blockKey, catalogModel.name)?.about : undefined) : undefined]
             .filter(Boolean)
             .join('; ')
         : firstSentence(catalogModel ? modelInfo(blockKey, catalogModel.name)?.about : undefined);
-    const params = (catalogModel?.params ?? []).map(compactParam).join(', ');
-    return `- ${choice.name}${about ? ` (${about.replace(/\.$/, '')})` : ''}${params ? `: ${params}` : ''}`;
+    return { name: choice.name, about: blockKey === 'ir' ? about?.replace(/ cabinet$/, '') : about, params: (catalogModel?.params ?? []).map(compactParam).join(', ') };
   });
-  return `${label} models:\n${lines.join('\n')}`;
+  // The parameter list most models share is said once in the heading, not on every line.
+  const counts = new Map<string, number>();
+  for (const r of rows) if (r.params) counts.set(r.params, (counts.get(r.params) ?? 0) + 1);
+  const [common, n] = [...counts].sort((x, y) => y[1] - x[1])[0] ?? ['', 0];
+  const usual = n >= 5 ? common : '';
+  // The numbered user slots (User IR 1..5) are one line.
+  const numbered = rows.filter((r) => /^User IR \d+$/.test(r.name));
+  const same = rows.filter((r) => shared?.names.has(r.name));
+  const own = rows.filter((r) => !same.includes(r) && !numbered.slice(1).includes(r));
+  const lines = own.map(
+    (r) => `- ${r === numbered[0] ? `User IR 1..${numbered.length}` : r.name}${r.about ? ` (${r.about.replace(/\.$/, '')})` : ''}${r.params && r.params !== usual ? `: ${r.params}` : ''}`,
+  );
+  if (same.length) lines.push(`Also these ${shared?.label} models, same parameters: ${same.map((r) => r.name).join(', ')}.`);
+  return `${label} models:\n${usual ? `(parameters ${usual} unless listed)\n` : ''}${lines.join('\n')}`;
 }
+
+/** The models another block of the same chat message already listed (FX2 repeats FX1's), to name instead of list again. */
+export interface SharedModels {
+  readonly label: string;
+  readonly names: ReadonlySet<string>;
+}
+
+/** Names of a block's choices, for `SharedModels`. */
+export const modelNames = (blockKey: string, slots: SlotNames, pedal?: PocketPedal): ReadonlySet<string> => new Set(modelChoices(blockKey, slots, pedal).map((c) => c.name));
 
 const GAIN_TAGS = { clean: 'clean', drive: 'crunch', 'high-gain': 'high gain' } as const;
 
@@ -93,8 +114,11 @@ function gainTag(blockKey: string, model: string | undefined): string | undefine
   return range && gainClass(...range);
 }
 
-/** An amp's description up to its first full stop (keeps "; " clauses such as "when cranked"). */
-const fullSentence = (text: string | undefined) => text?.split(/\. /)[0]?.replace(/\.$/, '');
+/**
+ * An amp's description, only when it says more than the gain tag: how it behaves cranked, a range of
+ * gain, or how it compares with a sister model ("more gain than Brit 800"). The rest repeats the tag.
+ */
+const ampNote = (text: string | undefined) => (text && /cranked|to high gain|than|step below/i.test(text) ? text.split(/\. /)[0]?.replace(/\.$/, '') : undefined);
 
 /** "Bass overdrive with clean blend. Added after…" → "Bass overdrive with clean blend". */
 const firstSentence = (text: string | undefined) => text?.split(/[.:;] /)[0];
