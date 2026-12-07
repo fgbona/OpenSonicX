@@ -7,12 +7,9 @@ export interface BleCandidate {
 
 /**
  * The device to connect to, or '' to keep waiting. Electron only lists devices that match the
- * page's BLE-MIDI service filter, so a known Sonicake name (Pocket Master, "Smart Box BLE") wins at
- * once; with `settled`, a lone device of any name is taken (an unconfirmed advertised name).
- * ponytail: lone-device guess; with several unknown names the user gets nothing, add a chooser then.
+ * page's BLE-MIDI service filter; of those, only a known Sonicake pedal name (Pocket Master,
+ * "Smart Box BLE") is taken, so a stranger's BLE-MIDI device is never connected unasked.
  */
-export function pickBluetoothDevice(devices: readonly BleCandidate[], settled: boolean): string {
-  const known = devices.find((d) => pedalOfPort(d.deviceName) !== null);
-  if (known) return known.deviceId;
-  return (settled && devices.length === 1 && devices[0]?.deviceId) || '';
+export function pickBluetoothDevice(devices: readonly BleCandidate[]): string {
+  return devices.find((d) => pedalOfPort(d.deviceName) !== null)?.deviceId ?? '';
 }
