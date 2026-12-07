@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setupAiConnection } from './ai-connection.ts';
 import { APP_ID, APP_NAME, userDataDir } from './app-identity.ts';
+import { pickBluetoothDevice } from './bluetooth-pick.ts';
 import { appBundle, canReplace, pickZip, prepare, startSwap } from './mac-update.ts';
 import { menuTemplate } from './menu.ts';
 import { grantsWithoutPrompt } from './permissions.ts';
@@ -82,8 +83,8 @@ function createWindow(): BrowserWindow {
         },
       };
     }
-    const pedal = devices.find((d) => /pocket/i.test(d.deviceName));
-    if (pedal) pick.done(pedal.deviceId);
+    const id = pickBluetoothDevice(devices);
+    if (id) pick.done(id);
   });
   void win.loadURL(`${ORIGIN}/`);
   return win;
