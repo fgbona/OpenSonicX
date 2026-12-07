@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setupAiConnection } from './ai-connection.ts';
 import { APP_ID, APP_NAME, userDataDir } from './app-identity.ts';
+import { pickBluetoothDevice } from './bluetooth-pick.ts';
 import { appBundle, canReplace, pickZip, prepare, startSwap } from './mac-update.ts';
 import { menuTemplate } from './menu.ts';
 import { grantsWithoutPrompt } from './permissions.ts';
@@ -19,6 +20,7 @@ import { resolveAppFile } from './serve.ts';
 const ORIGIN = 'app://editor';
 const RELEASES = 'https://github.com/fgbona/OpenSonicX/releases';
 const BLUETOOTH_TIMEOUT_MS = 15_000;
+const BLUETOOTH_SETTLE_MS = 2_000;
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 
@@ -67,6 +69,8 @@ function createWindow(): BrowserWindow {
   });
   // Chrome shows its own Bluetooth chooser; Electron leaves it to the app: take the first pedal.
   let pick: { done: (id: string) => void; timer: NodeJS.Timeout } | null = null;
+  let latest: Parameters<typeof pickBluetoothDevice>[0] = [];
+  let settling = false;
   win.webContents.on('select-bluetooth-device', (event, devices, callback) => {
     event.preventDefault();
     if (!pick) {
@@ -82,8 +86,18 @@ function createWindow(): BrowserWindow {
         },
       };
     }
-    const pedal = devices.find((d) => /pocket/i.test(d.deviceName));
-    if (pedal) pick.done(pedal.deviceId);
+    latest = devices;
+    const id = pickBluetoothDevice(devices, false);
+    if (id) return pick.done(id);
+    // An unknown name: after a short settle, a lone device is taken (the event fires again as more appear).
+    const current = pick;
+    if (settling) return;
+    settling = true;
+    setTimeout(() => {
+      settling = false;
+      const late = pickBluetoothDevice(latest, true);
+      if (pick === current && late) current.done(late);
+    }, BLUETOOTH_SETTLE_MS);
   });
   void win.loadURL(`${ORIGIN}/`);
   return win;

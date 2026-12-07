@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Desktop app: "Connect via Bluetooth" never connected a Smart Box. The Electron picker only took a device named like "pocket", so a Smart Box ("Smart Box BLE") was ignored until the 15 s timeout and the button came back. It now accepts any known pedal name (the shared `pedalOfPort` in core) and, when no name matches, a lone BLE-MIDI device after a 2 s settle. Unit tests for the choice (`apps/desktop/test/bluetooth-pick.test.ts`).
+
 ## [2.0.1] - 2026-12-04
 
 ### Added
