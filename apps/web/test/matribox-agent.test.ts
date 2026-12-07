@@ -130,7 +130,11 @@ test("the instructions tell the model about the unit's System overloaded warning
 });
 
 test('the Matribox instructions carry the same gain staging for a style as the Pocket Master and Smart Box', () => {
-  assert.ok(matriboxAgent(host().h).instructions(false).includes(TONE_STYLE_GUIDE));
+  const instructions = matriboxAgent(host().h).instructions(false);
+  assert.ok(instructions.includes(TONE_STYLE_GUIDE));
+  assert.match(instructions, /pickup names as written/);
+  assert.match(instructions, /Cabinet or IR blocks off when the person plays into an amp's FX return/);
+  assert.doesNotMatch(instructions, /whole chain/);
 });
 
 test('edit_preset, undo_edit, list_models and get_preset', async () => {

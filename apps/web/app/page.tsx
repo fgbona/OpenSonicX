@@ -12,6 +12,8 @@ import { PRESET_FILE_ACCEPT, usePresetFiles } from '@/components/PresetFiles';
 import { PresetActions } from '@/components/PresetActions';
 import { PEDAL_NAMES, presetLabel, TESTED_FIRMWARE, USER_PRESETS, type PresetFile, type ToneHost } from '@pocket-master/core';
 import { AssistantPanel } from '@/components/AssistantPanel';
+import { RigSelect } from '@/components/RigSelect';
+import { loadPlayRig, type PlayRig } from '@/lib/playRig';
 import { pocketMasterAgent } from '@/lib/pocketAgent';
 import { useUndoKeys } from '@/lib/useUndoKeys';
 import { Dialog } from '@/components/Dialog';
@@ -92,9 +94,14 @@ export default function EditorPage() {
   const [proposal, setProposal] = useState<{ target: number; name: string; resolve: (r: 'saved' | 'cancelled') => void } | null>(null);
   const savedRef = useRef(false);
   const { assistantBase, loadPresetNow, loadNames: readNames } = pm;
+  // Where the person plays (the assistant's Rig option); the host reads it as it is when the chat asks.
+  const [rig, setRig] = useState<PlayRig>(loadPlayRig);
+  const rigRef = useRef(rig);
+  rigRef.current = rig;
   const toneHost = useMemo<ToneHost>(
     () => ({
       ...assistantBase,
+      rig: () => rigRef.current,
       selectPreset: async (index) => {
         if (assistantBase.snapshot().modified) {
           const discard = await new Promise<boolean>((resolve) => setAssistantLoad({ index, resolve }));
@@ -244,7 +251,7 @@ export default function EditorPage() {
                 label: 'ws.rack.assistant',
                 content: (
                   <>
-                    <AssistantPanel agent={toneAgent} />
+                    <AssistantPanel agent={toneAgent} options={<RigSelect rig={rig} onChange={setRig} />} />
                     <AiConnectionPanel />
                   </>
                 ),

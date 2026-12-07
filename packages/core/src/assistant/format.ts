@@ -3,7 +3,7 @@ import { catalogFor, findCloneModel, modelsFor, type ParamSpec, type PocketPedal
 import type { Preset } from '../dump.ts';
 import { onFootswitch } from '../edit.ts';
 import { groupModels } from '../model-guide.ts';
-import { ampVoice, modelInfo } from '../model-info.ts';
+import { ampVoiceRange, modelInfo } from '../model-info.ts';
 import { blockModelLabel } from '../model-label.ts';
 import { presetLabel } from '../presets.ts';
 import { modelChoices, type SlotNames } from '../resolve.ts';
@@ -69,7 +69,9 @@ export function formatModelsCompact(blockKey: string, label: string, slots: Slot
     const about = choice.clone
       ? 'captured profile'
       : choice.basedOn
-        ? [choice.basedOn, gainTag(blockKey, catalogModel?.name)].filter(Boolean).join('; ')
+        ? [choice.basedOn, gainTag(blockKey, catalogModel?.name), blockKey === 'amp' ? fullSentence(catalogModel ? modelInfo(blockKey, catalogModel.name)?.about : undefined) : undefined]
+            .filter(Boolean)
+            .join('; ')
         : firstSentence(catalogModel ? modelInfo(blockKey, catalogModel.name)?.about : undefined);
     const params = (catalogModel?.params ?? []).map(compactParam).join(', ');
     return `- ${choice.name}${about ? ` (${about.replace(/\.$/, '')})` : ''}${params ? `: ${params}` : ''}`;
@@ -79,14 +81,20 @@ export function formatModelsCompact(blockKey: string, label: string, slots: Slot
 
 const GAIN_TAGS = { clean: 'clean', drive: 'crunch', 'high-gain': 'high gain' } as const;
 
+/** "crunch", or "crunch to high gain" for a range: the gain class as every pedal's catalog text shows it. */
+export const gainClass = (lo: keyof typeof GAIN_TAGS, hi: keyof typeof GAIN_TAGS = lo): string => (lo === hi ? GAIN_TAGS[lo] : `${GAIN_TAGS[lo]} to ${GAIN_TAGS[hi]}`);
+
 /**
- * An amp's gain character next to its gear ("Marshall JCM800; crunch"), so a model stages gain for a
- * style without knowing every amp. A model without gear shows its description, which already says it.
+ * An amp's gain character next to its gear ("Marshall JCM800; crunch to high gain"), so a model stages
+ * gain for a style without knowing every amp. A model without gear shows its description, which already says it.
  */
 function gainTag(blockKey: string, model: string | undefined): string | undefined {
-  const voice = blockKey === 'amp' && model ? ampVoice(model) : undefined;
-  return voice && GAIN_TAGS[voice];
+  const range = blockKey === 'amp' && model ? ampVoiceRange(model) : undefined;
+  return range && gainClass(...range);
 }
+
+/** An amp's description up to its first full stop (keeps "; " clauses such as "when cranked"). */
+const fullSentence = (text: string | undefined) => text?.split(/\. /)[0]?.replace(/\.$/, '');
 
 /** "Bass overdrive with clean blend. Added after…" → "Bass overdrive with clean blend". */
 const firstSentence = (text: string | undefined) => text?.split(/[.:;] /)[0];

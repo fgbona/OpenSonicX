@@ -109,6 +109,20 @@ test('describing a tone builds it live, lists what changed, and Undo takes it ba
   await expect(amp(page).locator('.face-amp')).toHaveAttribute('data-skin', 'marshall');
 });
 
+test('the Rig menu tells the assistant where the person plays, is kept, and shows only the menu', async ({ page, pedal }) => {
+  const requests = await fakeGemini(page, [say('Done.')]);
+  await connect(page, pedal);
+  await openDock(page, 'AI');
+  await addKey(page);
+  const rig = panel(page).getByLabel('The assistant builds for:');
+  await expect(rig).toHaveValue('full');
+  await rig.selectOption('amp-return');
+  await ask(page, 'plexi crunch');
+  await expect(panel(page).getByText('Done.')).toBeVisible();
+  expect(JSON.stringify(requests[0])).toContain("How the person plays: into a real amp's FX return");
+  expect(await page.evaluate(() => localStorage.getItem('mb.rig'))).toBe('amp-return');
+});
+
 test('saving is only a proposal: the Save dialog opens filled in, and Cancel saves nothing', async ({ page, pedal }) => {
   const requests = await fakeGemini(page, [call('save_preset', { slot: 'P45', name: 'BLACK ALB' }), say('Not saved, as you prefer.')]);
   await connect(page, pedal);

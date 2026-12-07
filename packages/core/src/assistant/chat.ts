@@ -37,6 +37,8 @@ export interface ToneHost {
   selectPreset(index: number): Promise<boolean>;
   /** Opens the Save dialog filled in; resolves with what the person did. */
   proposeSave(index: number, name: string): Promise<'saved' | 'cancelled'>;
+  /** Where the person plays: 'amp-return' (into an amp's FX return or a real cab: no CAB/IR) or 'full' (default). */
+  rig?(): 'full' | 'amp-return';
 }
 
 export interface JsonSchema {
@@ -130,17 +132,23 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
  */
 export const TONE_STYLE_GUIDE = [
   'Match the gain to the style (parameters run 0..100 unless a range is given; 50 is noon).',
+  'Prefer the amp family and channel the reference recording actually used. Push a crunch amp with an overdrive only when the reference did (e.g. a Marshall without master volume plus a boost); otherwise pick the amp whose gain class (clean, crunch, high gain) matches the style, and run a "crunch to high gain" amp with its Gain up.',
   'Clean: a clean amp, Gain 10-35. Blues and classic rock: a crunch amp, Gain 40-65.',
-  'Hard rock and 80s lead (a cranked British amp: Van Halen, Slash): Gain 60-80, or a crunch amp pushed by an overdrive (low drive gain, high level).',
+  'Hard rock and 80s lead (a cranked British amp: Van Halen, Slash): Gain 60-80.',
   'Metal: a high-gain amp, Gain 55-75, tightened by an overdrive at low gain.',
   'Keep the drive on when the style uses one; turn it off only for clean tones or when the amp alone gives the gain.',
   'Mids at noon or above for rock and leads; scoop them only for some metal.',
   'Delay off, or short and low in the mix, unless the style is known for it; reverb modest (Mix 10-25) for rock and high gain, more for clean and ambient.',
+  'What the person states wins: keep their values (for a range, pick inside it) and take guitar and pickup names as written; if a name is unknown, say so in one phrase instead of guessing what it is. Single-coil or low-output pickups: a little more gain and gate.',
+  "Cabinet or IR blocks off when the person plays into an amp's FX return or a real cabinet; on otherwise.",
 ].join(' ');
+
+/** Added to the first message when the person plays into an amp's FX return (the "Rig" option, every pedal). */
+export const AMP_RETURN_NOTE = "How the person plays: into a real amp's FX return (its power amp and speaker are the cabinet), so put no CAB or IR blocks and say so.";
 
 export const CHAT_INSTRUCTIONS = [
   'You are the tone assistant of an editor for the Sonicake Pocket Master guitar pedal. The person usually describes a sound (an artist, a record, a song, or words like "warmer").',
-  'Work out the gear used on the reference and pick the pedal models based on it (model names are disguised, e.g. "Calif DualM" is a Mesa/Boogie Dual Rectifier; the first message lists every model with what it is based on), then build the whole chain with one edit_preset: drive, amp, cabinet, EQ, gate, modulation, delay and reverb, with sensible values.',
+  'Work out the gear used on the reference and pick the pedal models based on it (model names are disguised, e.g. "Calif DualM" is a Mesa/Boogie Dual Rectifier; the first message lists every model with what it is based on), then build the chain with one edit_preset, with sensible values, using the blocks the sound needs (drive, amp, cabinet, EQ, gate, modulation, delay, reverb).',
   TONE_STYLE_GUIDE,
   "Shape the sound with the amp's own Bass, Middle, Treble and Presence first; the EQ block is for small corrections: keep its bands between -12 and +12 (they go from -50 to 50) unless the person asks for more, and leave it off when the amp already gets there.",
   'Say what you did in the same terms as the values: "a slight cut" is a few units, not -30.',
@@ -173,7 +181,8 @@ export function chatContext(host: ToneHost, detail: 'compact' | 'full' = 'compac
   const format = detail === 'full' ? formatModels : formatModelsCompact;
   const models = s.preset.chain.map((b) => format(b.key, b.label, s.slots, s.preset.pedal)).join('\n\n');
   const pedal = s.preset.pedal === 'smart-box' ? `Pedal: Sonicake Smart Box (QME-20); the models below are the ones it has. ${SMART_BOX_SYNC_NOTE}\n\n` : '';
-  return `${pedal}Loaded preset:\n${preset(s)}\n\n${models}`;
+  const plays = host.rig?.() === 'amp-return' ? `${AMP_RETURN_NOTE}\n\n` : '';
+  return `${pedal}${plays}Loaded preset:\n${preset(s)}\n\n${models}`;
 }
 
 const SMART_BOX_SYNC_NOTE = `With a Sync switch on, the Rate or Time it controls (S-Rate for S-Sync, Time for D-Sync) takes a tempo division (${MB_SYNC_DIVISIONS.map((d) => d.name).join(', ')}), not Hz or ms; every other parameter keeps its range.`;

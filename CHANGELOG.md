@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Tone assistant, Pocket Master and Smart Box: the same "The assistant builds for:" menu the Matribox has (with / without cab simulation). Without cab simulation, the first message tells the assistant the person plays into an amp's FX return or a real cabinet, so it puts no CAB or IR block. One choice for every pedal, kept per browser (same `mb.rig` storage key, so the Matribox's choice carries over). The component and storage moved to the shared `RigSelect` and `lib/playRig.ts` (was `matriboxRig.ts`); the note text is core's `AMP_RETURN_NOTE`, used by all three pedals.
+- Matribox assistant: AMP models in the catalog text carry their gain class (clean, crunch, high gain) like the other pedals.
+
+### Changed
+
+- Tone assistant, all pedals (`TONE_STYLE_GUIDE`): prefer the amp family and channel the reference recording used; push a crunch amp with an overdrive only when the reference did; what the person states wins (keep their values, pick inside a range; guitar and pickup names as written, saying once that a name is unknown instead of guessing); a little more gain and gate for single-coil or low-output pickups; cabinet or IR off when playing into an amp's FX return or a real cabinet. The Pocket Master / Smart Box instruction no longer says "build the whole chain ... drive, amp, cabinet", which pushed a cabinet in.
+- Amps whose description spans two levels (Brit 800, Sol 100 OD, Tanger R100, Brit 50JP) show "crunch to high gain" in the assistant's model list (`ampVoiceRange`; `ampVoice` is its lowest class, so the converters are unchanged except Tanger R100, now matched as crunch instead of high gain). Descriptions of Brit 800, Sol 100 OD, Brit 50JP and Brit 50 now say what they do when cranked.
+- Pocket Master / Smart Box compact model list: each amp also carries the first sentence of its description (e.g. "more gain than Brit 800"), about +600 tokens, so free plans can tell neighbouring amps apart.
+
 ### Docs
 
 - `docs/matribox.md`: retitled "Sonicake Matribox II Pro" (was "(in progress)") and the opening rewritten as the protocol reference and feature notes for the supported pedal (firmware V1.2.2, confirmed on the owner's unit), with links to the main features; the "MCP tools" intro no longer says nothing the tools send writes; the provenance sentence is kept. `docs/smart-box-2.0.md`: the header and the "today the editor would not see a Smart Box" line now say it is the pre-hardware desk research and that the Smart Box is supported since 2.0.0. No protocol section changed.

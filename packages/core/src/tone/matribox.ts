@@ -85,6 +85,9 @@ const voiceOf = (module: MbModule, model: MbModel): { voice?: AmpVoice } => {
   return voice ? { voice } : {};
 };
 
+/** An AMP module model's gain class (its type: Clean, Drive or Hi Gain); none for other modules. */
+export const mbAmpVoice = (module: MbModule, model: MbModel): AmpVoice | undefined => voiceOf(module, model).voice;
+
 /** The generic amp for a clean one (the role's generic is a drive amp). */
 const CLEAN_AMP = 'BLK-BIG';
 

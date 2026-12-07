@@ -187,14 +187,14 @@ test('the first message fits a free Groq minute: models are listed compactly, wi
   const { host } = fakeHost();
   const context = chatContext(host);
   assert.match(context, /^- A-Chorus \(Arion SCH-1 Stereo Chorus\): Depth, Rate 0\.1\.\.10 Hz, Tone$/m);
-  assert.match(context, /^- Brit 800 \(Marshall JCM800; crunch\): /m);
-  assert.match(context, /^- Halen 51 \(Peavey 5150, Lead channel; high gain\): /m);
-  assert.match(context, /^- Dark Twin \(Fender '65 Twin Reverb; clean\): /m);
+  assert.match(context, /^- Brit 800 \(Marshall JCM800; crunch to high gain; Classic 80s Marshall hard rock crunch to high gain when cranked\): /m);
+  assert.match(context, /^- Halen 51 \(Peavey 5150, Lead channel; high gain; Saturated 90s\/2000s metal high gain\): /m);
+  assert.match(context, /^- Dark Twin \(Fender '65 Twin Reverb; clean; Loud, sparkling Fender clean\): /m);
   assert.doesNotMatch(context, /Chorus with depth, rate and tone/, 'descriptions are left to list_models');
   // Groq's free plan allows 8,000 tokens a minute, counting the answer it may write (2,500 at most,
-  // apps/web/lib/groq.ts). 15,500 characters of names, numbers and JSON are about 4,500 tokens.
+  // apps/web/lib/groq.ts). 17,000 characters of names, numbers and JSON are about 4,900 tokens.
   const total = CHAT_INSTRUCTIONS.length + JSON.stringify(CHAT_TOOLS).length + context.length;
-  assert.ok(total < 15_500, `first request is ${total} characters`);
+  assert.ok(total < 17_000, `first request is ${total} characters`);
 });
 
 test('a paid request can carry the full model descriptions and a more thorough instruction', () => {
@@ -210,6 +210,33 @@ test('the instructions say how to stage gain for a style, on a 0..100 scale, wit
   assert.match(TONE_STYLE_GUIDE, /high-gain amp/);
   assert.match(TONE_STYLE_GUIDE, /drive on/);
   assert.match(TONE_STYLE_GUIDE, /[Dd]elay off/);
-  // Every request pays for it, and the owner sees the cost per answer: keep it about 200 tokens.
-  assert.ok(TONE_STYLE_GUIDE.length < 900, `guide is ${TONE_STYLE_GUIDE.length} characters`);
+  // Every request pays for it, and the owner sees the cost per answer: keep it about 350 tokens.
+  assert.ok(TONE_STYLE_GUIDE.length < 1500, `guide is ${TONE_STYLE_GUIDE.length} characters`);
+});
+
+test('the style guide has the rules every pedal shares: the reference rig, what the person states, and the cabinet', () => {
+  assert.match(TONE_STYLE_GUIDE, /amp family and channel the reference recording actually used/);
+  assert.match(TONE_STYLE_GUIDE, /overdrive only when the reference did/);
+  assert.match(TONE_STYLE_GUIDE, /gain class/);
+  assert.match(TONE_STYLE_GUIDE, /keep their values \(for a range, pick inside it\)/);
+  assert.match(TONE_STYLE_GUIDE, /pickup names as written/);
+  assert.match(TONE_STYLE_GUIDE, /say so in one phrase instead of guessing/);
+  assert.match(TONE_STYLE_GUIDE, /Single-coil or low-output pickups: a little more gain and gate/);
+  assert.match(TONE_STYLE_GUIDE, /Cabinet or IR blocks off when the person plays into an amp's FX return or a real cabinet/);
+  assert.doesNotMatch(CHAT_INSTRUCTIONS, /whole chain/, 'no instruction forces a cabinet');
+});
+
+test("the first message says where the person plays when they play into an amp's FX return, and nothing otherwise", () => {
+  const { host } = fakeHost();
+  assert.doesNotMatch(chatContext(host), /How the person plays/);
+  assert.doesNotMatch(chatContext({ ...host, rig: () => 'full' }), /How the person plays/);
+  assert.match(chatContext({ ...host, rig: () => 'amp-return' }), /^How the person plays: into a real amp's FX return[^\n]*no CAB or IR/);
+});
+
+test('the compact context gives each amp its first sentence, so a free plan can tell Brit 800 from Brit 900', () => {
+  const { host } = fakeHost();
+  const context = chatContext(host);
+  assert.match(context, /^- Halen 51 \(Peavey 5150, Lead channel; high gain; Saturated 90s\/2000s metal high gain\): /m);
+  assert.match(context, /^- Dark Twin \(Fender '65 Twin Reverb; clean; Loud, sparkling Fender clean\): /m);
+  assert.doesNotMatch(context, /^- Scream \([^)]*Mid-focused/m, 'only amps get the sentence');
 });
