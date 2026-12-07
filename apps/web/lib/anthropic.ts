@@ -3,7 +3,21 @@
  * with the person's own paid key. The browser header is what Anthropic asks of calls made from a
  * page; the key goes only in x-api-key.
  */
-import { BUSY_WAIT_MS, BusyError, guardedRunner, StepLimitError, KeyError, MAX_REQUESTS, post, QuotaError, requestTexts, toToolSchema, type ConverseOptions, type ToneAgent } from './assistant.ts';
+import {
+  BUSY_WAIT_MS,
+  BusyError,
+  CutOffError,
+  guardedRunner,
+  StepLimitError,
+  KeyError,
+  MAX_REQUESTS,
+  post,
+  QuotaError,
+  requestTexts,
+  toToolSchema,
+  type ConverseOptions,
+  type ToneAgent,
+} from './assistant.ts';
 
 const API = 'https://api.anthropic.com/v1';
 /** A tone's edit list and a few sentences fit well within this. */
@@ -69,13 +83,13 @@ export async function converseClaude(model: string, options: ConverseOptions): P
       },
       now,
     );
-    const body = (await r.json().catch(() => ({}))) as ApiError & { content?: Block[]; usage?: Usage };
+    const body = (await r.json().catch(() => ({}))) as ApiError & { content?: Block[]; stop_reason?: string; usage?: Usage };
     if (body.usage) onUsage?.(billedInput(body.usage), body.usage.output_tokens ?? 0);
     if (r.status === 429) {
       const seconds = Number(r.headers.get('retry-after'));
       throw new QuotaError(new Date(now().getTime() + (Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : DEFAULT_WAIT_MS)));
     }
-    if (r.status === 529 || r.status === 503) throw new BusyError(new Date(now().getTime() + BUSY_WAIT_MS));
+    if (r.status === 529 || r.status === 500 || r.status === 502 || r.status === 503 || r.status === 504) throw new BusyError(new Date(now().getTime() + BUSY_WAIT_MS));
     if (r.status === 401) throw new KeyError('anthropic', body.error?.message ?? 'Claude did not accept this key.');
     if (!r.ok) throw new Error(`Claude answered ${r.status}${body.error?.message ? `: ${body.error.message}` : ''}`);
     const content = body.content;
@@ -86,12 +100,15 @@ export async function converseClaude(model: string, options: ConverseOptions): P
     if (!signed && content.some((b) => b.type === 'thinking' || b.type === 'redacted_thinking')) signed = true;
     if (!signed) messages[asked] = { role: 'user', content: text.later };
     const calls = content.filter((b): b is Extract<Block, { type: 'tool_use' }> => b.type === 'tool_use');
-    if (calls.length === 0)
-      return content
+    if (calls.length === 0) {
+      const answer = content
         .filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text')
         .map((b) => b.text)
         .join('\n')
         .trim();
+      if (!answer || body.stop_reason === 'max_tokens') throw new CutOffError(new Date(now().getTime() + BUSY_WAIT_MS));
+      return answer;
+    }
     messages.push({ role: 'assistant', content });
     const results: Block[] = [];
     for (const c of calls) {

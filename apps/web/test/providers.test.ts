@@ -23,7 +23,7 @@ test("a key's model list keeps chat models only, and a sensible one is preselect
   assert.equal(pickModel(paidById('xai')!, []), null);
   assert.equal(pickModel(paidById('anthropic')!, ['claude-opus-9', 'claude-sonnet-9', 'claude-haiku-9']), 'claude-haiku-9');
   assert.equal(paidById('anthropic')?.dialect, 'anthropic');
-  assert.equal(pickModel(paidById('gemini-paid')!, ['gemini-9-flash', 'gemini-9-pro', 'gemini-9-flash-lite']), 'gemini-9-pro');
+  assert.equal(pickModel(paidById('gemini-paid')!, ['gemini-9-flash', 'gemini-9-pro', 'gemini-9-flash-lite']), 'gemini-9-flash');
   assert.equal(paidById('gemini-paid')?.dialect, 'gemini');
   assert.equal(pickModel(paidById('groq-paid')!, ['llama-9-8b', 'openai/gpt-oss-120b']), 'openai/gpt-oss-120b');
 });

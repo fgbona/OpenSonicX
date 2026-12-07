@@ -97,6 +97,29 @@ export class BusyError extends QuotaError {
   }
 }
 
+/** The model's answer ended at its length cap with nothing usable: another model gets the request. */
+export class CutOffError extends BusyError {
+  constructor(retryAt: Date, stopped?: { model: AiModel }) {
+    super(retryAt, stopped);
+    this.message = 'The answer was cut off.';
+  }
+}
+
+/**
+ * A short, fixed label for an error, safe to keep in the conversation history that is sent to the
+ * next provider: provider messages can carry fragments of the key, so their text is never stored.
+ */
+export function errorClass(error: unknown): string {
+  if (error instanceof CutOffError) return 'answer cut off';
+  if (error instanceof BusyError) return 'model busy';
+  if (error instanceof QuotaError) return 'quota used up';
+  if (error instanceof KeyError) return 'key rejected';
+  if (error instanceof RegionError) return 'region not supported';
+  if (error instanceof ToolLoopError) return 'tool failed twice';
+  if (error instanceof StepLimitError) return 'too many steps';
+  return 'provider error';
+}
+
 /** How long an overloaded model is skipped. */
 export const BUSY_WAIT_MS = 30_000;
 

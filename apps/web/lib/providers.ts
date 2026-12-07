@@ -64,7 +64,7 @@ export const PAID: readonly PaidProvider[] = [
     keys: 'https://aistudio.google.com/apikey',
     limits: 'https://aistudio.google.com/usage',
     placeholder: 'AIza…',
-    prefer: [/^gemini-[\d.]+-pro$/, /^gemini-[\d.]+-flash$/],
+    prefer: [/^gemini-[\d.]+-flash$/, /^gemini-[\d.]+-pro$/],
     dialect: 'gemini',
     paidPlan: true,
   },
@@ -118,8 +118,13 @@ export const PAID: readonly PaidProvider[] = [
 
 export const paidById = (id: string): PaidProvider | undefined => PAID.find((p) => p.id === id);
 
-/** Models that are not for chat: embeddings, speech, images, moderation, search and the like. */
-const NOT_CHAT = /embed|tts|whisper|dall-e|image|audio|moderation|realtime|transcribe|search|guard|rerank|speech|ocr/i;
+/**
+ * Models that are not for chat or have no tool calling: embeddings, speech, images, video,
+ * moderation, search, agents-in-a-box (compound, computer-use, robotics), Responses-only OpenAI
+ * models (codex, -pro), completion-only ones (davinci, babbage, -instruct) and Gemma (no functions on the Gemini API).
+ */
+const NOT_CHAT =
+  /embed|tts|orpheus|whisper|dall-e|image|audio|moderation|realtime|transcribe|search|guard|rerank|speech|ocr|allam|compound|computer-use|robotics|nano-banana|^gemma|\/gemma|native-audio|-live|imagen|veo|sora|voxtral|learnlm|deep-research|codex|^gpt-[\d.]+-pro|davinci|babbage|-instruct/i;
 
 /** The chat models of a key's model list, sorted. */
 export function chatModels(ids: readonly string[]): string[] {
@@ -146,7 +151,9 @@ export function converseWith(provider: PaidProvider, model: string): Converse {
   if (provider.dialect === 'gemini') return (options) => converseGeminiModel(model, { ...options, thorough: true });
   // OpenRouter adds the answer's cost to its usage when asked.
   const extra = provider.id === 'openrouter' ? { usage: { include: true } } : undefined;
-  return (options) => converseChat({ provider: provider.id, name: provider.name, api: provider.api, model, extra }, { ...options, thorough: true });
+  // Groq's gpt-oss takes reasoning_effort; the others reject it.
+  const oss = provider.id === 'groq-paid' && /gpt-oss/.test(model) ? { reasoning_effort: 'medium' } : undefined;
+  return (options) => converseChat({ provider: provider.id, name: provider.name, api: provider.api, model, extra: extra ?? oss }, { ...options, thorough: true });
 }
 
 /** The provider's name as shown, with the "(paid)" tag for one that also has the free setup. */
