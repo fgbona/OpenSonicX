@@ -1,6 +1,7 @@
 # Smart Box support (2.0.0): what we know before the first session
 
-> Read-only support and what the first probe confirmed: [smart-box.md](smart-box.md).
+> Historical: this is the desk research written before the Smart Box arrived. The Smart Box has been
+> supported since 2.0.0; current status and what the unit confirmed: [smart-box.md](smart-box.md).
 
 Desk research, no Smart Box connected yet. The owner bought one on 2026-11-21; 2.0.0 starts after
 0.14.0 and 1.0.
@@ -14,8 +15,8 @@ Smart Box. That explains what we found on the Pocket Master in 0.12.x: the Sonic
 controls this pedal ignored are Smart Box features.
 
 Device detection in SonicMaster is a case-insensitive match on the port name: USB `smart box`,
-Bluetooth `smart box ble` or `smart box`. Ours matches only `pocket master` (core, web, MCP), so
-today the editor would not see a Smart Box at all. The read-only probe script already matches both.
+Bluetooth `smart box ble` or `smart box`. Ours matched only `pocket master` (core, web, MCP), so
+at the time the editor would not have seen a Smart Box at all (the read-only probe script already matched both; since 2.0.0 the editor matches both too).
 
 ## Probably Smart Box only (to confirm on the unit)
 

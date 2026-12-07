@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Docs
+
+- `docs/matribox.md`: retitled "Sonicake Matribox II Pro" (was "(in progress)") and the opening rewritten as the protocol reference and feature notes for the supported pedal (firmware V1.2.2, confirmed on the owner's unit), with links to the main features; the "MCP tools" intro no longer says nothing the tools send writes; the provenance sentence is kept. `docs/smart-box-2.0.md`: the header and the "today the editor would not see a Smart Box" line now say it is the pre-hardware desk research and that the Smart Box is supported since 2.0.0. No protocol section changed.
+
 ### Fixed
 
 - Desktop app: "Connect via Bluetooth" never connected a Smart Box. The Electron picker only took a device named like "pocket", so a Smart Box ("Smart Box BLE") was ignored until the 15 s timeout and the button came back. It now accepts any known pedal name (the shared `pedalOfPort` in core) and nothing else, so a stranger's BLE-MIDI device is never connected unasked. Unit tests for the choice (`apps/desktop/test/bluetooth-pick.test.ts`).

@@ -1,13 +1,21 @@
-# Sonicake Matribox II Pro (in progress)
+# Sonicake Matribox II Pro
 
-The goal: an MCP server where you describe a tone and the AI builds it on the Matribox II Pro,
-like the Pocket Master server does today. What exists so far: the protocol groundwork in
-`packages/core/src/matribox/` (framing, pages, LZO1X, messages, name tables, the preset decoder),
-the built-in model catalog, and the MCP server (below): the read tools, the write tools
-decoded from captures and checked on the owner's unit, and the editor UI (below).
+Protocol reference and feature notes for the Sonicake Matribox II Pro, supported by OpenSonicX
+since its editor release (current: 2.0.1). Firmware V1.2.2, confirmed on the owner's unit.
+The editor is complete: signal chain, knobs and all 240 presets, the tone assistant, your own NAM
+clones and IRs, controls (footswitches, expression, CTRL, quick knobs) and backups. The MCP server
+has read and write tools for it. The protocol code is in `packages/core/src/matribox/` (framing,
+pages, LZO1X, messages, name tables, the preset decoder) and the built-in model catalog.
+
+- What the editor does: [README](../README.md) and [features.md](features.md).
+- MCP tools: [MCP tools](#mcp-tools). Backups: [Backup all](#backup-all).
+- Whole presets: [Whole-preset write](#whole-preset-write). IRs and NAM clones:
+  [User IR and capture uploads](#user-ir-and-capture-uploads). Every write: [Writes](#writes).
+- Raw captures: [matribox-captures.md](matribox-captures.md).
 
 Everything below was learned from our own captures of the owner's unit (USB MIDI, 2026-11-24):
-the official editor's traffic, and replays of its **read** requests only.
+the official editor's traffic, and replays of its **read** requests only; the writes
+below were decoded from those captures and then checked on the unit.
 
 ## Connection
 
@@ -425,7 +433,7 @@ does not confirm shows the error and the globals are read again. Not checked on 
 
 The MCP server in `apps/mcp` talks to whichever supported pedal is plugged in. The pedals are told
 apart by their MIDI port name (`Pocket Master`, `Matribox II PRO`; `apps/mcp/src/devices.ts`). The
-Pocket Master keeps its tools; the Matribox's start with `matribox_`, and nothing they send writes:
+Pocket Master keeps its tools; the Matribox's start with `matribox_` (read tools first, write tools below):
 
 - `which_pedal`: which supported pedals are connected (it lists MIDI ports, nothing is sent).
 - `matribox_list_presets`: the 240 presets by label, with style tags, the loaded one marked.
