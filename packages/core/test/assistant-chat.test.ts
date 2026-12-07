@@ -263,10 +263,16 @@ test('edit_preset checks every change and returns all the bad ones in one error,
   assert.match((await runChatTool(host, 'edit_preset', { changes: [{ kind: 'model', block: 'amp', model: 'No Such Amp' }] })).text, /^Error: No AMP model "No Such Amp"/);
 });
 
-test('list_models says the names are only in the first message, so later turns look them up', () => {
+test('list_models: the first message picks from its own list, later turns look every block up in one call', async () => {
   const tool = CHAT_TOOLS.find((t) => t.name === 'list_models')!;
-  assert.match(tool.description, /later, call it before changing a model/);
-  assert.doesNotMatch(tool.description, /call it only for more detail/);
+  assert.match(tool.description, /The first message lists them: pick from it\. Later messages: call it once with every block to change\./);
+  // Read on the first message too: a bare "call it before changing a model" sent the Smart Box into a lookup a request.
+  assert.doesNotMatch(tool.description, /call it before changing a model/);
+  const { host } = fakeHost();
+  const both = (await runChatTool(host, 'list_models', { block: 'AMP, drv, AMP' })).text;
+  assert.match(both, /^AMP models:/);
+  assert.match(both, /\n\nDRV models:/);
+  assert.equal(both.match(/AMP models:/g)?.length, 1, 'a block named twice is listed once');
 });
 
 test('a select value may come as its index in text ("2"), as models often send it', async () => {

@@ -192,7 +192,7 @@ export class KeyError extends Error {
 export class RegionError extends Error {}
 
 /** Said on follow-up messages, which carry the preset but not the model list. */
-export const MODELS_NOT_REPEATED = 'Model names are not repeated after the first message: call list_models for the block before changing its model.';
+export const MODELS_NOT_REPEATED = 'Model names are not repeated after the first message: before changing models, call list_models once with all their blocks (e.g. "AMP, DRV").';
 
 /**
  * The new message's text for the first request, and for the later ones of the same message: the

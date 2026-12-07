@@ -61,6 +61,8 @@ export interface ChatTool {
 }
 
 const BLOCK: JsonSchema = { type: 'string', description: 'Block label: NR, FX1, DRV, AMP, IR, EQ, FX2, DLY or RVB' };
+// One lookup for every block a tone changes: a call per block ran a Smart Box tone out of requests.
+const BLOCKS: JsonSchema = { type: 'string', description: 'Block labels, comma-separated ("AMP, DRV")' };
 const SLOT: JsonSchema = { type: 'string', description: 'Preset label, e.g. "P09" (user presets are P01..P50, factory presets F01..F50)' };
 const NONE: JsonSchema = { type: 'object', properties: {} };
 const object = (properties: Record<string, JsonSchema>, required: string[]): JsonSchema => ({ type: 'object', properties, required });
@@ -107,8 +109,8 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   {
     name: 'list_models',
     description:
-      'Every model a block can use (all blocks without block), with the gear it is based on, a description and its parameter ranges. The first message lists them; later, call it before changing a model.',
-    parameters: object({ block: BLOCK }, []),
+      'Every model of the blocks named (all without block), with the gear it is based on, a description and parameter ranges. The first message lists them: pick from it. Later messages: call it once with every block to change.',
+    parameters: object({ block: BLOCKS }, []),
   },
   {
     name: 'edit_preset',
@@ -281,7 +283,12 @@ async function run(host: ToneHost, name: string, args: Record<string, unknown>, 
     case 'list_models': {
       const s = host.snapshot();
       const label = str(args, 'block', true);
-      const blocks = label === undefined ? s.preset.chain : [resolveBlock(s.preset, label)];
+      const named =
+        label
+          ?.split(',')
+          .map((l) => l.trim())
+          .filter(Boolean) ?? [];
+      const blocks = named.length === 0 ? s.preset.chain : [...new Set(named.map((l) => resolveBlock(s.preset, l)))];
       return done(blocks.map((b) => formatModels(b.key, b.label, s.slots, s.preset.pedal)).join('\n\n'));
     }
     case 'edit_preset': {

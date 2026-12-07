@@ -235,5 +235,8 @@ test('follow-up messages say the model names are not repeated, so the model look
   const agent = scriptedAgent([]);
   assert.doesNotMatch(requestTexts(agent, [], 'hi').first, /not repeated/);
   const later = requestTexts(agent, [{ role: 'user', text: 'hi' }], 'more gain').first;
-  assert.match(later, /^Model names are not repeated after the first message: call list_models for the block before changing its model\.\n\nLoaded preset now:\nPRESET/);
+  assert.match(
+    later,
+    /^Model names are not repeated after the first message: before changing models, call list_models once with all their blocks \(e\.g\. "AMP, DRV"\)\.\n\nLoaded preset now:\nPRESET/,
+  );
 });
