@@ -254,7 +254,7 @@ test('a key the browser will not keep says so; a failed answer stays in what the
       return set.call(this, k, v);
     };
   });
-  const requests = await fakeGemini(page, [{ status: 500, body: { error: { message: 'backend error' } } }, say('Second try worked.')]);
+  const requests = await fakeGemini(page, [{ status: 400, body: { error: { message: 'backend error' } } }, say('Second try worked.')]);
   await connect(page, pedal);
   await openDock(page, 'AI');
   await addKey(page);
@@ -262,12 +262,13 @@ test('a key the browser will not keep says so; a failed answer stays in what the
   await expect(geminiSetup(page).getByText(/this browser would not keep the key/)).toBeVisible();
   await panel(page).getByRole('button', { name: 'Back to the chat' }).click();
   await ask(page, 'black album');
-  await expect(panel(page).getByText(/Something went wrong: Gemini answered 500/)).toBeVisible();
+  await expect(panel(page).getByText(/Something went wrong: Gemini answered 400/)).toBeVisible();
   await ask(page, 'try again');
   await expect(panel(page).getByText('Second try worked.')).toBeVisible();
   const told = JSON.stringify(requests[1]!.input);
   expect(told).toContain('black album');
   expect(told).toContain('answer was interrupted');
+  expect(told, "the provider's own text is never sent on, only a class").not.toContain('backend error');
 });
 
 test('an example request fills the message box, so a first-time user only has to press Send', async ({ page, pedal }) => {
@@ -480,8 +481,8 @@ test('a paid Gemini key answers with the model picked from its list and the thor
   await paidSection.getByRole('button', { name: 'Save key' }).click();
   await ask(page, 'black album rhythm tone');
   await expect(panel(page).getByText('From paid Gemini.')).toBeVisible();
-  await expect(panel(page).getByText('Answered by Google Gemini (paid) · gemini-9-pro')).toBeVisible();
-  expect(sent[0]).toMatchObject({ model: 'gemini-9-pro' });
+  await expect(panel(page).getByText('Answered by Google Gemini (paid) · gemini-9-flash')).toBeVisible();
+  expect(sent[0]).toMatchObject({ model: 'gemini-9-flash' });
   expect(String(sent[0]!.system_instruction)).toContain('actual rig');
   expect(JSON.stringify(sent[0]!.input)).toContain('Chorus with depth, rate and tone');
 });

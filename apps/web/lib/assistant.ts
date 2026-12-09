@@ -97,6 +97,29 @@ export class BusyError extends QuotaError {
   }
 }
 
+/** The model's answer ended at its length cap with nothing usable: another model gets the request. */
+export class CutOffError extends BusyError {
+  constructor(retryAt: Date, stopped?: { model: AiModel }) {
+    super(retryAt, stopped);
+    this.message = 'The answer was cut off.';
+  }
+}
+
+/**
+ * A short, fixed label for an error, safe to keep in the conversation history that is sent to the
+ * next provider: provider messages can carry fragments of the key, so their text is never stored.
+ */
+export function errorClass(error: unknown): string {
+  if (error instanceof CutOffError) return 'answer cut off';
+  if (error instanceof BusyError) return 'model busy';
+  if (error instanceof QuotaError) return 'quota used up';
+  if (error instanceof KeyError) return 'key rejected';
+  if (error instanceof RegionError) return 'region not supported';
+  if (error instanceof ToolLoopError) return 'tool failed twice';
+  if (error instanceof StepLimitError) return 'too many steps';
+  return 'provider error';
+}
+
 /** How long an overloaded model is skipped. */
 export const BUSY_WAIT_MS = 30_000;
 
@@ -230,6 +253,7 @@ export async function ask(
   const badKeys: Provider[] = [];
   let keyError: KeyError | null = null;
   let busy = false;
+  let cutOff = false;
   const candidates = (options.route ?? ROUTE).filter((m) => options.keys[providerOf(m)] && options.converse[m]);
   if (candidates.length === 0) throw new Error('No AI key is set up.');
   for (const model of candidates) {
@@ -252,6 +276,7 @@ export async function ask(
       return { reply, model, cooldown, badKeys };
     } catch (error) {
       if (error instanceof QuotaError) {
+        cutOff ||= error instanceof CutOffError;
         busy ||= error instanceof BusyError;
         cooldown = { ...cooldown, [model]: error.retryAt };
         options.onCooldown?.(cooldown);
@@ -266,5 +291,5 @@ export async function ask(
   if (keyError && candidates.every((m) => badKeys.includes(providerOf(m)))) throw keyError;
   const waits = candidates.map((m) => cooldown[m]).filter((d): d is Date => d !== undefined);
   const first = new Date(Math.min(...waits.map((d) => d.getTime())));
-  throw busy ? new BusyError(first) : new QuotaError(first);
+  throw cutOff ? new CutOffError(first) : busy ? new BusyError(first) : new QuotaError(first);
 }

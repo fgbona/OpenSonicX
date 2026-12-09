@@ -7,6 +7,8 @@ import { nextReset, recordRequest, usedToday, useAiUsage } from '@/lib/aiUsage';
 import {
   ask,
   BusyError,
+  CutOffError,
+  errorClass,
   KeyError,
   providerOf,
   QuotaError,
@@ -324,7 +326,8 @@ export function AssistantPanel({ agent, hint = 'assistant.hint', privacy = 'assi
         },
       });
       setCooldown(result.cooldown);
-      const reply = result.reply || '…';
+      const reply = result.reply;
+      if (!reply) throw new CutOffError(new Date());
       // A key the provider refused, while another provider answered: say it once, or it fails silently on every message.
       const refused = result.badKeys.filter((p) => !warnedKeys.current.has(p));
       refused.forEach((p) => warnedKeys.current.add(p));
@@ -342,21 +345,23 @@ export function AssistantPanel({ agent, hint = 'assistant.hint', privacy = 'assi
           ? t('assistant.busyPartial', { model: modelName(error.model) })
           : error instanceof QuotaError && error.partial && error.model
             ? t('assistant.quotaPartial', { model: modelName(error.model), time: time(error.retryAt) })
-            : error instanceof BusyError
-              ? t('assistant.busy', { time: time(error.retryAt) })
-              : error instanceof QuotaError
-                ? t('assistant.quotaAll', { time: time(error.retryAt) })
-                : error instanceof KeyError
-                  ? t('assistant.keyRejected', { provider: providerName(error.provider, t('assistant.paidTag')) })
-                  : error instanceof RegionError
-                    ? t('assistant.region')
-                    : error instanceof ToolLoopError
-                      ? t('assistant.toolLoop', { tool: error.tool, reason: te(error.reason) })
-                      : error instanceof StepLimitError
-                        ? t('assistant.stepLimit')
-                        : t('assistant.error', { reason: te(error instanceof Error ? error.message : String(error)) });
+            : error instanceof CutOffError
+              ? t('assistant.cutOff')
+              : error instanceof BusyError
+                ? t('assistant.busy', { time: time(error.retryAt) })
+                : error instanceof QuotaError
+                  ? t('assistant.quotaAll', { time: time(error.retryAt) })
+                  : error instanceof KeyError
+                    ? t('assistant.keyRejected', { provider: providerName(error.provider, t('assistant.paidTag')) })
+                    : error instanceof RegionError
+                      ? t('assistant.region')
+                      : error instanceof ToolLoopError
+                        ? t('assistant.toolLoop', { tool: error.tool, reason: te(error.reason) })
+                        : error instanceof StepLimitError
+                          ? t('assistant.stepLimit')
+                          : t('assistant.error', { reason: te(error instanceof Error ? error.message : String(error)) });
       // The next answer is told this one was cut, so a model does not lose the request (the preset it gets is current).
-      setTurns((h) => [...h, { role: 'user', text: message }, { role: 'assistant', text: `(This answer was interrupted: ${error instanceof Error ? error.message : String(error)})` }]);
+      setTurns((h) => [...h, { role: 'user', text: message }, { role: 'assistant', text: `(This answer was interrupted: ${errorClass(error)})` }]);
       const link = error instanceof RegionError ? { href: REGIONS, text: t('assistant.regionLink') } : undefined;
       setMessages((m) => [...m, { role: 'error', text, link, changes: changed?.({ loaded, saved: proposed }) }]);
       void settleCosts(); // a cut answer was paid for too

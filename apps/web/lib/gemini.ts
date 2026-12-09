@@ -6,6 +6,7 @@
 import {
   BUSY_WAIT_MS,
   BusyError,
+  CutOffError,
   guardedRunner,
   StepLimitError,
   KeyError,
@@ -46,7 +47,7 @@ function failure(status: number, body: ApiError, now: Date): Error {
     const perMinute = details.some((d) => d.violations?.some((v) => /PerMinute/i.test(v.quotaId ?? '')));
     return new QuotaError(perMinute ? new Date(now.getTime() + 60_000) : nextReset(now));
   }
-  if (status === 503) return new BusyError(new Date(now.getTime() + BUSY_WAIT_MS));
+  if (status === 500 || status === 502 || status === 503 || status === 504) return new BusyError(new Date(now.getTime() + BUSY_WAIT_MS));
   if (status === 401 || status === 403 || details.some((d) => d.reason === 'API_KEY_INVALID')) {
     return new KeyError('gemini', body.error?.message ?? 'Google did not accept this key.');
   }
@@ -108,9 +109,14 @@ export async function converseGeminiModel(modelId: string, options: ConverseOpti
     );
     const body = (await r.json().catch(() => ({}))) as ApiError & {
       steps?: Step[];
-      usage?: { total_input_tokens?: number; total_output_tokens?: number; input_tokens?: number; output_tokens?: number };
+      status?: string;
+      usage?: { total_input_tokens?: number; total_output_tokens?: number; total_thought_tokens?: number; input_tokens?: number; output_tokens?: number; thought_tokens?: number };
     };
-    if (body.usage) onUsage?.(body.usage.total_input_tokens ?? body.usage.input_tokens ?? 0, body.usage.total_output_tokens ?? body.usage.output_tokens ?? 0);
+    // Thought tokens are billed as output; field names follow the Interactions API usage object (total_thought_tokens), absent means 0.
+    if (body.usage) {
+      const u = body.usage;
+      onUsage?.(u.total_input_tokens ?? u.input_tokens ?? 0, (u.total_output_tokens ?? u.output_tokens ?? 0) + (u.total_thought_tokens ?? u.thought_tokens ?? 0));
+    }
     if (!r.ok) throw failure(r.status, body, now());
     const steps = body.steps;
     if (!Array.isArray(steps) || steps.length === 0) throw new Error('Gemini sent no answer this editor understands. Try again in a moment.');
@@ -118,12 +124,15 @@ export async function converseGeminiModel(modelId: string, options: ConverseOpti
     input.push(...steps); // model steps go back exactly as received (thoughts included)
     const calls = steps.filter((s) => s.type === 'function_call');
     if (calls.length === 0) {
-      return steps
+      const answer = steps
         .filter((s) => s.type === 'model_output')
         .flatMap((s) => (s.content as { type: string; text?: string }[] | undefined) ?? [])
         .map((c) => c.text ?? '')
         .join('')
         .trim();
+      // Thinking can use the whole output budget and leave no text: not an answer.
+      if (!answer || body.status === 'incomplete') throw new CutOffError(new Date(now().getTime() + BUSY_WAIT_MS));
+      return answer;
     }
     for (const c of calls) {
       const result = await run(String(c.name), c.arguments);

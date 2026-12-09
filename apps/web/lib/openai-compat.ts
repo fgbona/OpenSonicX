@@ -7,6 +7,7 @@
 import {
   BUSY_WAIT_MS,
   BusyError,
+  CutOffError,
   guardedRunner,
   StepLimitError,
   KeyError,
@@ -69,8 +70,12 @@ export async function listModels(api: string, key: string, fetchFn: typeof fetch
     const r = await fetchFn(`${api}/models`, { headers: auth(key) });
     if (r.status === 401 || r.status === 403) return 'invalid';
     if (!r.ok) return 'unavailable';
-    const body = (await r.json().catch(() => ({}))) as { data?: { id?: unknown }[] };
-    return (body.data ?? []).map((m) => m.id).filter((id): id is string => typeof id === 'string');
+    const body = (await r.json().catch(() => ({}))) as { data?: { id?: unknown; supported_parameters?: unknown }[] };
+    // OpenRouter lists what each model accepts: one without "tools" cannot run the assistant.
+    return (body.data ?? [])
+      .filter((m) => !Array.isArray(m.supported_parameters) || m.supported_parameters.includes('tools'))
+      .map((m) => m.id)
+      .filter((id): id is string => typeof id === 'string');
   } catch {
     return 'unavailable';
   }
@@ -119,7 +124,7 @@ export async function converseChat(endpoint: ChatEndpoint, options: ConverseOpti
     if (Number.isFinite(remaining) && Number.isFinite(limit)) onLimits?.(remaining, limit);
     const body = (await r.json().catch(() => ({}))) as {
       error?: { message?: string; code?: string };
-      choices?: { message?: { content?: string | null; tool_calls?: ToolCall[] } }[];
+      choices?: { finish_reason?: string | null; message?: { content?: string | null; tool_calls?: ToolCall[] } }[];
       usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
     };
     if (body.usage) onUsage?.(body.usage.prompt_tokens ?? 0, body.usage.completion_tokens ?? 0, body.usage.cost);
@@ -136,7 +141,11 @@ export async function converseChat(endpoint: ChatEndpoint, options: ConverseOpti
       }
       throw new QuotaError(at);
     }
-    if (r.status === 503 || r.status === 498) throw new BusyError(new Date(now().getTime() + BUSY_WAIT_MS));
+    // Groq's 413 "Request too large" and tokens-per-minute errors: this model cannot take it now, the next one may.
+    if (r.status === 413 || body.error?.code === 'rate_limit_exceeded' || /tokens per minute|request too large/i.test(body.error?.message ?? '')) {
+      throw new BusyError(new Date(now().getTime() + BUSY_WAIT_MS));
+    }
+    if (r.status === 500 || r.status === 502 || r.status === 503 || r.status === 504 || r.status === 498) throw new BusyError(new Date(now().getTime() + BUSY_WAIT_MS));
     // 403 is not a wrong key (that is 401): a blocked model or network, so the provider's reason is shown as is.
     if (r.status === 401) throw new KeyError(endpoint.provider, body.error?.message ?? `${endpoint.name} did not accept this key.`);
     if (r.status === 400 && body.error?.code === TOOL_CALL_FAILED && toolCallRetries < TOOL_CALL_RETRIES) {
@@ -150,7 +159,12 @@ export async function converseChat(endpoint: ChatEndpoint, options: ConverseOpti
     toolCallRetries = 0;
     messages[asked] = { role: 'user', content: text.later }; // answered once: the model list is not sent again
     const calls = message.tool_calls ?? [];
-    if (calls.length === 0) return (message.content ?? '').trim();
+    if (calls.length === 0) {
+      // Cut at the length cap (reasoning can eat it all): never hand on half an answer or "…".
+      const answer = (message.content ?? '').trim();
+      if (!answer || body.choices?.[0]?.finish_reason === 'length') throw new CutOffError(new Date(now().getTime() + BUSY_WAIT_MS));
+      return answer;
+    }
     messages.push({ role: 'assistant', content: message.content ?? null, tool_calls: calls });
     for (const c of calls) {
       let args: unknown = null;
