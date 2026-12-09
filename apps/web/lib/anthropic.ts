@@ -69,7 +69,7 @@ export async function converseClaude(model: string, options: ConverseOptions): P
   // prompt and tools before it, so each tool round trip reads it instead of paying it again.
   const asked = messages.push({ role: 'user', content: [{ type: 'text', text: text.first, cache_control: CACHE }] }) - 1;
   const system = [{ type: 'text', text: agent.instructions(options.thorough ?? false), cache_control: CACHE }];
-  const run = guardedRunner(agent);
+  const run = guardedRunner(agent, !options.thorough);
   let signed = false;
   for (let request = 0; request < MAX_REQUESTS; request++) {
     onRequest();

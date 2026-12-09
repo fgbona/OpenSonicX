@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatContext, runChatTool, TONE_STYLE_GUIDE, type ToneHost } from '../src/assistant/chat.ts';
+import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatContext, chatTools, runChatTool, TONE_STYLE_GUIDE, type ToneHost } from '../src/assistant/chat.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, type Edit } from '../src/edit.ts';
 import { realP08 } from './fake-pedal.ts';
@@ -241,4 +241,64 @@ test("the compact context adds an amp's sentence only when it says more than its
   assert.match(context, /^Also these FX1 models, same parameters: COMP 1,/m);
   assert.match(context, /AMP models:\n\(parameters Gain, Pres, Vol, Bass, Middle, Treble unless listed\)\n/);
   assert.doesNotMatch(context, /^- Boost \(.*\n(?:.*\n)*FX2 models:(?:.*\n)*- Boost /m, "FX2 does not list FX1's models again");
+});
+
+test('edit_preset checks every change and returns all the bad ones in one error, sending nothing', async () => {
+  const { host, calls } = fakeHost();
+  const r = await runChatTool(host, 'edit_preset', {
+    changes: [
+      { kind: 'parameter', block: 'amp', parameter: 'Gain', value: 70 },
+      { kind: 'model', block: 'amp', model: 'No Such Amp' },
+      { kind: 'parameter', block: 'drv', parameter: 'Nope', value: 10 },
+      { kind: 'volume', value: 500 },
+    ],
+  });
+  assert.equal(r.ok, false);
+  assert.match(r.text, /^Error: 3 of 4 changes failed, so nothing was sent; fix them and resend the whole list:\n/);
+  assert.match(r.text, /\n- change 2: No AMP model "No Such Amp"/);
+  assert.match(r.text, /\n- change 3: .*"Nope"/);
+  assert.match(r.text, /\n- change 4: volume must be an integer 0\.\.100/);
+  assert.deepEqual(calls, [], 'nothing reached the editor');
+  // One change keeps its plain error, as before.
+  assert.match((await runChatTool(host, 'edit_preset', { changes: [{ kind: 'model', block: 'amp', model: 'No Such Amp' }] })).text, /^Error: No AMP model "No Such Amp"/);
+});
+
+test('list_models: the first message picks from its own list, later turns look every block up in one call', async () => {
+  const tool = CHAT_TOOLS.find((t) => t.name === 'list_models')!;
+  assert.match(tool.description, /The first message lists them: pick from it\. Later messages: call it once with every block to change\./);
+  // Read on the first message too: a bare "call it before changing a model" sent the Smart Box into a lookup a request.
+  assert.doesNotMatch(tool.description, /call it before changing a model/);
+  const { host } = fakeHost();
+  const both = (await runChatTool(host, 'list_models', { block: 'AMP, drv, AMP' })).text;
+  assert.match(both, /^AMP models:/);
+  assert.match(both, /\n\nDRV models:/);
+  assert.equal(both.match(/AMP models:/g)?.length, 1, 'a block named twice is listed once');
+});
+
+test('a select value may come as its index in text ("2"), as models often send it', async () => {
+  const { host } = fakeHost();
+  const r = await runChatTool(host, 'edit_preset', {
+    changes: [
+      { kind: 'model', block: 'fx1', model: 'AC G' },
+      { kind: 'parameter', block: 'fx1', parameter: 'Mode', value: '2' },
+    ],
+  });
+  assert.equal(r.ok, true, r.text);
+  assert.match(r.text, /Mode Enhanced/);
+  const bad = await runChatTool(host, 'edit_preset', { changes: [{ kind: 'parameter', block: 'fx1', parameter: 'Mode', value: '9' }] });
+  assert.match(bad.text, /^Error: Mode options: Standard, Jumbo, Enhanced, Piezo/);
+});
+
+test('BPM and footswitch changes are Smart Box only: the Pocket Master refuses them as a tool error', async () => {
+  const { host, calls } = fakeHost();
+  assert.match((await runChatTool(host, 'edit_preset', { changes: [{ kind: 'bpm', value: 120 }] })).text, /^Error: BPM changes are Smart Box only/);
+  assert.match((await runChatTool(host, 'edit_preset', { changes: [{ kind: 'footswitch', footswitch: 'FS1', block: 'DLY', on: true }] })).text, /^Error: footswitch changes are Smart Box only/);
+  assert.deepEqual(calls, []);
+  assert.equal(chatTools('pocket-master'), CHAT_TOOLS, 'the Pocket Master keeps the frozen contract');
+  assert.doesNotMatch(JSON.stringify(CHAT_TOOLS), /"bpm"/);
+});
+
+test('the instructions leave the answer language to the request, which names it', () => {
+  assert.doesNotMatch(CHAT_INSTRUCTIONS, /language the person writes in/);
+  assert.match(CHAT_INSTRUCTIONS, /Answer in two to four short sentences/);
 });

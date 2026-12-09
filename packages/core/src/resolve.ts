@@ -33,7 +33,7 @@ const words = (text: string) =>
  * else the one whose words (names or `also`, e.g. the gear a model is based on) contain every
  * word of `input`. Never guesses: no match or several matches throw an error listing them.
  */
-function pick<T>(what: string, input: string, choices: readonly { names: readonly string[]; value: T; label: string; also?: string }[], owner?: string): T {
+export function pickByName<T>(what: string, input: string, choices: readonly { names: readonly string[]; value: T; label: string; also?: string }[], owner?: string): T {
   const key = normalize(input);
   const wanted = words(input);
   const tiers = [
@@ -56,7 +56,7 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 /** A block of the preset by label ("AMP") or key ("amp"). */
 export function resolveBlock(preset: Preset, input: string): Block {
-  return pick(
+  return pickByName(
     'block',
     input,
     preset.chain.map((b) => ({ names: [b.label, b.key], value: b, label: b.label })),
@@ -71,7 +71,7 @@ export function resolveParam(preset: Preset, block: Block, input: string): Param
   const model = modelOf(preset, block);
   if (!model || model.params.length === 0) throw new Error(`${block.label} has an unknown model (${block.model}); its parameters cannot be set by name`);
   const params = specsFor(model, (alg) => block.params.find((p) => p.alg === alg)?.value);
-  return pick(
+  return pickByName(
     'parameter',
     input,
     params.map((p) => ({ names: [p.name], value: p, label: p.name })),
@@ -99,7 +99,7 @@ export function modelChoices(blockKey: string, slots: SlotNames, pedal?: PocketP
 export function resolveModel(blockKey: string, input: string, slots: SlotNames, pedal?: PocketPedal): ModelChoice {
   const label = blockKey.toUpperCase();
   const choices = modelChoices(blockKey, slots, pedal).map((c) => ({ names: aliases(c.name), value: c, label: c.name, also: c.basedOn }));
-  return pick(`${label} model`, input, choices);
+  return pickByName(`${label} model`, input, choices);
 }
 
 /** "Mesa OS (User IR 1)" answers to the whole name, "Mesa OS" and "User IR 1". */

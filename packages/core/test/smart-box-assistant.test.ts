@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAT_INSTRUCTIONS, CHAT_TOOLS, chatInstructions, runChatTool, chatContext, type ToneHost } from '../src/assistant/chat.ts';
+import { CHAT_INSTRUCTIONS, SMART_BOX_CHAT_TOOLS, chatInstructions, runChatTool, chatContext, type ToneHost } from '../src/assistant/chat.ts';
 import { catalog, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, editToCommands, type Edit } from '../src/edit.ts';
-import { isSmartBoxWrite } from '../src/profile.ts';
+import { isSmartBoxWrite, SMART_BOX_WRITE_REFUSED } from '../src/profile.ts';
 import { FakePedal } from './fake-pedal.ts';
 
 const SLOTS = { irNames: [null, null, null, null, null], profileNames: [null, null, null, null, null] };
@@ -126,8 +126,43 @@ test('the instructions name the pedal the preset comes from', () => {
 
 test('the Smart Box first message stays well under what it was (20,023 characters before the shared compaction) for a free Groq minute', () => {
   const { host } = smartBoxHost();
-  const total = chatInstructions('smart-box').length + JSON.stringify(CHAT_TOOLS).length + chatContext(host).length;
+  // The Smart Box's own tools: edit_preset also takes its BPM and footswitch changes.
+  const total = chatInstructions('smart-box').length + JSON.stringify(SMART_BOX_CHAT_TOOLS).length + chatContext(host).length;
   // Groq's free plan: 8,000 tokens a minute including the 2,500 the answer may use. The Pocket Master's
   // limit is 15,500; the Smart Box lists more models (FX, amps), so its ceiling is higher but never above today's size.
   assert.ok(total < 17_500, `first request is ${total} characters`);
+});
+
+test('the Smart Box takes BPM and footswitch changes, each frame on its allowlist', async () => {
+  const { host, edits, frames } = smartBoxHost();
+  const r = await runChatTool(host, 'edit_preset', {
+    changes: [
+      { kind: 'bpm', value: 120 },
+      { kind: 'footswitch', footswitch: 'FS2', block: 'DLY', on: true },
+    ],
+  });
+  assert.equal(r.ok, true, r.text);
+  assert.deepEqual(
+    edits.map((e) => e.kind),
+    ['bpm', 'footswitch'],
+  );
+  assert.equal(host.snapshot().preset.bpm, 120);
+  assert.ok(frames.length > 0 && frames.every(isSmartBoxWrite), 'every frame is one the Smart Box takes');
+  assert.match((await runChatTool(host, 'edit_preset', { changes: [{ kind: 'bpm', value: 300 }] })).text, /^Error: /);
+  assert.match((await runChatTool(host, 'edit_preset', { changes: [{ kind: 'footswitch', footswitch: 'FS3', block: 'DLY', on: true }] })).text, /^Error: footswitch must be FS1 or FS2/);
+  assert.match(JSON.stringify(SMART_BOX_CHAT_TOOLS), /"bpm"/);
+});
+
+test("a write the editor's allowlist refuses comes back to the model as a clear tool error, nothing bypassed", async () => {
+  const { host } = smartBoxHost();
+  const refusing: ToneHost = {
+    ...host,
+    async applyEdits() {
+      // What the editor does when a step needs a write off the allowlist (usePocketMaster send()).
+      throw new Error(`${SMART_BOX_WRITE_REFUSED} Refused: DLY FS2.`);
+    },
+  };
+  const r = await runChatTool(refusing, 'edit_preset', { changes: [{ kind: 'footswitch', footswitch: 'FS2', block: 'DLY', on: true }] });
+  assert.equal(r.ok, false);
+  assert.equal(r.text, `Error: ${SMART_BOX_WRITE_REFUSED} Refused: DLY FS2.`);
 });

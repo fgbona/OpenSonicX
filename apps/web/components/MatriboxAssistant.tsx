@@ -57,6 +57,7 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
         },
         proposeSave: (index, name) => latest.current.proposeSave(index, name),
         cloneNames: () => latest.current.mb.unit?.cloneNames ?? [],
+        irNames: () => latest.current.mb.unit?.irNames ?? [],
         rig: () => latest.current.rig,
         proposeClone: ({ slot, name, source }) => latest.current.proposeClone(slot, name, source),
         tone3000: t3k.configured ? { signedIn: () => latest.current.t3k.signedIn, find: (query) => latest.current.t3k.find(query, 'nam') } : undefined,

@@ -10,6 +10,7 @@ import {
   TONE_STYLE_GUIDE,
   checkMbCloneName,
   mbDefaultCloneName,
+  isEmptyMbIr,
   checkMbPresetName,
   MB_CLONE_SLOTS,
   MB_DRUM_BPM_MAX,
@@ -27,12 +28,12 @@ import {
   type MbPreset,
   type TonePage,
 } from '@pocket-master/core';
-import { SAVE_VERB, type ToneAgent } from './assistant.ts';
+import { saveClause, type ToneAgent } from './assistant.ts';
 import { isEmptyClone, type CloneSource } from './cloneSource.ts';
 import type { PlayRig } from './playRig.ts';
 import type { Lang } from './i18n.ts';
-import { type ControlChange, controlWrites, MB_FS_FUNCTION_NAMES, mbControlsText } from './matriboxAssign.ts';
-import { editChain, planTone, type ChainChange, type MbChainBlock, type ToneBlock } from './matriboxPlan.ts';
+import { type ControlChange, controlPlan, MB_FS_FUNCTION_NAMES, mbControlsText } from './matriboxAssign.ts';
+import { editChain, findBlock, moduleName, planTone, type ChainChange, type MbChainBlock, type ToneBlock } from './matriboxPlan.ts';
 import { mbCatalogText, mbChanges, mbModelsText, mbPresetText } from './matriboxText.ts';
 
 /** What the assistant needs from the Matribox editor; every method works on its current state. */
@@ -49,6 +50,8 @@ export interface MbAgentHost {
   proposeSave(index: number, name: string): Promise<'saved' | 'cancelled'>;
   /** The 10 CLONE slot names as the unit lists them (an empty slot is "Clone n"). */
   cloneNames(): readonly string[];
+  /** The 20 user IR slot names as the unit lists them (an empty slot is "User IR n"); none when not read. */
+  irNames?(): readonly string[];
   /**
    * Opens the Clones panel filled in (`slot` is 0-based): it loads and converts the source, and the
    * person confirms the overwrite. Resolves with what the person did; throws with the reason when
@@ -148,8 +151,8 @@ export const MB_CHAT_TOOLS: readonly ChatTool[] = [
   },
   {
     name: 'list_models',
-    description: "The models of the modules asked for (all when none), with the gear each is based on and every parameter's range and default.",
-    parameters: object({ modules: { type: 'array', items: MODULE } }, []),
+    description: "The models asked for, with the gear each is based on and every parameter's range and default. Give models (the ones you picked) to keep it short; modules alone lists all of theirs.",
+    parameters: object({ models: { type: 'array', items: MODEL }, modules: { type: 'array', items: MODULE } }, []),
   },
   {
     name: 'build_tone',
@@ -172,7 +175,7 @@ export const MB_CHAT_TOOLS: readonly ChatTool[] = [
   {
     name: 'set_controls',
     description:
-      'Sets live controls of the loaded preset, in order: a footswitch toggling a block (stomp mode, through the CTRL it runs), what a footswitch runs, CTRL 1-4 membership, an expression-pedal entry on a parameter (heel..toe %), a quick knob on a parameter, BPM or the volume. Everything is checked before anything is sent; live only, saved with the preset. Not in Undo. Returns the controls as they now are.',
+      'Sets live controls of the loaded preset, in order: a footswitch toggling a block (stomp mode, through the CTRL it runs), what a footswitch runs, CTRL 1-4 membership, an expression-pedal entry on a parameter (heel..toe %), a quick knob on a parameter, BPM or the volume. Everything is checked before anything is sent; live only, saved with the preset; all are sent together. Not in Undo. Returns the controls as they now are.',
     parameters: object({ changes: { type: 'array', items: CONTROL } }, ['changes']),
   },
   { name: 'undo_edit', description: "Undoes the last change to the sound (the editor's Undo, also the person's own edits). Nothing is saved.", parameters: NONE },
@@ -232,24 +235,30 @@ const ACTS = new Set(['build_tone', 'edit_preset', 'set_controls', 'undo_edit', 
 
 const INSTRUCTIONS = [
   'You are the tone assistant of an editor for the Sonicake Matribox II Pro guitar multi-effects. The person usually describes a sound (an artist, a record, a song, or words like "warmer").',
-  'Work out the gear used on the reference (pedals, amp, cabinet, effects) and pick the models whose origin, the real gear they are based on, matches it: the first message lists every model with its origin. Then build the chain with one build_tone, in signal order, with sensible values; call list_models first for the modules whose parameters you set, or leave them at their defaults.',
+  'Work out the gear used on the reference (pedals, amp, cabinet, effects) and pick the models whose origin, the real gear they are based on, matches it: the first message lists every model with its origin. Then build the chain with one build_tone, in signal order, with sensible values; first call list_models with the models you picked, or leave their parameters at their defaults.',
   'When the person will play the tone live, or names footswitches, the expression pedal or the knobs, set them with set_controls after the chain (e.g. EXP 1 mode B on the wah position, footswitch B toggling the delay, quick knob 1 on the drive gain) and say which does what.',
   TONE_STYLE_GUIDE,
+  "Shape the sound with the amp's own tone controls first; an EQ block is for small corrections (bands within ±12) unless the person asks for more.",
   'The unit\'s DSP is limited: past it the Matribox shows "System overloaded" and switches every block off. Keep chains lean (usually 5 to 9 blocks, at most 2 CAB/IR/CLONE).',
   'For adjustments ("warmer", "less gain") use edit_preset. Values must be within the ranges given. With Sync on, a delay Time is a tempo division (1/4, 1/8D, 1/4T...), never ms; turning Sync on makes it 1/4 and off restores the default ms. Say what you did in the same terms as the values.',
   'Do not ask for details the person did not give: make reasonable choices, say briefly what you chose and why, naming the real gear, and invite them to ask for adjustments by ear.',
   'The editor shows every change live, and the person can undo. Nothing is stored until save_preset, which opens the editor\'s Save dialog for the person to confirm; propose it only when the person asks to save (e.g. "on 12A"). Never say a tone is saved unless save_preset answered that the person saved it.',
+  "Use one of the person's own IRs (listed by name when filled) when they name it or it matches the reference cabinet.",
   'The person\'s own captures (NAM captures of real amps and pedals in the CLONE slots, listed in the first message by their names) usually sound fuller and more real than the built-in AMP models: when a capture\'s name matches the amp or drive the reference calls for, or its close family, use that CLONE model in place of the AMP model and say so; never use a capture of different gear just because it is there. After a capture put a CAB/IR only when the sound needs a cabinet (see how the person plays) and the name does not say it holds the speaker ("full rig", "cab"); a capture already boosted ("TS", "808", "boosted" in the name) needs no boost before it, otherwise keep the drive or boost the reference uses. For amps played cranked (Plexi, JCM800, AC30), get the drive from the amp gain and the boost, not from cuts.',
   'For gear the unit has no model of, find a NAM capture (search_tone3000, or a link the person gives) and propose it with upload_clone: the editor opens its Clones panel to convert it (about half a minute) and the person confirms the overwrite of the CLONE slot. Never say a capture is written unless upload_clone says the person wrote it.',
   'To practise ("play a rock beat at 100 BPM"), start the drum machine with set_drums: rhythm, bpm and play: true in one call; say which rhythm plays.',
-  'Use as few calls as possible: build_tone and edit_preset already return the resulting preset. Answer in the language the person writes in, in two to four short sentences.',
+  'Use as few calls as possible: build_tone and edit_preset already return the resulting preset. Answer in two to four short sentences.',
 ].join(' ');
 
-const LABEL = /\b(\d{1,2})\s?([a-d])\b/i;
+/** "12A" written together, "preset 12A", or "no 12 A" right after a preposition in the save's clause. */
+const LABEL_TIGHT = /\b(\d{1,2})([a-d])\b/i;
+const LABEL_WORD = /\b(?:slot|preset|p)\s*(\d{1,2})\s?([a-d])\b/i;
+const LABEL_AFTER = /\b(?:no|na|em|in|to|into|on)\s+(\d{1,2})\s?([a-d])\b/i;
 
 /** The preset (0-based) a message asks to save in ("salva no 12A", "save it to 1D"), or null. */
 export function askedToSaveMb(message: string): number | null {
-  const label = SAVE_VERB.test(message) ? LABEL.exec(message) : null;
+  const clause = saveClause(message);
+  const label = clause === null ? null : (LABEL_TIGHT.exec(message) ?? LABEL_WORD.exec(message) ?? LABEL_AFTER.exec(clause));
   if (!label) return null;
   try {
     return parseMbPresetLabel(`${label[1]}${label[2]}`);
@@ -282,30 +291,31 @@ function cloneSourceOf(args: unknown): CloneSource {
   return modelId === undefined ? { toneId: toneId as number } : { toneId: toneId as number, modelId: modelId as number };
 }
 
-async function run(host: MbAgentHost, name: string, args: unknown): Promise<string> {
+async function run(host: MbAgentHost, name: string, args: unknown, brief: boolean): Promise<string> {
   const { preset, catalog, lang } = host.snapshot();
   const now = (p: MbPreset) => mbPresetText(p, catalog);
   switch (name) {
     case 'get_preset':
       return now(preset);
     case 'list_models':
-      return mbModelsText(catalog, field(args, 'modules') as string[] | undefined, lang);
+      return mbModelsText(catalog, field(args, 'modules') as string[] | undefined, lang, { models: field(args, 'models') as string[] | undefined, brief });
     case 'build_tone': {
       const blocks = field(args, 'blocks');
       if (!Array.isArray(blocks)) throw new Error('blocks must be a list');
       return now(await host.apply(planTone(catalog, blocks as ToneBlock[])));
     }
-    case 'edit_preset':
-      return now(await host.apply(editChain(catalog, preset.chain, field(args, 'changes') as ChainChange[])));
+    case 'edit_preset': {
+      const changes = field(args, 'changes') as ChainChange[];
+      const next = editChain(catalog, preset.chain, changes);
+      return now(await host.apply(next)) + offNotes(catalog, next, changes);
+    }
     case 'get_controls':
       return mbControlsText(preset, catalog);
     case 'set_controls': {
       const changes = field(args, 'changes');
       if (!Array.isArray(changes) || changes.length === 0) throw new Error('changes must be a non-empty list');
-      for (const c of changes as ControlChange[]) controlWrites(catalog, preset, c); // checks them all first
-      let now = preset;
-      for (const c of changes as ControlChange[]) now = await host.assign(controlWrites(catalog, now, c));
-      return mbControlsText(now, catalog);
+      // Every write is built (and every error found) before any is sent, then all go in one assign.
+      return mbControlsText(await host.assign(controlPlan(catalog, preset, changes as ControlChange[])), catalog);
     }
     case 'undo_edit':
       if (!(await host.undo())) throw new Error('there is nothing to undo.');
@@ -348,6 +358,37 @@ async function run(host: MbAgentHost, name: string, args: unknown): Promise<stri
   }
 }
 
+/** A note per block a parameter or model change touched that stays off: models tune a block and forget it is off. */
+function offNotes(catalog: MbCatalog, chain: readonly MbChainBlock[], changes: readonly ChainChange[]): string {
+  const at = changes.flatMap((c) => {
+    if (c.kind !== 'parameter' && c.kind !== 'model') return [];
+    try {
+      return [findBlock(catalog, chain, c.block)];
+    } catch {
+      return []; // the block moved or went: no note rather than a wrong one
+    }
+  });
+  return [...new Set(at)]
+    .filter((i) => !chain[i]!.on)
+    .map((i) => `\n\nNote: block ${i + 1} (${moduleName(catalog, chain[i]!.moduleIndex)}) is off, so these changes are not heard. Turn it on if it should be heard.`)
+    .join('');
+}
+
+/**
+ * The filled user IR slots by the model name build_tone takes ("IR 3": "V30 4x12"), empty slots left
+ * out. The catalog names slot n "IR n" (fxid low byte n-1); the unit's default name is "User IR n".
+ */
+function irsText(host: MbAgentHost, catalog: MbCatalog): string {
+  const models = catalog.modules.find((m) => m.name === 'IR')?.models ?? [];
+  return (host.irNames?.() ?? [])
+    .map((name, i) => {
+      const model = models.find((m) => (m.fxid & 0xff) === i)?.name;
+      return model && !isEmptyMbIr(i, name) ? `- ${model}: "${name.trim()}"` : null;
+    })
+    .filter((line) => line !== null)
+    .join('\n');
+}
+
 /** The filled CLONE slots by the model name build_tone takes ("Clone 2": "Plexi"); empty slots left out. */
 const capturesText = (host: MbAgentHost): string =>
   host
@@ -368,11 +409,12 @@ export function matriboxAgent(host: MbAgentHost): ToneAgent {
     context: (thorough) => {
       const { catalog } = host.snapshot();
       const captures = capturesText(host);
+      const irs = irsText(host, catalog);
       const plays = host.rig?.() === 'amp-return' ? `${AMP_RETURN_NOTE}\n\n` : '';
-      return `${plays}Loaded preset:\n${presetText()}\n\nModels by module (name, then the gear it is based on):\n${mbCatalogText(catalog, thorough)}${captures ? `\n\nYour captures (CLONE slots):\n${captures}` : ''}`;
+      return `${plays}Loaded preset:\n${presetText()}\n\nModels by module (name, then the gear it is based on):\n${mbCatalogText(catalog, thorough)}${captures ? `\n\nYour captures (CLONE slots):\n${captures}` : ''}${irs ? `\n\nYour IRs (IR slots):\n${irs}` : ''}`;
     },
     current: presetText,
-    runner: () => {
+    runner: (brief = false) => {
       // The preset this message works on: the person loading another one stops the sound changes.
       let working = host.snapshot().current;
       return async (name, args) => {
@@ -385,7 +427,7 @@ export function matriboxAgent(host: MbAgentHost): ToneAgent {
           };
         }
         try {
-          return { ok: true, text: await run(host, name, args) };
+          return { ok: true, text: await run(host, name, args, brief) };
         } catch (error) {
           return { ok: false, text: `Error: ${error instanceof Error ? error.message : String(error)}` };
         }

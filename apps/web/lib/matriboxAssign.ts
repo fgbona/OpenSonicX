@@ -4,6 +4,8 @@
  * Nothing here talks to the unit.
  */
 import {
+  changesFailed,
+  MB_FS_CTRL1,
   MB_FS_FUNCTIONS,
   MB_QK_BPM,
   MB_QK_VOLUME,
@@ -14,8 +16,10 @@ import {
   mbExpressionWrites,
   mbFindParam,
   mbFootswitchToggleWrites,
+  mbFsCtrl,
   mbFsFunctionId,
   mbSetFootswitchFunction,
+  type MbAssignments,
   type MbBlock,
   type MbCatalog,
   type MbPreset,
@@ -57,12 +61,15 @@ function blockParam(catalog: MbCatalog, chain: readonly MbBlock[], block: string
 
 const slotOf = (catalog: MbCatalog, chain: readonly MbBlock[], block: string) => (chain[findBlock(catalog, chain, block)] as MbBlock).slot;
 
-/** The writes of one change on `preset` (as the unit has it now); throws on a bad name or value. */
-export function controlWrites(catalog: MbCatalog, preset: MbPreset, c: ControlChange): Uint8Array[] {
+/**
+ * The writes of one change on `preset` (as the unit has it now), with `a` its assignments as the
+ * changes before this one leave them; throws on a bad name or value.
+ */
+export function controlWrites(catalog: MbCatalog, preset: MbPreset, c: ControlChange, a: MbAssignments = mbAssignments(preset)): Uint8Array[] {
   const chain = preset.chain;
   switch (c?.kind) {
     case 'footswitch':
-      return mbFootswitchToggleWrites(mbAssignments(preset), footswitchIndex(c.footswitch), slotOf(catalog, chain, c.block), c.toggles ?? true);
+      return mbFootswitchToggleWrites(a, footswitchIndex(c.footswitch), slotOf(catalog, chain, c.block), c.toggles ?? true);
     case 'footswitch_function':
       return [mbSetFootswitchFunction(footswitchIndex(c.footswitch), mbFsFunctionId(String(c.function ?? '')), Boolean(c.hold))];
     case 'ctrl':
@@ -84,6 +91,38 @@ export function controlWrites(catalog: MbCatalog, preset: MbPreset, c: ControlCh
     default:
       throw new Error('kind must be footswitch, footswitch_function, ctrl, expression or quick_knob');
   }
+}
+
+/** What a footswitch's press runs after `c` (the only assignment a later change's writes depend on). */
+function afterControl(a: MbAssignments, c: ControlChange): MbAssignments {
+  const press = (fs: number, fn: number) => ({ ...a, footswitches: a.footswitches.map((f, i) => (i === fs ? { ...f, press: fn } : f)) });
+  if (c.kind === 'footswitch_function' && !c.hold) return press(footswitchIndex(c.footswitch), mbFsFunctionId(String(c.function ?? '')));
+  if (c.kind === 'footswitch' && (c.toggles ?? true)) {
+    const fs = footswitchIndex(c.footswitch);
+    return mbFsCtrl(a.footswitches[fs]!.press) === null ? press(fs, MB_FS_CTRL1 + fs) : a;
+  }
+  return a;
+}
+
+/**
+ * Every change's writes, built in order on the assignments the earlier ones leave, before anything
+ * is sent; all the bad changes come back in one error, so one resend can fix them.
+ */
+export function controlPlan(catalog: MbCatalog, preset: MbPreset, changes: readonly ControlChange[]): Uint8Array[] {
+  const errors: string[] = [];
+  let a = mbAssignments(preset);
+  const frames = changes.flatMap((c, i) => {
+    try {
+      const writes = controlWrites(catalog, preset, c, a);
+      a = afterControl(a, c);
+      return writes;
+    } catch (error) {
+      errors.push(`change ${i + 1}: ${error instanceof Error ? error.message : String(error)}`);
+      return [];
+    }
+  });
+  if (errors.length > 0) throw new Error(changesFailed(errors, changes.length));
+  return frames;
 }
 
 /** The loaded preset's footswitches, CTRL groups, quick knobs and expression entries, one a line. */

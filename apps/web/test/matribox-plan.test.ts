@@ -24,7 +24,7 @@ test('planTone checks a whole tone against the catalog and fills the defaults', 
   );
   assert.equal(chain[0]!.values[0], 70);
   assert.equal(chain[1]!.values[1], 20); // Time's default (its minimum)
-  assert.throws(() => planTone(catalog, [{ module: 'DRV', model: 'Fake Plexi' }]), /No DRV model "Fake Plexi". Models: Fake Drive, Fake Fuzz/);
+  assert.throws(() => planTone(catalog, [{ module: 'DRV', model: 'Fake Plexi' }]), /No DRV model "Fake Plexi". DRV models: Fake Drive \(Imaginary Overdrive 808\), Fake Fuzz \(Imaginary Fuzz Face\)/);
   assert.throws(() => planTone(catalog, [{ module: 'DRV', model: 'Fake Fuzz', params: [{ name: 'Fuzz', value: 101 }] }]), /Fuzz must be 0..100, got 101/);
   assert.throws(() => planTone(catalog, [{ module: 'DRV', model: 'Fake Fuzz', params: [{ name: 'Gain', value: 1 }] }]), /Fake Fuzz has no parameter "Gain". Parameters: Fuzz, Level/);
   assert.throws(() => planTone(catalog, []), /at least 1 and at most 12 blocks/);
@@ -104,4 +104,32 @@ test('transition: anything else rebuilds the chain from the first block that dif
     ],
   );
   assert.ok(!ops.some((o) => 'position' in o && o.position === 0)); // the gate stays as it is
+});
+
+test('a model is found by the gear it is based on too, never guessed', () => {
+  const [drive] = planTone(catalog, [{ module: 'DRV', model: '808' }]);
+  assert.equal(drive!.fxid, planTone(catalog, [{ module: 'DRV', model: 'Fake Drive' }])[0]!.fxid);
+  assert.equal(planTone(catalog, [{ module: 'DRV', model: 'fuzz face' }])[0]!.fxid, 0x03000010);
+  assert.throws(() => planTone(catalog, [{ module: 'DRV', model: 'Imaginary' }]), /"Imaginary" matches several DRV models: Fake Drive \(Imaginary Overdrive 808\), Fake Fuzz \(Imaginary Fuzz Face\)/);
+});
+
+test('planTone and editChain check every block and change, and return all the errors at once', () => {
+  assert.throws(
+    () =>
+      planTone(catalog, [
+        { module: 'DRV', model: 'Nope' },
+        { module: 'DLY', model: 'Fake Echo' },
+        { module: 'DRV', model: 'Fake Fuzz', params: [{ name: 'Fuzz', value: 101 }] },
+      ]),
+    (e: Error) => /^2 of 3 blocks failed, so nothing was sent/.test(e.message) && /- block 1: No DRV model "Nope"/.test(e.message) && /- block 3: Fuzz must be 0..100, got 101/.test(e.message),
+  );
+  assert.throws(
+    () =>
+      editChain(catalog, loaded(), [
+        { kind: 'parameter', block: 'DRV', parameter: 'gain', value: 999 },
+        { kind: 'block', block: '2', on: true },
+        { kind: 'model', block: 'AMP', model: 'Nope' },
+      ]),
+    (e: Error) => /^2 of 3 changes failed/.test(e.message) && /- change 1: Gain must be/.test(e.message) && /- change 3: No AMP model "Nope"/.test(e.message),
+  );
 });

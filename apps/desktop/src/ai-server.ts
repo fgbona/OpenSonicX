@@ -9,6 +9,7 @@ import type { AddressInfo } from 'node:net';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { TONE_STYLE_GUIDE } from '@pocket-master/core/style';
 import { BodyTooLarge, checkRequest, DEFAULT_PORT, LOOPBACK, MAX_BODY_BYTES, RateLimiter, readBody } from './ai-guard.ts';
 import { type AiTool, type Approval, approvalFor, needsApproval, withConfirm } from './ai-approval.ts';
 
@@ -67,10 +68,12 @@ function mcpServer(options: AiServerOptions): Server {
   return server;
 }
 
-const INSTRUCTIONS = [
+export const INSTRUCTIONS = [
   'Drives the Sonicake pedal connected to the OpenSonicX editor, in the same session the person sees: every change shows in the editor at once and its Undo takes it back.',
-  'Call which_pedal first: the tools without a prefix are for the Pocket Master, the matribox_ ones for the Matribox II Pro.',
+  'Call which_pedal first: the tools without a prefix are for the Pocket Master or the Smart Box, the matribox_ ones for the Matribox II Pro.',
   'Edits change the loaded preset live; nothing is stored until a save, which needs confirm (the slot label) and the person allowing it in OpenSonicX, after which the editor opens its Save dialog for them to confirm.',
+  'For a tone, pick models by the real gear they are based on (list_models) and stage the gain this way:',
+  TONE_STYLE_GUIDE,
 ].join(' ');
 
 const send = (res: ServerResponse, status: number, message: string, headers: Record<string, string> = {}) => {

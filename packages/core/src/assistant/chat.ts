@@ -14,6 +14,7 @@ import { parsePresetLabel, resolveBlock, type SlotNames } from '../resolve.ts';
 import { encodeName } from '../slots.ts';
 import { toEdit, type Change } from './change.ts';
 import { formatModels, formatModelsCompact, formatPreset, modelNames } from './format.ts';
+import { TONE_STYLE_GUIDE } from './style.ts';
 
 export interface ToneSnapshot {
   readonly index: number;
@@ -60,6 +61,8 @@ export interface ChatTool {
 }
 
 const BLOCK: JsonSchema = { type: 'string', description: 'Block label: NR, FX1, DRV, AMP, IR, EQ, FX2, DLY or RVB' };
+// One lookup for every block a tone changes: a call per block ran a Smart Box tone out of requests.
+const BLOCKS: JsonSchema = { type: 'string', description: 'Block labels, comma-separated ("AMP, DRV")' };
 const SLOT: JsonSchema = { type: 'string', description: 'Preset label, e.g. "P09" (user presets are P01..P50, factory presets F01..F50)' };
 const NONE: JsonSchema = { type: 'object', properties: {} };
 const object = (properties: Record<string, JsonSchema>, required: string[]): JsonSchema => ({ type: 'object', properties, required });
@@ -87,6 +90,15 @@ const CHANGE: JsonSchema = {
   ],
 };
 
+/** The Smart Box's changes add the preset BPM and the footswitch assignments (the Pocket Master has neither). */
+const SMART_BOX_CHANGE: JsonSchema = {
+  oneOf: [
+    ...(CHANGE.oneOf ?? []),
+    object({ kind: kind('bpm'), value: { type: 'integer', minimum: 40, maximum: 260 } }, ['kind', 'value']),
+    object({ kind: kind('footswitch'), footswitch: { type: 'string', description: 'FS1 or FS2' }, block: BLOCK, on: { type: 'boolean' } }, ['kind', 'footswitch', 'block', 'on']),
+  ],
+};
+
 export const CHAT_TOOLS: readonly ChatTool[] = [
   {
     name: 'get_preset',
@@ -97,13 +109,13 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   {
     name: 'list_models',
     description:
-      'Every model a block can use (all blocks without block), with the gear it is based on, a description and its parameter ranges. The first message lists them; call it only for more detail.',
-    parameters: object({ block: BLOCK }, []),
+      'Every model of the blocks named (all without block), with the gear it is based on, a description and parameter ranges. The first message lists them: pick from it. Later messages: call it once with every block to change.',
+    parameters: object({ block: BLOCKS }, []),
   },
   {
     name: 'edit_preset',
     description:
-      "Changes the sound right away, in the edit buffer only (nothing is saved). Changes apply in order and are all checked before any is sent, so a model change can be followed by that model's parameters. Names match ignoring case; an unknown or ambiguous one fails with the valid choices and nothing is sent: fix the change named and resend. Returns the preset as it now is.",
+      "Changes the sound right away, in the edit buffer only (nothing is saved). Changes apply in order and are all checked before any is sent, so a model change can be followed by that model's parameters. Names match ignoring case; a bad name or value sends nothing, and every failing change comes back with the valid choices: fix them all and resend. Returns the preset as it now is.",
     parameters: object({ changes: { type: 'array', items: CHANGE } }, ['changes']),
   },
   {
@@ -125,23 +137,7 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   },
 ];
 
-/**
- * How to stage gain and effects for a style, for every pedal's assistant. Without it a model built
- * "timbre do Van Halen" on the Smart Box with the drive off, amp Gain 20 and no idea that unranged
- * parameters run 0..100. Every request pays for it: keep it short.
- */
-export const TONE_STYLE_GUIDE = [
-  'Match the gain to the style (parameters run 0..100 unless a range is given; 50 is noon).',
-  'Prefer the amp family and channel the reference recording actually used. Push a crunch amp with an overdrive only when the reference did (e.g. a Marshall without master volume plus a boost); otherwise pick the amp whose gain class (clean, crunch, high gain) matches the style, raising Gain on a "crunch to high gain" amp.',
-  'Clean: a clean amp, Gain 10-35. Blues and classic rock: a crunch amp, Gain 40-65.',
-  'Hard rock and 80s lead (a cranked British amp: Van Halen, Slash): Gain 60-80.',
-  'Metal: a high-gain amp, Gain 55-75, tightened by an overdrive at low gain.',
-  'Keep the drive on when the style uses one; turn it off only for clean tones or when the amp alone gives the gain.',
-  'Mids at noon or above for rock and leads; scoop only for some metal.',
-  'Delay off or short and low unless the style is known for it; reverb modest (Mix 10-25) for rock and high gain, more for clean and ambient.',
-  'What the person states wins: keep their values (for a range, pick inside it) and take guitar and pickup names as written; if a name is unknown, say so in one phrase instead of guessing what it is. Single-coil or low-output pickups: a little more gain and gate.',
-  "Cabinet or IR blocks off when the person plays into an amp's FX return or a real cabinet; on otherwise.",
-].join(' ');
+export { TONE_STYLE_GUIDE };
 
 /** Added to the first message when the person plays into an amp's FX return (the "Rig" option, every pedal). */
 export const AMP_RETURN_NOTE = "How the person plays: into a real amp's FX return (its power amp and speaker are the cabinet), so put no CAB or IR blocks and say so.";
@@ -154,8 +150,16 @@ export const CHAT_INSTRUCTIONS = [
   'Describe changes in the same terms as the values: "a slight cut" is a few units, not -30.',
   'Do not ask for missing details: choose sensibly, say briefly what and why, and invite adjustments by ear.',
   'The editor shows every change live, and the person can undo. Nothing is stored until save_preset, which opens the editor\'s Save dialog for the person to confirm; propose it only when the person asks to save (e.g. "no 45" means slot P45). When they do, call save_preset once the sound is ready, even when nothing had to change. Never say a tone is saved unless save_preset answered that the person saved it.',
-  'Use as few calls as possible: edit_preset already returns the resulting preset. Answer in the language the person writes in, in two to four short sentences.',
+  'Use as few calls as possible: edit_preset already returns the resulting preset. Answer in two to four short sentences.',
 ].join(' ');
+
+/** The Smart Box's tools: CHAT_TOOLS (the MCP server's frozen contract) with BPM and footswitch changes. */
+export const SMART_BOX_CHAT_TOOLS: readonly ChatTool[] = CHAT_TOOLS.map((t) =>
+  t.name === 'edit_preset' ? { ...t, parameters: object({ changes: { type: 'array', items: SMART_BOX_CHANGE } }, ['changes']) } : t,
+);
+
+/** The chat tools for the pedal the preset comes from. */
+export const chatTools = (pedal: PocketPedal = 'pocket-master'): readonly ChatTool[] => (pedal === 'smart-box' ? SMART_BOX_CHAT_TOOLS : CHAT_TOOLS);
 
 const PEDAL_NAMES: Readonly<Record<PocketPedal, string>> = { 'pocket-master': 'Sonicake Pocket Master', 'smart-box': 'Sonicake Smart Box' };
 
@@ -224,9 +228,21 @@ function asChange(v: unknown): Change {
     case 'volume':
       if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 100) throw new Error('volume must be an integer 0..100');
       return { kind: 'volume', value };
+    case 'bpm':
+      if (typeof value !== 'number' || !Number.isInteger(value)) throw new Error('bpm must be an integer 40..260');
+      return { kind: 'bpm', value };
+    case 'footswitch':
+      if (typeof v.on !== 'boolean') throw new Error('on must be true or false');
+      return { kind: 'footswitch', footswitch: str(v, 'footswitch') as string, block: block(), on: v.on };
     default:
-      throw new Error('kind must be parameter, block, model, move or volume');
+      throw new Error('kind must be parameter, block, model, move, volume, bpm or footswitch');
   }
+}
+
+/** Every failing change of a list in one error, so the model fixes them all in one resend. */
+export function changesFailed(errors: readonly string[], total: number): string {
+  if (total === 1) return errors[0]!.replace(/^change 1: /, '');
+  return `${errors.length} of ${total} changes failed, so nothing was sent; fix them and resend the whole list:\n${errors.map((e) => `- ${e}`).join('\n')}`;
 }
 
 /**
@@ -267,20 +283,34 @@ async function run(host: ToneHost, name: string, args: Record<string, unknown>, 
     case 'list_models': {
       const s = host.snapshot();
       const label = str(args, 'block', true);
-      const blocks = label === undefined ? s.preset.chain : [resolveBlock(s.preset, label)];
+      const named =
+        label
+          ?.split(',')
+          .map((l) => l.trim())
+          .filter(Boolean) ?? [];
+      const blocks = named.length === 0 ? s.preset.chain : [...new Set(named.map((l) => resolveBlock(s.preset, l)))];
       return done(blocks.map((b) => formatModels(b.key, b.label, s.slots, s.preset.pedal)).join('\n\n'));
     }
     case 'edit_preset': {
       if (!Array.isArray(args.changes) || args.changes.length === 0 || args.changes.length > 50) throw new Error('changes must be a list of 1..50 changes');
       const s = host.snapshot();
-      // Every change is checked against the preset as the earlier ones leave it, before any is sent.
-      const { edits } = args.changes.map(asChange).reduce(
-        (acc, change) => {
-          const edit = toEdit(acc.preset, change, s.slots);
-          return { preset: applyEdit(acc.preset, edit), edits: [...acc.edits, edit] };
+      const changes: unknown[] = args.changes;
+      // Every change is checked against the preset as the earlier ones leave it, before any is sent;
+      // a bad one is skipped so the rest are checked too, and all the errors come back at once.
+      const errors: string[] = [];
+      const { edits } = changes.reduce(
+        (acc: { preset: Preset; edits: Edit[] }, raw, i) => {
+          try {
+            const edit = toEdit(acc.preset, asChange(raw), s.slots);
+            return { preset: applyEdit(acc.preset, edit), edits: [...acc.edits, edit] };
+          } catch (error) {
+            errors.push(`change ${i + 1}: ${error instanceof Error ? error.message : String(error)}`);
+            return acc;
+          }
         },
         { preset: s.preset, edits: [] as Edit[] },
       );
+      if (errors.length > 0) throw new Error(changesFailed(errors, changes.length));
       await host.applyEdits(edits);
       const after = host.snapshot();
       // Models tune a block and forget it is off (a reverb set up but never heard): say so.

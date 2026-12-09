@@ -4,7 +4,7 @@
  */
 import type { ParamSpec } from '../catalog.ts';
 import { chainUnits, moveInChain } from '../chain.ts';
-import { encodeValue } from '../commands.ts';
+import { encodeValue, type Footswitch } from '../commands.ts';
 import type { Preset } from '../dump.ts';
 import type { Edit } from '../edit.ts';
 import { resolveBlock, resolveModel, resolveParam, type SlotNames } from '../resolve.ts';
@@ -15,7 +15,11 @@ export type Change =
   | { readonly kind: 'block'; readonly block: string; readonly on: boolean }
   | { readonly kind: 'model'; readonly block: string; readonly model: string }
   | { readonly kind: 'move'; readonly block: string; readonly position: number }
-  | { readonly kind: 'volume'; readonly value: number };
+  | { readonly kind: 'volume'; readonly value: number }
+  /** Smart Box only: the preset BPM, 40..260. */
+  | { readonly kind: 'bpm'; readonly value: number }
+  /** Smart Box only: a block on footswitch "FS1" or "FS2", or taken off it. */
+  | { readonly kind: 'footswitch'; readonly footswitch: string; readonly block: string; readonly on: boolean };
 
 /** The value as the parameter's type expects it; refuses anything that would have to be guessed. */
 function typedValue(spec: ParamSpec, value: number | boolean | string): number | boolean | string {
@@ -27,7 +31,9 @@ function typedValue(spec: ParamSpec, value: number | boolean | string): number |
   }
   if (spec.type === 'select') {
     const options = spec.options ?? [];
-    const index = text === null ? (typeof value === 'number' ? value : -1) : options.findIndex((o) => o.toLowerCase() === text.toLowerCase());
+    const named = text === null ? -1 : options.findIndex((o) => o.toLowerCase() === text.toLowerCase());
+    // Models send the option's index as text too ("2"); a name wins when an option is called "2".
+    const index = text === null ? (typeof value === 'number' ? value : -1) : named >= 0 ? named : /^\d+$/.test(text) && Number(text) < options.length ? Number(text) : -1;
     if (index < 0) throw new Error(`${spec.name} options: ${options.join(', ')}`);
     return index;
   }
@@ -36,8 +42,17 @@ function typedValue(spec: ParamSpec, value: number | boolean | string): number |
   throw new Error(`${spec.name} needs a number`);
 }
 
+/** "FS1", "fs2" or "2" as the footswitch type. */
+function footswitchOf(input: string): Footswitch {
+  const n = /^\s*(?:fs\s*)?([12])\s*$/i.exec(String(input))?.[1];
+  if (!n) throw new Error(`footswitch must be FS1 or FS2, got "${input}"`);
+  return n === '1' ? 'fs1' : 'fs2';
+}
+
 export function toEdit(preset: Preset, change: Change, slots: SlotNames): Edit {
   if (change.kind === 'volume') return { kind: 'volume', value: change.value };
+  if ((change.kind === 'bpm' || change.kind === 'footswitch') && preset.pedal !== 'smart-box') throw new Error(`${change.kind === 'bpm' ? 'BPM' : 'footswitch'} changes are Smart Box only`);
+  if (change.kind === 'bpm') return { kind: 'bpm', value: change.value };
   const block = resolveBlock(preset, change.block);
   switch (change.kind) {
     case 'parameter': {
@@ -59,5 +74,7 @@ export function toEdit(preset: Preset, change: Change, slots: SlotNames): Edit {
       }
       return { kind: 'chain', order: moveInChain(order, block.module, change.position - 1) };
     }
+    case 'footswitch':
+      return { kind: 'footswitch', footswitch: footswitchOf(change.footswitch), module: block.module, on: change.on };
   }
 }

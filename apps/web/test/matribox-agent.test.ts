@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matriboxLink, mbAssignments, mbReadDrumState, mbWriteDrum, parseMbPreset, TONE_STYLE_GUIDE, type MbPreset, type TonePage } from '@pocket-master/core';
+import { MB_CATALOG, matriboxLink, mbAssignments, mbReadDrumState, mbWriteDrum, parseMbPreset, TONE_STYLE_GUIDE, type MbPreset, type TonePage } from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { FAKE_CATALOG } from '../../../packages/core/test/matribox-fake-catalog.ts';
 import { askedToSaveMb, matriboxAgent, type MbAgentHost } from '../lib/matriboxAgent.ts';
 import { cloneNameFromFile, firstEmptyClone, pickToneModel } from '../lib/cloneSource.ts';
 import { requestTexts } from '../lib/assistant.ts';
+import { mbModelsText } from '../lib/matriboxText.ts';
 
 const catalog = FAKE_CATALOG;
 
@@ -119,7 +120,7 @@ test('build_tone replaces the chain in one step and answers with the preset as i
   assert.deepEqual(changes[0], { what: 'order', from: 'DYN DRV AMP CAB RVB VOL', to: 'DRV AMP' });
 
   const bad = await run('build_tone', { blocks: [{ module: 'DRV', model: 'Nope' }] });
-  assert.deepEqual([bad.ok, bad.text], [false, 'Error: No DRV model "Nope". Models: Fake Drive, Fake Fuzz']);
+  assert.deepEqual([bad.ok, bad.text], [false, 'Error: No DRV model "Nope". DRV models: Fake Drive (Imaginary Overdrive 808), Fake Fuzz (Imaginary Fuzz Face)']);
   assert.equal(s.preset().chain.length, 2); // nothing sent
 });
 
@@ -354,4 +355,97 @@ test("playing into an amp's FX return: the first message says no CAB or IR; head
   assert.match(intoReturn.context(false), /How the person plays: into a real amp's FX return[^\n]*no CAB or IR/);
   assert.doesNotMatch(matriboxAgent(s.h).context(false), /How the person plays/);
   assert.doesNotMatch(matriboxAgent({ ...s.h, rig: () => 'full' }).context(false), /How the person plays/);
+});
+
+test('list_models narrows to the models picked, and leaves the descriptions out on free plans', async () => {
+  const s = host();
+  const full = await matriboxAgent(s.h).runner()('list_models', { models: ['Fake Drive', '808', 'Fake Echo', 'Nope'] });
+  assert.equal(full.ok, true);
+  assert.match(full.text, /^DRV\n- Fake Drive \(based on Imaginary Overdrive 808\): /);
+  assert.match(full.text, /A mid-boost overdrive\./);
+  assert.match(full.text, /Fake Echo/);
+  assert.doesNotMatch(full.text, /Fake Fuzz/, 'only the models asked for');
+  assert.match(full.text, /No model named "Nope"/);
+  const brief = await matriboxAgent(s.h).runner(true)('list_models', { models: ['Fake Drive'] });
+  assert.doesNotMatch(brief.text, /A mid-boost overdrive/);
+});
+
+test("a typical tone's lookup on the real catalog stays small, unlike every module's list", () => {
+  // "Timbre do Van Halen": an MXR Distortion+, a Marshall SLP, a 1960A 4x12, a Phase 90, a DM-2 and a plate.
+  const names = ['OPAMP-D', 'BRT100-N', 'Brit Lead 4x12', 'PHAS-A', 'Classic Analog', 'Plate'];
+  const lookup = mbModelsText(MB_CATALOG, undefined, 'en', { models: names, brief: true });
+  const everything = mbModelsText(MB_CATALOG, ['DRV', 'AMP', 'CAB', 'MOD', 'DLY', 'RVB']);
+  assert.equal(lookup.split('\n- ').length - 1, names.length, 'every model picked, and only those');
+  assert.ok(lookup.length < 12_000, `a tone's lookup is ${lookup.length} characters`);
+  assert.ok(everything.length > 5 * lookup.length, `all six modules are ${everything.length} characters`);
+  assert.match(matriboxAgent(host().h).instructions(false), /call list_models with the models you picked/);
+});
+
+test('set_controls builds every write from the running state first, then sends them in one assign', async () => {
+  const s = host();
+  let assigns = 0;
+  const h: MbAgentHost = {
+    ...s.h,
+    assign: (frames) => {
+      assigns += 1;
+      return s.h.assign(frames);
+    },
+  };
+  const run = matriboxAgent(h).runner();
+  const r = await run('set_controls', {
+    changes: [
+      { kind: 'footswitch_function', footswitch: 'D', function: 'tap tempo' },
+      { kind: 'footswitch', footswitch: 'D', block: 'DRV' },
+    ],
+  });
+  assert.equal(r.ok, true, r.text);
+  assert.equal(assigns, 1, 'one assign for the whole list');
+  // The toggle saw D running tap tempo (the change before it), so D went back to a CTRL holding DRV.
+  assert.match(r.text, /^Footswitch D: CTRL 4 \(toggles .*2 DRV.*\)$/m);
+  const bad = await run('set_controls', {
+    changes: [
+      { kind: 'ctrl', ctrl: 5, block: 'DRV' },
+      { kind: 'quick_knob', knob: 1, target: 'BPM' },
+      { kind: 'footswitch', footswitch: 'E', block: 'DRV' },
+    ],
+  });
+  assert.equal(bad.ok, false);
+  assert.match(bad.text, /2 of 3 changes failed/);
+  assert.match(bad.text, /- change 1: ctrl must be 1\.\.4/);
+  assert.match(bad.text, /- change 3: footswitch must be A, B, C or D/);
+  assert.equal(assigns, 1, 'nothing sent for a list with errors');
+});
+
+test("the first message lists the person's filled IR slots by the IR model build_tone takes", () => {
+  const s = host();
+  const agent = matriboxAgent({ ...s.h, irNames: () => ['Mesa V30 4x12', ...Array.from({ length: 19 }, (_, i) => `User IR ${i + 2}`)] });
+  assert.match(agent.context(false), /Your IRs \(IR slots\):\n- User IR 1: "Mesa V30 4x12"$/);
+  assert.doesNotMatch(matriboxAgent({ ...s.h, irNames: () => ['User IR 1'] }).context(false), /Your IRs/, 'an empty slot is not listed');
+  assert.match(agent.instructions(false), /own IRs \(listed by name when filled\)/);
+});
+
+test('edit_preset says when a changed block is off, and the instructions keep the EQ for small corrections', async () => {
+  const s = host();
+  const run = matriboxAgent(s.h).runner();
+  const r = await run('edit_preset', { changes: [{ kind: 'parameter', block: 'DRV', parameter: 'Gain', value: 60 }] });
+  assert.match(r.text, /Note: block 2 \(DRV\) is off, so these changes are not heard\./);
+  const on = await run('edit_preset', {
+    changes: [
+      { kind: 'parameter', block: 'DRV', parameter: 'Gain', value: 61 },
+      { kind: 'block', block: 'DRV', on: true },
+    ],
+  });
+  assert.doesNotMatch(on.text, /Note:/);
+  const instructions = matriboxAgent(s.h).instructions(false);
+  assert.match(instructions, /amp's own tone controls first; an EQ block is for small corrections \(bands within ±12\)/);
+  assert.doesNotMatch(instructions, /language the person writes in/);
+});
+
+test('ordinary sentences with numbers are not save requests; real slot requests are', () => {
+  assert.equal(askedToSaveMb('salva e sobe o delay de 1 a 2'), null);
+  assert.equal(askedToSaveMb('salva e muda o mix para 3 a 4'), null);
+  assert.equal(askedToSaveMb('salve no 12 A'), 44);
+  assert.equal(askedToSaveMb('salva no preset 3B'), 9);
+  assert.equal(askedToSaveMb('save it in slot 2 c'), 6);
+  assert.equal(askedToSaveMb('salva e depois sobe o ganho, no 12A'), 44, '"12A" written together is a slot anywhere');
 });
