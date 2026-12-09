@@ -8,7 +8,7 @@ import { converseChat, listModels } from '../lib/openai-compat.ts';
 import { converseClaude } from '../lib/anthropic.ts';
 import { converseGeminiModel } from '../lib/gemini.ts';
 import { chatModels, converseWith, paidById, pickModel } from '../lib/providers.ts';
-import { BusyError, CutOffError, errorClass, KeyError, QuotaError, StepLimitError } from '../lib/assistant.ts';
+import { ask, BusyError, CutOffError, errorClass, KeyError, QuotaError, StepLimitError, type ConverseOptions } from '../lib/assistant.ts';
 
 const KEY = 'fake-key-unit-0000';
 const SLOTS = { irNames: [null, null, null, null, null], profileNames: [null, null, null, null, null] };
@@ -154,4 +154,72 @@ test('errorClass never carries the provider text', () => {
   assert.equal(errorClass(new QuotaError(NOW)), 'quota used up');
   assert.equal(errorClass(new KeyError('groq', 'bad key gsk_****1234')), 'key rejected');
   assert.equal(errorClass(new StepLimitError()), 'too many steps');
+});
+
+test('ask() falls through on CutOffError and preserves CutOffError unless a partial write already ran', async () => {
+  const later = new Date(NOW.getTime() + 30_000);
+  const agent = pocketMasterAgent(host());
+  const base = { keys: { groq: KEY, gemini: KEY }, cooldown: {}, turns: [], message: 'x', agent, onRequest: () => {}, now: () => NOW };
+
+  // 1. Fallthrough: first model throws CutOffError, second returns an answer.
+  const ok = await ask({
+    ...base,
+    route: ['groq', 'flash'],
+    converse: {
+      groq: async () => {
+        throw new CutOffError(later);
+      },
+      flash: async () => 'Second worked.',
+    },
+  });
+  assert.deepEqual([ok.model, ok.reply], ['flash', 'Second worked.']);
+
+  // 2. Single model throws CutOffError: rejects with CutOffError.
+  const single = await ask({
+    ...base,
+    keys: { groq: KEY },
+    route: ['groq'],
+    converse: {
+      groq: async () => {
+        throw new CutOffError(later);
+      },
+    },
+  }).catch((e) => e);
+  assert.ok(single instanceof CutOffError);
+
+  // 3. First throws CutOffError, second throws BusyError: rejects with CutOffError.
+  const mixed = await ask({
+    ...base,
+    route: ['groq', 'flash'],
+    converse: {
+      groq: async () => {
+        throw new CutOffError(later);
+      },
+      flash: async () => {
+        throw new BusyError(later);
+      },
+    },
+  }).catch((e) => e);
+  assert.ok(mixed instanceof CutOffError);
+
+  // 4. Partial write: CutOffError after an acting step stops immediately with BusyError(partial).
+  let secondCalled = false;
+  const partial = await ask({
+    ...base,
+    route: ['groq', 'flash'],
+    converse: {
+      groq: async (o: ConverseOptions) => {
+        o.onStep?.('edit_preset', true, 'ok');
+        throw new CutOffError(later);
+      },
+      flash: async () => {
+        secondCalled = true;
+        return 'should not run';
+      },
+    },
+  }).catch((e) => e);
+  assert.equal(secondCalled, false);
+  assert.ok(partial instanceof BusyError);
+  assert.equal(partial.partial, true);
+  assert.equal(partial.model, 'groq');
 });

@@ -112,7 +112,7 @@ export async function converseGeminiModel(modelId: string, options: ConverseOpti
       status?: string;
       usage?: { total_input_tokens?: number; total_output_tokens?: number; total_thought_tokens?: number; input_tokens?: number; output_tokens?: number; thought_tokens?: number };
     };
-    // Thought tokens are billed as output. ponytail: field names follow the Interactions API usage object (total_thought_tokens); absent means 0.
+    // Thought tokens are billed as output; field names follow the Interactions API usage object (total_thought_tokens), absent means 0.
     if (body.usage) {
       const u = body.usage;
       onUsage?.(u.total_input_tokens ?? u.input_tokens ?? 0, (u.total_output_tokens ?? u.output_tokens ?? 0) + (u.total_thought_tokens ?? u.thought_tokens ?? 0));

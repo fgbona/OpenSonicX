@@ -253,6 +253,7 @@ export async function ask(
   const badKeys: Provider[] = [];
   let keyError: KeyError | null = null;
   let busy = false;
+  let cutOff = false;
   const candidates = (options.route ?? ROUTE).filter((m) => options.keys[providerOf(m)] && options.converse[m]);
   if (candidates.length === 0) throw new Error('No AI key is set up.');
   for (const model of candidates) {
@@ -275,6 +276,7 @@ export async function ask(
       return { reply, model, cooldown, badKeys };
     } catch (error) {
       if (error instanceof QuotaError) {
+        cutOff ||= error instanceof CutOffError;
         busy ||= error instanceof BusyError;
         cooldown = { ...cooldown, [model]: error.retryAt };
         options.onCooldown?.(cooldown);
@@ -289,5 +291,5 @@ export async function ask(
   if (keyError && candidates.every((m) => badKeys.includes(providerOf(m)))) throw keyError;
   const waits = candidates.map((m) => cooldown[m]).filter((d): d is Date => d !== undefined);
   const first = new Date(Math.min(...waits.map((d) => d.getTime())));
-  throw busy ? new BusyError(first) : new QuotaError(first);
+  throw cutOff ? new CutOffError(first) : busy ? new BusyError(first) : new QuotaError(first);
 }
