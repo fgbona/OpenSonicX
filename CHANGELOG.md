@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Tone assistant, Pocket Master and Smart Box: the same "The assistant builds for:" menu the Matribox has (with / without cab simulation). Without cab simulation, the first message tells the assistant the person plays into an amp's FX return or a real cabinet, so it puts no CAB or IR block. One choice for every pedal, kept per browser (same `mb.rig` storage key, so the Matribox's choice carries over). The component and storage moved to the shared `RigSelect` and `lib/playRig.ts` (was `matriboxRig.ts`); the note text is core's `AMP_RETURN_NOTE`, used by all three pedals.
+- Matribox assistant: AMP models in the catalog text carry their gain class (clean, crunch, high gain) like the other pedals.
+
+### Changed
+
+- Tone assistant, all pedals (`TONE_STYLE_GUIDE`): prefer the amp family and channel the reference recording used; push a crunch amp with an overdrive only when the reference did; what the person states wins (keep their values, pick inside a range; guitar and pickup names as written, saying once that a name is unknown instead of guessing); a little more gain and gate for single-coil or low-output pickups; cabinet or IR off when playing into an amp's FX return or a real cabinet. The Pocket Master / Smart Box instruction no longer says "build the whole chain ... drive, amp, cabinet", which pushed a cabinet in.
+- Amps whose description spans two levels (Brit 800, Sol 100 OD, Tanger R100, Brit 50JP) show "crunch to high gain" in the assistant's model list (`ampVoiceRange`; `ampVoice` is its lowest class, so the converters are unchanged except Tanger R100, now matched as crunch instead of high gain). Descriptions of Brit 800, Sol 100 OD, Brit 50JP and Brit 50 now say what they do when cranked.
+- Pocket Master / Smart Box compact model list: an amp also carries its description when it says more than its gain tag (cranked behaviour, a gain span, "more gain than Brit 800"). To pay for it the list got shorter: the parameter list most models of a block share is said once under the heading, FX2 names the FX1 models it repeats instead of listing them again, and the numbered User IR slots are one line. First request (instructions + tools + first message, characters): Pocket Master 14,771 -> 13,753, Smart Box 20,023 -> 16,999 (about -750 tokens; the Groq free-plan budget test for the Smart Box was added, the Pocket Master's 15,500 limit is unchanged). Matribox (instructions + catalog text): 10,428 -> 11,530.
+
 ### Docs
 
 - `docs/matribox.md`: retitled "Sonicake Matribox II Pro" (was "(in progress)") and the opening rewritten as the protocol reference and feature notes for the supported pedal (firmware V1.2.2, confirmed on the owner's unit), with links to the main features; the "MCP tools" intro no longer says nothing the tools send writes; the provenance sentence is kept. `docs/smart-box-2.0.md`: the header and the "today the editor would not see a Smart Box" line now say it is the pre-hardware desk research and that the Smart Box is supported since 2.0.0. No protocol section changed.

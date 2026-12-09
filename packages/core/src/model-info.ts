@@ -78,11 +78,11 @@ export const MODEL_INFO: Readonly<Record<string, Table>> = {
     'Voks 30N': { basedOn: 'VOX AC30HW, Normal channel', about: 'British class-A chime: clean to light breakup.' },
     'Jazz 120': { basedOn: 'Roland JC-120 "Jazz Chorus" solid-state combo', about: 'Very clean, hi-fi solid-state.' },
     'Brit 45': { basedOn: 'Marshall JTM45, Normal channel', about: 'Early Marshall: warm, bluesy crunch.' },
-    'Brit 50JP': { basedOn: 'Marshall JTM50 with jumped channels', about: 'Plexi-era Marshall rock crunch; two gain controls.' },
-    'Brit 800': { basedOn: 'Marshall JCM800', about: 'Classic 80s Marshall hard rock / metal crunch.' },
+    'Brit 50JP': { basedOn: 'Marshall JTM50 with jumped channels', about: 'Plexi-era Marshall rock crunch to high gain when cranked; two gain controls.' },
+    'Brit 800': { basedOn: 'Marshall JCM800', about: 'Classic 80s Marshall hard rock crunch to high gain when cranked.' },
     'B-Man B': { basedOn: "Fender '59 Bassman, Bright channel", about: 'Brighter vintage Fender crunch.' },
     'Voks 30TB': { basedOn: 'VOX AC30HW, Top Boost channel', about: 'Chimey British crunch; Cool/Hot character.' },
-    'Sol 100 OD': { basedOn: 'Soldano SLO-100, Crunch channel', about: 'Hot-rodded crunch.' },
+    'Sol 100 OD': { basedOn: 'Soldano SLO-100, Crunch channel', about: 'Hot-rodded crunch to high gain with the Gain up.' },
     'Dizzy VH': { basedOn: 'Diezel VH4, channel 3', about: 'Modern tight high gain.' },
     'Eng 120': { basedOn: 'ENGL Savage 120 E610', about: 'Aggressive modern German high gain.' },
     'Halen 51': { basedOn: 'Peavey 5150, Lead channel', about: 'Saturated 90s/2000s metal high gain.' },
@@ -110,7 +110,7 @@ export const MODEL_INFO: Readonly<Record<string, Table>> = {
     'Calif Bass': { basedOn: 'Mesa/Boogie Bass 400', about: 'Tube bass amp with 3-band EQ.' },
     'Calif IV LD': { basedOn: 'Mesa/Boogie Mark IV, Lead channel', about: 'Thick, saturated high gain lead.' },
     'Tanger R100': { basedOn: 'Orange Rockerverb 100, Dirty channel', about: 'Thick British crunch to high gain.' },
-    'Brit 50': { basedOn: 'Marshall JTM50, Normal channel', about: 'Plexi-era Marshall crunch, one gain control; the classic hard-rock sound when cranked.' },
+    'Brit 50': { basedOn: 'Marshall JTM50, Normal channel', about: 'Plexi-era Marshall crunch that gives the classic hard-rock sound when cranked; one gain control.' },
   },
   ir: {
     'TWD 1x8': { basedOn: 'Fender Champ 1x8 cabinet', about: 'Tiny vintage combo speaker.' },
@@ -172,8 +172,16 @@ export function modelInfo(blockKey: string, modelName: string): ModelInfo | unde
   return MODEL_INFO[blockKey]?.[modelName];
 }
 
-/** An amp's gain character, from its description (high gain, crunch or clean); none for bass amps and other blocks. */
-export function ampVoice(model: string): AmpVoice | undefined {
+/**
+ * An amp's gain character, from its description: [lowest, highest] class it reaches ("crunch to high
+ * gain" spans two); none for bass amps and other blocks.
+ */
+export function ampVoiceRange(model: string): readonly [AmpVoice, AmpVoice] | undefined {
   const about = modelInfo('amp', model)?.about ?? '';
-  return /high gain/i.test(about) ? 'high-gain' : /crunch/i.test(about) ? 'drive' : /clean/i.test(about) ? 'clean' : undefined;
+  if (/crunch to high gain/i.test(about)) return ['drive', 'high-gain'];
+  const voice: AmpVoice | undefined = /high gain/i.test(about) ? 'high-gain' : /crunch/i.test(about) ? 'drive' : /clean/i.test(about) ? 'clean' : undefined;
+  return voice && [voice, voice];
 }
+
+/** An amp's base gain class (the lowest of its range), which the tone converters match on. */
+export const ampVoice = (model: string): AmpVoice | undefined => ampVoiceRange(model)?.[0];

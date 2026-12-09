@@ -5,6 +5,7 @@
  * only opens the editor's Save dialog.
  */
 import {
+  AMP_RETURN_NOTE,
   CHAT_INSTRUCTIONS_THOROUGH,
   TONE_STYLE_GUIDE,
   checkMbCloneName,
@@ -28,7 +29,7 @@ import {
 } from '@pocket-master/core';
 import { SAVE_VERB, type ToneAgent } from './assistant.ts';
 import { isEmptyClone, type CloneSource } from './cloneSource.ts';
-import type { MbRig } from './matriboxRig.ts';
+import type { PlayRig } from './playRig.ts';
 import type { Lang } from './i18n.ts';
 import { type ControlChange, controlWrites, MB_FS_FUNCTION_NAMES, mbControlsText } from './matriboxAssign.ts';
 import { editChain, planTone, type ChainChange, type MbChainBlock, type ToneBlock } from './matriboxPlan.ts';
@@ -57,7 +58,7 @@ export interface MbAgentHost {
   /** Changes the drum machine (none: reads it); resolves with its state as the unit reads back, throws when refused. */
   drums(change: MbDrumChange | null): Promise<MbDrumState>;
   /** Where the person plays (none: headphones, PA or interface, which need a cabinet). */
-  rig?(): MbRig;
+  rig?(): PlayRig;
   /** TONE3000 search, when the editor has it set up. */
   tone3000?: { signedIn(): boolean; find(query: string): Promise<TonePage> };
 }
@@ -231,7 +232,7 @@ const ACTS = new Set(['build_tone', 'edit_preset', 'set_controls', 'undo_edit', 
 
 const INSTRUCTIONS = [
   'You are the tone assistant of an editor for the Sonicake Matribox II Pro guitar multi-effects. The person usually describes a sound (an artist, a record, a song, or words like "warmer").',
-  'Work out the gear used on the reference (pedals, amp, cabinet, effects) and pick the models whose origin, the real gear they are based on, matches it: the first message lists every model with its origin. Then build the whole chain with one build_tone, in signal order, with sensible values; call list_models first for the modules whose parameters you set, or leave them at their defaults.',
+  'Work out the gear used on the reference (pedals, amp, cabinet, effects) and pick the models whose origin, the real gear they are based on, matches it: the first message lists every model with its origin. Then build the chain with one build_tone, in signal order, with sensible values; call list_models first for the modules whose parameters you set, or leave them at their defaults.',
   'When the person will play the tone live, or names footswitches, the expression pedal or the knobs, set them with set_controls after the chain (e.g. EXP 1 mode B on the wah position, footswitch B toggling the delay, quick knob 1 on the drive gain) and say which does what.',
   TONE_STYLE_GUIDE,
   'The unit\'s DSP is limited: past it the Matribox shows "System overloaded" and switches every block off. Keep chains lean (usually 5 to 9 blocks, at most 2 CAB/IR/CLONE).',
@@ -367,7 +368,7 @@ export function matriboxAgent(host: MbAgentHost): ToneAgent {
     context: (thorough) => {
       const { catalog } = host.snapshot();
       const captures = capturesText(host);
-      const plays = host.rig?.() === 'amp-return' ? "How the person plays: into a real amp's FX return (its power amp and speaker are the cabinet), so put no CAB or IR blocks and say so.\n\n" : '';
+      const plays = host.rig?.() === 'amp-return' ? `${AMP_RETURN_NOTE}\n\n` : '';
       return `${plays}Loaded preset:\n${presetText()}\n\nModels by module (name, then the gear it is based on):\n${mbCatalogText(catalog, thorough)}${captures ? `\n\nYour captures (CLONE slots):\n${captures}` : ''}`;
     },
     current: presetText,

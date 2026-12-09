@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ask, askedToSave, BUSY_WAIT_MS, BusyError, KeyError, post, QuotaError, ROUTE, type AiModel, type Converse } from '../lib/assistant.ts';
-import type { ToneHost } from '@pocket-master/core';
+import { chatInstructions, TONE_STYLE_GUIDE, type ToneHost } from '@pocket-master/core';
 import { pocketMasterAgent } from '../lib/pocketAgent.ts';
 
 const agent = pocketMasterAgent({} as ToneHost);
@@ -155,4 +155,13 @@ test('a route with a paid provider tries it before the free models', async () =>
   const converse = { ...m.converse, openai: async () => 'answer from openai' } as Record<AiModel, Converse>;
   const r = await ask({ ...base, keys: { openai: 'k', groq: 'g' }, cooldown: {}, converse, route: ['openai', ...ROUTE] });
   assert.deepEqual([r.model, r.reply], ['openai', 'answer from openai']);
+});
+
+test('the Pocket Master and Smart Box instructions carry the shared style rules', () => {
+  for (const pedal of ['pocket-master', 'smart-box'] as const) {
+    const text = chatInstructions(pedal);
+    assert.ok(text.includes(TONE_STYLE_GUIDE), pedal);
+    assert.match(text, /pickup names as written/);
+    assert.match(text, /Cabinet or IR blocks off when the person plays into an amp's FX return/);
+  }
 });

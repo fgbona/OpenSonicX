@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { catalog, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
-import { ampVoice, MODEL_INFO, modelInfo } from '../src/model-info.ts';
+import { ampVoice, ampVoiceRange, MODEL_INFO, modelInfo } from '../src/model-info.ts';
 import { modelChoices, resolveModel } from '../src/resolve.ts';
 
 const none = { irNames: null, profileNames: null };
@@ -68,6 +68,14 @@ test('every guitar amp on both pedals has a gain character (clean, crunch or hig
   assert.equal(ampVoice('Brit 900'), 'high-gain');
   assert.equal(ampVoice('Doctor CL'), 'clean');
   assert.equal(ampVoice('Scream'), undefined, 'only amps');
+});
+
+test('amps whose description spans two gain levels say so: crunch to high gain', () => {
+  for (const name of ['Brit 800', 'Sol 100 OD', 'Tanger R100', 'Brit 50JP']) assert.deepEqual(ampVoiceRange(name), ['drive', 'high-gain'], name);
+  assert.deepEqual(ampVoiceRange('Brit 50'), ['drive', 'drive']);
+  assert.equal(ampVoice('Brit 800'), 'drive', 'the converters match on the base class');
+  const rank = { clean: 0, drive: 1, 'high-gain': 2 } as const;
+  assert.ok(rank[ampVoiceRange('Brit 900')![1]] >= rank[ampVoiceRange('Brit 800')![1]], 'Brit 900 is at least as high as Brit 800');
 });
 
 /** Smart Box models the Smart Box (QME-20) manual names no real gear for: they keep a description only. */

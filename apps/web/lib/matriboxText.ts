@@ -2,7 +2,7 @@
  * The Matribox II Pro as text for the tone assistant (the catalog, a module's models, the loaded
  * preset) and what an answer changed, in the rows the Pocket Master's "What changed" uses.
  */
-import { mbIsSynced, mbSyncName, MB_SYNC_DIVISIONS, type Difference, type MbCatalog, type MbModel, type MbParam, type MbPreset } from '@pocket-master/core';
+import { gainClass, mbAmpVoice, mbIsSynced, mbSyncName, MB_SYNC_DIVISIONS, type Difference, type MbCatalog, type MbModel, type MbModule, type MbParam, type MbPreset } from '@pocket-master/core';
 import type { Lang } from './i18n.ts';
 import { mbFxidHex as fxidHex } from './matriboxLook.ts';
 import { modelOf, moduleName, type MbChainBlock } from './matriboxPlan.ts';
@@ -12,7 +12,13 @@ const isPercent = (p: MbParam) => p.min === 0 && p.max === 100;
 const SYNC_NOTE = `With Sync on, a parameter that has one is a tempo division (${MB_SYNC_DIVISIONS.map((d) => d.name).join(', ')}; index 0..10), not ms or a rate.`;
 /** A value as the model reads it: its division name when its sync switch is on. */
 const shown = (p: MbParam, values: readonly number[]) => (mbIsSynced(p, values) ? `${mbSyncName(values[p.id] ?? Number.NaN)} (tempo division)` : round(values[p.id] ?? Number.NaN));
-const withGear = (model: MbModel, based = '') => `${model.name}${model.basedOn ? ` (${based}${model.basedOn})` : ''}`;
+const withGear = (model: MbModel, based = '', gain = '') => `${model.name}${model.basedOn || gain ? ` (${based}${[model.basedOn, gain].filter(Boolean).join('; ')})` : ''}`;
+
+/** An amp's gain class, as every pedal's catalog text shows it. */
+const gainOf = (mod: MbModule, m: MbModel) => {
+  const voice = mbAmpVoice(mod, m);
+  return voice ? gainClass(voice) : '';
+};
 
 /**
  * Every module's models with the gear each is based on, one line a module. `withParams` adds the
@@ -20,7 +26,7 @@ const withGear = (model: MbModel, based = '') => `${model.name}${model.basedOn ?
  */
 export function mbCatalogText(catalog: MbCatalog, withParams: boolean): string {
   const params = (m: MbModel) => ` [${m.params.map((p) => (isPercent(p) ? p.name : `${p.name} ${round(p.min)}..${round(p.max)}`)).join(', ')}]`;
-  const lines = catalog.modules.map((mod) => `${mod.name}: ${mod.models.map((m) => `${withGear(m)}${withParams && m.params.length ? params(m) : ''}`).join('; ')}`);
+  const lines = catalog.modules.map((mod) => `${mod.name}: ${mod.models.map((m) => `${withGear(m, '', gainOf(mod, m))}${withParams && m.params.length ? params(m) : ''}`).join('; ')}`);
   return `${lines.join('\n')}${withParams ? `\n(Parameters are 0..100 unless a range is given. ${SYNC_NOTE})` : ''}`;
 }
 

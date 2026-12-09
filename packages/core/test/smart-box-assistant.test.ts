@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAT_INSTRUCTIONS, chatInstructions, runChatTool, chatContext, type ToneHost } from '../src/assistant/chat.ts';
+import { CHAT_INSTRUCTIONS, CHAT_TOOLS, chatInstructions, runChatTool, chatContext, type ToneHost } from '../src/assistant/chat.ts';
 import { catalog, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, editToCommands, type Edit } from '../src/edit.ts';
@@ -110,7 +110,9 @@ test('every Smart Box amp reaches the model with its character, so a style gets 
   const { host } = smartBoxHost();
   const text = chatContext(host);
   for (const m of modelsFor('amp', smartBoxCatalog)) assert.match(text, new RegExp(`^- ${escapeRegExp(m.name)} \\(`, 'm'), `${m.name} has no character`);
-  assert.match(text, /^- Brit 50 \([^)]*crunch/m);
+  assert.match(text, /^- Brit 50 \([^)]*crunch[^)]*when cranked/m);
+  assert.match(text, /^- Brit 800 \([^)]*crunch to high gain/m);
+  assert.match(text, /^- Brit 900 \([^)]*more gain than Brit 800/m);
   assert.match(text, /^- Brit 900 \([^)]*high gain/m);
   assert.match(text, /^- Doctor CL \([^)]*[Cc]lean/m);
 });
@@ -120,4 +122,12 @@ test('the instructions name the pedal the preset comes from', () => {
   assert.doesNotMatch(chatInstructions('smart-box'), /Pocket Master/);
   assert.equal(chatInstructions(), CHAT_INSTRUCTIONS);
   assert.equal(chatInstructions('pocket-master'), CHAT_INSTRUCTIONS);
+});
+
+test('the Smart Box first message stays well under what it was (20,023 characters before the shared compaction) for a free Groq minute', () => {
+  const { host } = smartBoxHost();
+  const total = chatInstructions('smart-box').length + JSON.stringify(CHAT_TOOLS).length + chatContext(host).length;
+  // Groq's free plan: 8,000 tokens a minute including the 2,500 the answer may use. The Pocket Master's
+  // limit is 15,500; the Smart Box lists more models (FX, amps), so its ceiling is higher but never above today's size.
+  assert.ok(total < 17_500, `first request is ${total} characters`);
 });

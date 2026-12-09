@@ -13,6 +13,7 @@ test('the catalog for the first message: one line a module, models with the gear
   const compact = mbCatalogText(catalog, false);
   assert.match(compact, /^DRV: Fake Drive \(Imaginary Overdrive 808\); Fake Fuzz \(Imaginary Fuzz Face\)$/m);
   assert.match(compact, /^RVB: Fake Hall$/m);
+  assert.match(compact, /^AMP: Fake Plexi \(Imaginary Plexi 50W; high gain\)$/m, 'an amp carries its gain class, as on the other pedals');
   assert.doesNotMatch(compact, /Gain/);
   const full = mbCatalogText(catalog, true);
   assert.match(full, /^DLY: Fake Echo \(Imaginary Tape Echo\) \[Mix, Time 20\.\.2000\]$/m);

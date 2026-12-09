@@ -187,7 +187,7 @@ test('the first message fits a free Groq minute: models are listed compactly, wi
   const { host } = fakeHost();
   const context = chatContext(host);
   assert.match(context, /^- A-Chorus \(Arion SCH-1 Stereo Chorus\): Depth, Rate 0\.1\.\.10 Hz, Tone$/m);
-  assert.match(context, /^- Brit 800 \(Marshall JCM800; crunch\): /m);
+  assert.match(context, /^- Brit 800 \(Marshall JCM800; crunch to high gain; Classic 80s Marshall hard rock crunch to high gain when cranked\)$/m);
   assert.match(context, /^- Halen 51 \(Peavey 5150, Lead channel; high gain\): /m);
   assert.match(context, /^- Dark Twin \(Fender '65 Twin Reverb; clean\): /m);
   assert.doesNotMatch(context, /Chorus with depth, rate and tone/, 'descriptions are left to list_models');
@@ -210,6 +210,35 @@ test('the instructions say how to stage gain for a style, on a 0..100 scale, wit
   assert.match(TONE_STYLE_GUIDE, /high-gain amp/);
   assert.match(TONE_STYLE_GUIDE, /drive on/);
   assert.match(TONE_STYLE_GUIDE, /[Dd]elay off/);
-  // Every request pays for it, and the owner sees the cost per answer: keep it about 200 tokens.
-  assert.ok(TONE_STYLE_GUIDE.length < 900, `guide is ${TONE_STYLE_GUIDE.length} characters`);
+  // Every request pays for it, and the owner sees the cost per answer: keep it about 350 tokens.
+  assert.ok(TONE_STYLE_GUIDE.length < 1500, `guide is ${TONE_STYLE_GUIDE.length} characters`);
+});
+
+test('the style guide has the rules every pedal shares: the reference rig, what the person states, and the cabinet', () => {
+  assert.match(TONE_STYLE_GUIDE, /amp family and channel the reference recording actually used/);
+  assert.match(TONE_STYLE_GUIDE, /overdrive only when the reference did/);
+  assert.match(TONE_STYLE_GUIDE, /gain class/);
+  assert.match(TONE_STYLE_GUIDE, /keep their values \(for a range, pick inside it\)/);
+  assert.match(TONE_STYLE_GUIDE, /pickup names as written/);
+  assert.match(TONE_STYLE_GUIDE, /say so in one phrase instead of guessing/);
+  assert.match(TONE_STYLE_GUIDE, /Single-coil or low-output pickups: a little more gain and gate/);
+  assert.match(TONE_STYLE_GUIDE, /Cabinet or IR blocks off when the person plays into an amp's FX return or a real cabinet/);
+  assert.doesNotMatch(CHAT_INSTRUCTIONS, /whole chain/, 'no instruction forces a cabinet');
+});
+
+test("the first message says where the person plays when they play into an amp's FX return, and nothing otherwise", () => {
+  const { host } = fakeHost();
+  assert.doesNotMatch(chatContext(host), /How the person plays/);
+  assert.doesNotMatch(chatContext({ ...host, rig: () => 'full' }), /How the person plays/);
+  assert.match(chatContext({ ...host, rig: () => 'amp-return' }), /^How the person plays: into a real amp's FX return[^\n]*no CAB or IR/);
+});
+
+test("the compact context adds an amp's sentence only when it says more than its tag, and shares what FX2 repeats from FX1", () => {
+  const { host } = fakeHost();
+  const context = chatContext(host);
+  assert.match(context, /^- Brit 50JP \([^)]*when cranked/m);
+  assert.doesNotMatch(context, /Saturated 90s/, 'a sentence that only repeats the tag is left out');
+  assert.match(context, /^Also these FX1 models, same parameters: COMP 1,/m);
+  assert.match(context, /AMP models:\n\(parameters Gain, Pres, Vol, Bass, Middle, Treble unless listed\)\n/);
+  assert.doesNotMatch(context, /^- Boost \(.*\n(?:.*\n)*FX2 models:(?:.*\n)*- Boost /m, "FX2 does not list FX1's models again");
 });
