@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-09
+
 ### Added
 
 - Tone assistant, Pocket Master and Smart Box: the same "The assistant builds for:" menu the Matribox has (with / without cab simulation). Without cab simulation, the first message tells the assistant the person plays into an amp's FX return or a real cabinet, so it puts no CAB or IR block. One choice for every pedal, kept per browser (same `mb.rig` storage key, so the Matribox's choice carries over). The component and storage moved to the shared `RigSelect` and `lib/playRig.ts` (was `matriboxRig.ts`); the note text is core's `AMP_RETURN_NOTE`, used by all three pedals.
@@ -33,8 +35,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Desktop AI connection: `which_pedal` named a Smart Box "Pocket Master"; it now names the pedal connected.
 - Tone assistant, Smart Box (and Pocket Master): a reference tone such as "preset do Malmsteen, Rising Force" ended with "The assistant used every step of this message" and changed nothing. `list_models` said "later, call it before changing a model", which models also read on the first message; the model list leaves the conversation after the first request, so the model then looked up each block in its own request (six on Groq gpt-oss-120b, the whole budget). `list_models` now says to pick from the first message's list, and on later messages to call it once with every block to change: it takes several blocks comma-separated ("AMP, DRV"). A Malmsteen flow on the Smart Box now takes 2 requests (5 with an AMP/DRV lookup and a rejected value), tested.
 - Tone assistant, provider reliability: Groq's 413 "Request too large" and tokens-per-minute errors now count as busy, so the router falls through to the next model instead of ending with "Something went wrong"; HTTP 500, 502 and 504 count as busy in the OpenAI-style, Claude and Gemini adapters (503 and 529 already did), and a request that had already changed the pedal still stops instead of repeating its writes. An answer cut at the length cap (`finish_reason: length`, Claude's `max_tokens`, or a Gemini reply with no text) or an empty one raises a localized "answer was cut off" error that also falls through; the panel no longer shows or stores "…" as a reply. Groq's gpt-oss gets `reasoning_effort: medium` (free key and paid Groq key, gpt-oss models only) so reasoning does not eat the 2500-token cap. The model pickers drop models that cannot chat with tools (TTS, compound, computer-use, robotics, image, native-audio/live, Gemma, embeddings, Responses-only OpenAI, completion-only and similar), and OpenRouter models without `tools` in `supported_parameters`. The Gemini paid default is now Flash (stable before preview) instead of Pro. Gemini's thought tokens are added to the output tokens of the cost estimate. A failed answer is stored in the conversation history as a short class ("model busy", "key rejected", ...) instead of the provider's raw message, which could carry key fragments and was sent on to the next provider.
-
 - Desktop app: "Connect via Bluetooth" never connected a Smart Box. The Electron picker only took a device named like "pocket", so a Smart Box ("Smart Box BLE") was ignored until the 15 s timeout and the button came back. It now accepts any known pedal name (the shared `pedalOfPort` in core) and nothing else, so a stranger's BLE-MIDI device is never connected unasked. Unit tests for the choice (`apps/desktop/test/bluetooth-pick.test.ts`).
+
 ### Security
 
 - Dependencies: fixed two Dependabot alerts on `package-lock.json` (both transitive, development-only, via `electron-builder`). glob 7.2.3 -> 14.0.6 (alert #3, "Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces", every glob below 14.0.6 is affected) and minimatch 11.0.9 -> 11.0.10 (alert #4, "Proto Key Bypasses Cache-Key Weighting in minimatch's Shared Matcher Cache"). Root `overrides` now has `"glob@<14": "14.0.6"`, `"minimatch@>=7.0.0 <11.0.1": "11.0.10"` (was 11.0.9) and `"@electron/asar": "4.3.4"` (was 3.4.1, pinned exactly by app-builder-lib): asar 3.x calls glob 7's callback API and hangs on glob 14, asar 4 targets glob 14 (Node >= 22.12, CI uses 24). Verified with a Linux `electron-builder --dir` pack producing `app.asar`. No runtime code changed.
@@ -2332,7 +2334,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.0.2...HEAD
+[2.0.2]: https://github.com/fgbona/OpenSonicX/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/fgbona/OpenSonicX/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/fgbona/OpenSonicX/compare/v1.11.0...v2.0.0
 [1.11.0]: https://github.com/fgbona/OpenSonicX/compare/v1.10.0...v1.11.0

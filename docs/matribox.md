@@ -1,7 +1,7 @@
 # Sonicake Matribox II Pro
 
 Protocol reference and feature notes for the Sonicake Matribox II Pro, supported by OpenSonicX
-since its editor release (current: 2.0.1). Firmware V1.2.2, confirmed on the owner's unit.
+since its editor release (current: 2.0.2). Firmware V1.2.2, confirmed on the owner's unit.
 The editor is complete: signal chain, knobs and all 240 presets, the tone assistant, your own NAM
 clones and IRs, controls (footswitches, expression, CTRL, quick knobs) and backups. The MCP server
 has read and write tools for it. The protocol code is in `packages/core/src/matribox/` (framing,
