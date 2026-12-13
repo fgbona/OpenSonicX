@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Smart Box and Pocket Master over USB: with the pedal already plugged in when the app opened, a pedal that did not answer the first reads stayed on "Plug in your pedal" with "The pedal did not answer query 12 40 after 3 tries." until it was unplugged and plugged in again (seen on the Smart Box with the 2.0.2 desktop app; the replug read it at once). Nothing retried: the first read ran once, the preset names were read once, the heartbeat that kept answering never asked for the preset again, and only a port change opened the pedal again. Now, when the first read gets no answer, the editor closes the pedal's USB ports and opens them again after 2 s, once, as a replug does; every answered heartbeat probe re-reads a link with no preset yet; and a link the heartbeat gives up on that never answered is closed and opened again (about every 30 s) instead of waiting for a replug. A pedal that answered before and then went silent still waits for a plug, as before. The preset names are read after the preset, so they follow a late answer too. Only read queries that the editor already sends go out; nothing is written to the pedal. Tests: e2e (a Smart Box silent at launch that starts answering, one whose ports hear nothing until reopened, one silent until the link is given up), and a core test of the heartbeat's new answered-probe callback.
+
 ## [2.0.2] - 2026-12-09
 
 ### Added

@@ -133,8 +133,9 @@ export class PocketMasterLink {
    * pedal. It is skipped while a request, queued edit, upload or preset operation is running, or
    * when `canProbe` says the editor is busy (a backup or restore). After HEARTBEAT_MAX_MISSES
    * unanswered probes in a row `onDead` runs once and probing stops; a close() also stops it.
+   * `onAnswer` runs after every answered probe (the editor re-reads a pedal that was silent at first).
    */
-  startHeartbeat(onDead: () => void, canProbe: () => boolean = () => true): void {
+  startHeartbeat(onDead: () => void, canProbe: () => boolean = () => true, onAnswer: () => void = () => undefined): void {
     this.stopHeartbeat();
     let misses = 0;
     const idle = () => this.#inFlight === 0 && this.#exclusive === 0 && this.#queue.length === 0 && this.#editAcksPending === 0 && canProbe();
@@ -145,6 +146,7 @@ export class PocketMasterLink {
         try {
           await this.request(Query.CURRENT_PRESET);
           misses = 0;
+          if (!this.#closed) onAnswer();
         } catch (error) {
           if (error instanceof LinkClosedError) return;
           misses += 1;

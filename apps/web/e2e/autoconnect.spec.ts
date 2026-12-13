@@ -114,3 +114,42 @@ test.describe('with both pedals', () => {
     await page.close();
   });
 });
+
+test.describe('a Smart Box already plugged in when the app opens', () => {
+  test.use({ plugged: ['Smart Box'] });
+  const alert = (page: Page) => page.locator('main > p.alert');
+
+  test('that does not answer at first is read once it does, with no replug', async ({ page, pedal }) => {
+    test.setTimeout(60_000);
+    pedal.silent = true;
+    await page.goto('/');
+    await expect(alert(page)).toHaveText(/The pedal did not answer query 12/, { timeout: 20_000 });
+    pedal.silent = false;
+    await expect(loadedPreset(page, pedal)).toBeVisible({ timeout: 20_000 });
+    await expect(alert(page)).toHaveCount(0);
+    await expect(chip(page)).toHaveText('Smart Box · USB');
+  });
+
+  test.describe('on a port that hears nothing until it is reopened (a replug reads it)', () => {
+    test.use({ deaf: ['Smart Box'] });
+
+    test('the ports are closed and opened again by themselves, and the pedal is read', async ({ page, pedal }) => {
+      test.setTimeout(60_000);
+      await page.goto('/');
+      await expect(loadedPreset(page, pedal)).toBeVisible({ timeout: 30_000 });
+      await expect(alert(page)).toHaveCount(0);
+      await expect(chip(page)).toHaveText('Smart Box · USB');
+    });
+  });
+
+  test('that stays silent until the link is given up is opened again by itself, with no replug', async ({ page, pedal }) => {
+    test.setTimeout(150_000);
+    pedal.silent = true;
+    await page.goto('/');
+    await expect(alert(page)).toHaveText(/The pedal stopped answering/, { timeout: 90_000 });
+    pedal.silent = false;
+    await expect(loadedPreset(page, pedal)).toBeVisible({ timeout: 40_000 });
+    await expect(alert(page)).toHaveCount(0);
+    await expect(chip(page)).toHaveText('Smart Box · USB');
+  });
+});

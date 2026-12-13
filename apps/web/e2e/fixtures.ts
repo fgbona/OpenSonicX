@@ -24,10 +24,12 @@ export interface FakeMidiOptions {
   readonly plugged: readonly string[];
   /** How many requestMIDIAccess calls are refused before one is allowed (a denied permission). */
   readonly denials: number;
+  /** Pedal ports plugged in at load that deliver no reply until closed and opened again (as a replug fixes). */
+  readonly deaf?: readonly string[];
 }
 
 /** Runs in the page before any of its scripts: replaces navigator.requestMIDIAccess and navigator.bluetooth. */
-export function installFakeMidi({ plugged, denials }: FakeMidiOptions) {
+export function installFakeMidi({ plugged, denials, deaf = [] }: FakeMidiOptions) {
   type Listener = ((e: { data: Uint8Array }) => void) | null;
   let serial = 0;
   const deliver = (replies: number[][], to: () => Listener) =>
@@ -38,7 +40,17 @@ export function installFakeMidi({ plugged, denials }: FakeMidiOptions) {
   const plug = (name: string) => {
     serial += 1;
     let listener: Listener = null;
-    const common = { manufacturer: 'Sonicake', state: 'connected', connection: 'open', name, open: async () => undefined, close: async () => undefined };
+    let deafNow = deaf.includes(name);
+    const common = {
+      manufacturer: 'Sonicake',
+      state: 'connected',
+      connection: 'open',
+      name,
+      open: async () => undefined,
+      close: async () => {
+        deafNow = false;
+      },
+    };
     const input = {
       ...common,
       id: `in-${name}-${serial}`,
@@ -56,7 +68,7 @@ export function installFakeMidi({ plugged, denials }: FakeMidiOptions) {
       type: 'output',
       send(bytes: ArrayLike<number>) {
         if (output.state !== 'connected') throw new DOMException('The port is disconnected.', 'InvalidStateError');
-        void window.__pedalSend(name, Array.from(bytes)).then((replies) => deliver(replies, () => (input.state === 'connected' ? listener : null)));
+        void window.__pedalSend(name, Array.from(bytes)).then((replies) => deliver(replies, () => (input.state === 'connected' && !deafNow ? listener : null)));
       },
     };
     ports.set(name, { input, output, listener: () => listener });
@@ -136,14 +148,15 @@ export async function wireMidi(page: Page, devices: Readonly<Record<string, Devi
   await page.addInitScript(installFakeMidi, options);
 }
 
-export const test = base.extend<{ plugged: readonly string[]; denials: number; pedal: SysexPedal }>({
+export const test = base.extend<{ plugged: readonly string[]; denials: number; deaf: readonly string[]; pedal: SysexPedal }>({
   plugged: [['Pocket Master'], { option: true }],
   denials: [0, { option: true }],
+  deaf: [[], { option: true }],
   pedal: [
-    async ({ page, plugged, denials }, use) => {
+    async ({ page, plugged, denials, deaf }, use) => {
       // A Smart Box plugged in is simulated instead (the same protocol, its own models).
       const pedal = new SysexPedal(plugged.includes('Smart Box'));
-      await wireMidi(page, { 'Pocket Master': (bytes) => pedal.receive(bytes), 'Smart Box': (bytes) => pedal.receive(bytes) }, { plugged, denials });
+      await wireMidi(page, { 'Pocket Master': (bytes) => pedal.receive(bytes), 'Smart Box': (bytes) => pedal.receive(bytes) }, { plugged, denials, deaf });
       // The price catalog the assistant reads for paid answers: a small fixed one, never the network.
       await page.route('https://openrouter.ai/api/v1/models', (route) => route.fulfill({ json: { data: [{ id: 'openai/gpt-9', pricing: { prompt: '0.000001', completion: '0.000004' } }] } }));
       await use(pedal);

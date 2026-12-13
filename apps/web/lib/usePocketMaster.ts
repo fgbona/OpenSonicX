@@ -92,6 +92,8 @@ const isSettingWrite = (bytes: Uint8Array) => decodeGlobalWrite(parseFrame(bytes
 
 /** After a factory reset, look for the pedal again once it has had time to reboot. */
 const REBOOT_MS = 5000;
+/** A USB pedal that did not answer once opened: the pause between closing its ports and opening them again. */
+const REOPEN_MS = 2000;
 
 /** idle: no MIDI access (yet); ready: MIDI on, waiting for a pedal to be plugged in. */
 export type Status = 'idle' | 'requesting' | 'ready' | 'connecting' | 'connected' | 'reading';
@@ -232,6 +234,10 @@ export function usePocketMaster() {
   /** Counts USB connection attempts; drop() bumps it so an attempt in flight gives up. */
   const attempts = useRef(0);
   const requestingMidi = useRef(false);
+  /** The USB input port last closed and opened again because its pedal did not answer; one quick reopen per port. */
+  const reopened = useRef<string | null>(null);
+  /** connect()'s way to reopen ports, set once reopen exists (it needs drop, defined after connect). */
+  const reopenRef = useRef<() => void>(() => undefined);
 
   const patch = useCallback((p: Partial<PocketMasterState>) => setState((s) => ({ ...s, ...p })), []);
 
@@ -597,6 +603,21 @@ export function usePocketMaster() {
   }, [patch]);
 
   /**
+   * A link's first reads: the preset, then the slot names and firmware once the pedal answered.
+   * Runs again on every answered heartbeat probe until a preset is read, so a pedal that did not
+   * answer at first (seen on the Smart Box with the app opened after plugging it in) is read once it does.
+   */
+  const readFirst = useCallback(
+    async (current: PocketMasterLink) => {
+      if (link.current !== current || presetRef.current !== null) return;
+      if (!(await read())) return;
+      await refreshSlotNames();
+      await readFirmware();
+    },
+    [read, refreshSlotNames, readFirmware],
+  );
+
+  /**
    * Opens a plugged-in pedal's USB ports and reads it; sync() picks the pedal. An attempt is
    * abandoned when drop() runs meanwhile (the pedal was unplugged while it was being opened).
    */
@@ -634,11 +655,16 @@ export function usePocketMaster() {
         usbLink.startHeartbeat(
           () => deadRef.current(usbLink, false),
           () => !busyRef.current,
+          () => void readFirst(usbLink),
         );
         patch({ status: 'connected', transport: 'usb', error: null, irNames: null, profileNames: null });
-        await read();
-        await refreshSlotNames();
-        await readFirmware();
+        await readFirst(usbLink);
+        // No answer at all: close the ports and open them again once, as a replug does (a replug
+        // reads a pedal the app found already plugged in at launch and could not read).
+        if (link.current === usbLink && presetRef.current === null && reopened.current !== input.id) {
+          reopened.current = input.id;
+          reopenRef.current();
+        }
       } catch (e) {
         if (stale()) return;
         console.error('connect failed', e);
@@ -649,7 +675,7 @@ export function usePocketMaster() {
         if (!stale()) connecting.current = false;
       }
     },
-    [patch, appendLog, read, refreshSlotNames, readFirmware],
+    [patch, appendLog, readFirst],
   );
 
   /** Closes the connection and forgets the pedal's preset: the page goes back to waiting for one. */
@@ -733,11 +759,10 @@ export function usePocketMaster() {
       bleLink.startHeartbeat(
         () => deadRef.current(bleLink, true),
         () => !busyRef.current,
+        () => void readFirst(bleLink),
       );
       patch({ status: 'connected', transport: 'ble', pedal: blePedal, error: null, irNames: null, profileNames: null });
-      await read();
-      await refreshSlotNames();
-      await readFirmware();
+      await readFirst(bleLink);
     } catch (e) {
       // Closing the chooser without picking is not an error worth showing.
       const cancelled = e instanceof DOMException && e.name === 'NotFoundError';
@@ -750,7 +775,7 @@ export function usePocketMaster() {
       connecting.current = false;
       if (!link.current) lookAgain(); // a USB pedal still plugged in is opened again
     }
-  }, [patch, appendLog, read, refreshSlotNames, readFirmware, lookAgain, drop]);
+  }, [patch, appendLog, readFirst, lookAgain, drop]);
 
   /**
    * A device-wide setting write (setGlobal / setExpFsTarget bytes); queued like an edit. On the
@@ -888,13 +913,30 @@ export function usePocketMaster() {
   }, [drop, connect]);
   syncRef.current = sync;
   // A silently dead link takes the disconnect path of an unplug (USB) or a Bluetooth drop. A USB
-  // pedal is opened again only by a plug, as after an unplug, so a dead port cannot loop.
+  // pedal that answered before is opened again only by a plug, as after an unplug, so a dead port
+  // cannot loop. One that never answered since it was opened (the app opened with the pedal already
+  // plugged in) gets its ports closed and opened again after a pause, as a replug would.
   deadRef.current = (dead, ble) => {
     if (link.current !== dead) return;
-    drop();
+    const neverRead = presetRef.current === null;
+    // ponytail: a USB pedal that never answers is reopened about every 30 s (two missed probes + REOPEN_MS); only read queries go out.
+    if (!ble && neverRead) reopenRef.current();
+    else drop();
     patch({ error: en['error.linkDead'] });
     if (ble) lookAgain();
   };
+
+  /** Drops the USB link, closes its ports and opens them again after REOPEN_MS, as a replug would. */
+  const reopen = useCallback(() => {
+    const ports = usbPorts.current;
+    const midi = access.current;
+    drop(); // keeps the error shown
+    if (!ports || !midi) return;
+    void Promise.allSettled([midi.inputs.get(ports.input)?.close(), midi.outputs.get(ports.output)?.close()]);
+    if (rebootTimer.current) clearTimeout(rebootTimer.current);
+    rebootTimer.current = setTimeout(lookAgain, REOPEN_MS);
+  }, [drop, lookAgain]);
+  reopenRef.current = reopen;
 
   /** After a factory reset: the pedal reboots; it is opened again when it comes back. */
   const reconnect = useCallback(() => {

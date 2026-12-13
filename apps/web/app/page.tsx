@@ -140,11 +140,12 @@ export default function EditorPage() {
   useUndoKeys(pm.undo, pm.redo, !matribox);
   // The window (and the desktop app's title bar) names the connected pedal.
   const pedalName = linked && pm.pedal ? PEDAL_NAMES[pm.pedal] : null;
-  // The sidebar lists every preset: read the names once the pedal is connected.
+  // The sidebar lists every preset: read the names once the pedal answered with its preset (a pedal
+  // silent at first is read again later, and its names follow then).
   const { names, loadNames } = pm;
   useEffect(() => {
-    if (connected && names === null) void loadNames();
-  }, [connected, names, loadNames]);
+    if (connected && hasPreset && names === null) void loadNames();
+  }, [connected, hasPreset, names, loadNames]);
   // Organize lists the user slots (P01..P50); factory presets cannot be written.
   const userNames = useMemo(() => names?.slice(0, USER_PRESETS) ?? null, [names]);
   // The workstation shell: once a preset is read, the chain and its block fill the screen and the rest sits in the dock.

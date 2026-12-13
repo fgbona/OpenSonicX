@@ -52,9 +52,12 @@ export class SysexPedal {
   /** The slot writes received whole, as "11 21 <slot> <name>" (an IR upload), "11 22 …", "11 25 …", "11 26 …". */
   readonly uploads: string[] = [];
   readonly #upload = new Reassembler();
+  /** Answers nothing while true (a unit that does not answer yet, as seen at app launch). */
+  silent = false;
 
   /** The frames the pedal sends back for one frame from the editor. */
   async receive(sysex: Uint8Array): Promise<Uint8Array[]> {
+    if (this.silent) return [];
     const hex = Array.from(sysex, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
     // A chunk of an upload (more than one packet): its payload is a slice of the blob, not a command.
     const chunk = sysex[0] === 0xf0 && parseFrame(sysex).total > 1;

@@ -634,6 +634,24 @@ test('a healthy reply resets the miss counter', async () => {
   f.link.close();
 });
 
+test('onAnswer runs after every answered probe, never after a miss', async () => {
+  const f = fakes();
+  const answered = mock.fn();
+  f.link.startHeartbeat(
+    () => undefined,
+    () => true,
+    answered,
+  );
+  await missRound();
+  assert.equal(answered.mock.callCount(), 0);
+  mock.timers.tick(BEAT);
+  await flush();
+  f.receive(reply);
+  await flush();
+  assert.equal(answered.mock.callCount(), 1);
+  f.link.close();
+});
+
 test('two missed probes in a row declare the link dead, once', async () => {
   const f = fakes();
   const dead = mock.fn();
