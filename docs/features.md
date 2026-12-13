@@ -131,7 +131,7 @@ Backups, Global & EQ; Controls stays disabled here) under the same header action
   only), when plugged in later, and again after it is unplugged or power-cycled. With both pedals
   plugged in, the Pocket Master is opened first. Bluetooth has its own button: the browser needs
   that click. A pedal that stops answering (Pocket Master and Smart Box) is detected by an idle
-  heartbeat, and a Bluetooth drop returns to the start screen like an unplug. A refused IR or
+  heartbeat. A pedal already plugged in when the app opens that misses the first reads is read again (the USB ports are reopened once after 2 s, and the heartbeat retries) without a replug. A Bluetooth drop returns to the start screen like an unplug. A refused IR or
   capture upload chunk is resent, and errors follow the app language (Portuguese too).
 - Reads the edit buffer and live-edits parameters, block on/off, models and chain order. Revert
   reloads the preset from its slot.

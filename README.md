@@ -39,7 +39,8 @@ trademarks of their owners, used only to describe the modeled gear.
 > backs up the slot it overwrites, unless you opt out for that save. The Matribox II Pro editor is
 > stable too: every feature is checked on a real unit, reading, live editing, saving, backups,
 > IRs, clones, controls and the AI assistant. The Smart Box is supported as of 2.0, including
-> the slot delete and the factory reset. The screenshots here are taken against simulated
+> the slot delete and the factory reset. A pedal already plugged in when the app opens is
+> read without a replug (2.0.3). The screenshots here are taken against simulated
 > pedals.
 
 ### New in 2.0

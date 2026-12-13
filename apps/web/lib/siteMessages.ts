@@ -82,7 +82,7 @@ export const siteEn = {
     'The AI assistant runs on your own key, called straight from the editor: no server of ours, and keys stay on your device (or only for the session). Your backups and settings stay in the browser’s storage. TONE3000, the AI assistant and the first NAM conversion are the only things that need the network.',
   'site.get.title': 'Get it',
   'site.get.web.title': 'In the browser',
-  'site.get.web.text': 'Nothing to install. Open the editor in Chrome, Edge or Opera and plug the pedal in.',
+  'site.get.web.text': 'Nothing to install. Open the editor in Chrome, Edge or Opera and plug the pedal in; one already plugged in when the app opened is read without a replug.',
   'site.get.desktop.title': 'Desktop app',
   'site.get.desktop.text':
     'Installers for macOS (Apple Silicon and Intel), Windows and Linux. It works offline and updates itself. macOS builds are ad-hoc signed, not notarized: the first time, open System Settings > Privacy & Security and click Open Anyway. The window resizes and goes full screen.',
@@ -189,7 +189,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
     'O assistente de IA usa a sua própria chave, chamada direto do editor: sem servidor nosso, e as chaves ficam no seu dispositivo (ou só durante a sessão). Seus backups e ajustes ficam no armazenamento do navegador. O TONE3000, o assistente de IA e a primeira conversão NAM são as únicas coisas que precisam de rede.',
   'site.get.title': 'Como obter',
   'site.get.web.title': 'No navegador',
-  'site.get.web.text': 'Nada para instalar. Abra o editor no Chrome, Edge ou Opera e ligue a pedaleira.',
+  'site.get.web.text': 'Nada para instalar. Abra o editor no Chrome, Edge ou Opera e ligue a pedaleira; uma já ligada ao abrir o app é lida sem religar.',
   'site.get.desktop.title': 'App desktop',
   'site.get.desktop.text':
     'Instaladores para macOS (Apple Silicon e Intel), Windows e Linux. Funciona sem internet e se atualiza sozinho. As versões para macOS têm assinatura ad-hoc, sem notarização: na primeira vez, abra Ajustes do Sistema > Privacidade e Segurança e clique em Abrir Mesmo Assim. A janela redimensiona e entra em tela cheia.',
