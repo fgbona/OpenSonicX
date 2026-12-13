@@ -6,6 +6,7 @@
  */
 import {
   AMP_RETURN_NOTE,
+  AMP_RETURN_REFUSAL,
   CHAT_INSTRUCTIONS_THOROUGH,
   TONE_STYLE_GUIDE,
   checkMbCloneName,
@@ -307,6 +308,8 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
     case 'edit_preset': {
       const changes = field(args, 'changes') as ChainChange[];
       const next = editChain(catalog, preset.chain, changes);
+      const cabsOn = (chain: readonly MbChainBlock[]) => chain.filter((b) => b.on && ['CAB', 'IR'].includes(moduleName(catalog, b.moduleIndex))).length;
+      if (host.rig?.() === 'amp-return' && cabsOn(next) > cabsOn(preset.chain)) throw new Error(AMP_RETURN_REFUSAL);
       return now(await host.apply(next)) + offNotes(catalog, next, changes);
     }
     case 'get_controls':

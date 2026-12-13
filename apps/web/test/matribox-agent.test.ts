@@ -449,3 +449,14 @@ test('ordinary sentences with numbers are not save requests; real slot requests 
   assert.equal(askedToSaveMb('save it in slot 2 c'), 6);
   assert.equal(askedToSaveMb('salva e depois sobe o ganho, no 12A'), 44, '"12A" written together is a slot anywhere');
 });
+
+test("playing into an amp's FX return, edit_preset refuses to add a CAB or IR, and nothing is applied", async () => {
+  const s = host();
+  const add = { changes: [{ kind: 'add', module: 'CAB', model: 'Fake 4x12' }] };
+  const before = s.preset().chain.length;
+  const refused = await matriboxAgent({ ...s.h, rig: () => 'amp-return' }).runner()('edit_preset', add);
+  assert.equal(refused.ok, false);
+  assert.match(refused.text, /FX return.*CAB\/IR must stay off/);
+  assert.equal(s.preset().chain.length, before);
+  assert.equal((await matriboxAgent(s.h).runner()('edit_preset', add)).ok, true, 'no rig set: allowed');
+});

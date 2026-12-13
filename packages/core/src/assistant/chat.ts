@@ -142,6 +142,10 @@ export { TONE_STYLE_GUIDE };
 /** Added to the first message when the person plays into an amp's FX return (the "Rig" option, every pedal). */
 export const AMP_RETURN_NOTE = "How the person plays: into a real amp's FX return (its power amp and speaker are the cabinet), so put no CAB or IR blocks and say so.";
 
+/** Why edit_preset refuses to turn a CAB or IR on when the person plays into an amp's FX return. */
+export const AMP_RETURN_REFUSAL =
+  "the person plays into an amp's FX return (its power amp and speaker are the cabinet), so CAB/IR must stay off: do not turn one on or add one, and leave the rest of the change as it is.";
+
 export const CHAT_INSTRUCTIONS = [
   'You are the tone assistant of an editor for the Sonicake Pocket Master guitar pedal. The person usually describes a sound (an artist, a record, a song, or words like "warmer").',
   'Work out the gear used on the reference and pick the pedal models based on it (model names are disguised, e.g. "Calif DualM" is a Mesa/Boogie Dual Rectifier; the first message lists every model with what it is based on), then build the chain with one edit_preset, with sensible values, using the blocks the sound needs (drive, amp, cabinet, EQ, gate, modulation, delay, reverb).',
@@ -311,6 +315,8 @@ async function run(host: ToneHost, name: string, args: Record<string, unknown>, 
         { preset: s.preset, edits: [] as Edit[] },
       );
       if (errors.length > 0) throw new Error(changesFailed(errors, changes.length));
+      const irOn = (p: Preset) => p.chain.filter((b) => b.key === 'ir' && b.on).length;
+      if (host.rig?.() === 'amp-return' && irOn(edits.reduce(applyEdit, s.preset)) > irOn(s.preset)) throw new Error(AMP_RETURN_REFUSAL);
       await host.applyEdits(edits);
       const after = host.snapshot();
       // Models tune a block and forget it is off (a reverb set up but never heard): say so.

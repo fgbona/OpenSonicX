@@ -302,3 +302,22 @@ test('the instructions leave the answer language to the request, which names it'
   assert.doesNotMatch(CHAT_INSTRUCTIONS, /language the person writes in/);
   assert.match(CHAT_INSTRUCTIONS, /Answer in two to four short sentences/);
 });
+
+test('playing into an amp return, edit_preset refuses to turn the IR on and sends nothing', async () => {
+  const { host, calls } = fakeHost();
+  await runChatTool(host, 'edit_preset', { changes: [{ kind: 'block', block: 'ir', on: false }] });
+  const intoAmp: ToneHost = { ...host, rig: () => 'amp-return' };
+  const turnOn = {
+    changes: [
+      { kind: 'parameter', block: 'amp', parameter: 'gain', value: 70 },
+      { kind: 'block', block: 'ir', on: true },
+    ],
+  };
+  const r = await runChatTool(intoAmp, 'edit_preset', turnOn);
+  assert.equal(r.ok, false);
+  assert.match(r.text, /FX return.*CAB\/IR must stay off/);
+  assert.deepEqual(calls, ['edits on']);
+  // Tuning the off IR is still allowed, and the same change goes through on the full rig.
+  assert.equal((await runChatTool(intoAmp, 'edit_preset', { changes: [{ kind: 'parameter', block: 'ir', parameter: 'vol', value: 40 }] })).ok, true);
+  assert.equal((await runChatTool({ ...host, rig: () => 'full' }, 'edit_preset', turnOn)).ok, true);
+});
