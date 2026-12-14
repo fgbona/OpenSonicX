@@ -66,7 +66,7 @@ Saving still goes through the Save dialog you confirm.
 - It **prefers your clones**: it reads the names of your filled CLONE slots and uses one in place
   of the built-in amp when its name matches the amp the reference calls for.
 - You choose whether it builds with or without cab simulation (headphones, PA or interface, or an
-  amp's FX return).
+  amp's FX return). With "without cab simulation" the assistant never turns a CAB or IR on: `edit_preset` refuses it, on every pedal.
 
 ### Clones & IRs
 

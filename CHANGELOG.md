@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-12-13
+
 ### Fixed
 
 - Tone assistant, "The assistant builds for: without cab simulation": the choice was only a note in the first message, and a model that ignored it (Gemini flash on a Smart Box) still turned the IR block on and edited its volume. Now `edit_preset` itself refuses, on every pedal, any change that leaves more CAB or IR blocks on than the preset had (turning one on, adding one, or switching to a model that turns one on), with an error that tells the model the person plays into an amp's FX return so CAB/IR must stay off; like any rejected list, nothing is sent and every failing change comes back. Editing the parameters of an off CAB/IR is still allowed, and nothing changes with the full rig or no choice. Tests in core (`assistant-chat`) and web (`matribox-agent`).
@@ -2344,7 +2346,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.0.3...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.0.4...HEAD
+[2.0.4]: https://github.com/fgbona/OpenSonicX/compare/v2.0.3...v2.0.4
 [2.0.3]: https://github.com/fgbona/OpenSonicX/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/fgbona/OpenSonicX/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/fgbona/OpenSonicX/compare/v2.0.0...v2.0.1

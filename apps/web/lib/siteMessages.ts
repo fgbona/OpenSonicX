@@ -40,7 +40,7 @@ export const siteEn = {
   'site.ai.text':
     'Type what you want to hear (“Black Album rhythm tone”, “warmer, less gain”) and the assistant picks the models by the real gear they are based on, sets the knobs live and lists what changed. Saving still goes through the Save dialog you confirm.',
   'site.ai.b1': 'It prefers your own clones when a name matches the amp the reference calls for.',
-  'site.ai.b2': 'You choose whether it builds with or without cab simulation.',
+  'site.ai.b2': 'You choose whether it builds with or without cab simulation, and without it the assistant never turns a cab or IR on.',
   'site.ai.b3': 'It runs on your own free AI key (Groq or Google Gemini) or a paid one.',
   'site.ai.alt': 'The AI tab: a request, the assistant’s answer and what changed in the chain above',
   'site.clones.title': 'Clones & IRs',
@@ -146,7 +146,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.ai.text':
     'Digite o que você quer ouvir (“timbre de base do Black Album”, “mais quente, menos ganho”) e o assistente escolhe os modelos pelo equipamento real em que se baseiam, ajusta os knobs ao vivo e lista o que mudou. Salvar continua passando pela janela de salvar que você confirma.',
   'site.ai.b1': 'Ele dá preferência aos seus clones quando o nome combina com o amp que a referência pede.',
-  'site.ai.b2': 'Você escolhe se ele monta com ou sem simulação de caixa.',
+  'site.ai.b2': 'Você escolhe se ele monta com ou sem simulação de caixa, e sem ela o assistente nunca liga uma caixa ou IR.',
   'site.ai.b3': 'Funciona com a sua própria chave de IA gratuita (Groq ou Google Gemini) ou paga.',
   'site.ai.alt': 'A aba IA: um pedido, a resposta do assistente e o que mudou na cadeia acima',
   'site.clones.title': 'Clones e IRs',

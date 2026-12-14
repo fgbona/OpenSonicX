@@ -40,7 +40,8 @@ trademarks of their owners, used only to describe the modeled gear.
 > stable too: every feature is checked on a real unit, reading, live editing, saving, backups,
 > IRs, clones, controls and the AI assistant. The Smart Box is supported as of 2.0, including
 > the slot delete and the factory reset. A pedal already plugged in when the app opens is
-> read without a replug (2.0.3). The screenshots here are taken against simulated
+> read without a replug (2.0.3). The "without cab simulation" choice of the tone assistant is
+> enforced: it never turns a CAB or IR on (2.0.4). The screenshots here are taken against simulated
 > pedals.
 
 ### New in 2.0
