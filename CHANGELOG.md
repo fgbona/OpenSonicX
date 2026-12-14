@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Live tone eval for the AI assistant, run by the owner with their own key (`OSX_EVAL_PROVIDER`, `OSX_EVAL_MODEL`, `OSX_EVAL_KEY`; `npm run eval:tones -w apps/web`). It runs 8 style requests (Matribox, Smart Box and Pocket Master, with and without cab simulation, a two-message follow-up, filled CLONE slots) against the in-memory fake pedals through the real provider adapters, applies deterministic gain-staging, signal-order, EQ and DSP-budget checks, and writes the chains, tool calls, errors, request count and token usage to `apps/web/eval/results/` (git-ignored). An optional 1 to 5 judge runs with `OSX_EVAL_JUDGE=1`. Never part of `npm test` or CI; the key is never written or printed. Offline tests in web (`eval-checks`).
+
 ### Tests
 
 - Tone assistant: new offline `request-shape` test in web. A fake fetch records every request body of a tone flow (a `list_models` call, a change, the answer, then a follow-up) on the Pocket Master, Smart Box and Matribox, with the full and amp-return rigs, through Gemini, OpenAI-compatible (Groq paid and free) and Anthropic, with filled CLONE/IR names. It asserts the target request shape (rig note and own captures/IRs in every request, byte-identical prefix on paid providers, no Pocket Master lookup syntax on the Matribox, no instructions about missing tools, one answer-length rule) and logs each request's size as the baseline for the prompt work. The assertions that fail today are marked `todo` with the plan task that fixes them. No production code changed.

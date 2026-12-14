@@ -22,3 +22,6 @@ playwright-report/
 
 # Probe logs written by local hardware scripts
 try-*.txt
+
+# Live tone eval results (written by the owner's runs)
+apps/web/eval/results/

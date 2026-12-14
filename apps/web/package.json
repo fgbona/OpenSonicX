@@ -15,7 +15,8 @@
     "test": "node --test --test-timeout=5000 'test/**/*.test.ts'",
     "e2e": "playwright test && playwright test -c playwright.pwa.config.ts",
     "e2e:pwa": "playwright test -c playwright.pwa.config.ts",
-    "e2e:live": "playwright test e2e/live-ai.spec.ts"
+    "e2e:live": "playwright test e2e/live-ai.spec.ts",
+    "eval:tones": "node eval/tones.ts"
   },
   "dependencies": {
     "@pocket-master/core": "*",
