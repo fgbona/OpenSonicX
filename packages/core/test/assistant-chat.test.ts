@@ -321,3 +321,25 @@ test('playing into an amp return, edit_preset refuses to turn the IR on and send
   assert.equal((await runChatTool(intoAmp, 'edit_preset', { changes: [{ kind: 'parameter', block: 'ir', parameter: 'vol', value: 40 }] })).ok, true);
   assert.equal((await runChatTool({ ...host, rig: () => 'full' }, 'edit_preset', turnOn)).ok, true);
 });
+
+test('playing into an amp return, edit_preset refuses to change the model of an IR that is on; the rest of the preset stays editable', async () => {
+  const { host, calls } = fakeHost();
+  const swap = { changes: [{ kind: 'model', block: 'ir', model: 'Mesa OS' }] };
+  const intoAmp: ToneHost = { ...host, rig: () => 'amp-return' };
+  const refused = await runChatTool(intoAmp, 'edit_preset', swap);
+  assert.equal(refused.ok, false);
+  assert.match(refused.text, /FX return.*CAB\/IR must stay off/);
+  assert.deepEqual(calls, [], 'nothing sent');
+  // The IR is not turned off for the person, and changes that leave it alone still go through.
+  assert.equal((await runChatTool(intoAmp, 'edit_preset', { changes: [{ kind: 'parameter', block: 'amp', parameter: 'gain', value: 70 }] })).ok, true);
+  assert.equal(host.snapshot().preset.chain.find((b) => b.key === 'ir')?.on, true);
+  assert.equal((await runChatTool({ ...host, rig: () => 'full' }, 'edit_preset', swap)).ok, true, 'full rig: allowed');
+  assert.equal((await runChatTool(host, 'edit_preset', swap)).ok, true, 'no rig set: allowed');
+});
+
+test('playing into an amp return, the model of an IR that is off may change', async () => {
+  const { host } = fakeHost();
+  await runChatTool(host, 'edit_preset', { changes: [{ kind: 'block', block: 'ir', on: false }] });
+  const r = await runChatTool({ ...host, rig: () => 'amp-return' }, 'edit_preset', { changes: [{ kind: 'model', block: 'ir', model: 'Mesa OS' }] });
+  assert.equal(r.ok, true);
+});

@@ -13,6 +13,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Tone assistant on the Matribox, "without cab simulation": the 2.0.4 fix guarded only `edit_preset`, but `build_tone`, the Matribox's main tool for a new tone, replaces the whole chain and had no guard, so a Matribox II Pro with that option on still got a CAB turned on. `build_tone` now refuses, with the same error, a chain that has any CAB or IR on (compared against zero, since it replaces the chain); an off CAB or IR is still allowed, and nothing changes with the full rig or no choice. Test in web (`matribox-agent`).
+- Tone assistant, "without cab simulation", every pedal: `edit_preset` also refuses to change the model of a CAB or IR that is on (the Matribox's CAB and IR, the Pocket Master's and Smart Box's IR block; those two have no separate cab block), with the same error. It still never turns an existing CAB/IR off on its own, and changes that leave it alone still work. On the Matribox the check shares the module-level `cabsOn` helper with `build_tone`. Tests in core (`assistant-chat`) and web (`matribox-agent`).
 
 ## [2.0.4] - 2026-12-13
 

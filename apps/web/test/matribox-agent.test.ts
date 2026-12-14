@@ -475,3 +475,26 @@ test("playing into an amp's FX return, build_tone refuses a chain with a CAB or 
   assert.equal((await matriboxAgent({ ...s.h, rig: () => 'full' }).runner()('build_tone', withCab)).ok, true, 'full rig: allowed');
   assert.equal((await matriboxAgent(s.h).runner()('build_tone', withCab)).ok, true, 'no rig set: allowed');
 });
+
+test("playing into an amp's FX return, edit_preset refuses to change the model of a CAB that is on, but not of one that is off or other blocks", async () => {
+  const s = host();
+  const full = matriboxAgent(s.h).runner();
+  await full('build_tone', {
+    blocks: [
+      { module: 'AMP', model: 'Fake Plexi' },
+      { module: 'CAB', model: 'Fake 4x12' },
+    ],
+  });
+  const swap = { changes: [{ kind: 'model', block: 'CAB', model: 'Fake 4x12' }] };
+  const before = s.preset().chain;
+  const intoReturn = matriboxAgent({ ...s.h, rig: () => 'amp-return' }).runner();
+  const refused = await intoReturn('edit_preset', swap);
+  assert.equal(refused.ok, false);
+  assert.match(refused.text, /FX return.*CAB\/IR must stay off/);
+  assert.equal(s.preset().chain, before, 'nothing applied');
+  assert.equal((await intoReturn('edit_preset', { changes: [{ kind: 'parameter', block: 'AMP', parameter: 'Gain', value: 40 }] })).ok, true, 'a change that leaves the CAB alone');
+  assert.equal(s.preset().chain.find((b) => b.moduleIndex === 5)?.on, true, 'the CAB is not turned off for the person');
+  assert.equal((await matriboxAgent({ ...s.h, rig: () => 'full' }).runner()('edit_preset', swap)).ok, true, 'full rig: allowed');
+  await full('edit_preset', { changes: [{ kind: 'block', block: 'CAB', on: false }] });
+  assert.equal((await intoReturn('edit_preset', swap)).ok, true, 'an off CAB may change model');
+});

@@ -278,6 +278,15 @@ function tonesFound(page: TonePage): string {
 /** How many CAB or IR blocks of the chain are on. */
 const cabsOn = (catalog: MbCatalog, chain: readonly MbChainBlock[]): number => chain.filter((b) => b.on && ['CAB', 'IR'].includes(moduleName(catalog, b.moduleIndex))).length;
 
+/** Whether a change swaps the model of a CAB or IR that is on, as the chain stands just before it. */
+function swapsCabOn(catalog: MbCatalog, chain: readonly MbChainBlock[], changes: readonly ChainChange[]): boolean {
+  return changes.some((c, i) => {
+    if (c.kind !== 'model') return false;
+    const before = i === 0 ? chain : editChain(catalog, chain, changes.slice(0, i));
+    return cabsOn(catalog, [before[findBlock(catalog, before, c.block)]!]) > 0;
+  });
+}
+
 const field = (args: unknown, name: string): unknown => (typeof args === 'object' && args !== null ? (args as Record<string, unknown>)[name] : undefined);
 
 /** Exactly one source: an https `url`, or a `toneId` (with an optional `modelId`). */
@@ -314,7 +323,7 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
     case 'edit_preset': {
       const changes = field(args, 'changes') as ChainChange[];
       const next = editChain(catalog, preset.chain, changes);
-      if (host.rig?.() === 'amp-return' && cabsOn(catalog, next) > cabsOn(catalog, preset.chain)) throw new Error(AMP_RETURN_REFUSAL);
+      if (host.rig?.() === 'amp-return' && (cabsOn(catalog, next) > cabsOn(catalog, preset.chain) || swapsCabOn(catalog, preset.chain, changes))) throw new Error(AMP_RETURN_REFUSAL);
       return now(await host.apply(next)) + offNotes(catalog, next, changes);
     }
     case 'get_controls':

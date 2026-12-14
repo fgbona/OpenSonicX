@@ -146,6 +146,17 @@ export const AMP_RETURN_NOTE = "How the person plays: into a real amp's FX retur
 export const AMP_RETURN_REFUSAL =
   "the person plays into an amp's FX return (its power amp and speaker are the cabinet), so CAB/IR must stay off: do not turn one on or add one, and leave the rest of the change as it is.";
 
+/** Playing into an amp's FX return: an edit that turns the IR on, or swaps the model of one that is on. */
+function refusesIr(preset: Preset, edits: readonly Edit[]): boolean {
+  const irOn = (p: Preset) => p.chain.filter((b) => b.key === 'ir' && b.on).length;
+  const swaps = edits.some((e, i) => {
+    if (e.kind !== 'model') return false;
+    const before = edits.slice(0, i).reduce(applyEdit, preset);
+    return before.chain.some((b) => b.key === 'ir' && b.on && b.module === e.module);
+  });
+  return swaps || irOn(edits.reduce(applyEdit, preset)) > irOn(preset);
+}
+
 export const CHAT_INSTRUCTIONS = [
   'You are the tone assistant of an editor for the Sonicake Pocket Master guitar pedal. The person usually describes a sound (an artist, a record, a song, or words like "warmer").',
   'Work out the gear used on the reference and pick the pedal models based on it (model names are disguised, e.g. "Calif DualM" is a Mesa/Boogie Dual Rectifier; the first message lists every model with what it is based on), then build the chain with one edit_preset, with sensible values, using the blocks the sound needs (drive, amp, cabinet, EQ, gate, modulation, delay, reverb).',
@@ -315,8 +326,7 @@ async function run(host: ToneHost, name: string, args: Record<string, unknown>, 
         { preset: s.preset, edits: [] as Edit[] },
       );
       if (errors.length > 0) throw new Error(changesFailed(errors, changes.length));
-      const irOn = (p: Preset) => p.chain.filter((b) => b.key === 'ir' && b.on).length;
-      if (host.rig?.() === 'amp-return' && irOn(edits.reduce(applyEdit, s.preset)) > irOn(s.preset)) throw new Error(AMP_RETURN_REFUSAL);
+      if (host.rig?.() === 'amp-return' && refusesIr(s.preset, edits)) throw new Error(AMP_RETURN_REFUSAL);
       await host.applyEdits(edits);
       const after = host.snapshot();
       // Models tune a block and forget it is off (a reverb set up but never heard): say so.
