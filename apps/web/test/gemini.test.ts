@@ -76,7 +76,7 @@ test('a tone in two requests: the model edits, then answers; the key only travel
     assert.ok(!JSON.stringify(q.body).includes(KEY));
   }
   const first = requests[0]!.body.input as { type: string; content: string }[];
-  assert.match(first[0]!.content, /^Loaded preset:\nP08 "IRON-RHY"[\s\S]*\n\nRequest: black album rhythm on 45$/);
+  assert.match(first[0]!.content, /^\w+ models:\n[\s\S]*\n\nLoaded preset:\nP08 "IRON-RHY"[\s\S]*\n\nRequest: black album rhythm on 45$/);
   const second = requests[1]!.body.input as { type: string; call_id?: string; is_error?: boolean }[];
   assert.deepEqual(
     second.map((s) => s.type),
@@ -109,7 +109,7 @@ test('the next message carries the earlier texts and the preset as it is now, no
   assert.deepEqual(input[1]!.content, [{ type: 'text', text: 'Hello' }]);
   assert.match(
     String(input[2]!.content),
-    /^Model names are not repeated after the first message: before changing models, call list_models once with all their blocks \(e\.g\. "AMP, DRV"\)\.\n\nLoaded preset now:\nP08 "IRON-RHY"[\s\S]*\n\nRequest: more gain$/,
+    /^Model names are not repeated after the first message: before changing models, call list_models once with all their blocks \(e\.g\. "AMP, DRV"\)\.\n\nLoaded preset:\nP08 "IRON-RHY"[\s\S]*\n\nRequest: more gain$/,
   );
   assert.doesNotMatch(String(input[2]!.content), /models:/);
   assert.equal(requests[0]!.body.model, GEMINI_MODELS.lite.id);

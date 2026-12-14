@@ -10,8 +10,8 @@ import type { Edit } from '../edit.ts';
 import { applyEdit } from '../edit.ts';
 import { presetLabel, USER_PRESETS } from '../presets.ts';
 import { MB_SYNC_DIVISIONS } from '../matribox/sync.ts';
-import { parsePresetLabel, resolveBlock, type SlotNames } from '../resolve.ts';
-import { encodeName } from '../slots.ts';
+import { modelChoices, parsePresetLabel, resolveBlock, type ModelChoice, type SlotNames } from '../resolve.ts';
+import { encodeName, userIrSlot } from '../slots.ts';
 import { toEdit, type Change } from './change.ts';
 import { formatModels, formatModelsCompact, formatPreset, modelNames } from './format.ts';
 import { TONE_STYLE_GUIDE } from './style.ts';
@@ -139,16 +139,21 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
 
 export { TONE_STYLE_GUIDE };
 
-/** Added to the first message when the person plays into an amp's FX return (the "Rig" option, every pedal). */
+/** Said in the state of every request when the person plays into an amp's FX return (the "Rig" option, every pedal). */
 export const AMP_RETURN_NOTE = "How the person plays: into a real amp's FX return (its power amp and speaker are the cabinet), so put no CAB or IR blocks and say so.";
+
+/** Said after AMP_RETURN_NOTE when the loaded preset already has a CAB or IR on: the assistant is told, nothing turns it off by itself. */
+export const AMP_RETURN_CAB_ON = "This preset has a CAB/IR on while the person plays into an amp's FX return; turn it off unless they ask to keep it.";
 
 /** Why edit_preset refuses to turn a CAB or IR on when the person plays into an amp's FX return. */
 export const AMP_RETURN_REFUSAL =
   "the person plays into an amp's FX return (its power amp and speaker are the cabinet), so CAB/IR must stay off: do not turn one on or add one, and leave the rest of the change as it is.";
 
+/** How many IR blocks of the preset are on (these pedals have no separate cab block). */
+const irOn = (p: Preset): number => p.chain.filter((b) => b.key === 'ir' && b.on).length;
+
 /** Playing into an amp's FX return: an edit that turns the IR on, or swaps the model of one that is on. */
 function refusesIr(preset: Preset, edits: readonly Edit[]): boolean {
-  const irOn = (p: Preset) => p.chain.filter((b) => b.key === 'ir' && b.on).length;
   const swaps = edits.some((e, i) => {
     if (e.kind !== 'model') return false;
     const before = edits.slice(0, i).reduce(applyEdit, preset);
@@ -191,28 +196,46 @@ export const CHAT_INSTRUCTIONS_THOROUGH = [
 ].join(' ');
 
 /**
- * The first message's context: the preset and every block's models, so a tone needs one or two
- * requests. 'compact' (one line a model) keeps free plans within their tokens; 'full' adds each
- * model's description and parameter ranges, for paid providers.
+ * The models of every block, so a tone needs one or two requests. It depends only on the pedal and
+ * on what its slots hold, never on the preset's values or the rig, so a provider can cache it.
+ * 'compact' (one line a model) keeps free plans within their tokens; 'full' adds each model's
+ * description and parameter ranges, for paid providers.
  */
-export function chatContext(host: ToneHost, detail: 'compact' | 'full' = 'compact'): string {
+export function chatCatalog(host: ToneHost, detail: 'compact' | 'full' = 'compact'): string {
   const s = host.snapshot();
   const fx1 = s.preset.chain.some((b) => b.key === 'fx1') ? { label: 'FX1', names: modelNames('fx1', s.slots, s.preset.pedal) } : undefined;
   const models = s.preset.chain
     .map((b) => (detail === 'full' ? formatModels(b.key, b.label, s.slots, s.preset.pedal) : formatModelsCompact(b.key, b.label, s.slots, s.preset.pedal, b.key === 'fx2' ? fx1 : undefined)))
     .join('\n\n');
   const pedal = s.preset.pedal === 'smart-box' ? `Pedal: Sonicake Smart Box (QME-20); the models below are the ones it has. ${SMART_BOX_SYNC_NOTE}\n\n` : '';
-  const plays = host.rig?.() === 'amp-return' ? `${AMP_RETURN_NOTE}\n\n` : '';
-  return `${pedal}${plays}Loaded preset:\n${preset(s)}\n\n${models}`;
+  return `${pedal}${models}`;
 }
 
 const SMART_BOX_SYNC_NOTE = `With a Sync switch on, the Rate or Time it controls (S-Rate for S-Sync, Time for D-Sync) takes a tempo division (${MB_SYNC_DIVISIONS.map((d) => d.name).join(', ')}), not Hz or ms; every other parameter keeps its range.`;
 
 const preset = (s: ToneSnapshot) => formatPreset(s.index, s.name, s.preset, s.slots, s.modified);
 
-/** The loaded preset as the model reads it, for messages after the first. */
-export function currentPresetText(host: ToneHost): string {
-  return preset(host.snapshot());
+/**
+ * What every request of every message carries, read as the request is built: how the person plays
+ * (amp return only), the loaded preset, their own captured profiles and IR files by the names
+ * edit_preset takes, and a warning when the preset has the IR on while they play into an amp.
+ */
+export function chatState(host: ToneHost): string {
+  const s = host.snapshot();
+  const intoAmp = host.rig?.() === 'amp-return';
+  const own = (title: string, key: string, mine: (c: ModelChoice) => boolean) => {
+    const names = modelChoices(key, s.slots, s.preset.pedal).filter(mine);
+    return names.length ? `${title}:\n${names.map((c) => `- ${c.name}`).join('\n')}` : '';
+  };
+  return [
+    intoAmp ? AMP_RETURN_NOTE : '',
+    intoAmp && irOn(s.preset) > 0 ? AMP_RETURN_CAB_ON : '',
+    `Loaded preset:\n${preset(s)}`,
+    own('Your captured profiles (AMP models)', 'amp', (c) => c.clone),
+    own('Your IRs (IR models)', 'ir', (c) => Boolean(s.slots.irNames?.[userIrSlot(c.code) ?? -1])),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

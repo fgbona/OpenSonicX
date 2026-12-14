@@ -163,12 +163,14 @@ export interface ToneAgent {
   readonly tools: readonly ChatTool[];
   /** Tools whose success changes the pedal (or opens the Save dialog): a request that ran one is not repeated elsewhere. */
   readonly acts: ReadonlySet<string>;
-  /** The system instructions; paid providers get the thorough ones. */
+  /** The system instructions; paid providers get the thorough ones. Stable, so a provider can cache them. */
   instructions(thorough: boolean): string;
-  /** The first message's context: the loaded preset and the models to pick from. */
-  context(thorough: boolean): string;
-  /** The loaded preset as it is now. */
-  current(): string;
+  /** The models to pick from. Stable too: nothing of the preset's values or the rig in it; sent once a message. */
+  catalog(thorough: boolean): string;
+  /** What every request carries, read as it is built: the rig (amp return), the loaded preset, the person's filled captures and IRs, and warnings. */
+  state(): string;
+  /** Said on follow-up messages, which carry the state but not the catalog: how this pedal's list_models is asked for the models. */
+  readonly modelsHint: string;
   /** Runs the tools of one message; it refuses sound changes once the person loads another preset. `brief`: free plans (shorter lookups). */
   runner(brief?: boolean): (name: string, args: unknown) => Promise<{ ok: boolean; text: string }>;
   /** Called as a message is sent; the function it returns lists what the answer changed (undefined: another preset is loaded now). */
@@ -191,18 +193,18 @@ export class KeyError extends Error {
 /** Google does not offer the Gemini API (or its free tier) where the person is. */
 export class RegionError extends Error {}
 
-/** Said on follow-up messages, which carry the preset but not the model list. */
-export const MODELS_NOT_REPEATED = 'Model names are not repeated after the first message: before changing models, call list_models once with all their blocks (e.g. "AMP, DRV").';
-
 /**
- * The new message's text for the first request, and for the later ones of the same message: the
- * model list goes only once (the model has picked by then, and list_models is there), which keeps
- * a tone within Groq's free tokens a minute and a day.
+ * The new message's text for the first request, and for the later ones of the same message. The
+ * state goes in both, so the rig and the person's captures and IRs are never lost; the catalog goes
+ * only once (the model has picked by then, and list_models is there), which keeps a tone within
+ * Groq's free tokens a minute and a day. A follow-up message has the pedal's hint in the catalog's
+ * place. The state is read here, as the message is sent: a rig changed mid-chat is in the next one.
  */
 export function requestTexts(agent: ToneAgent, turns: readonly Turn[], message: string, language?: string, thorough = false): { first: string; later: string } {
-  const tail = `\n\nRequest: ${message}${language ? `\n\nAnswer in ${language}.` : ''}`;
-  const later = `${turns.length === 0 ? 'Loaded preset' : `${MODELS_NOT_REPEATED}\n\nLoaded preset now`}:\n${agent.current()}${tail}`;
-  return { first: turns.length === 0 ? `${agent.context(thorough)}${tail}` : later, later };
+  const asked = `${agent.state()}\n\nRequest: ${message}${language ? `\n\nAnswer in ${language}.` : ''}`;
+  if (turns.length === 0) return { first: `${agent.catalog(thorough)}\n\n${asked}`, later: asked };
+  const followUp = `${agent.modelsHint}\n\n${asked}`;
+  return { first: followUp, later: followUp };
 }
 
 /**

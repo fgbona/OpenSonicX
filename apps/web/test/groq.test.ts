@@ -79,7 +79,7 @@ test('a tone through Groq: the model edits, then answers; the key only in the Au
   );
   assert.match(
     messages[3]!.content!,
-    /^Model names are not repeated after the first message: before changing models, call list_models once with all their blocks \(e\.g\. "AMP, DRV"\)\.\n\nLoaded preset now:\n/,
+    /^Model names are not repeated after the first message: before changing models, call list_models once with all their blocks \(e\.g\. "AMP, DRV"\)\.\n\nLoaded preset:\n/,
   );
   assert.equal(messages[5]!.tool_call_id, 'call_1');
 });

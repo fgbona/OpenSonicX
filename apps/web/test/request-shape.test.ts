@@ -221,14 +221,12 @@ type Assertion = 'A1' | 'A2' | 'A3' | 'A4' | 'A5' | 'A6';
 /** The plan task that makes an assertion pass, per scenario; false: it passes today. */
 function todo(a: Assertion, s: Scenario): string | false {
   switch (a) {
-    case 'A1':
-      return 'PLANO 1.2';
+    case 'A1': // the state block is in every request (PLANO 1.2)
     case 'A2':
-      return 'PLANO 1.2';
+    case 'A4': // each pedal has its own follow-up hint (PLANO 1.3)
+      return false;
     case 'A3':
       return 'PLANO 1.4';
-    case 'A4':
-      return 'PLANO 1.3';
     case 'A5':
       return s.pedal === 'matribox' ? 'PLANO 2.3' : false;
     case 'A6':
@@ -309,9 +307,29 @@ test('A4: the Matribox follow-up text does not tell the model to look up "AMP, D
     'A4',
     (s) => s.pedal === 'matribox',
     (s) => {
-      assert.ok(s.requests.filter((r) => r.message === 1).every((r) => !r.body.includes('AMP, DRV')));
+      const follow = s.requests.filter((r) => r.message === 1);
+      assert.ok(follow.every((r) => !r.body.includes('AMP, DRV')));
+      assert.ok(
+        follow.every((r) => r.body.includes('e.g. {\\"models\\": [\\"BRIT-LD\\", \\"SKR2\\"]}')),
+        'the hint shows the list_models arguments the Matribox takes',
+      );
     },
   );
+});
+
+test('free Groq: after the first request of a message the catalog is gone, the state stays, and the request is smaller', async (t) => {
+  for (const s of (await scenarios).filter((x) => x.provider.name === 'groq-free')) {
+    await t.test(s.name, () => {
+      const catalog = s.pedal === 'matribox' ? 'Models by module' : 'RVB models:'; // not the block the fake model looks up
+      const [first, ...later] = s.requests.filter((r) => r.message === 0);
+      assert.ok(first!.body.includes(catalog));
+      for (const r of later) {
+        assert.ok(!r.body.includes(catalog), 'the catalog goes once');
+        assert.ok(r.body.includes('Loaded preset:'), 'the state is still there');
+        assert.ok(r.bytes < first!.bytes, `${r.bytes} bytes, the first was ${first!.bytes}`);
+      }
+    });
+  }
 });
 
 test('A5: the instructions name only tools the request offers', async (t) => {

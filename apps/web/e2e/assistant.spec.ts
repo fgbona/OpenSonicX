@@ -110,7 +110,7 @@ test('describing a tone builds it live, lists what changed, and Undo takes it ba
 });
 
 test('the Rig menu tells the assistant where the person plays, is kept, and shows only the menu', async ({ page, pedal }) => {
-  const requests = await fakeGemini(page, [say('Done.')]);
+  const requests = await fakeGemini(page, [say('Done.'), say('More gain, still no cab.'), say('Back on headphones.')]);
   await connect(page, pedal);
   await openDock(page, 'AI');
   await addKey(page);
@@ -121,6 +121,14 @@ test('the Rig menu tells the assistant where the person plays, is kept, and show
   await expect(panel(page).getByText('Done.')).toBeVisible();
   expect(JSON.stringify(requests[0])).toContain("How the person plays: into a real amp's FX return");
   expect(await page.evaluate(() => localStorage.getItem('mb.rig'))).toBe('amp-return');
+  // A follow-up message still says it, and a rig changed mid-chat is in the very next request.
+  await ask(page, 'more gain');
+  await expect(panel(page).getByText('More gain, still no cab.')).toBeVisible();
+  expect(JSON.stringify(requests[1])).toContain("How the person plays: into a real amp's FX return");
+  await rig.selectOption('full');
+  await ask(page, 'now for headphones');
+  await expect(panel(page).getByText('Back on headphones.')).toBeVisible();
+  expect(JSON.stringify(requests[2])).not.toContain('How the person plays');
 });
 
 test('saving is only a proposal: the Save dialog opens filled in, and Cancel saves nothing', async ({ page, pedal }) => {
@@ -212,7 +220,7 @@ test('with a Groq key, Groq builds the tone; when its quota runs out, Gemini tak
   const input = JSON.stringify(gemini[0]!.input);
   expect(input).toContain('black album rhythm');
   expect(input).toContain('Rectifier on.');
-  expect(input).toContain('Loaded preset now:');
+  expect(input).toContain('Loaded preset:');
 });
 
 test('a refused Groq key is reported once while Gemini answers; a quota cut mid-answer is not redone elsewhere', async ({ page, pedal }) => {

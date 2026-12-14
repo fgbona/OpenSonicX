@@ -2,7 +2,7 @@
  * The tone assistant on the Pocket Master and the Smart Box: core's chat tools, instructions and preset text over the
  * editor's ToneHost.
  */
-import { CHAT_INSTRUCTIONS_THOROUGH, chatInstructions, chatTools, chatContext, currentPresetText, presetLabel, runChatTool, type ChatGuard, type ToneHost } from '@pocket-master/core';
+import { CHAT_INSTRUCTIONS_THOROUGH, chatInstructions, chatCatalog, chatState, chatTools, presetLabel, runChatTool, type ChatGuard, type ToneHost } from '@pocket-master/core';
 import { askedToSave, type ToneAgent } from './assistant.ts';
 import { toneChanges } from './tone-changes.ts';
 
@@ -24,8 +24,9 @@ export function pocketMasterAgent(host: ToneHost): ToneAgent {
       return thorough ? `${base} ${CHAT_INSTRUCTIONS_THOROUGH}` : base;
     },
     pedalName: () => (host.snapshot().preset.pedal === 'smart-box' ? 'Smart Box' : 'Pocket Master'),
-    context: (thorough) => chatContext(host, thorough ? 'full' : 'compact'),
-    current: () => currentPresetText(host),
+    catalog: (thorough) => chatCatalog(host, thorough ? 'full' : 'compact'),
+    state: () => chatState(host),
+    modelsHint: 'Model names are not repeated after the first message: before changing models, call list_models once with all their blocks (e.g. "AMP, DRV").',
     runner: () => {
       const guard: ChatGuard = { index: host.snapshot().index };
       return (name, args) => runChatTool(host, name, args, guard);

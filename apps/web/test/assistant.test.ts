@@ -17,7 +17,8 @@ import {
   type Converse,
   type ToneAgent,
 } from '../lib/assistant.ts';
-import { chatInstructions, TONE_STYLE_GUIDE, type ToneHost } from '@pocket-master/core';
+import { chatInstructions, decodePreset, TONE_STYLE_GUIDE, type ToneHost } from '@pocket-master/core';
+import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { pocketMasterAgent } from '../lib/pocketAgent.ts';
 
 const agent = pocketMasterAgent({} as ToneHost);
@@ -197,8 +198,9 @@ function scriptedAgent(results: { ok: boolean; text: string }[], seen: boolean[]
     tools: [],
     acts: new Set(),
     instructions: () => '',
-    context: () => 'CONTEXT',
-    current: () => 'PRESET',
+    catalog: () => 'CATALOG',
+    state: () => 'STATE',
+    modelsHint: 'HINT.',
     runner: (brief) => {
       seen.push(brief ?? false);
       return async () => results.shift() ?? { ok: true, text: 'ok' };
@@ -231,12 +233,42 @@ test('the guard lets a model fix one error and trip on another, and stops a rese
   assert.deepEqual(seen, [true, false], 'free plans get the brief tool texts');
 });
 
-test('follow-up messages say the model names are not repeated, so the model looks them up', () => {
-  const agent = scriptedAgent([]);
-  assert.doesNotMatch(requestTexts(agent, [], 'hi').first, /not repeated/);
-  const later = requestTexts(agent, [{ role: 'user', text: 'hi' }], 'more gain').first;
-  assert.match(
-    later,
-    /^Model names are not repeated after the first message: before changing models, call list_models once with all their blocks \(e\.g\. "AMP, DRV"\)\.\n\nLoaded preset now:\nPRESET/,
-  );
+test('the first message carries catalog, state and request; the later requests of it drop only the catalog', () => {
+  const texts = requestTexts(scriptedAgent([]), [], 'hi', 'English');
+  assert.equal(texts.first, 'CATALOG\n\nSTATE\n\nRequest: hi\n\nAnswer in English.');
+  assert.equal(texts.later, 'STATE\n\nRequest: hi\n\nAnswer in English.');
+});
+
+test("follow-up messages carry the pedal's own hint to look models up, then the state, on every request", () => {
+  const texts = requestTexts(scriptedAgent([]), [{ role: 'user', text: 'hi' }], 'more gain');
+  assert.equal(texts.first, 'HINT.\n\nSTATE\n\nRequest: more gain');
+  assert.equal(texts.later, texts.first);
+});
+
+test('the Pocket Master and Smart Box hint keeps their list_models syntax', () => {
+  assert.equal(agent.modelsHint, 'Model names are not repeated after the first message: before changing models, call list_models once with all their blocks (e.g. "AMP, DRV").');
+});
+
+test('the state is read when the request is built: a rig changed mid-chat reaches the next message', () => {
+  let rig: 'full' | 'amp-return' = 'full';
+  const preset = decodePreset(new FakePedal({ smartBox: true }).editBuffer, 'smart-box');
+  const host = {
+    snapshot: () => ({ index: 8, name: 'TEST', preset, slots: { irNames: ['My IR', null, null, null, null], profileNames: ['My Amp', null, null, null, null] }, modified: false, names: [] }),
+    rig: () => rig,
+  } as unknown as ToneHost;
+  const pedal = pocketMasterAgent(host);
+  const first = requestTexts(pedal, [], 'a tone');
+  assert.doesNotMatch(first.first, /How the person plays/);
+  assert.match(first.first, /AMP models:\n[\s\S]*\n\nLoaded preset:\nP09 "TEST"[\s\S]*\n\nRequest: a tone$/, 'catalog, then state, then the request');
+  for (const text of [first.first, first.later]) {
+    assert.match(text, /Your captured profiles \(AMP models\):\n- My Amp \(profile 1\)/);
+    assert.match(text, /Your IRs \(IR models\):\n- My IR \(User IR 1\)/);
+  }
+  assert.doesNotMatch(first.later, /AMP models:\n/, 'the catalog goes once');
+
+  rig = 'amp-return';
+  const next = requestTexts(pedal, [{ role: 'user', text: 'a tone' }], 'more gain');
+  for (const text of [next.first, next.later]) assert.match(text, /^Model names are not repeated[^\n]*\n\nHow the person plays: into a real amp's FX return/);
+  rig = 'full';
+  assert.doesNotMatch(pedal.state(), /How the person plays/);
 });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatContext, chatTools, runChatTool, TONE_STYLE_GUIDE, type ToneHost } from '../src/assistant/chat.ts';
+import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatCatalog, chatState, chatTools, runChatTool, TONE_STYLE_GUIDE, type ToneHost } from '../src/assistant/chat.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, type Edit } from '../src/edit.ts';
 import { realP08 } from './fake-pedal.ts';
@@ -126,9 +126,11 @@ test('tools shared with the MCP server take the same parameters as its frozen co
 });
 
 test("the first message carries the preset and every block's models, so a tone takes few requests", () => {
-  const text = chatContext(fakeHost().host);
-  assert.match(text, /^Loaded preset:\nP08 "IRON-RHY"/);
-  for (const label of ['NR', 'DRV', 'AMP', 'IR', 'RVB']) assert.match(text, new RegExp(`\\n${label} models:\\n`));
+  const { host } = fakeHost();
+  assert.match(chatState(host), /^Loaded preset:\nP08 "IRON-RHY"/);
+  const text = chatCatalog(host);
+  for (const label of ['NR', 'DRV', 'AMP', 'IR', 'RVB']) assert.match(text, new RegExp(`(?:^|\\n)${label} models:\\n`));
+  assert.doesNotMatch(text, /Loaded preset|IRON-RHY/, 'the catalog is stable: nothing of the preset in it');
   assert.match(CHAT_INSTRUCTIONS, /Save dialog/);
 });
 
@@ -185,7 +187,7 @@ test('the instructions ask for save_preset whenever the person asks to save, and
 
 test('the first message fits a free Groq minute: models are listed compactly, with what they are based on', () => {
   const { host } = fakeHost();
-  const context = chatContext(host);
+  const context = chatCatalog(host);
   assert.match(context, /^- A-Chorus \(Arion SCH-1 Stereo Chorus\): Depth, Rate 0\.1\.\.10 Hz, Tone$/m);
   assert.match(context, /^- Brit 800 \(Marshall JCM800; crunch to high gain; Classic 80s Marshall hard rock crunch to high gain when cranked\)$/m);
   assert.match(context, /^- Halen 51 \(Peavey 5150, Lead channel; high gain\): /m);
@@ -193,14 +195,14 @@ test('the first message fits a free Groq minute: models are listed compactly, wi
   assert.doesNotMatch(context, /Chorus with depth, rate and tone/, 'descriptions are left to list_models');
   // Groq's free plan allows 8,000 tokens a minute, counting the answer it may write (2,500 at most,
   // apps/web/lib/groq.ts). 15,500 characters of names, numbers and JSON are about 4,500 tokens.
-  const total = CHAT_INSTRUCTIONS.length + JSON.stringify(CHAT_TOOLS).length + context.length;
+  const total = CHAT_INSTRUCTIONS.length + JSON.stringify(CHAT_TOOLS).length + context.length + chatState(host).length;
   assert.ok(total < 15_500, `first request is ${total} characters`);
 });
 
 test('a paid request can carry the full model descriptions and a more thorough instruction', () => {
   const { host } = fakeHost();
-  assert.doesNotMatch(chatContext(host), /Chorus with depth, rate and tone/);
-  assert.match(chatContext(host, 'full'), /A-Chorus: based on Arion SCH-1 Stereo Chorus\. Chorus with depth, rate and tone\./);
+  assert.doesNotMatch(chatCatalog(host), /Chorus with depth, rate and tone/);
+  assert.match(chatCatalog(host, 'full'), /A-Chorus: based on Arion SCH-1 Stereo Chorus\. Chorus with depth, rate and tone\./);
   assert.match(CHAT_INSTRUCTIONS_THOROUGH, /actual rig/);
 });
 
@@ -226,16 +228,39 @@ test('the style guide has the rules every pedal shares: the reference rig, what 
   assert.doesNotMatch(CHAT_INSTRUCTIONS, /whole chain/, 'no instruction forces a cabinet');
 });
 
-test("the first message says where the person plays when they play into an amp's FX return, and nothing otherwise", () => {
+test("the state says where the person plays when they play into an amp's FX return, and nothing otherwise", () => {
   const { host } = fakeHost();
-  assert.doesNotMatch(chatContext(host), /How the person plays/);
-  assert.doesNotMatch(chatContext({ ...host, rig: () => 'full' }), /How the person plays/);
-  assert.match(chatContext({ ...host, rig: () => 'amp-return' }), /^How the person plays: into a real amp's FX return[^\n]*no CAB or IR/);
+  assert.doesNotMatch(chatState(host), /How the person plays/);
+  assert.doesNotMatch(chatState({ ...host, rig: () => 'full' }), /How the person plays/);
+  assert.match(chatState({ ...host, rig: () => 'amp-return' }), /^How the person plays: into a real amp's FX return[^\n]*no CAB or IR/);
+  assert.doesNotMatch(chatCatalog({ ...host, rig: () => 'amp-return' }), /How the person plays/, 'the rig is state, not catalog');
+});
+
+test("the state lists the person's captured profiles and IR files by the names edit_preset takes; empty slots are left out", () => {
+  const { host } = fakeHost();
+  const state = chatState(host);
+  assert.match(state, /Your captured profiles \(AMP models\):\n- Randall SA \(profile 1\)(\n\n|$)/);
+  assert.match(state, /Your IRs \(IR models\):\n- Mesa OS \(User IR 1\)(\n\n|$)/);
+  const none = { irNames: [null, null, null, null, null], profileNames: null };
+  assert.doesNotMatch(chatState({ ...host, snapshot: () => ({ ...host.snapshot(), slots: none }) }), /Your captured profiles|Your IRs/);
+});
+
+test('the state warns about an IR that is already on when playing into an amp return, and only then', async () => {
+  const { host } = fakeHost();
+  const intoAmp: ToneHost = { ...host, rig: () => 'amp-return' };
+  const WARNING = /This preset has a CAB\/IR on while the person plays into an amp's FX return; turn it off unless they ask to keep it\./;
+  assert.equal(host.snapshot().preset.chain.find((b) => b.key === 'ir')?.on, true);
+  assert.match(chatState(intoAmp), WARNING);
+  assert.doesNotMatch(chatState(host), WARNING, 'no rig set');
+  assert.doesNotMatch(chatState({ ...host, rig: () => 'full' }), WARNING, 'full rig');
+  await runChatTool(host, 'edit_preset', { changes: [{ kind: 'block', block: 'ir', on: false }] });
+  assert.doesNotMatch(chatState(intoAmp), WARNING, 'the IR is off');
+  assert.match(chatState(intoAmp), /How the person plays/);
 });
 
 test("the compact context adds an amp's sentence only when it says more than its tag, and shares what FX2 repeats from FX1", () => {
   const { host } = fakeHost();
-  const context = chatContext(host);
+  const context = chatCatalog(host);
   assert.match(context, /^- Brit 50JP \([^)]*when cranked/m);
   assert.doesNotMatch(context, /Saturated 90s/, 'a sentence that only repeats the tag is left out');
   assert.match(context, /^Also these FX1 models, same parameters: COMP 1,/m);

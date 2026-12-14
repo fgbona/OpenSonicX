@@ -89,15 +89,19 @@ function host() {
   };
 }
 
-test('the first message carries the catalog and the loaded preset; later ones the preset only', () => {
+test('the first message carries the catalog, then the state; later requests the state only', () => {
   const agent = matriboxAgent(host().h);
-  const first = requestTexts(agent, [], 'Black Album', 'English').first;
-  assert.match(first, /^Loaded preset:\nName: Drive AD/);
-  assert.match(first, /Models by module/);
+  const { first, later } = requestTexts(agent, [], 'Black Album', 'English');
+  assert.match(first, /^Models by module/);
+  assert.match(first, /\n\nLoaded preset:\nName: Drive AD/);
   assert.match(first, /DRV: Fake Drive \(Imaginary Overdrive 808\)/);
   assert.match(first, /Request: Black Album\n\nAnswer in English\.$/);
   assert.doesNotMatch(first, /Time 20\.\.2000/);
-  assert.match(agent.context(true), /Time 20\.\.2000/);
+  assert.match(agent.catalog(true), /Time 20\.\.2000/);
+  assert.doesNotMatch(agent.catalog(true), /Loaded preset|Drive AD|"Plexi"/, 'the catalog is stable: no preset, no captures');
+  assert.match(later, /^Loaded preset:\nName: Drive AD/);
+  assert.match(later, /Your captures \(CLONE slots\):\n- Clone 2: "Plexi"\n\nRequest: Black Album/, 'the captures stay after the catalog goes');
+  assert.doesNotMatch(later, /Models by module/);
   assert.match(agent.instructions(false), /Matribox II Pro/);
   assert.ok(agent.instructions(true).length > agent.instructions(false).length);
 });
@@ -357,22 +361,66 @@ test('set_drums starts a rock beat at 100 BPM for practice, on the unit, and say
   assert.equal((await run('set_drums', { bpm: 20 })).ok, false);
 });
 
-test("the first message lists the person's own captures by CLONE model, and the instructions prefer a matching one", () => {
+test("the state lists the person's own captures by CLONE model, and the instructions prefer a matching one", () => {
   const s = host();
   const agent = matriboxAgent(s.h);
-  const context = agent.context(false);
+  const context = agent.state();
   assert.match(context, /Your captures \(CLONE slots\):\n- Clone 2: "Plexi"/);
   assert.doesNotMatch(context, /Clone 3: "/, 'empty slots are not listed');
   assert.match(agent.instructions(false), /captures/i);
   assert.match(agent.instructions(false), /already boosted/i);
 });
 
-test("playing into an amp's FX return: the first message says no CAB or IR; headphones or PA say nothing", () => {
+test("playing into an amp's FX return: the state says no CAB or IR; headphones or PA say nothing", () => {
   const s = host();
   const intoReturn = matriboxAgent({ ...s.h, rig: () => 'amp-return' });
-  assert.match(intoReturn.context(false), /How the person plays: into a real amp's FX return[^\n]*no CAB or IR/);
-  assert.doesNotMatch(matriboxAgent(s.h).context(false), /How the person plays/);
-  assert.doesNotMatch(matriboxAgent({ ...s.h, rig: () => 'full' }).context(false), /How the person plays/);
+  assert.match(intoReturn.state(), /^How the person plays: into a real amp's FX return[^\n]*no CAB or IR/);
+  assert.doesNotMatch(intoReturn.catalog(false), /How the person plays/, 'the rig is state, not catalog');
+  assert.doesNotMatch(matriboxAgent(s.h).state(), /How the person plays/);
+  assert.doesNotMatch(matriboxAgent({ ...s.h, rig: () => 'full' }).state(), /How the person plays/);
+});
+
+test('a rig changed between messages reaches the next request, on the first message and on a follow-up', () => {
+  const s = host();
+  let rig: 'full' | 'amp-return' = 'full';
+  const agent = matriboxAgent({ ...s.h, rig: () => rig });
+  assert.doesNotMatch(requestTexts(agent, [], 'a tone').first, /How the person plays/);
+  rig = 'amp-return';
+  const next = requestTexts(agent, [{ role: 'user', text: 'a tone' }], 'more gain');
+  for (const text of [next.first, next.later]) assert.match(text, /How the person plays: into a real amp's FX return[\s\S]*\n\nLoaded preset:\n[\s\S]*\n\nRequest: more gain$/);
+  rig = 'full';
+  assert.doesNotMatch(requestTexts(agent, [{ role: 'user', text: 'a tone' }], 'more gain').first, /How the person plays/);
+});
+
+test("playing into an amp's FX return with a CAB already on: the state warns, and nothing turns it off by itself", async () => {
+  const s = host();
+  const WARNING = /This preset has a CAB\/IR on while the person plays into an amp's FX return; turn it off unless they ask to keep it\./;
+  const full = matriboxAgent({ ...s.h, rig: () => 'full' });
+  const intoReturn = matriboxAgent({ ...s.h, rig: () => 'amp-return' });
+  await full.runner()('build_tone', { blocks: [{ module: 'AMP', model: 'Fake Plexi' }] });
+  assert.doesNotMatch(intoReturn.state(), WARNING, 'no CAB or IR in the chain');
+  await full.runner()('build_tone', {
+    blocks: [
+      { module: 'AMP', model: 'Fake Plexi' },
+      { module: 'CAB', model: 'Fake 4x12' },
+    ],
+  });
+  assert.match(intoReturn.state(), WARNING, 'full to amp-return with a CAB on');
+  assert.doesNotMatch(full.state(), WARNING, 'full rig');
+  assert.doesNotMatch(matriboxAgent(s.h).state(), WARNING, 'no rig set');
+  assert.equal(s.preset().chain.find((b) => b.moduleIndex === 5)?.on, true, 'reading the state changes nothing');
+  await full.runner()('edit_preset', { changes: [{ kind: 'block', block: 'CAB', on: false }] });
+  assert.doesNotMatch(intoReturn.state(), WARNING, 'an off CAB needs no warning');
+});
+
+test('the Matribox follow-up hint uses its own list_models arguments, with models the unit has', () => {
+  const { modelsHint } = matriboxAgent(host().h);
+  assert.equal(modelsHint, 'Model names are not repeated after the first message: before changing models, call list_models once with the models you want, e.g. {"models": ["BRIT-LD", "SKR2"]}.');
+  assert.doesNotMatch(modelsHint, /AMP, DRV|"block"/);
+  const names = MB_CATALOG.modules.flatMap((m) => m.models.map((x) => x.name));
+  for (const name of ['BRIT-LD', 'SKR2']) assert.ok(names.includes(name), `${name} is a real model`);
+  const follow = requestTexts(matriboxAgent(host().h), [{ role: 'user', text: 'a tone' }], 'more gain').first;
+  assert.ok(follow.startsWith(`${modelsHint}\n\nLoaded preset:\n`));
 });
 
 test('list_models narrows to the models picked, and leaves the descriptions out on free plans', async () => {
@@ -434,11 +482,11 @@ test('set_controls builds every write from the running state first, then sends t
   assert.equal(assigns, 1, 'nothing sent for a list with errors');
 });
 
-test("the first message lists the person's filled IR slots by the IR model build_tone takes", () => {
+test("the state lists the person's filled IR slots by the IR model build_tone takes", () => {
   const s = host();
   const agent = matriboxAgent({ ...s.h, irNames: () => ['Mesa V30 4x12', ...Array.from({ length: 19 }, (_, i) => `User IR ${i + 2}`)] });
-  assert.match(agent.context(false), /Your IRs \(IR slots\):\n- User IR 1: "Mesa V30 4x12"$/);
-  assert.doesNotMatch(matriboxAgent({ ...s.h, irNames: () => ['User IR 1'] }).context(false), /Your IRs/, 'an empty slot is not listed');
+  assert.match(agent.state(), /Your IRs \(IR slots\):\n- User IR 1: "Mesa V30 4x12"$/);
+  assert.doesNotMatch(matriboxAgent({ ...s.h, irNames: () => ['User IR 1'] }).state(), /Your IRs/, 'an empty slot is not listed');
   assert.match(agent.instructions(false), /own IRs \(listed by name when filled\)/);
 });
 

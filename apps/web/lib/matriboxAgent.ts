@@ -5,6 +5,7 @@
  * only opens the editor's Save dialog.
  */
 import {
+  AMP_RETURN_CAB_ON,
   AMP_RETURN_NOTE,
   AMP_RETURN_REFUSAL,
   CHAT_INSTRUCTIONS_THOROUGH,
@@ -415,22 +416,28 @@ const capturesText = (host: MbAgentHost): string =>
     .join('\n');
 
 export function matriboxAgent(host: MbAgentHost): ToneAgent {
-  const presetText = () => {
-    const s = host.snapshot();
-    return mbPresetText(s.preset, s.catalog);
-  };
   return {
     tools: host.tone3000 ? MB_CHAT_TOOLS : MB_CHAT_TOOLS.filter((t) => t.name !== 'search_tone3000'),
     acts: ACTS,
     instructions: (thorough) => (thorough ? `${INSTRUCTIONS} ${CHAT_INSTRUCTIONS_THOROUGH}` : INSTRUCTIONS),
-    context: (thorough) => {
-      const { catalog } = host.snapshot();
+    catalog: (thorough) => `Models by module (name, then the gear it is based on):\n${mbCatalogText(host.snapshot().catalog, thorough)}`,
+    state: () => {
+      const { catalog, preset } = host.snapshot();
+      const intoAmp = host.rig?.() === 'amp-return';
       const captures = capturesText(host);
       const irs = irsText(host, catalog);
-      const plays = host.rig?.() === 'amp-return' ? `${AMP_RETURN_NOTE}\n\n` : '';
-      return `${plays}Loaded preset:\n${presetText()}\n\nModels by module (name, then the gear it is based on):\n${mbCatalogText(catalog, thorough)}${captures ? `\n\nYour captures (CLONE slots):\n${captures}` : ''}${irs ? `\n\nYour IRs (IR slots):\n${irs}` : ''}`;
+      return [
+        intoAmp ? AMP_RETURN_NOTE : '',
+        intoAmp && cabsOn(catalog, preset.chain) > 0 ? AMP_RETURN_CAB_ON : '',
+        `Loaded preset:\n${mbPresetText(preset, catalog)}`,
+        captures ? `Your captures (CLONE slots):\n${captures}` : '',
+        irs ? `Your IRs (IR slots):\n${irs}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n');
     },
-    current: presetText,
+    // One call with the models picked: `modules` with several modules answers with every model of each.
+    modelsHint: 'Model names are not repeated after the first message: before changing models, call list_models once with the models you want, e.g. {"models": ["BRIT-LD", "SKR2"]}.',
     runner: (brief = false) => {
       // The preset this message works on: the person loading another one stops the sound changes.
       let working = host.snapshot().current;

@@ -11,8 +11,9 @@ function agent(calls: { name: string; args: unknown }[]): ToneAgent {
     tools: [],
     acts: new Set(),
     instructions: () => '',
-    context: () => '',
-    current: () => '',
+    catalog: () => '',
+    state: () => '',
+    modelsHint: '',
     runner: () => async (name, args) => {
       calls.push({ name, args });
       if (name === 'edit_preset') throw new Error('The editor is busy');
