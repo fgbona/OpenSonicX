@@ -181,9 +181,14 @@ test('requests past the rate limit get 429', async () => {
   }
 });
 
-test("the AI connection's instructions carry the gain staging every pedal's assistant uses", async () => {
+test("the AI connection's instructions carry the tone rules every pedal's assistant uses", async () => {
   const { INSTRUCTIONS } = await import('../src/ai-server.ts');
   const { TONE_STYLE_GUIDE } = await import('@pocket-master/core/style');
   assert.ok(INSTRUCTIONS.includes(TONE_STYLE_GUIDE));
   assert.match(INSTRUCTIONS, /Pocket Master or the Smart Box/);
+  // The shared guide as this connection needs it: lead and rhythm apart, both rigs, and saying when a tone is an approximation.
+  assert.match(INSTRUCTIONS, /Lead: moderate gate, boost/);
+  assert.match(INSTRUCTIONS, /Into an amp's FX return or a real cabinet: no CAB or IR/);
+  assert.match(INSTRUCTIONS, /tell the person it is an approximation/);
+  assert.doesNotMatch(INSTRUCTIONS, /Van Halen|Slash/, 'no artist is named');
 });

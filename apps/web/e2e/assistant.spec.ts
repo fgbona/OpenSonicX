@@ -491,7 +491,10 @@ test('a paid Gemini key answers with the model picked from its list and the thor
   await expect(panel(page).getByText('From paid Gemini.')).toBeVisible();
   await expect(panel(page).getByText('Answered by Google Gemini (paid) · gemini-9-flash')).toBeVisible();
   expect(sent[0]).toMatchObject({ model: 'gemini-9-flash' });
-  expect(String(sent[0]!.system_instruction)).toContain('actual rig');
+  // A paid request gets the full instructions: the worked examples, and one answer-length rule.
+  expect(String(sent[0]!.system_instruction)).toContain('<examples>');
+  expect(String(sent[0]!.system_instruction)).toContain('three to five short sentences');
+  expect(String(sent[0]!.system_instruction)).not.toContain('four to six');
   expect(JSON.stringify(sent[0]!.input)).toContain('Chorus with depth, rate and tone');
 });
 

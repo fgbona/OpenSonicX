@@ -232,17 +232,15 @@ const LENGTH_RULE = /\b(?:one|two|three|four|five|\d+)(?:\s+(?:to|or|-)\s+(?:one
 
 type Assertion = 'A1' | 'A2' | 'A3' | 'A4' | 'A5' | 'A6';
 /** The plan task that makes an assertion pass, per scenario; false: it passes today. */
-function todo(a: Assertion, s: Scenario): string | false {
+function todo(a: Assertion, _s: Scenario): string | false {
   switch (a) {
     case 'A1': // the state block is in every request (PLANO 1.2)
     case 'A2':
     case 'A3': // paid providers never rewrite what they sent (PLANO 1.4)
     case 'A4': // each pedal has its own follow-up hint (PLANO 1.3)
+    case 'A5': // the instructions are built from the tools the request offers (PLANO 2.3)
+    case 'A6': // one answer-length rule, whatever the provider (PLANO 2.3)
       return false;
-    case 'A5':
-      return s.pedal === 'matribox' ? 'PLANO 2.3' : false;
-    case 'A6':
-      return s.provider.paid ? 'PLANO 2.3' : false; // the free (lean) instructions already have one rule
   }
 }
 

@@ -14,7 +14,6 @@ import { modelChoices, parsePresetLabel, resolveBlock, type ModelChoice, type Sl
 import { encodeName, userIrSlot } from '../slots.ts';
 import { toEdit, type Change } from './change.ts';
 import { formatModels, formatModelsCompact, formatPreset, modelNames } from './format.ts';
-import { TONE_STYLE_GUIDE } from './style.ts';
 
 export interface ToneSnapshot {
   readonly index: number;
@@ -50,6 +49,7 @@ export interface JsonSchema {
   readonly items?: JsonSchema;
   readonly oneOf?: readonly JsonSchema[];
   readonly const?: string;
+  readonly enum?: readonly string[];
   readonly minimum?: number;
   readonly maximum?: number;
 }
@@ -60,13 +60,25 @@ export interface ChatTool {
   readonly parameters: JsonSchema;
 }
 
-const BLOCK: JsonSchema = { type: 'string', description: 'Block label: NR, FX1, DRV, AMP, IR, EQ, FX2, DLY or RVB' };
+// A block is named once, in edit_preset's description: repeated on every change it cost a free plan's tokens.
+const BLOCK: JsonSchema = { type: 'string' };
 // One lookup for every block a tone changes: a call per block ran a Smart Box tone out of requests.
 const BLOCKS: JsonSchema = { type: 'string', description: 'Block labels, comma-separated ("AMP, DRV")' };
-const SLOT: JsonSchema = { type: 'string', description: 'Preset label, e.g. "P09" (user presets are P01..P50, factory presets F01..F50)' };
+const SLOT: JsonSchema = { type: 'string', description: 'Preset label, e.g. "P09" (P01..P50 user, F01..F50 factory)' };
 const NONE: JsonSchema = { type: 'object', properties: {} };
 const object = (properties: Record<string, JsonSchema>, required: string[]): JsonSchema => ({ type: 'object', properties, required });
 const kind = (k: string): JsonSchema => ({ type: 'string', const: k });
+
+/**
+ * The first property of the tools that build a tone, on every pedal: the model writes what the
+ * reference used, what stands in for it and where the gain comes from before the blocks or changes,
+ * which is where a light model otherwise skips the thinking. Nothing reads it.
+ */
+export const TONE_PLAN: JsonSchema = {
+  type: 'object',
+  description: 'For a new tone, fill this first: the gear behind the reference, what stands in for it here, how the gain is staged.',
+  properties: { reference: { type: 'string' }, approximation: { type: 'string' }, gain_strategy: { type: 'string' } },
+};
 
 const CHANGE: JsonSchema = {
   oneOf: [
@@ -74,19 +86,15 @@ const CHANGE: JsonSchema = {
       {
         kind: kind('parameter'),
         block: BLOCK,
-        parameter: { type: 'string', description: 'Parameter name of the block\'s current model, as get_preset shows it (e.g. "Gain")' },
+        parameter: { type: 'string', description: 'Parameter of the block\'s model, e.g. "Gain"' },
         value: { type: ['number', 'boolean', 'string'], description: "A number in the parameter's range, true/false for a switch, or an option name" },
       },
       ['kind', 'block', 'parameter', 'value'],
     ),
     object({ kind: kind('block'), block: BLOCK, on: { type: 'boolean' } }, ['kind', 'block', 'on']),
-    object({ kind: kind('model'), block: BLOCK, model: { type: 'string', description: 'Model name from list_models; for AMP, a captured profile name selects clone mode' } }, [
-      'kind',
-      'block',
-      'model',
-    ]),
+    object({ kind: kind('model'), block: BLOCK, model: { type: 'string', description: 'Model name; for AMP, a captured profile name selects clone mode' } }, ['kind', 'block', 'model']),
     object({ kind: kind('move'), block: BLOCK, position: { type: 'integer', description: '1-based position in the chain; DRV, AMP, IR and EQ move together' } }, ['kind', 'block', 'position']),
-    object({ kind: kind('volume'), value: { type: 'integer', minimum: 0, maximum: 100, description: 'Preset volume 0..100' } }, ['kind', 'value']),
+    object({ kind: kind('volume'), value: { type: 'integer', minimum: 0, maximum: 100 } }, ['kind', 'value']),
   ],
 };
 
@@ -99,10 +107,13 @@ const SMART_BOX_CHANGE: JsonSchema = {
   ],
 };
 
+/** edit_preset's parameters: the plan first, then the changes of the pedal. */
+const changes = (change: JsonSchema): JsonSchema => object({ tone_plan: TONE_PLAN, changes: { type: 'array', items: change } }, ['changes']);
+
 export const CHAT_TOOLS: readonly ChatTool[] = [
   {
     name: 'get_preset',
-    description: 'The preset loaded on the pedal: name, volume, amp mode, unsaved-changes flag, chain order and every block with its model, on/off state and parameter values.',
+    description: 'The loaded preset: name, volume, amp mode, unsaved changes, chain order and every block with its model, on/off and values.',
     parameters: NONE,
   },
   { name: 'list_presets', description: 'Names of all 100 presets (P01..P50 user, F01..F50 factory).', parameters: NONE },
@@ -115,8 +126,8 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   {
     name: 'edit_preset',
     description:
-      "Changes the sound right away, in the edit buffer only (nothing is saved). Changes apply in order and are all checked before any is sent, so a model change can be followed by that model's parameters. Names match ignoring case; a bad name or value sends nothing, and every failing change comes back with the valid choices: fix them all and resend. Returns the preset as it now is.",
-    parameters: object({ changes: { type: 'array', items: CHANGE } }, ['changes']),
+      'Changes the sound at once, in the edit buffer only (nothing is saved). block is NR, FX1, DRV, AMP, IR, EQ, FX2, DLY or RVB. Changes apply in order and are all checked before any is sent, so a model change can be followed by its parameters. Names ignore case; a bad name or value sends nothing and comes back with the valid choices: fix them all and resend. Returns the preset as it now is.',
+    parameters: changes(CHANGE),
   },
   {
     name: 'undo_edit',
@@ -136,8 +147,6 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
     parameters: object({ slot: SLOT, name: { type: 'string', description: 'Preset name, 1..10 printable ASCII characters' } }, ['slot', 'name']),
   },
 ];
-
-export { TONE_STYLE_GUIDE };
 
 /** Said in the state of every request when the person plays into an amp's FX return (the "Rig" option, every pedal). */
 export const AMP_RETURN_NOTE = "How the person plays: into a real amp's FX return (its power amp and speaker are the cabinet), so put no CAB or IR blocks and say so.";
@@ -162,38 +171,11 @@ function refusesIr(preset: Preset, edits: readonly Edit[]): boolean {
   return swaps || irOn(edits.reduce(applyEdit, preset)) > irOn(preset);
 }
 
-export const CHAT_INSTRUCTIONS = [
-  'You are the tone assistant of an editor for the Sonicake Pocket Master guitar pedal. The person usually describes a sound (an artist, a record, a song, or words like "warmer").',
-  'Work out the gear used on the reference and pick the pedal models based on it (model names are disguised, e.g. "Calif DualM" is a Mesa/Boogie Dual Rectifier; the first message lists every model with what it is based on), then build the chain with one edit_preset, with sensible values, using the blocks the sound needs (drive, amp, cabinet, EQ, gate, modulation, delay, reverb).',
-  TONE_STYLE_GUIDE,
-  "Shape the sound with the amp's own Bass, Middle, Treble and Presence first; the EQ block is for small corrections: keep its bands between -12 and +12 (they go from -50 to 50) unless the person asks for more, and leave it off when the amp already gets there.",
-  'Describe changes in the same terms as the values: "a slight cut" is a few units, not -30.',
-  'Do not ask for missing details: choose sensibly, say briefly what and why, and invite adjustments by ear.',
-  'The editor shows every change live, and the person can undo. Nothing is stored until save_preset, which opens the editor\'s Save dialog for the person to confirm; propose it only when the person asks to save (e.g. "no 45" means slot P45). When they do, call save_preset once the sound is ready, even when nothing had to change. Never say a tone is saved unless save_preset answered that the person saved it.',
-  'Use as few calls as possible: edit_preset already returns the resulting preset. Answer in two to four short sentences.',
-].join(' ');
-
 /** The Smart Box's tools: CHAT_TOOLS (the MCP server's frozen contract) with BPM and footswitch changes. */
-export const SMART_BOX_CHAT_TOOLS: readonly ChatTool[] = CHAT_TOOLS.map((t) =>
-  t.name === 'edit_preset' ? { ...t, parameters: object({ changes: { type: 'array', items: SMART_BOX_CHANGE } }, ['changes']) } : t,
-);
+export const SMART_BOX_CHAT_TOOLS: readonly ChatTool[] = CHAT_TOOLS.map((t) => (t.name === 'edit_preset' ? { ...t, parameters: changes(SMART_BOX_CHANGE) } : t));
 
 /** The chat tools for the pedal the preset comes from. */
 export const chatTools = (pedal: PocketPedal = 'pocket-master'): readonly ChatTool[] => (pedal === 'smart-box' ? SMART_BOX_CHAT_TOOLS : CHAT_TOOLS);
-
-const PEDAL_NAMES: Readonly<Record<PocketPedal, string>> = { 'pocket-master': 'Sonicake Pocket Master', 'smart-box': 'Sonicake Smart Box' };
-
-/** The instructions for the pedal the preset comes from, so the Smart Box is not told it is a Pocket Master. */
-export const chatInstructions = (pedal: PocketPedal = 'pocket-master'): string => CHAT_INSTRUCTIONS.replace(PEDAL_NAMES['pocket-master'], PEDAL_NAMES[pedal]);
-
-/**
- * Added to the instructions for paid providers, which have no free plan's token limits to fit:
- * more thought about the reference, and a fuller explanation.
- */
-export const CHAT_INSTRUCTIONS_THOROUGH = [
-  "You have room to be thorough. Before choosing, recall the reference recording's actual rig: guitar and pickups, amp and channel, cabinet and speakers, pedals and their order, tuning, and how it was recorded; then match each block to it, including the effects (on or off) and their settings.",
-  'Explain your choices in four to six sentences, naming the real gear each model stands for, and say what to try first if it does not sound right.',
-].join(' ');
 
 /** How much a catalog says: 'compact' (one line a model) keeps free plans within their tokens a minute; 'full' is for the others. */
 export type Detail = 'compact' | 'full';

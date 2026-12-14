@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
+import { TONE_STYLE_GUIDE } from '@pocket-master/core';
 import { Session, type PedalIO } from '../src/session.ts';
 import { createServer } from '../src/tools.ts';
 import { shape, type Schema } from '../../../packages/core/test/schema-shape.ts';
@@ -188,6 +189,17 @@ test('list_preset_files is a read-only tool', async () => {
   const { client } = await connected();
   const { tools } = await client.listTools();
   assert.equal(tools.find((t) => t.name === 'list_preset_files')?.annotations?.readOnlyHint, true);
+});
+
+test("the server's instructions carry the tone rules every pedal's assistant in the editor uses, and force no cabinet", async () => {
+  const { client } = await connected();
+  const instructions = client.getInstructions() ?? '';
+  assert.ok(instructions.includes(TONE_STYLE_GUIDE));
+  assert.match(instructions, /Lead: moderate gate, boost/);
+  assert.match(instructions, /Into an amp's FX return or a real cabinet: no CAB or IR/);
+  assert.match(instructions, /tell the person it is an approximation/);
+  assert.doesNotMatch(instructions, /build the whole chain|drive, amp, cabinet/, 'nothing tells the model to always add a cabinet');
+  assert.doesNotMatch(instructions, /Van Halen|Slash/, 'no artist is named');
 });
 
 // The tool contract assistants are configured against is frozen for 1.x. A change that fails here

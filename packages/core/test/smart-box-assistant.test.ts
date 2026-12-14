@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAT_INSTRUCTIONS, SMART_BOX_CHAT_TOOLS, chatInstructions, runChatTool, chatCatalog, chatState, type ToneHost } from '../src/assistant/chat.ts';
+import { SMART_BOX_CHAT_TOOLS, runChatTool, chatCatalog, chatState, type ToneHost } from '../src/assistant/chat.ts';
+import { buildInstructions } from '../src/assistant/instructions.ts';
 import { catalog, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, editToCommands, type Edit } from '../src/edit.ts';
@@ -128,17 +129,21 @@ test('every Smart Box amp reaches the model with its character, so a style gets 
   assert.match(text, /^- Doctor CL \([^)]*[Cc]lean/m);
 });
 
+const SMART_BOX_TOOL_NAMES = SMART_BOX_CHAT_TOOLS.map((t) => t.name);
+
 test('the instructions name the pedal the preset comes from', () => {
-  assert.match(chatInstructions('smart-box'), /^You are the tone assistant of an editor for the Sonicake Smart Box guitar pedal\./);
-  assert.doesNotMatch(chatInstructions('smart-box'), /Pocket Master/);
-  assert.equal(chatInstructions(), CHAT_INSTRUCTIONS);
-  assert.equal(chatInstructions('pocket-master'), CHAT_INSTRUCTIONS);
+  for (const detail of ['compact', 'full'] as const) {
+    const text = buildInstructions('smart-box', SMART_BOX_TOOL_NAMES, detail);
+    assert.match(text, /^<role>\nYou are the tone assistant of an editor for the Sonicake Smart Box guitar pedal\./);
+    assert.doesNotMatch(text, /Pocket Master/);
+    assert.equal(text.replace('Smart Box', 'Pocket Master'), buildInstructions('pocket-master', SMART_BOX_TOOL_NAMES, detail), 'the same rules on both');
+  }
 });
 
 test('the Smart Box first message stays well under what it was (20,023 characters before the shared compaction) for a free Groq minute', () => {
   const { host } = smartBoxHost();
   // The Smart Box's own tools: edit_preset also takes its BPM and footswitch changes.
-  const total = chatInstructions('smart-box').length + JSON.stringify(SMART_BOX_CHAT_TOOLS).length + chatCatalog(host).length + chatState(host).length;
+  const total = buildInstructions('smart-box', SMART_BOX_TOOL_NAMES, 'compact').length + JSON.stringify(SMART_BOX_CHAT_TOOLS).length + chatCatalog(host).length + chatState(host).length;
   // Groq's free plan: 8,000 tokens a minute including the 2,500 the answer may use. The Pocket Master's
   // limit is 15,500; the Smart Box lists more models (FX, amps), so its ceiling is higher but never above today's size.
   assert.ok(total < 17_500, `first request is ${total} characters`);

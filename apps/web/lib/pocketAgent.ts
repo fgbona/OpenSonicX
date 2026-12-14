@@ -2,27 +2,32 @@
  * The tone assistant on the Pocket Master and the Smart Box: core's chat tools, instructions and preset text over the
  * editor's ToneHost.
  */
-import { CHAT_INSTRUCTIONS_THOROUGH, chatInstructions, chatCatalog, chatState, chatTools, presetLabel, runChatTool, type ChatGuard, type ToneHost } from '@pocket-master/core';
+import { buildInstructions, chatCatalog, chatState, chatTools, presetLabel, runChatTool, type ChatGuard, type ChatTool, type ToneHost } from '@pocket-master/core';
 import { askedToSave, type ToneAgent } from './assistant.ts';
 import { toneChanges } from './tone-changes.ts';
 
 const ACTS = new Set(['edit_preset', 'undo_edit', 'revert_preset', 'select_preset', 'save_preset']);
 
 export function pocketMasterAgent(host: ToneHost): ToneAgent {
+  // Read on every request: the Smart Box adds BPM and footswitch changes.
+  const tools = (): readonly ChatTool[] => {
+    try {
+      return chatTools(host.snapshot().preset.pedal);
+    } catch {
+      return chatTools(); // no preset read yet: the request that follows fails on its own
+    }
+  };
   return {
-    // Read on every request: the Smart Box adds BPM and footswitch changes.
     get tools() {
-      try {
-        return chatTools(host.snapshot().preset.pedal);
-      } catch {
-        return chatTools(); // no preset read yet: the request that follows fails on its own
-      }
+      return tools();
     },
     acts: ACTS,
-    instructions: (thorough) => {
-      const base = chatInstructions(host.snapshot().preset.pedal);
-      return thorough ? `${base} ${CHAT_INSTRUCTIONS_THOROUGH}` : base;
-    },
+    instructions: (thorough) =>
+      buildInstructions(
+        host.snapshot().preset.pedal ?? 'pocket-master',
+        tools().map((t) => t.name),
+        thorough ? 'full' : 'compact',
+      ),
     pedalName: () => (host.snapshot().preset.pedal === 'smart-box' ? 'Smart Box' : 'Pocket Master'),
     catalog: (thorough) => chatCatalog(host, thorough ? 'full' : 'compact'),
     state: () => chatState(host),

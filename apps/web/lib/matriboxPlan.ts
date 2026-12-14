@@ -39,7 +39,19 @@ export interface ToneBlock {
   readonly module: string;
   readonly model: string;
   readonly on?: boolean;
-  readonly params?: readonly ParamValue[];
+  /** The list the tool's schema shows, or a map of name to value ({"Gain": 68}), which models also write. */
+  readonly params?: readonly ParamValue[] | Readonly<Record<string, ParamValue['value']>>;
+}
+
+const PARAMS_SHAPE = 'params must be a list of { name, value }, or a map of name to value';
+
+/** A block's `params` as the list the checks take, whichever of the two forms the model sent. */
+function paramList(params: ToneBlock['params']): readonly ParamValue[] {
+  if (params === undefined || params === null) return [];
+  if (typeof params !== 'object') throw new Error(PARAMS_SHAPE);
+  if (!Array.isArray(params)) return Object.entries(params).map(([name, value]) => ({ name, value }));
+  if (!params.every((p) => typeof p === 'object' && p !== null && typeof p.name === 'string')) throw new Error(PARAMS_SHAPE);
+  return params;
 }
 
 export type ChainChange =
@@ -61,7 +73,7 @@ function newBlock(catalog: MbCatalog, block: ToneBlock): MbChainBlock {
   const module = findModule(catalog, block.module);
   const model = findModel(module, block.model);
   const values = Array.from({ length: VALUES }, (_, id) => model.params.find((p) => p.id === id)?.defaultValue ?? 0);
-  return { moduleIndex: module.index, fxid: model.fxid, on: block.on ?? true, values: [...applyParams(model, values, block.params ?? [])] };
+  return { moduleIndex: module.index, fxid: model.fxid, on: block.on ?? true, values: [...applyParams(model, values, paramList(block.params))] };
 }
 
 /** A whole tone in signal order, checked against the catalog before anything is sent. */
@@ -106,7 +118,23 @@ const moved = <T>(list: readonly T[], from: number, to: number) => {
   return [...rest.slice(0, to), list[from]!, ...rest.slice(to)];
 };
 
+/**
+ * What each kind of change has to carry. The tool's schema is one object with every field optional
+ * (its description says which go with which kind), so a missing one is refused here, by name.
+ */
+const NEEDS: Readonly<Record<ChainChange['kind'], readonly string[]>> = {
+  parameter: ['block', 'parameter', 'value'],
+  block: ['block', 'on'],
+  model: ['block', 'model'],
+  add: ['module', 'model'],
+  remove: ['block'],
+  move: ['block', 'position'],
+};
+
 function applyChange(catalog: MbCatalog, chain: readonly MbChainBlock[], c: ChainChange): readonly MbChainBlock[] {
+  const given = c as unknown as Record<string, unknown>;
+  const missing = (NEEDS[c?.kind] ?? []).filter((field) => given[field] === undefined || given[field] === null);
+  if (missing.length > 0) throw new Error(`kind ${c.kind} needs ${missing.join(', ')}`);
   switch (c.kind) {
     case 'parameter': {
       const at = findBlock(catalog, chain, c.block);
@@ -115,7 +143,9 @@ function applyChange(catalog: MbCatalog, chain: readonly MbChainBlock[], c: Chai
     }
     case 'block': {
       const at = findBlock(catalog, chain, c.block);
-      return replaced(chain, at, { ...chain[at]!, on: Boolean(c.on) });
+      // Not Boolean(c.on): "off" or "false" in text would turn the block on.
+      if (typeof c.on !== 'boolean') throw new Error('on must be true or false');
+      return replaced(chain, at, { ...chain[at]!, on: c.on });
     }
     case 'model': {
       const at = findBlock(catalog, chain, c.block);

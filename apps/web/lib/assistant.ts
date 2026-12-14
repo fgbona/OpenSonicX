@@ -240,6 +240,7 @@ export function toToolSchema(s: JsonSchema): Record<string, unknown> {
   if (Array.isArray(s.type)) out.anyOf = s.type.map((type) => ({ type }));
   else if (s.type) out.type = s.type;
   if (s.const !== undefined) out.enum = [s.const];
+  if (s.enum) out.enum = [...s.enum];
   if (s.description) out.description = s.description;
   if (s.properties) out.properties = Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, toToolSchema(v)]));
   if (s.required) out.required = s.required;

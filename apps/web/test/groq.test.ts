@@ -250,7 +250,7 @@ test('only the first request of a message carries the model list; later ones kee
   assert.match(user(1), /Loaded preset:[\s\S]*Request: black album/);
 });
 
-test('free requests stay compact; a paid (thorough) request carries full descriptions and the longer instruction', async () => {
+test('free requests stay compact; a paid (thorough) request carries full descriptions and the worked examples', async () => {
   const { h } = host();
   const free = scripted(say('ok'));
   await converseGroq({ key: KEY, model: 'groq', turns: [], message: 'x', agent: pocketMasterAgent(h), fetchFn: free.fetchFn, onRequest: () => {} });
@@ -262,8 +262,9 @@ test('free requests stay compact; a paid (thorough) request carries full descrip
   const messages = (r: { body: Record<string, unknown> }) => r.body.messages as { role: string; content: string }[];
   const [freeSystem, freeUser] = messages(free.requests[0]!);
   const [paidSystem, paidUser] = messages(paid.requests[0]!);
-  assert.doesNotMatch(freeSystem!.content, /actual rig/);
-  assert.match(paidSystem!.content, /actual rig/);
+  assert.doesNotMatch(freeSystem!.content, /<examples>/);
+  assert.match(paidSystem!.content, /<examples>\n"80s British hard-rock lead", into an amp's FX return:\nedit_preset\(\{"tone_plan":/);
+  assert.ok(paidSystem!.content.length > freeSystem!.content.length);
   assert.doesNotMatch(freeUser!.content, /Chorus with depth, rate and tone/);
   assert.match(paidUser!.content, /Chorus with depth, rate and tone/);
 });

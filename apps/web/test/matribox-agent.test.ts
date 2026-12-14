@@ -9,16 +9,17 @@ import {
   mbReadDrumState,
   mbWriteDrum,
   parseMbPreset,
-  TONE_STYLE_GUIDE,
+  toneExamples,
+  toneStyleLines,
   type MbPreset,
   type TonePage,
 } from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { FAKE_CATALOG } from '../../../packages/core/test/matribox-fake-catalog.ts';
-import { askedToSaveMb, matriboxAgent, type MbAgentHost } from '../lib/matriboxAgent.ts';
+import { askedToSaveMb, MB_CHAT_TOOLS, matriboxAgent, type MbAgentHost } from '../lib/matriboxAgent.ts';
 import { cloneNameFromFile, firstEmptyClone, pickToneModel } from '../lib/cloneSource.ts';
-import { requestTexts } from '../lib/assistant.ts';
-import { mbModelsText } from '../lib/matriboxText.ts';
+import { requestTexts, toToolSchema } from '../lib/assistant.ts';
+import { mbCatalogText, mbModelsText } from '../lib/matriboxText.ts';
 
 const catalog = FAKE_CATALOG;
 
@@ -192,11 +193,13 @@ test("the instructions tell the model about the unit's System overloaded warning
 });
 
 test('the Matribox instructions carry the same gain staging for a style as the Pocket Master and Smart Box', () => {
-  const instructions = matriboxAgent(host().h).instructions(false);
-  assert.ok(instructions.includes(TONE_STYLE_GUIDE));
-  assert.match(instructions, /pickup names as written/);
-  assert.match(instructions, /Cabinet or IR blocks off when the person plays into an amp's FX return/);
-  assert.doesNotMatch(instructions, /whole chain/);
+  for (const thorough of [false, true]) {
+    const instructions = matriboxAgent(host().h).instructions(thorough);
+    for (const line of toneStyleLines('matribox')) assert.ok(instructions.includes(line), line);
+    assert.match(instructions, /pickup names as written/);
+    assert.match(instructions, /Into an amp's FX return \(the state says so\): no CAB or IR on/);
+    assert.doesNotMatch(instructions, /whole chain/);
+  }
 });
 
 test('edit_preset, undo_edit, list_models and get_preset', async () => {
@@ -384,7 +387,7 @@ test('set_drums starts a rock beat at 100 BPM for practice, on the unit, and say
   const s = host();
   const agent = matriboxAgent(s.h);
   assert.ok(agent.tools.some((t) => t.name === 'set_drums'));
-  assert.match(agent.instructions(false), /set_drums/);
+  assert.match(agent.tools.find((t) => t.name === 'set_drums')!.description, /drum machine, for practice/);
   const run = agent.runner();
   const r = await run('set_drums', { play: true, rhythm: 'rock', bpm: 100 });
   assert.deepEqual([r.ok, r.text], [true, 'Drum machine: playing · Rock: Rock 1 · 100 BPM · volume 50']);
@@ -406,8 +409,9 @@ test("the state lists the person's own captures by CLONE model, and the instruct
   const context = agent.state();
   assert.match(context, /Your captures \(CLONE slots\):\n- Clone 2: "Plexi"/);
   assert.doesNotMatch(context, /Clone 3: "/, 'empty slots are not listed');
-  assert.match(agent.instructions(false), /captures/i);
-  assert.match(agent.instructions(false), /already boosted/i);
+  assert.match(agent.instructions(false), /The person's own capture \(a CLONE named in the state\) of the reference's amp or drive beats the AMP model/);
+  assert.match(agent.instructions(false), /never one of other gear/);
+  assert.match(agent.instructions(false), /Named as boosted: no boost before it/);
 });
 
 test("playing into an amp's FX return: the state says no CAB or IR; headphones or PA say nothing", () => {
@@ -484,7 +488,9 @@ test("a typical tone's lookup on the real catalog stays small, unlike every modu
   assert.equal(lookup.split('\n- ').length - 1, names.length, 'every model picked, and only those');
   assert.ok(lookup.length < 12_000, `a tone's lookup is ${lookup.length} characters`);
   assert.ok(everything.length > 5 * lookup.length, `all six modules are ${everything.length} characters`);
-  assert.match(matriboxAgent(host().h).instructions(false), /call list_models with the models you picked/);
+  // A free plan's catalog has names only, so its instructions say where the parameters are; a paid one's has them all.
+  assert.match(matriboxAgent(host().h).instructions(false), /call list_models once with the models you picked/);
+  assert.doesNotMatch(matriboxAgent(host().h).instructions(true), /list_models/);
 });
 
 test('set_controls builds every write from the running state first, then sends them in one assign', async () => {
@@ -527,7 +533,7 @@ test("the state lists the person's filled IR slots by the IR model build_tone ta
   const agent = matriboxAgent({ ...s.h, irNames: () => ['Mesa V30 4x12', ...Array.from({ length: 19 }, (_, i) => `User IR ${i + 2}`)] });
   assert.match(agent.state(), /Your IRs \(IR slots\):\n- User IR 1: "Mesa V30 4x12"$/);
   assert.doesNotMatch(matriboxAgent({ ...s.h, irNames: () => ['User IR 1'] }).state(), /Your IRs/, 'an empty slot is not listed');
-  assert.match(agent.instructions(false), /own IRs \(listed by name when filled\)/);
+  assert.match(agent.instructions(false), /Likewise their own IR for the cabinet/);
 });
 
 test('edit_preset says when a changed block is off, and the instructions keep the EQ for small corrections', async () => {
@@ -543,7 +549,7 @@ test('edit_preset says when a changed block is off, and the instructions keep th
   });
   assert.doesNotMatch(on.text, /Note:/);
   const instructions = matriboxAgent(s.h).instructions(false);
-  assert.match(instructions, /amp's own tone controls first; an EQ block is for small corrections \(bands within ±12\)/);
+  assert.match(instructions, /Shape the tone with the amp's own controls first .*; an EQ block only for small corrections, bands within ±12/);
   assert.doesNotMatch(instructions, /language the person writes in/);
 });
 
@@ -685,4 +691,177 @@ test('edit_preset refuses a BPM or volume out of range, checking everything befo
     assert.match(r.text, /must be an integer/);
     assert.deepEqual([s.sent.length, s.fake.controls.length, mbAssignments(s.preset()).volume], [0, 0, before], `${JSON.stringify(bad)}: nothing sent`);
   }
+});
+
+test('the instructions name search_tone3000 only when the editor has TONE3000 set up', () => {
+  const s = host();
+  for (const thorough of [false, true]) {
+    assert.match(matriboxAgent(s.h).instructions(thorough), /NAM capture of that gear \(search_tone3000 or the person's link\) with upload_clone/);
+    const bare = matriboxAgent({ ...s.h, tone3000: undefined }).instructions(thorough);
+    assert.doesNotMatch(bare, /search_tone3000/);
+    assert.match(bare, /NAM capture of that gear \(the person's link\) with upload_clone/);
+  }
+});
+
+test('the gain classes the instructions name are the ones the Matribox catalog groups its amps by', () => {
+  const instructions = matriboxAgent(host().h).instructions(true);
+  const text = mbCatalogText(MB_CATALOG, { detail: 'full', rig: 'full', filledClones: [], filledIrs: [], instrument: 'guitar' });
+  for (const label of ['clean', 'crunch', 'high gain']) {
+    assert.match(text, new RegExp(`^- ${label}: `, 'm'), `the catalog has "${label}" amps`);
+    assert.match(instructions, new RegExp(`\\(${label.replace(' ', '-')} amp\\)`));
+  }
+  assert.doesNotMatch(instructions, /crunch to high gain/, "a range label is the catalog's to give");
+});
+
+/** A host on the real catalog, for the calls the instructions show. */
+function realHost(rig: 'full' | 'amp-return') {
+  const s = host();
+  return { ...s, h: { ...s.h, snapshot: () => ({ ...s.h.snapshot(), catalog: MB_CATALOG }), rig: () => rig } satisfies MbAgentHost };
+}
+
+test('the two examples in the instructions run as written on the real catalog, on the rig they are for', async () => {
+  const examples = toneExamples('matribox');
+  assert.equal(examples.length, 2);
+  for (const e of examples) {
+    const s = realHost(e.rig);
+    const agent = matriboxAgent(s.h);
+    assert.ok(agent.instructions(true).includes(`build_tone(${JSON.stringify(e.args)})`), e.request);
+    const r = await agent.runner()(e.tool, e.args);
+    assert.equal(r.ok, true, `"${e.request}": ${r.text}`);
+    const modules = s.preset().chain.map((b) => MB_CATALOG.modules.find((m) => m.index === b.moduleIndex)!.name);
+    assert.equal(modules.includes('CAB') || modules.includes('IR'), e.rig === 'full', `"${e.request}": a cabinet only on the full rig`);
+    assert.ok(modules.indexOf('DRV') < modules.indexOf('AMP'), 'the drive is before the amp');
+  }
+  // The amp-return example is the rig rule at work: the same chain with a cabinet is refused there.
+  const lead = examples[0]!.args as { blocks: unknown[] };
+  const refused = await matriboxAgent(realHost('amp-return').h).runner()('build_tone', { blocks: [...lead.blocks, { module: 'CAB', model: 'US Metal 4x12' }] });
+  assert.equal(refused.ok, false);
+});
+
+test('params as a map of name to value builds the same chain as the list', async () => {
+  const list = host();
+  const map = host();
+  const asList = await matriboxAgent(list.h).runner()('build_tone', {
+    blocks: [
+      { module: 'DRV', model: 'Fake Fuzz', params: [{ name: 'Fuzz', value: 80 }] },
+      {
+        module: 'AMP',
+        model: 'Fake Plexi',
+        params: [
+          { name: 'Gain', value: 68 },
+          { name: 'Bright', value: 'On' },
+        ],
+      },
+    ],
+  });
+  const asMap = await matriboxAgent(map.h).runner()('build_tone', {
+    blocks: [
+      { module: 'DRV', model: 'Fake Fuzz', params: { Fuzz: 80 } },
+      { module: 'AMP', model: 'Fake Plexi', params: { Gain: 68, Bright: 'On' } },
+    ],
+  });
+  assert.equal(asList.ok, true, asList.text);
+  assert.deepEqual(asMap, asList);
+  assert.deepEqual(map.preset().chain, list.preset().chain);
+  assert.match(asMap.text, /Fuzz 80/);
+  assert.match(asMap.text, /Gain 68/);
+
+  // edit_preset's add takes a block the same way.
+  const added = await matriboxAgent(map.h).runner()('edit_preset', { changes: [{ kind: 'add', module: 'DRV', model: 'Fake Drive', position: 1, params: { Gain: 22 } }] });
+  const addedList = await matriboxAgent(list.h).runner()('edit_preset', { changes: [{ kind: 'add', module: 'DRV', model: 'Fake Drive', position: 1, params: [{ name: 'Gain', value: 22 }] }] });
+  assert.equal(added.ok, true, added.text);
+  assert.deepEqual(added, addedList);
+  assert.deepEqual(map.preset().chain, list.preset().chain);
+});
+
+test('a map is checked like the list: a wrong name or value sends nothing, and params of another shape is refused', async () => {
+  const s = host();
+  const run = matriboxAgent(s.h).runner();
+  const before = s.preset().chain;
+  const name = await run('build_tone', { blocks: [{ module: 'AMP', model: 'Fake Plexi', params: { Nope: 1 } }] });
+  assert.equal(name.ok, false);
+  assert.match(name.text, /Nope/);
+  const range = await run('build_tone', { blocks: [{ module: 'AMP', model: 'Fake Plexi', params: { Gain: 500 } }] });
+  assert.equal(range.ok, false);
+  const shape = await run('build_tone', { blocks: [{ module: 'AMP', model: 'Fake Plexi', params: 'Gain 68' }] });
+  assert.deepEqual([shape.ok, shape.text], [false, 'Error: params must be a list of { name, value }, or a map of name to value']);
+  assert.deepEqual(s.preset().chain, before);
+  assert.equal((await run('build_tone', { blocks: [{ module: 'AMP', model: 'Fake Plexi', params: {} }] })).ok, true, 'an empty map is no parameters');
+});
+
+test('tone_plan is the first property of build_tone and edit_preset, optional, and nothing reads it', async () => {
+  for (const name of ['build_tone', 'edit_preset']) {
+    const tool = MB_CHAT_TOOLS.find((t) => t.name === name)!;
+    assert.equal(Object.keys(tool.parameters.properties!)[0], 'tone_plan', name);
+    assert.ok(!tool.parameters.required!.includes('tone_plan'), name);
+    const wire = toToolSchema(tool.parameters) as { properties: Record<string, { properties: object }> };
+    assert.equal(Object.keys(wire.properties)[0], 'tone_plan', `${name}: first on the wire too`);
+    assert.deepEqual(Object.keys(wire.properties.tone_plan!.properties), ['reference', 'approximation', 'gain_strategy']);
+  }
+  const blocks = [{ module: 'AMP', model: 'Fake Plexi', params: [{ name: 'Gain', value: 68 }] }];
+  const changes = [{ kind: 'parameter', block: 'AMP', parameter: 'Gain', value: 40 }];
+  const plain = host();
+  const built = await matriboxAgent(plain.h).runner()('build_tone', { blocks });
+  const edited = await matriboxAgent(plain.h).runner()('edit_preset', { changes });
+  assert.equal(edited.ok, true, edited.text);
+  for (const tone_plan of [{ reference: 'boosted British stack', approximation: 'Fake Plexi', gain_strategy: 'amp gain' }, {}, 'anything', 7, null]) {
+    const s = host();
+    assert.deepEqual(await matriboxAgent(s.h).runner()('build_tone', { tone_plan, blocks }), built, JSON.stringify(tone_plan));
+    assert.deepEqual(await matriboxAgent(s.h).runner()('edit_preset', { tone_plan, changes }), edited, JSON.stringify(tone_plan));
+    assert.deepEqual(s.preset().chain, plain.preset().chain);
+  }
+});
+
+/** The Matribox tool schemas before PLANO 2.4 (PR #387's head), in characters: as declared, and as the providers send them. */
+const SCHEMAS_BEFORE = { declared: 12_520, sent: 12_617 };
+
+test('the Matribox tool schemas are at least 30% smaller than they were, tone_plan included', (t) => {
+  const declared = JSON.stringify(MB_CHAT_TOOLS).length;
+  const sent = JSON.stringify(MB_CHAT_TOOLS.map((tool) => ({ name: tool.name, description: tool.description, parameters: toToolSchema(tool.parameters) }))).length;
+  t.diagnostic(`Matribox tool schemas: declared ${declared} (${SCHEMAS_BEFORE.declared} before), sent ${sent} (${SCHEMAS_BEFORE.sent} before)`);
+  assert.ok(declared <= 0.7 * SCHEMAS_BEFORE.declared, `declared: ${declared} characters, ${SCHEMAS_BEFORE.declared} before`);
+  assert.ok(sent <= 0.7 * SCHEMAS_BEFORE.sent, `sent: ${sent} characters, ${SCHEMAS_BEFORE.sent} before`);
+});
+
+test('the shorter schemas still say what every field is: once, in the tool that takes it', () => {
+  const text = (name: string) => MB_CHAT_TOOLS.find((t) => t.name === name)!.description;
+  for (const name of ['edit_preset', 'set_controls']) assert.match(text(name), /block: its 1-based chain position \("2"\), or its module name \("DRV"\) when the chain has only one\./, name);
+  for (const name of ['build_tone', 'edit_preset']) assert.match(text(name), /with Sync on, a tempo division \("1\/4", "1\/8D", "1\/4T"; index 0\.\.10\) for a delay Time or a Rate, never ms/, name);
+  for (const kind of ['parameter', 'block', 'model', 'add', 'remove', 'move', 'volume', 'bpm']) assert.match(text('edit_preset'), new RegExp(`\\b${kind} \\(`), kind);
+  for (const kind of ['footswitch', 'footswitch_function', 'ctrl', 'expression', 'quick_knob']) assert.match(text('set_controls'), new RegExp(`\\b${kind} \\(`), kind);
+  assert.match(text('set_controls'), /tap tempo/);
+  assert.match(text('set_controls'), /4-6 EXP 1 mode B, after the toe switch, e\.g\. wah/);
+  assert.match(text('set_controls'), /"BPM", "volume" or "none"/);
+  assert.match(text('set_drums'), /Rock, Blues, Funk, Jazz, Pop, Electronic, World, Metronome/);
+  assert.match(text('set_drums'), /follow_tempo true: they follow the preset's \(or the global\) tempo/);
+  assert.match(text('upload_clone'), /exactly one source: url \(an https link to a \.nam or \.clo\), or toneId/);
+  assert.match(text('upload_clone'), /about half a minute/);
+  const kinds = (name: string) => MB_CHAT_TOOLS.find((t) => t.name === name)!.parameters.properties!.changes!.items!.properties!.kind!.enum;
+  assert.deepEqual(kinds('edit_preset'), ['parameter', 'block', 'model', 'add', 'remove', 'move', 'volume', 'bpm']);
+  assert.deepEqual(kinds('set_controls'), ['footswitch', 'footswitch_function', 'ctrl', 'expression', 'quick_knob']);
+});
+
+test('a change that lacks a field its kind needs is refused by name, and nothing is sent', async () => {
+  // edit_preset's schema is one object with every field optional, so these reach the checks.
+  const s = host();
+  const run = matriboxAgent(s.h).runner();
+  const before = s.preset().chain;
+  for (const [change, error] of [
+    [{ kind: 'block', block: 'DRV' }, 'Error: kind block needs on'],
+    [{ kind: 'block', block: 'DRV', on: 'off' }, 'Error: on must be true or false'],
+    [{ kind: 'parameter', block: 'DRV', value: 60 }, 'Error: kind parameter needs parameter'],
+    [{ kind: 'parameter', block: 'DRV' }, 'Error: kind parameter needs parameter, value'],
+    [{ kind: 'model', block: 'DRV' }, 'Error: kind model needs model'],
+    [{ kind: 'add', model: 'Fake Drive' }, 'Error: kind add needs module'],
+    [{ kind: 'move', block: 'DRV' }, 'Error: kind move needs position'],
+    [{ kind: 'remove' }, 'Error: kind remove needs block'],
+  ] as const) {
+    const r = await run('edit_preset', { changes: [change] });
+    assert.deepEqual([r.ok, r.text], [false, error], JSON.stringify(change));
+  }
+  for (const params of [[null], ['Gain'], [['Gain', 68]], [{ value: 68 }]]) {
+    const r = await run('build_tone', { blocks: [{ module: 'AMP', model: 'Fake Plexi', params }] });
+    assert.deepEqual([r.ok, r.text], [false, 'Error: params must be a list of { name, value }, or a map of name to value'], JSON.stringify(params));
+  }
+  assert.deepEqual(s.preset().chain, before);
 });

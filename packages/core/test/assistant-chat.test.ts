@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CHAT_INSTRUCTIONS, CHAT_INSTRUCTIONS_THOROUGH, CHAT_TOOLS, chatCatalog, chatState, chatTools, runChatTool, TONE_STYLE_GUIDE, type ToneHost } from '../src/assistant/chat.ts';
+import { CHAT_TOOLS, SMART_BOX_CHAT_TOOLS, chatCatalog, chatState, chatTools, runChatTool, type JsonSchema, type ToneHost } from '../src/assistant/chat.ts';
+import { buildInstructions } from '../src/assistant/instructions.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, type Edit } from '../src/edit.ts';
 import { realP08 } from './fake-pedal.ts';
@@ -121,7 +122,11 @@ test('tools shared with the MCP server take the same parameters as its frozen co
   const CHAT_ONLY = ['save_preset'];
   const shared = CHAT_TOOLS.filter((t) => !CHAT_ONLY.includes(t.name));
   assert.deepEqual(shared.map((t) => t.name).sort(), ['edit_preset', 'get_preset', 'list_models', 'list_presets', 'revert_preset', 'select_preset', 'undo_edit']);
-  for (const t of shared) assert.equal(shape(t.parameters as Schema), contract[t.name], t.name);
+  // Chat-only too: the optional tone_plan, which nothing reads. Every call the contract allows is still valid here.
+  const { tone_plan: plan, ...rest } = CHAT_TOOLS.find((t) => t.name === 'edit_preset')!.parameters.properties!;
+  assert.ok(plan);
+  const parameters = (t: (typeof CHAT_TOOLS)[number]): JsonSchema => (t.name === 'edit_preset' ? { ...t.parameters, properties: rest } : t.parameters);
+  for (const t of shared) assert.equal(shape(parameters(t) as Schema), contract[t.name], t.name);
   assert.equal(shape(CHAT_TOOLS.find((t) => t.name === 'save_preset')!.parameters as Schema), '{ slot: string, name: string }');
 });
 
@@ -131,7 +136,6 @@ test("the first message carries the preset and every block's models, so a tone t
   const text = chatCatalog(host);
   for (const label of ['NR', 'DRV', 'AMP', 'IR', 'RVB']) assert.match(text, new RegExp(`(?:^|\\n)${label} models:\\n`));
   assert.doesNotMatch(text, /Loaded preset|IRON-RHY/, 'the catalog is stable: nothing of the preset in it');
-  assert.match(CHAT_INSTRUCTIONS, /Save dialog/);
 });
 
 test('a preset loaded during a reply makes the change tools refuse, until the model looks again', async () => {
@@ -174,17 +178,6 @@ test('changing a block that stays off says it is not heard, so the model can tur
   assert.doesNotMatch(on.text, /Note:/);
 });
 
-test('the instructions keep the EQ block for small corrections and the words true to the values', () => {
-  assert.match(CHAT_INSTRUCTIONS, /amp's own Bass, Middle, Treble and Presence first/);
-  assert.match(CHAT_INSTRUCTIONS, /between -12 and \+12/);
-  assert.match(CHAT_INSTRUCTIONS, /"a slight cut" is a few units/);
-});
-
-test('the instructions ask for save_preset whenever the person asks to save, and never claim a save it did not get', () => {
-  assert.match(CHAT_INSTRUCTIONS, /call save_preset once the sound is ready, even when nothing had to change/);
-  assert.match(CHAT_INSTRUCTIONS, /Never say a tone is saved unless save_preset answered that the person saved it/);
-});
-
 test('the first message fits a free Groq minute: models are listed compactly, with what they are based on', () => {
   const { host } = fakeHost();
   const context = chatCatalog(host);
@@ -195,37 +188,22 @@ test('the first message fits a free Groq minute: models are listed compactly, wi
   assert.doesNotMatch(context, /Chorus with depth, rate and tone/, 'descriptions are left to list_models');
   // Groq's free plan allows 8,000 tokens a minute, counting the answer it may write (2,500 at most,
   // apps/web/lib/groq.ts). 15,500 characters of names, numbers and JSON are about 4,500 tokens.
-  const total = CHAT_INSTRUCTIONS.length + JSON.stringify(CHAT_TOOLS).length + context.length + chatState(host).length;
+  const instructions = buildInstructions(
+    'pocket-master',
+    CHAT_TOOLS.map((t) => t.name),
+    'compact',
+  );
+  const total = instructions.length + JSON.stringify(CHAT_TOOLS).length + context.length + chatState(host).length;
   assert.ok(total < 15_500, `first request is ${total} characters`);
 });
 
-test('a paid request can carry the full model descriptions and a more thorough instruction', () => {
+test('a paid request can carry the full model descriptions and the worked examples', () => {
   const { host } = fakeHost();
   assert.doesNotMatch(chatCatalog(host), /Chorus with depth, rate and tone/);
   assert.match(chatCatalog(host, 'full'), /A-Chorus: based on Arion SCH-1 Stereo Chorus\. Chorus with depth, rate and tone\./);
-  assert.match(CHAT_INSTRUCTIONS_THOROUGH, /actual rig/);
-});
-
-test('the instructions say how to stage gain for a style, on a 0..100 scale, without dropping the drive it needs', () => {
-  assert.ok(CHAT_INSTRUCTIONS.includes(TONE_STYLE_GUIDE));
-  assert.match(TONE_STYLE_GUIDE, /0\.\.100/);
-  assert.match(TONE_STYLE_GUIDE, /high-gain amp/);
-  assert.match(TONE_STYLE_GUIDE, /drive on/);
-  assert.match(TONE_STYLE_GUIDE, /[Dd]elay off/);
-  // Every request pays for it, and the owner sees the cost per answer: keep it about 350 tokens.
-  assert.ok(TONE_STYLE_GUIDE.length < 1500, `guide is ${TONE_STYLE_GUIDE.length} characters`);
-});
-
-test('the style guide has the rules every pedal shares: the reference rig, what the person states, and the cabinet', () => {
-  assert.match(TONE_STYLE_GUIDE, /amp family and channel the reference recording actually used/);
-  assert.match(TONE_STYLE_GUIDE, /overdrive only when the reference did/);
-  assert.match(TONE_STYLE_GUIDE, /gain class/);
-  assert.match(TONE_STYLE_GUIDE, /keep their values \(for a range, pick inside it\)/);
-  assert.match(TONE_STYLE_GUIDE, /pickup names as written/);
-  assert.match(TONE_STYLE_GUIDE, /say so in one phrase instead of guessing/);
-  assert.match(TONE_STYLE_GUIDE, /Single-coil or low-output pickups: a little more gain and gate/);
-  assert.match(TONE_STYLE_GUIDE, /Cabinet or IR blocks off when the person plays into an amp's FX return or a real cabinet/);
-  assert.doesNotMatch(CHAT_INSTRUCTIONS, /whole chain/, 'no instruction forces a cabinet');
+  const names = CHAT_TOOLS.map((t) => t.name);
+  assert.match(buildInstructions('pocket-master', names, 'full'), /<examples>/);
+  assert.doesNotMatch(buildInstructions('pocket-master', names, 'compact'), /<examples>/);
 });
 
 test("the state says where the person plays when they play into an amp's FX return, and nothing otherwise", () => {
@@ -343,11 +321,6 @@ test('BPM and footswitch changes are Smart Box only: the Pocket Master refuses t
   assert.doesNotMatch(JSON.stringify(CHAT_TOOLS), /"bpm"/);
 });
 
-test('the instructions leave the answer language to the request, which names it', () => {
-  assert.doesNotMatch(CHAT_INSTRUCTIONS, /language the person writes in/);
-  assert.match(CHAT_INSTRUCTIONS, /Answer in two to four short sentences/);
-});
-
 test('playing into an amp return, edit_preset refuses to turn the IR on and sends nothing', async () => {
   const { host, calls } = fakeHost();
   await runChatTool(host, 'edit_preset', { changes: [{ kind: 'block', block: 'ir', on: false }] });
@@ -387,4 +360,21 @@ test('playing into an amp return, the model of an IR that is off may change', as
   await runChatTool(host, 'edit_preset', { changes: [{ kind: 'block', block: 'ir', on: false }] });
   const r = await runChatTool({ ...host, rig: () => 'amp-return' }, 'edit_preset', { changes: [{ kind: 'model', block: 'ir', model: 'Mesa OS' }] });
   assert.equal(r.ok, true);
+});
+
+test('tone_plan is the first property of edit_preset on both pedals, optional, and nothing reads it', async () => {
+  for (const tools of [CHAT_TOOLS, SMART_BOX_CHAT_TOOLS]) {
+    const { properties, required } = tools.find((t) => t.name === 'edit_preset')!.parameters;
+    assert.deepEqual(Object.keys(properties!), ['tone_plan', 'changes']);
+    assert.deepEqual(required, ['changes']);
+    assert.deepEqual(Object.keys(properties!.tone_plan!.properties!), ['reference', 'approximation', 'gain_strategy']);
+    assert.match(properties!.tone_plan!.description!, /fill this first/);
+  }
+  const changes = [{ kind: 'parameter', block: 'amp', parameter: 'gain', value: 70 }];
+  const plain = await runChatTool(fakeHost().host, 'edit_preset', { changes });
+  for (const tone_plan of [{ reference: 'boosted British stack', approximation: 'Brit 800', gain_strategy: 'amp gain' }, {}, 'anything', 7, null]) {
+    const { host, calls } = fakeHost();
+    assert.deepEqual(await runChatTool(host, 'edit_preset', { tone_plan, changes }), plain, JSON.stringify(tone_plan));
+    assert.deepEqual(calls, ['edits param']);
+  }
 });

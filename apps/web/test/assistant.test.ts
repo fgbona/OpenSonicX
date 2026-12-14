@@ -17,7 +17,7 @@ import {
   type Converse,
   type ToneAgent,
 } from '../lib/assistant.ts';
-import { chatInstructions, decodePreset, TONE_STYLE_GUIDE, type ToneHost } from '@pocket-master/core';
+import { buildInstructions, chatTools, decodePreset, toneStyleLines, type ToneHost } from '@pocket-master/core';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { pocketMasterAgent } from '../lib/pocketAgent.ts';
 
@@ -176,10 +176,24 @@ test('a route with a paid provider tries it before the free models', async () =>
 
 test('the Pocket Master and Smart Box instructions carry the shared style rules', () => {
   for (const pedal of ['pocket-master', 'smart-box'] as const) {
-    const text = chatInstructions(pedal);
-    assert.ok(text.includes(TONE_STYLE_GUIDE), pedal);
-    assert.match(text, /pickup names as written/);
-    assert.match(text, /Cabinet or IR blocks off when the person plays into an amp's FX return/);
+    const preset = decodePreset(new FakePedal({ smartBox: pedal === 'smart-box' }).editBuffer, pedal);
+    const own = pocketMasterAgent({ snapshot: () => ({ preset }) } as unknown as ToneHost);
+    for (const thorough of [false, true]) {
+      const text = own.instructions(thorough);
+      // The agent's instructions are the ones built for the pedal the preset comes from and the tools it offers.
+      assert.equal(
+        text,
+        buildInstructions(
+          pedal,
+          chatTools(pedal).map((t) => t.name),
+          thorough ? 'full' : 'compact',
+        ),
+        pedal,
+      );
+      for (const line of toneStyleLines(pedal)) assert.ok(text.includes(line), `${pedal}: ${line}`);
+      assert.match(text, /pickup names as written/);
+      assert.match(text, /Into an amp's FX return \(the state says so\): keep the IR block off/);
+    }
   }
 });
 
