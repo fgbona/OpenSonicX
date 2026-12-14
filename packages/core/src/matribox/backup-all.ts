@@ -3,6 +3,7 @@
  * "Backup all"). Both load slot after slot, so the loaded preset's unsaved edits are lost; both
  * load the preset that was loaded again at the end, also after an error.
  */
+import { sanitizeInstruments, type Instrument } from '../assistant/instruments.ts';
 import { fromHex, toHex } from '../hex.ts';
 import type { MatriboxLink } from './link.ts';
 import { MB_PRESET_COUNT, MB_PRESET_SIZE, mbPresetLabel, parseMbPreset } from './preset.ts';
@@ -30,6 +31,8 @@ export interface MbBackupAll {
   readonly createdAt: string;
   /** All 240 presets, or a subset; each index at most once. */
   readonly presets: readonly MbBackupEntry[];
+  /** The player's instruments ("My instruments"), added when the file is downloaded; absent in older files. */
+  readonly instruments?: readonly Instrument[];
 }
 
 export interface MbProgress {
@@ -183,5 +186,12 @@ export function parseMbBackupAll(text: string): MbBackupAll {
   if (!Array.isArray(file.presets) || file.presets.length < 1 || file.presets.length > MB_PRESET_COUNT) throw new Error(`backup-all file: it must hold 1..${MB_PRESET_COUNT} presets`);
   const seen = new Set<number>();
   const presets = Object.freeze(file.presets.map((p) => checkEntry(p, seen)));
-  return Object.freeze({ format: MB_BACKUP_ALL_FORMAT, version: 1, device: MB_DEVICE, createdAt: file.createdAt, presets });
+  return Object.freeze({
+    format: MB_BACKUP_ALL_FORMAT,
+    version: 1,
+    device: MB_DEVICE,
+    createdAt: file.createdAt,
+    presets,
+    ...(file.instruments === undefined ? {} : { instruments: sanitizeInstruments(file.instruments) }),
+  });
 }

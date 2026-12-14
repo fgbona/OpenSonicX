@@ -12,6 +12,7 @@ import { describeEdits, diffPresets, editToCommands, applyEdit } from './edit.ts
 import { fromHex, toHex } from './hex.ts';
 import { presetLabel, USER_PRESETS } from './presets.ts';
 import { savePreset } from './slots.ts';
+import { sanitizeInstruments, type Instrument } from './assistant/instruments.ts';
 import { applySetlist, type SlotWrite } from './setlist.ts';
 
 export interface Pedal {
@@ -50,6 +51,8 @@ export interface BackupFile {
   readonly kind: 'session' | 'slot';
   readonly createdAt: string;
   readonly slots: readonly SlotBackup[];
+  /** The player's instruments ("My instruments"), added when the file is downloaded; absent in older files. */
+  readonly instruments?: readonly Instrument[];
 }
 
 export interface Progress {
@@ -356,5 +359,6 @@ export function parseBackupFile(text: string): BackupFile {
       throw new Error(`backup file is damaged: slot ${label} cannot be read`);
     }
   }
-  return file as BackupFile;
+  const backup = file as BackupFile;
+  return file.instruments === undefined ? backup : { ...backup, instruments: sanitizeInstruments(file.instruments) };
 }

@@ -43,13 +43,15 @@ export interface ToneHost {
   gear?(): string;
 }
 
-/** The longest "My gear" text kept. */
+/** The longest "My gear" text a person can type. */
 export const GEAR_MAX = 200;
+/** The longest gear line that reaches the prompt: room for a saved instrument with three pickups. */
+export const PLAYER_GEAR_MAX = 400;
 
 /**
  * The state line for the person's typed gear, or '' when empty. The text is data, not instructions:
  * control characters and newlines become spaces, `<` and `>` go (it cannot open or close a prompt
- * tag), and it is trimmed and capped at GEAR_MAX.
+ * tag), and it is trimmed and capped at PLAYER_GEAR_MAX.
  */
 export function playerGearLine(gear: string | undefined): string {
   const clean = (gear ?? '')
@@ -57,7 +59,7 @@ export function playerGearLine(gear: string | undefined): string {
     .replace(/[\p{Cc}\u2028\u2029]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, GEAR_MAX)
+    .slice(0, PLAYER_GEAR_MAX)
     .trim();
   return clean ? `Player's gear: ${clean}` : '';
 }
