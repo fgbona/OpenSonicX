@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { MB_PRESET_COUNT, parseMbBackupAll, type MbBackupAll } from '@pocket-master/core';
 import { downloadJson } from '@/lib/backupStore';
+import { restoreInstruments, withInstruments } from '@/lib/instruments';
 import type { Matribox } from '@/lib/useMatribox';
 import { Dialog } from './Dialog';
 import { FileButton } from './FileButton';
@@ -36,7 +37,7 @@ export function MatriboxBackupAll({ mb, loaded }: Props) {
     setAsking(false);
     const file = await mb.backupAll();
     if (!file) return;
-    downloadJson(file, mbAllFileName(file));
+    downloadJson(withInstruments(file), mbAllFileName(file));
     setBackedUp(file.presets.length);
   };
   const pick = async (input: HTMLInputElement) => {
@@ -56,8 +57,11 @@ export function MatriboxBackupAll({ mb, loaded }: Props) {
     }
   };
   const restore = async (file: MbBackupAll) => {
-    const before = backupFirst ? (b: MbBackupAll) => downloadJson(b, mbAllFileName(b)) : null;
-    if (await mb.restoreAll(file, before)) setRestored(true);
+    const before = backupFirst ? (b: MbBackupAll) => downloadJson(withInstruments(b), mbAllFileName(b)) : null;
+    if (await mb.restoreAll(file, before)) {
+      restoreInstruments(file);
+      setRestored(true);
+    }
   };
   const count = pending?.presets.length ?? 0;
   const nameChanges = (pending?.presets ?? []).map((p) => ({ index: p.index, label: p.label, from: mb.unit?.names[p.index]?.name.trim() ?? '', to: p.name.trim() })).filter((c) => c.from !== c.to);

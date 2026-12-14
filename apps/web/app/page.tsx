@@ -13,7 +13,8 @@ import { PresetActions } from '@/components/PresetActions';
 import { PEDAL_NAMES, presetLabel, TESTED_FIRMWARE, USER_PRESETS, type PresetFile, type ToneHost } from '@pocket-master/core';
 import { AssistantPanel } from '@/components/AssistantPanel';
 import { RigSelect } from '@/components/RigSelect';
-import { loadPlayGear, loadPlayRig, type PlayRig } from '@/lib/playRig';
+import { loadPlayRig, type PlayRig } from '@/lib/playRig';
+import { useGear } from '@/lib/useGear';
 import { pocketMasterAgent } from '@/lib/pocketAgent';
 import { useUndoKeys } from '@/lib/useUndoKeys';
 import { Dialog } from '@/components/Dialog';
@@ -98,9 +99,9 @@ export default function EditorPage() {
   const [rig, setRig] = useState<PlayRig>(loadPlayRig);
   const rigRef = useRef(rig);
   rigRef.current = rig;
-  const [gear, setGear] = useState(loadPlayGear);
-  const gearRef = useRef(gear);
-  gearRef.current = gear;
+  const gearState = useGear();
+  const gearRef = useRef(gearState.gear);
+  gearRef.current = gearState.gear;
   const toneHost = useMemo<ToneHost>(
     () => ({
       ...assistantBase,
@@ -256,7 +257,7 @@ export default function EditorPage() {
                 label: 'ws.rack.assistant',
                 content: (
                   <>
-                    <AssistantPanel agent={toneAgent} options={<RigSelect rig={rig} onChange={setRig} gear={gear} onGearChange={setGear} />} />
+                    <AssistantPanel agent={toneAgent} options={<RigSelect rig={rig} onChange={setRig} gear={gearState} />} />
                     <AiConnectionPanel />
                   </>
                 ),

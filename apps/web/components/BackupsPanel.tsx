@@ -11,6 +11,7 @@ import { RestoreAllChanges, RestoreSingleChanges, type ReadSlot } from './Restor
 import { PrstExportDialog, PrstImportDialog, type PrstBatch } from './PrstBatch';
 import { PrstFileError, readPrstEntries, type PrstEntry } from '@/lib/prstBatch';
 import { backupPedal, type BackupPedal } from '@/lib/backupPedal';
+import { restoreInstruments } from '@/lib/instruments';
 
 interface Props {
   backups: readonly BackupFile[];
@@ -60,6 +61,8 @@ export function BackupsPanel({
   prstBatch,
 }: Props) {
   const [pending, setPending] = useState<SlotBackup | null>(null);
+  /** The file the slot being restored came from: its instruments (if any) come back with it. */
+  const [pendingFile, setPendingFile] = useState<BackupFile | null>(null);
   const [done, setDone] = useState(false);
   const [pendingAll, setPendingAll] = useState<BackupFile | null>(null);
   const [doneAll, setDoneAll] = useState(false);
@@ -191,6 +194,7 @@ export function BackupsPanel({
             const foreign = connected && from !== pedal;
             const canRestore = connected && busy === null && !foreign;
             const restoreSlot = (slot: SlotBackup) => {
+              setPendingFile(b);
               setDone(false);
               setPending(slot);
             };
@@ -335,7 +339,10 @@ export function BackupsPanel({
                 type="button"
                 className="btn btn-danger"
                 onClick={async () => {
-                  if (await onRestoreAll(pendingAll)) setDoneAll(true);
+                  if (await onRestoreAll(pendingAll)) {
+                    restoreInstruments(pendingAll);
+                    setDoneAll(true);
+                  }
                 }}
               >
                 {t('restoreAll.submit')}
@@ -379,7 +386,10 @@ export function BackupsPanel({
                 type="button"
                 className="btn btn-danger"
                 onClick={async () => {
-                  if (await onRestore(pending)) setDone(true);
+                  if (await onRestore(pending)) {
+                    if (pendingFile) restoreInstruments(pendingFile);
+                    setDone(true);
+                  }
                 }}
               >
                 {t('restore.submit')}

@@ -6,7 +6,8 @@ import { useAiAgent } from '@/lib/aiBridge';
 import { matriboxAgent } from '@/lib/matriboxAgent';
 import { ccChannelOf } from '@/lib/matriboxGlobals';
 import { cloneKinds } from '@/lib/cloneKind';
-import { loadPlayGear, loadPlayRig, type PlayRig } from '@/lib/playRig';
+import { loadPlayRig, type PlayRig } from '@/lib/playRig';
+import { useGear } from '@/lib/useGear';
 import type { CloneSource } from '@/lib/cloneSource';
 import type { Matribox } from '@/lib/useMatribox';
 import type { MatriboxHistory } from '@/lib/useMatriboxHistory';
@@ -29,7 +30,8 @@ interface Props {
 export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k }: Props) {
   const { lang } = useI18n();
   const [rig, setRig] = useState<PlayRig>(loadPlayRig);
-  const [gear, setGear] = useState(loadPlayGear);
+  const gearState = useGear();
+  const gear = gearState.gear;
   // The agent stays the same across renders and reads the editor as it is now.
   const latest = useRef({ mb, history, proposeSave, proposeClone, t3k, lang, rig, gear });
   const gearOf = useRef(new Map<number, string>());
@@ -85,6 +87,6 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
   );
   // The desktop app's AI connection drives the same tools while this editor is up.
   useAiAgent('matribox', agent);
-  const options = <RigSelect rig={rig} onChange={setRig} gear={gear} onGearChange={setGear} />;
+  const options = <RigSelect rig={rig} onChange={setRig} gear={gearState} />;
   return <AssistantPanel agent={agent} hint="mb.assistantHint" privacy="mb.assistantPrivacy" options={options} />;
 }

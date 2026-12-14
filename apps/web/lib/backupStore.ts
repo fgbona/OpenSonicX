@@ -1,4 +1,5 @@
 import { parseBackupFile, type BackupFile } from '@pocket-master/core';
+import { withInstruments } from './instruments.ts';
 import { backupPedal, withInferredPedal } from './backupPedal.ts';
 
 const KEY = 'pocket-master-editor.backups.v1';
@@ -79,5 +80,5 @@ export function downloadText(text: BlobPart, fileName: string, type: string): vo
 }
 
 export function downloadBackup(file: BackupFile): void {
-  downloadJson(file, backupFileName(file));
+  downloadJson(withInstruments(file), backupFileName(file));
 }
