@@ -178,28 +178,25 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
         <ul className="mb-clones" aria-label={t('mbClone.slots')}>
           {Array.from({ length: MB_CLONE_SLOTS }, (_, i) => (
             <li key={i}>
-              <strong>CLONE {i + 1}</strong>{' '}
-              {isEmptyClone(i, names[i] ?? '') ? (
-                <span className="muted">{t('mbClone.empty')}</span>
-              ) : (
-                <>
-                  {(names[i] ?? '').trim()}{' '}
-                  <select
-                    className="mb-clone-kind"
-                    aria-label={t('mbClone.kindFor', { slot: i + 1 })}
-                    value={kinds[i] ?? 'unknown'}
-                    onChange={(e) => {
-                      saveCloneKind(i, names[i] ?? '', e.target.value as CloneKind);
-                      setKindsSaved((n) => n + 1);
-                    }}
-                  >
-                    {CLONE_KINDS.map((k) => (
-                      <option key={k} value={k}>
-                        {t(`mbClone.kind.${k}`)}
-                      </option>
-                    ))}
-                  </select>
-                </>
+              <span className="mb-clone-name" title={(names[i] ?? '').trim() || undefined}>
+                <strong>CLONE {i + 1}</strong> {isEmptyClone(i, names[i] ?? '') ? <span className="muted">{t('mbClone.empty')}</span> : (names[i] ?? '').trim()}
+              </span>
+              {!isEmptyClone(i, names[i] ?? '') && (
+                <select
+                  className="mb-clone-kind"
+                  aria-label={t('mbClone.kindFor', { slot: i + 1 })}
+                  value={kinds[i] ?? 'unknown'}
+                  onChange={(e) => {
+                    saveCloneKind(i, names[i] ?? '', e.target.value as CloneKind);
+                    setKindsSaved((n) => n + 1);
+                  }}
+                >
+                  {CLONE_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`mbClone.kind.${k}`)}
+                    </option>
+                  ))}
+                </select>
               )}
             </li>
           ))}
