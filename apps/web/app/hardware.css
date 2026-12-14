@@ -274,6 +274,7 @@
 /* ── Block panel fill: the screen (or the gear) beside a centred row of knobs ─────────────── */
 .ws-face-row.has-visual { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 18px 32px; align-items: center; }
 .ws-face-row.has-visual > .editor-params { justify-content: center; }
+.ws-face-row.has-visual:has(> .mb-clone-badge) { grid-template-columns: minmax(200px, 300px) auto minmax(0, 1fr); }
 .face-amp .ws-face-row { display: contents; }
 .ws-face-visual {
   display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 120px; padding: 12px; border-radius: 5px;
@@ -285,7 +286,8 @@
 /* The model's description: a quiet secondary line under the knobs, not a box. */
 :root:root .editor-face:not(.face-amp) .editor-info { margin: 12px 0 0; padding: 0; background: none; box-shadow: none; font-size: 0.75rem; line-height: 1.45; color: var(--ws-ink-2); max-width: 90ch; }
 @media (max-width: 720px) {
-  .ws-face-row.has-visual { grid-template-columns: minmax(0, 1fr); }
+  .ws-face-row.has-visual,
+  .ws-face-row.has-visual:has(> .mb-clone-badge) { grid-template-columns: minmax(0, 1fr); }
   .ws-face-visual { min-height: 0; }
   .ws-face-visual:not(:has(.viz-screen)) { display: none; }
 }
