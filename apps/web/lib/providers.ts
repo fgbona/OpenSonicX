@@ -89,15 +89,6 @@ export const PAID: readonly PaidProvider[] = [
     prefer: [/^grok-[\d.]+-fast/, /^grok-[\d.]+-mini/, /^grok-[\d.]+$/],
   },
   {
-    id: 'deepseek',
-    name: 'DeepSeek',
-    api: 'https://api.deepseek.com',
-    keys: 'https://platform.deepseek.com/api_keys',
-    limits: 'https://platform.deepseek.com/usage',
-    placeholder: 'sk-…',
-    prefer: [/^deepseek-chat$/],
-  },
-  {
     id: 'mistral',
     name: 'Mistral',
     api: 'https://api.mistral.ai/v1',
@@ -171,9 +162,9 @@ const LIGHT_MODEL = /lite|nano|(?:^|[^\d])8b(?![a-z])|(?:^|\/)(?:gpt-[1-4](?:\.\
 
 /**
  * The conservative known top families, by id: a `pro` segment (gemini-2.5-pro, not "professional"), opus, sonnet,
- * Mistral large, OpenAI's full gpt-N from 5 on (no mini/nano; `openai/` prefix on OpenRouter) and deepseek-reasoner.
+ * Mistral large, OpenAI's full gpt-N from 5 on (no mini/nano; `openai/` prefix on OpenRouter).
  */
-const BEST_MODEL = /(?:^|[/-])(?:pro|opus|sonnet)(?:$|-)|(?:^|\/)mistral-large|(?:^|\/)gpt-(?:[5-9]|\d{2,})(?:\.\d+)?$|^deepseek-reasoner$/i;
+const BEST_MODEL = /(?:^|[/-])(?:pro|opus|sonnet)(?:$|-)|(?:^|\/)mistral-large|(?:^|\/)gpt-(?:[5-9]|\d{2,})(?:\.\d+)?$/i;
 
 export type ModelTier = 'light' | 'standard' | 'best';
 

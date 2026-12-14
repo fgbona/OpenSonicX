@@ -60,7 +60,7 @@ Saving still goes through the Save dialog you confirm.
 ![The AI tab: a request, the assistant's answer and what changed in the chain above](media/matribox-ai.jpg)
 
 - It runs on your own free AI key (Groq or Google Gemini) or a paid one (OpenRouter, Claude,
-  OpenAI, xAI Grok, DeepSeek, Mistral, Cerebras), called straight from the editor: no server of
+  OpenAI, xAI Grok, Mistral, Cerebras), called straight from the editor: no server of
   ours, keys stay on your device (or only for the session). The panel walks you through creating
   free keys that cannot charge you; for paid ones it shows an estimate of each answer's cost.
 - It **prefers your clones**: it reads the names of your filled CLONE slots and uses one in place

@@ -1,6 +1,6 @@
 /**
  * The tone assistant's link to every provider that takes OpenAI-style chat completions with tools
- * (Groq, OpenAI, OpenRouter, xAI, DeepSeek, Mistral, Cerebras), called straight from the editor with
+ * (Groq, OpenAI, OpenRouter, xAI, Mistral, Cerebras), called straight from the editor with
  * the person's own key. One message runs one tool loop; quotas, overloads and refused keys become
  * the router's errors.
  */

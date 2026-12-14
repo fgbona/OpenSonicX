@@ -64,3 +64,20 @@ test('retired models are remembered per provider, once each', () => {
   local.setItem('pm.goneModels', '{oops');
   assert.deepEqual(loadGone('openai'), [], 'unreadable storage counts as none');
 });
+
+test('a stored entry of a removed provider (deepseek) is ignored, the other entries stay', async () => {
+  const { paidById } = await import('../lib/providers.ts');
+  local.setItem(
+    'pocket-master-editor.aiProviders.v1',
+    JSON.stringify([
+      { id: 'deepseek', key: 'sk-old', model: 'deepseek-chat' },
+      { id: 'openai', key: 'sk-keep', model: 'gpt' },
+    ]),
+  );
+  assert.deepEqual(
+    loadPaid((id) => paidById(id) !== undefined).map((e) => e.id),
+    ['openai'],
+  );
+  assert.equal(paidById('deepseek'), undefined);
+  forgetKeys();
+});

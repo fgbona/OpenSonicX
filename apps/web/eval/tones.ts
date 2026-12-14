@@ -6,7 +6,7 @@
  *   OSX_EVAL_PROVIDER=gemini-paid OSX_EVAL_MODEL=gemini-flash-lite-latest OSX_EVAL_KEY=... npm run eval:tones -w apps/web
  *
  * OSX_EVAL_PROVIDER is a paid provider id of lib/providers.ts (gemini-paid, anthropic, openai,
- * openrouter, groq-paid, xai, deepseek, mistral, cerebras). OSX_EVAL_JUDGE=1 adds a 1 to 5 score
+ * openrouter, groq-paid, xai, mistral, cerebras). OSX_EVAL_JUDGE=1 adds a 1 to 5 score
  * from the same model. The key is read from the environment and never written or printed.
  */
 import { mkdir, writeFile } from 'node:fs/promises';

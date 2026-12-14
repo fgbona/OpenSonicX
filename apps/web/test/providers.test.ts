@@ -9,7 +9,7 @@ const { markGone } = await import('../lib/aiKey.ts');
 test('the paid providers are the ones chosen, each with its API and key page', () => {
   assert.deepEqual(
     PAID.map((p) => p.id),
-    ['openrouter', 'anthropic', 'openai', 'gemini-paid', 'groq-paid', 'xai', 'deepseek', 'mistral', 'cerebras'],
+    ['openrouter', 'anthropic', 'openai', 'gemini-paid', 'groq-paid', 'xai', 'mistral', 'cerebras'],
   );
   for (const p of PAID) {
     assert.match(p.api, /^https:\/\/[^/]+\.[a-z]+(\/.*)?$/, p.id);
@@ -22,7 +22,6 @@ test("a key's model list keeps chat models only, and a sensible one is preselect
   const ids = ['text-embedding-3-small', 'gpt-9-mini', 'tts-1', 'gpt-9', 'whisper-1', 'omni-moderation-latest'];
   assert.deepEqual(chatModels(ids), ['gpt-9', 'gpt-9-mini']);
   assert.equal(pickModel(paidById('openai')!, ids), 'gpt-9-mini');
-  assert.equal(pickModel(paidById('deepseek')!, ['deepseek-reasoner', 'deepseek-chat']), 'deepseek-chat');
   assert.equal(pickModel(paidById('mistral')!, ['codestral-latest']), 'codestral-latest', 'the first chat model when no preferred one');
   assert.equal(pickModel(paidById('xai')!, []), null);
   assert.equal(pickModel(paidById('anthropic')!, ['claude-opus-9', 'claude-sonnet-9', 'claude-haiku-9']), 'claude-haiku-9');
@@ -93,7 +92,6 @@ test('modelTier: light first, then best families, everything else standard', () 
     'gpt-5.2',
     'gpt-6',
     'openai/gpt-5.2',
-    'deepseek-reasoner',
   ];
   const standard = [
     'gemini-3.8-flash',
@@ -111,7 +109,6 @@ test('modelTier: light first, then best families, everything else standard', () 
     'grok-4-fast',
     'grok-3-mini',
     'grok-4',
-    'deepseek-chat',
     'mistral-small-latest',
     'mistral-medium-latest',
     'gpt-oss-20b',

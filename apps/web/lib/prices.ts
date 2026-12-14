@@ -1,6 +1,6 @@
 /**
  * What a paid answer cost, estimated: OpenRouter's public model catalog (no key) gives the price
- * per token of nearly every model on the market, OpenAI, Claude, Gemini, Grok, DeepSeek, Mistral
+ * per token of nearly every model on the market, OpenAI, Claude, Gemini, Grok, Mistral
  * and the open ones included. A provider's model id is matched to it ignoring case, punctuation and
  * the vendor prefix. Nothing is guessed: an unknown model has no cost shown.
  */
