@@ -231,3 +231,24 @@ test('ask() falls through on CutOffError and preserves CutOffError unless a part
   assert.equal(partial.partial, true);
   assert.equal(partial.model, 'groq');
 });
+
+test('paid light and standard models get the same full request and reasoning on', async () => {
+  const gem = { body: { status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: 'ok' }] }] } };
+  const fine = () => ({ body: { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'ok' } }] } });
+  const systems: string[] = [];
+  const heads: string[] = [];
+  for (const model of ['gemini-9-flash', 'gemini-9-flash-lite']) {
+    const g = scripted(gem);
+    await converseWith(paidById('gemini-paid')!, model)(opts(g.fetchFn));
+    assert.deepEqual(g.requests[0]!.body.generation_config, { thinking_level: 'medium' }, model);
+    systems.push(String(g.requests[0]!.body.system_instruction));
+    heads.push(JSON.stringify(g.requests[0]!.body.input));
+  }
+  assert.equal(systems[0], systems[1]);
+  assert.equal(heads[0], heads[1]);
+  for (const model of ['gpt-oss-120b', 'gpt-oss-20b']) {
+    const o = scripted(fine());
+    await converseWith(paidById('cerebras')!, model)(opts(o.fetchFn));
+    assert.equal(o.requests[0]!.body.reasoning_effort, 'medium', model);
+  }
+});

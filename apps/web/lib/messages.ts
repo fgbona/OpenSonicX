@@ -308,7 +308,7 @@ export const en = {
   'assistant.freeInfo':
     "Free keys: no cost, but daily limits (Groq about 1,000 requests and 200,000 tokens a day; Gemini Flash 20 requests), so the assistant sends shorter requests to fit them. On Gemini's free plan, Google may use the conversation to improve its products.",
   'assistant.paidInfo':
-    "Paid keys: you pay the provider for what you use (a tone costs from a fraction of a cent to a few cents), with no free-plan limits and stronger models to choose from. The assistant then sends fuller requests (every model's description, more thought about the reference's gear and a fuller explanation), so tones match references better. Set a spending limit at the provider.",
+    "Paid keys: you pay the provider for what you use (a tone costs from a fraction of a cent to a few cents), with no free-plan limits and more models to choose from. The assistant then sends fuller requests (every model's description, more thought about the reference's gear and a fuller explanation). How well a tone matches still depends on the model: light ones (lite, nano, mini) are faster and cheaper but less precise for tones. Set a spending limit at the provider.",
   'assistant.paidTitle': 'Paid providers',
   'assistant.paidHint':
     "With your own paid key: stronger models and none of the free plans' daily limits. A tone costs a fraction of a cent; set a spending limit at the provider. Paid providers answer first, then the free ones.",
@@ -318,6 +318,8 @@ export const en = {
   'assistant.openKeys': 'Create a key at {provider}',
   'assistant.setLimit': 'Set a spending limit at the provider',
   'assistant.model': 'Model',
+  'assistant.modelRecommended': 'recommended',
+  'assistant.modelLight': 'fast, less precise for tones',
   'assistant.noModels': 'This key lists no chat model.',
   'assistant.paidLine': '{model}: paid, no daily limit here',
   'assistant.saveOpened': 'The Save dialog is open for {slot}: the tone is stored only when you confirm there.',
@@ -1154,7 +1156,7 @@ export const pt: Record<MessageKey, string> = {
   'assistant.freeInfo':
     'Chaves gratuitas: sem custo, mas com limites diários (Groq cerca de 1.000 pedidos e 200.000 tokens por dia; Gemini Flash 20 pedidos), por isso o assistente envia pedidos mais curtos para caber neles. No plano gratuito do Gemini, o Google pode usar a conversa para melhorar os produtos dele.',
   'assistant.paidInfo':
-    'Chaves pagas: você paga ao provedor pelo que usar (um timbre custa de uma fração de centavo a alguns centavos), sem os limites dos planos gratuitos e com modelos mais fortes para escolher. O assistente envia pedidos mais completos (descrição de todos os modelos, mais análise do equipamento da referência e explicação mais detalhada), então os timbres ficam mais fiéis. Defina um limite de gasto no provedor.',
+    'Chaves pagas: você paga ao provedor pelo que usar (um timbre custa de uma fração de centavo a alguns centavos), sem os limites dos planos gratuitos e com mais modelos para escolher. O assistente envia pedidos mais completos (descrição de todos os modelos, mais análise do equipamento da referência e explicação mais detalhada). A fidelidade do timbre ainda depende do modelo: os leves (lite, nano, mini) são mais rápidos e baratos, porém menos precisos para timbres. Defina um limite de gasto no provedor.',
   'assistant.paidTitle': 'Provedores pagos',
   'assistant.paidHint':
     'Com a sua chave paga: modelos mais fortes e sem os limites diários dos planos gratuitos. Um timbre custa uma fração de centavo; defina um limite de gasto no provedor. Os pagos respondem primeiro, depois os gratuitos.',
@@ -1164,6 +1166,8 @@ export const pt: Record<MessageKey, string> = {
   'assistant.openKeys': 'Criar uma chave no {provider}',
   'assistant.setLimit': 'Definir limite de gasto no provedor',
   'assistant.model': 'Modelo',
+  'assistant.modelRecommended': 'recomendado',
+  'assistant.modelLight': 'rápido, menos preciso para timbres',
   'assistant.noModels': 'Esta chave não lista nenhum modelo de chat.',
   'assistant.paidLine': '{model}: pago, sem limite diário aqui',
   'assistant.saveOpened': 'A janela Salvar está aberta para o {slot}: o timbre só fica gravado quando você confirmar lá.',

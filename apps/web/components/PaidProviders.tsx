@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { maskKey, type PaidEntry } from '@/lib/aiKey';
-import { chatModels, listProviderModels, PAID, paidById, paidName, pickModel, type PaidProvider } from '@/lib/providers';
+import { chatModels, listProviderModels, modelOptions, PAID, paidById, paidName, pickModel, type PaidProvider } from '@/lib/providers';
 import { InfoTip } from './InfoTip';
 import { useI18n } from './I18n';
 
@@ -84,9 +84,11 @@ function PaidRow({ entry, onModel, onRemove }: { entry: PaidEntry; onModel: (mod
       <label className="field">
         <span>{t('assistant.model')}</span>
         <select value={entry.model} onChange={(e) => onModel(e.target.value)}>
-          {models.map((m) => (
-            <option key={m} value={m}>
-              {m}
+          {modelOptions(provider, models).map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.id}
+              {m.recommended ? ` (${t('assistant.modelRecommended')})` : ''}
+              {m.light ? ` (${t('assistant.modelLight')})` : ''}
             </option>
           ))}
         </select>

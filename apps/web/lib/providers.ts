@@ -146,8 +146,28 @@ export const listProviderModels = (provider: PaidProvider, key: string) =>
   provider.dialect === 'anthropic' ? listClaudeModels(key) : provider.dialect === 'gemini' ? listGeminiModels(key) : listModels(provider.api, key);
 
 /**
- * What every paid provider's request is: thorough, and not lean. Nothing sent is rewritten inside
- * a message, so the provider's prompt cache holds from one request to the next.
+ * Ids of models that are fast and cheap but less reliable at building a tone chain (PLANO D5):
+ * "lite", "nano", an 8B parameter count, and the older-generation "mini" (gpt-4o-mini, gpt-4.1-mini,
+ * o1/o3/o4-mini; gpt-5-mini and later are standard). Conservative on purpose: anything else is standard.
+ */
+const LIGHT_MODEL = /lite|nano|(?:^|[^\d])8b(?![a-z])|(?:^|\/)(?:gpt-[1-4](?:\.\d+)?o?|o[1-4])-mini/i;
+
+export type ModelTier = 'light' | 'standard';
+
+/** How capable a model is for tones, from its id (the provider is part of the signature for ids that need it). */
+export const modelTier = (_providerId: string, modelId: string): ModelTier => (LIGHT_MODEL.test(modelId) ? 'light' : 'standard');
+
+/** The select's options from the ids to show: the provider's recommended model first, then the rest sorted, each marked when light. */
+export function modelOptions(provider: PaidProvider, ids: readonly string[]): { id: string; light: boolean; recommended: boolean }[] {
+  const recommended = pickModel(provider, ids);
+  const rest = [...ids].sort().filter((id) => id !== recommended);
+  return [...(recommended ? [recommended] : []), ...rest].map((id) => ({ id, light: modelTier(provider.id, id) === 'light', recommended: id === recommended }));
+}
+
+/**
+ * What every paid provider's request is, light models included (the curated catalog is small): thorough, and
+ * not lean. Reasoning is on for both tiers in the adapters (Gemini thinking_level medium, gpt-oss
+ * reasoning_effort medium). Nothing sent is rewritten inside a message, so the provider's prompt cache holds.
  */
 const PAID_REQUEST = { thorough: true, lean: false } as const;
 
