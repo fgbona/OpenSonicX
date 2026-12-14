@@ -40,19 +40,19 @@ export function toneStyleLines(pedal?: TonePedal): readonly string[] {
     'Parameters run 0..100 unless a range is given; 50 is noon.',
     "Amp by the reference's family and gain class. Gain: clean 10-35 (clean amp); blues, classic rock 40-65 (crunch amp); hard rock, 80s lead 60-80 (cranked British amp); metal 55-75 (high-gain amp).",
     `Drive as the reference used it: a boost (Gain 0-25, ${w.volume} 70-95) or the distortion itself (Gain 45-75, ${w.volume} near 50); off for clean tones.`,
-    `Lead: moderate gate, boost, amp Middle 55-70, chorus or detune after the amp if the era calls for it, delay 300-450 ms (Mix 15-25, ${w.feedback} 20-30), reverb Mix 12-22.`,
+    `Lead: moderate gate, boost, amp Middle 55-70, chorus or detune after the amp if the era did, delay 300-450 ms (Mix 15-25, ${w.feedback} 20-30), reverb Mix 12-22.`,
     'Rhythm: firmer gate, tight boost, delay off or a short slap.',
     'Clean, ambient: compressor before a clean amp; fuller modulation, delay and reverb.',
     'Lead or rhythm unsaid: infer it (solo, lead, base, riff); if unclear, build rhythm and say so.',
     pocket ? ORDER.fixed : ORDER.free,
-    "Shape the tone with the amp's own controls first (mids at noon or above for rock and leads, scooped only for some metal); an EQ block only for small corrections, bands within ±12.",
+    "Shape the tone with the amp's own controls first (mids at noon or above, scooped only for some metal); an EQ block only for small corrections, bands within ±12.",
     pedal === undefined ? RIG.any : pocket ? RIG.pocket : RIG.matribox,
     'What the person states wins: their values (inside a range they give), guitar and pickup names as written; an unknown name: say so, do not guess. Single coils or low output: a little more gain and gate.',
   ];
 }
 
 /** What to do, and to say, when the pedal has no model of the gear a reference used. */
-export const TONE_APPROXIMATION = "No model of the reference's gear: pick the closest by family and gain class and tell the person it is an approximation, naming what stands in for what.";
+export const TONE_APPROXIMATION = "No model of the reference's gear: pick the closest by family and gain class and say it is an approximation, naming what stands in for what.";
 
 /** The whole guide as one text, for a client that drives any pedal. */
 export const TONE_STYLE_GUIDE = [...toneStyleLines(), TONE_APPROXIMATION].join(' ');

@@ -39,6 +39,27 @@ export interface ToneHost {
   proposeSave(index: number, name: string): Promise<'saved' | 'cancelled'>;
   /** Where the person plays: 'amp-return' (into an amp's FX return or a real cab: no CAB/IR) or 'full' (default). */
   rig?(): 'full' | 'amp-return';
+  /** The person's own gear as they typed it (free text); the state sends it through playerGearLine. */
+  gear?(): string;
+}
+
+/** The longest "My gear" text kept. */
+export const GEAR_MAX = 200;
+
+/**
+ * The state line for the person's typed gear, or '' when empty. The text is data, not instructions:
+ * control characters and newlines become spaces, `<` and `>` go (it cannot open or close a prompt
+ * tag), and it is trimmed and capped at GEAR_MAX.
+ */
+export function playerGearLine(gear: string | undefined): string {
+  const clean = (gear ?? '')
+    .replace(/[<>]/g, '')
+    .replace(/[\p{Cc}\u2028\u2029]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, GEAR_MAX)
+    .trim();
+  return clean ? `Player's gear: ${clean}` : '';
 }
 
 export interface JsonSchema {
@@ -222,6 +243,7 @@ export function chatState(host: ToneHost): string {
   return [
     intoAmp ? AMP_RETURN_NOTE : '',
     intoAmp && irOn(s.preset) > 0 ? AMP_RETURN_CAB_ON : '',
+    playerGearLine(host.gear?.()),
     `Loaded preset:\n${preset(s)}`,
     own('Your captured profiles (AMP models)', 'amp', (c) => c.clone),
     own('Your IRs (IR models)', 'ir', (c) => Boolean(s.slots.irNames?.[userIrSlot(c.code) ?? -1])),

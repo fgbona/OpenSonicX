@@ -5,7 +5,7 @@ import { MB_CATALOG, mbBpmControlChanges } from '@pocket-master/core';
 import { useAiAgent } from '@/lib/aiBridge';
 import { matriboxAgent } from '@/lib/matriboxAgent';
 import { ccChannelOf } from '@/lib/matriboxGlobals';
-import { loadPlayRig, type PlayRig } from '@/lib/playRig';
+import { loadPlayGear, loadPlayRig, type PlayRig } from '@/lib/playRig';
 import type { CloneSource } from '@/lib/cloneSource';
 import type { Matribox } from '@/lib/useMatribox';
 import type { MatriboxHistory } from '@/lib/useMatriboxHistory';
@@ -28,9 +28,10 @@ interface Props {
 export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k }: Props) {
   const { lang } = useI18n();
   const [rig, setRig] = useState<PlayRig>(loadPlayRig);
+  const [gear, setGear] = useState(loadPlayGear);
   // The agent stays the same across renders and reads the editor as it is now.
-  const latest = useRef({ mb, history, proposeSave, proposeClone, t3k, lang, rig });
-  latest.current = { mb, history, proposeSave, proposeClone, t3k, lang, rig };
+  const latest = useRef({ mb, history, proposeSave, proposeClone, t3k, lang, rig, gear });
+  latest.current = { mb, history, proposeSave, proposeClone, t3k, lang, rig, gear };
   const agent = useMemo(
     () =>
       matriboxAgent({
@@ -64,6 +65,7 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
         cloneNames: () => latest.current.mb.unit?.cloneNames ?? [],
         irNames: () => latest.current.mb.unit?.irNames ?? [],
         rig: () => latest.current.rig,
+        gear: () => latest.current.gear,
         proposeClone: ({ slot, name, source }) => latest.current.proposeClone(slot, name, source),
         tone3000: t3k.configured ? { signedIn: () => latest.current.t3k.signedIn, find: (query) => latest.current.t3k.find(query, 'nam') } : undefined,
       }),
@@ -71,6 +73,6 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
   );
   // The desktop app's AI connection drives the same tools while this editor is up.
   useAiAgent('matribox', agent);
-  const options = <RigSelect rig={rig} onChange={setRig} />;
+  const options = <RigSelect rig={rig} onChange={setRig} gear={gear} onGearChange={setGear} />;
   return <AssistantPanel agent={agent} hint="mb.assistantHint" privacy="mb.assistantPrivacy" options={options} />;
 }

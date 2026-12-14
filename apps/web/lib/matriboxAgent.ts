@@ -10,6 +10,7 @@ import {
   AMP_RETURN_REFUSAL,
   TONE_PLAN,
   buildInstructions,
+  playerGearLine,
   checkMbCloneName,
   mbDefaultCloneName,
   isEmptyMbIr,
@@ -77,6 +78,8 @@ export interface MbAgentHost {
   drums(change: MbDrumChange | null): Promise<MbDrumState>;
   /** Where the person plays (none: headphones, PA or interface, which need a cabinet). */
   rig?(): PlayRig;
+  /** The person's own gear as typed (free text). */
+  gear?(): string;
   /** TONE3000 search, when the editor has it set up. */
   tone3000?: { signedIn(): boolean; find(query: string): Promise<TonePage> };
 }
@@ -415,6 +418,7 @@ export function matriboxAgent(host: MbAgentHost): ToneAgent {
       return [
         intoAmp ? AMP_RETURN_NOTE : '',
         intoAmp && cabsOn(catalog, preset.chain) > 0 ? AMP_RETURN_CAB_ON : '',
+        playerGearLine(host.gear?.()),
         `Loaded preset:\n${mbPresetText(preset, catalog, presetExtras(host))}`,
         captures ? `Your captures (CLONE slots):\n${captures}` : '',
         irs ? `Your IRs (IR slots):\n${irs}` : '',
