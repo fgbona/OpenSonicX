@@ -17,7 +17,7 @@ class MemoryStorage {
 const local = new MemoryStorage();
 const session = new MemoryStorage();
 Object.assign(globalThis, { localStorage: local, sessionStorage: session });
-const { forgetKeys, loadKey, loadPaid, loadRemember, saveKey, savePaid, saveRemember } = await import('../lib/aiKey.ts');
+const { forgetKeys, loadGone, markGone, loadKey, loadPaid, loadRemember, saveKey, savePaid, saveRemember } = await import('../lib/aiKey.ts');
 const isPaid = () => true;
 
 test('keys are remembered on this device by default', () => {
@@ -52,4 +52,15 @@ test('forgetting removes every key from both places', () => {
   assert.equal(loadKey('gemini'), null);
   assert.deepEqual(loadPaid(isPaid), []);
   assert.equal([...local.items.keys(), ...session.items.keys()].filter((k) => /Key|Providers/.test(k)).length, 0);
+});
+
+test('retired models are remembered per provider, once each', () => {
+  assert.deepEqual(loadGone('gemini-paid'), []);
+  markGone('gemini-paid', 'gemini-2.5-flash');
+  markGone('gemini-paid', 'gemini-2.5-flash');
+  markGone('openai', 'gpt-4');
+  assert.deepEqual(loadGone('gemini-paid'), ['gemini-2.5-flash']);
+  assert.deepEqual(loadGone('openai'), ['gpt-4']);
+  local.setItem('pm.goneModels', '{oops');
+  assert.deepEqual(loadGone('openai'), [], 'unreadable storage counts as none');
 });

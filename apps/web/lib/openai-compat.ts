@@ -11,6 +11,7 @@ import {
   guardedRunner,
   StepLimitError,
   KeyError,
+  ModelGoneError,
   MAX_REQUESTS,
   post,
   QuotaError,
@@ -153,6 +154,7 @@ export async function converseChat(endpoint: ChatEndpoint, options: ConverseOpti
       messages.push({ role: 'user', content: TOOL_CALL_NOTE });
       continue;
     }
+    if (r.status === 404 && (body.error?.code === 'model_not_found' || /model.*(does not exist|not found)/i.test(body.error?.message ?? ''))) throw new ModelGoneError(endpoint.model);
     if (!r.ok) throw new Error(`${endpoint.name} answered ${r.status}${body.error?.message ? `: ${body.error.message}` : ''}`);
     const message = body.choices?.[0]?.message;
     if (!message) throw new Error(`${endpoint.name} sent no answer this editor understands. Try again in a moment.`);

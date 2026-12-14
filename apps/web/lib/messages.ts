@@ -336,6 +336,8 @@ export const en = {
   'assistant.keys': 'Keys',
   'assistant.backToChat': 'Back to the chat',
   'assistant.new': 'New conversation',
+  'assistant.modelGone': '{old} was retired by the provider; I switched to {new}. Send your message again.',
+  'assistant.modelGoneNone': '{old} was retired by the provider and no other model is available. Pick another under Keys.',
   'assistant.error': 'Something went wrong: {reason}',
   'assistant.cutOff': 'The answer was cut off before it finished, and no other model could take over. Try again, or ask for something smaller.',
   'assistant.stepLimit':
@@ -1194,6 +1196,8 @@ export const pt: Record<MessageKey, string> = {
   'assistant.keys': 'Chaves',
   'assistant.backToChat': 'Voltar ao chat',
   'assistant.new': 'Nova conversa',
+  'assistant.modelGone': 'O modelo {old} foi desativado pelo provedor; troquei para {new}. Envie de novo.',
+  'assistant.modelGoneNone': 'O modelo {old} foi desativado pelo provedor e não há outro disponível. Escolha outro em Chaves.',
   'assistant.error': 'Algo deu errado: {reason}',
   'assistant.cutOff': 'A resposta foi cortada antes de terminar e nenhum outro modelo pôde assumir. Tente de novo ou peça algo menor.',
   'assistant.stepLimit':

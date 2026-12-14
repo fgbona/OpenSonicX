@@ -5,6 +5,7 @@
  * from the key's own model list, so new ones appear without a release; `prefer` picks a sensible
  * default (good with tools, inexpensive), which the person can change.
  */
+import { loadGone } from './aiKey.ts';
 import { converseClaude, listClaudeModels } from './anthropic.ts';
 import { converseGeminiModel, listGeminiModels } from './gemini.ts';
 import type { Converse, PaidId } from './assistant.ts';
@@ -141,12 +142,15 @@ function newerFirst(a: string, b: string): number {
   return y.length - x.length;
 }
 
+/** The ids minus the models this provider has answered are retired (its list still shows them). */
+const live = (provider: PaidProvider, ids: readonly string[]) => ids.filter((id) => !loadGone(provider.id).includes(id));
+
 /**
  * The model preselected for a provider: of the first preferred pattern the key has, the newest version
  * (older ones get retired: Google answers 404 "no longer available to new users"), else the first chat model.
  */
 export function pickModel(provider: PaidProvider, ids: readonly string[]): string | null {
-  const chat = chatModels(ids);
+  const chat = chatModels(live(provider, ids));
   for (const pattern of provider.prefer) {
     const found = chat.filter((id) => pattern.test(id)).sort(newerFirst)[0]; // stable: ties keep sorted order
     if (found) return found;
@@ -179,7 +183,9 @@ export const modelTier = (_providerId: string, modelId: string): ModelTier => (L
 /** The select's options from the ids to show: the provider's recommended model first, then the rest sorted, each with its tier. */
 export function modelOptions(provider: PaidProvider, ids: readonly string[]): { id: string; tier: ModelTier; recommended: boolean }[] {
   const recommended = pickModel(provider, ids);
-  const rest = [...ids].sort().filter((id) => id !== recommended);
+  const rest = live(provider, ids)
+    .sort()
+    .filter((id) => id !== recommended);
   return [...(recommended ? [recommended] : []), ...rest].map((id) => ({ id, tier: modelTier(provider.id, id), recommended: id === recommended }));
 }
 

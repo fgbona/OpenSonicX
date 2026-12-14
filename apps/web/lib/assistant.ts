@@ -190,6 +190,15 @@ export class KeyError extends Error {
   }
 }
 
+/** The provider answered that the model is retired or unknown: the person's choice must change. */
+export class ModelGoneError extends Error {
+  readonly modelId: string;
+  constructor(modelId: string) {
+    super(`The model ${modelId} is no longer available.`);
+    this.modelId = modelId;
+  }
+}
+
 /** Google does not offer the Gemini API (or its free tier) where the person is. */
 export class RegionError extends Error {}
 

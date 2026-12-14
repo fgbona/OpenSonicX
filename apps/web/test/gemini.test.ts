@@ -5,7 +5,7 @@ import { pocketMasterAgent } from '../lib/pocketAgent.ts';
 import { realP08 } from '../../../packages/core/test/fake-pedal.ts';
 import { converseGemini as converse, GEMINI_MODELS, listGeminiModels, testGeminiKey as testKey } from '../lib/gemini.ts';
 import { converseWith, paidById } from '../lib/providers.ts';
-import { BusyError, KeyError, QuotaError, RegionError, toToolSchema as toGeminiSchema } from '../lib/assistant.ts';
+import { BusyError, KeyError, ModelGoneError, QuotaError, RegionError, toToolSchema as toGeminiSchema } from '../lib/assistant.ts';
 
 const KEY = 'fake-gemini-key-unit-0000';
 const SLOTS = { irNames: [null, null, null, null, null], profileNames: [null, null, null, null, null] };
@@ -328,4 +328,26 @@ test('a 400 about anything else fails at once, and the reasoning field stays for
   const quota = scripted({ status: 429, body: { error: { message: 'thinking_level quota' } } }, say('never reached'));
   assert.ok((await paid('gemini-9-other-400')(ask(quota.fetchFn)).catch((x) => x)) instanceof QuotaError);
   assert.equal(quota.requests.length, 1);
+});
+
+test('a model Google retired (404 "no longer available to new users") is a ModelGoneError naming the model, not a raw error', async () => {
+  const { h } = host();
+  const gone = {
+    status: 404,
+    body: {
+      error: { code: 404, status: 'NOT_FOUND', message: 'This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite.' },
+    },
+  };
+  const e = await converseWith(
+    paidById('gemini-paid')!,
+    'gemini-2.5-flash',
+  )({ key: KEY, model: 'gemini-paid', turns: [], message: 'x', agent: pocketMasterAgent(h), fetchFn: scripted(gone).fetchFn, onRequest: () => {} }).catch((x) => x);
+  assert.ok(e instanceof ModelGoneError);
+  assert.equal(e.modelId, 'gemini-2.5-flash');
+  const other = { status: 404, body: { error: { code: 404, status: 'NOT_FOUND', message: 'Requested entity was not found.' } } };
+  const e2 = await converseWith(
+    paidById('gemini-paid')!,
+    'gemini-2.5-flash',
+  )({ key: KEY, model: 'gemini-paid', turns: [], message: 'x', agent: pocketMasterAgent(h), fetchFn: scripted(other).fetchFn, onRequest: () => {} }).catch((x) => x);
+  assert.ok(e2 instanceof ModelGoneError, 'NOT_FOUND on a generate call means the model');
 });

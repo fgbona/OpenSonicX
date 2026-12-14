@@ -10,6 +10,7 @@ import {
   guardedRunner,
   StepLimitError,
   KeyError,
+  ModelGoneError,
   MAX_REQUESTS,
   post,
   QuotaError,
@@ -100,6 +101,7 @@ export async function converseClaude(model: string, options: ConverseOptions): P
     }
     if (r.status === 529 || r.status === 500 || r.status === 502 || r.status === 503 || r.status === 504) throw new BusyError(new Date(now().getTime() + BUSY_WAIT_MS));
     if (r.status === 401) throw new KeyError('anthropic', body.error?.message ?? 'Claude did not accept this key.');
+    if (r.status === 404 && body.error?.type === 'not_found_error') throw new ModelGoneError(model);
     if (!r.ok) throw new Error(`Claude answered ${r.status}${body.error?.message ? `: ${body.error.message}` : ''}`);
     const content = body.content;
     if (!Array.isArray(content)) throw new Error('Claude sent no answer this editor understands. Try again in a moment.');

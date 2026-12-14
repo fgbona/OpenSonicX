@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Difference } from '@pocket-master/core';
-import { forgetKeys, loadKey, loadOrder, loadPaid, loadRemember, loadRotate, maskKey, removeKey, saveKey, saveOrder, savePaid, saveRemember, saveRotate, type PaidEntry } from '@/lib/aiKey';
+import { forgetKeys, loadKey, markGone, loadOrder, loadPaid, loadRemember, loadRotate, maskKey, removeKey, saveKey, saveOrder, savePaid, saveRemember, saveRotate, type PaidEntry } from '@/lib/aiKey';
 import { nextReset, recordRequest, usedToday, useAiUsage } from '@/lib/aiUsage';
 import {
   ask,
@@ -10,6 +10,7 @@ import {
   CutOffError,
   errorClass,
   KeyError,
+  ModelGoneError,
   providerOf,
   QuotaError,
   RegionError,
@@ -25,7 +26,7 @@ import {
 } from '@/lib/assistant';
 import { converseGemini, GEMINI_MODELS, testGeminiKey } from '@/lib/gemini';
 import { converseGroq, GROQ_MODEL, testGroqKey } from '@/lib/groq';
-import { converseWith, PAID, paidById, paidName } from '@/lib/providers';
+import { converseWith, listProviderModels, PAID, paidById, paidName, pickModel } from '@/lib/providers';
 import { moveInOrder, orderRoute, rotated } from '@/lib/route-order';
 import { answerCost, formatCost, loadPrices, priceOf, type Usage } from '@/lib/prices';
 import { recordSpend, spentToday } from '@/lib/spend';
@@ -264,6 +265,21 @@ export function AssistantPanel({ agent, hint = 'assistant.hint', privacy = 'assi
   const providers = (withKey.length > 0 ? withKey : [...Object.values(FREE_NAME), ...PAID.map((p) => p.name)]).join(', ');
   // Google's free-plan training note only applies when a Gemini key is in play (or none is set up yet).
   const googleNote = withKey.length === 0 || 'gemini' in allKeys ? ` ${t('assistant.privacyGemini')}` : '';
+  /** A provider retired a model: remember it, switch that provider to its recommended model, and say so (null when no paid entry used it). */
+  const retireModel = async (modelId: string): Promise<string | null> => {
+    const entry = paid.find((e) => e.model === modelId);
+    if (!entry) return null;
+    markGone(entry.id, modelId);
+    const provider = paidById(entry.id)!;
+    const ids = await listProviderModels(provider, entry.key);
+    const next = typeof ids === 'string' ? null : pickModel(provider, ids);
+    if (!next) return t('assistant.modelGoneNone', { old: modelId });
+    const list = paid.map((e) => (e.id === entry.id ? { ...e, model: next } : e));
+    setPaid(list);
+    savePaid(list);
+    return t('assistant.modelGone', { old: modelId, new: next });
+  };
+
   /** Each provider's own usage page: the free ones', then the paid ones' (spend and limits). */
   const usageLinks = [
     ...SETUP.filter((s) => keys[s.provider]).map((s) => ({ provider: s.provider as Provider, href: s.usage })),
@@ -340,8 +356,10 @@ export function AssistantPanel({ agent, hint = 'assistant.hint', privacy = 'assi
       ]);
       if (!proposed) offerSave(message);
     } catch (error) {
-      const text =
-        error instanceof BusyError && error.partial && error.model
+      const gone = error instanceof ModelGoneError ? await retireModel(error.modelId) : null;
+      const text = gone
+        ? gone
+        : error instanceof BusyError && error.partial && error.model
           ? t('assistant.busyPartial', { model: modelName(error.model) })
           : error instanceof QuotaError && error.partial && error.model
             ? t('assistant.quotaPartial', { model: modelName(error.model), time: time(error.retryAt) })

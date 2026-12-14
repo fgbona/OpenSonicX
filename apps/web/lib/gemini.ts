@@ -10,6 +10,7 @@ import {
   guardedRunner,
   StepLimitError,
   KeyError,
+  ModelGoneError,
   MAX_REQUESTS,
   post,
   RegionError,
@@ -55,7 +56,7 @@ const tools = (agent: ToneAgent) => agent.tools.map((t) => ({ type: 'function', 
 type ApiError = { error?: { status?: string; message?: string; details?: { '@type'?: string; reason?: string; retryDelay?: string; violations?: { quotaId?: string }[] }[] } };
 
 /** The error Google answered with, as one of ours. The key is never part of the message. */
-function failure(status: number, body: ApiError, now: Date): Error {
+function failure(status: number, body: ApiError, now: Date, modelId?: string): Error {
   const details = body.error?.details ?? [];
   if (status === 429) {
     const delay = details.find((d) => d['@type']?.endsWith('RetryInfo'))?.retryDelay;
@@ -69,6 +70,8 @@ function failure(status: number, body: ApiError, now: Date): Error {
   if (status === 401 || status === 403 || details.some((d) => d.reason === 'API_KEY_INVALID')) {
     return new KeyError('gemini', body.error?.message ?? 'Google did not accept this key.');
   }
+  // A retired model ("no longer available to new users") still shows in the model list; the 404 names it.
+  if (modelId && (status === 404 || body.error?.status === 'NOT_FOUND')) return new ModelGoneError(modelId);
   if (body.error?.status === 'FAILED_PRECONDITION' && /location is not supported/i.test(body.error.message ?? '')) {
     return new RegionError(body.error.message);
   }
@@ -142,7 +145,7 @@ export async function converseGeminiModel(modelId: string, options: ConverseOpti
       refusedThinking.add(model.id);
       continue;
     }
-    if (!r.ok) throw failure(r.status, body, now());
+    if (!r.ok) throw failure(r.status, body, now(), model.id);
     const steps = body.steps;
     if (!Array.isArray(steps) || steps.length === 0) throw new Error('Gemini sent no answer this editor understands. Try again in a moment.');
     if (text.later !== null) input[asked] = { type: 'user_input', content: text.later }; // a lean plan, answered once: the model list is not sent again

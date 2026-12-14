@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chatModels, modelOptions, modelTier, pickModel, PAID, paidById } from '../lib/providers.ts';
 
+const store = new Map<string, string>();
+Object.assign(globalThis, { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } });
+const { markGone } = await import('../lib/aiKey.ts');
+
 test('the paid providers are the ones chosen, each with its API and key page', () => {
   assert.deepEqual(
     PAID.map((p) => p.id),
@@ -127,4 +131,18 @@ test('the model select lists the recommended model first, then the rest sorted, 
     { id: 'gemini-9-pro', tier: 'best', recommended: false },
   ]);
   assert.deepEqual(modelOptions(paidById('xai')!, []), []);
+});
+
+test('a retired model is not picked and not offered', () => {
+  const gemini = paidById('gemini-paid')!;
+  const ids = ['gemini-2.5-flash', 'gemini-3.8-flash'];
+  assert.equal(pickModel(gemini, ids), 'gemini-3.8-flash');
+  markGone('gemini-paid', 'gemini-3.8-flash');
+  assert.equal(pickModel(gemini, ids), 'gemini-2.5-flash');
+  assert.deepEqual(
+    modelOptions(gemini, ids).map((m) => m.id),
+    ['gemini-2.5-flash'],
+  );
+  assert.equal(pickModel(paidById('openai')!, ['gpt-9']), 'gpt-9', 'other providers are not affected');
+  store.clear();
 });

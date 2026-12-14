@@ -21,6 +21,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Paid providers: the recommended model is now the newest version of the preferred family, not the oldest. With a Gemini key listing `gemini-2.5-flash` to `gemini-3.8-flash` it picked `gemini-2.5-flash`, which Google answers with 404 "no longer available to new users"; the same held for OpenAI (`gpt-5.2-mini` over `gpt-4.1-mini`), OpenRouter and xAI. Ids are compared by their version numbers (dates such as `20241022` are ignored), the order of the preferred patterns is unchanged and ties keep the sorted order.
+- Paid providers: a model the provider has retired (Google still lists `gemini-2.5-flash` but answers 404 "no longer available to new users"; also OpenAI-style `model_not_found` and Claude `not_found_error`) is remembered per provider in this browser, left out of the model select and of the recommendation, and the assistant switches that provider to its recommended model and says so ("Send your message again") instead of showing the raw error.
 
 ### Changed
 

@@ -116,6 +116,32 @@ export function savePaid(list: readonly PaidEntry[]): boolean {
   }
 }
 
+const GONE_KEY = 'pm.goneModels';
+
+/** The models a provider answered are retired (they still show in its model list), by provider id. */
+function readGone(): Record<string, string[]> {
+  try {
+    const all: unknown = JSON.parse(localStorage.getItem(GONE_KEY) ?? '{}');
+    return all && typeof all === 'object' && !Array.isArray(all) ? (all as Record<string, string[]>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function loadGone(provider: string): string[] {
+  const ids = readGone()[provider];
+  return Array.isArray(ids) ? ids.filter((m): m is string => typeof m === 'string') : [];
+}
+
+export function markGone(provider: string, model: string): void {
+  if (loadGone(provider).includes(model)) return;
+  try {
+    localStorage.setItem(GONE_KEY, JSON.stringify({ ...readGone(), [provider]: [...loadGone(provider), model] }));
+  } catch {
+    // it is then learned again from the next 404
+  }
+}
+
 const ORDER_KEY = 'pocket-master-editor.aiOrder.v1';
 const ROTATE_KEY = 'pocket-master-editor.aiRotate.v1';
 
