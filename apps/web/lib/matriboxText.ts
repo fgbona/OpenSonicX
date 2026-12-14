@@ -300,11 +300,14 @@ export function mbGlobalEqText({ eq, eqOn }: Pick<MbGlobalState, 'eq' | 'eqOn'>)
   return `Global EQ: on (${parts.join(', ')})`;
 }
 
+/** Global Tempo is known to be off: the unit ignores the editor's BPM Control Changes then. */
+export const tempoOff = (g: MbPresetTextExtras['globalEq']): boolean => g?.general !== undefined && g.general.tempoOn !== 1;
+
 export interface MbPresetTextExtras {
   /** The filled CLONE and IR slots, to name them on their block lines. */
   readonly slots?: readonly MbFilledSlot[];
   /** The host's Global EQ; none: no line. */
-  readonly globalEq?: Pick<MbGlobalState, 'eq' | 'eqOn'> | null;
+  readonly globalEq?: (Pick<MbGlobalState, 'eq' | 'eqOn'> & { readonly general?: Pick<MbGlobalState['general'], 'tempoOn'> }) | null;
 }
 
 /** The loaded preset: name, patch volume, BPM, chain in signal order, each block with its model, gear, on/off and values; the Global EQ when the host has it. */
@@ -313,7 +316,7 @@ export function mbPresetText(preset: Pick<MbPreset, 'name' | 'chain'> & Partial<
   const levels = mbVolumeTempo({ sections: preset.sections ?? [] });
   return [
     `Name: ${preset.name}`,
-    ...(levels ? [`Patch Volume: ${levels.volume}`, `BPM: ${levels.tempo}`] : []),
+    ...(levels ? [`Patch Volume: ${levels.volume}`, `BPM: ${levels.tempo}${tempoOff(extras.globalEq) ? ' (Global Tempo off: BPM changes are not possible)' : ''}`] : []),
     `Chain: ${chain}`,
     ...preset.chain.map((b, i) => blockLine(catalog, b, i, extras.slots ?? [])),
     ...(extras.globalEq ? [mbGlobalEqText(extras.globalEq)] : []),

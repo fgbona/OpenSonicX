@@ -618,6 +618,23 @@ test('the state carries the patch volume, the BPM and the Global EQ the host has
   assert.match(withEq, /^Global EQ: on \(level 50, Low Cut 80 Hz\)$/m);
 });
 
+const tempoGlobals = (tempoOn: number) => ({ eq: {} as never, eqOn: false, general: { tempoOn } as never });
+
+test('with Global Tempo off on the unit, a BPM change is refused up front and nothing is sent', async () => {
+  const s = host();
+  const off = matriboxAgent({ ...s.h, snapshot: () => ({ ...s.h.snapshot(), globals: tempoGlobals(0) }) });
+  const before = s.preset();
+  const r = await off.runner()('edit_preset', { changes: [{ kind: 'volume', value: 61 }, { kind: 'bpm', value: 96 }] });
+  assert.equal(r.ok, false);
+  assert.match(r.text, /Global Tempo is off/);
+  assert.equal(s.preset(), before, 'the volume in the same call was not sent either');
+  assert.deepEqual(s.fake.controls, []);
+  assert.match(off.state(), /^BPM: \d+ \(Global Tempo off: BPM changes are not possible\)$/m);
+  const on = matriboxAgent({ ...s.h, snapshot: () => ({ ...s.h.snapshot(), globals: tempoGlobals(1) }) });
+  assert.equal((await on.runner()('edit_preset', { changes: [{ kind: 'bpm', value: 96 }] })).ok, true);
+  assert.match(on.state(), /^BPM: 96$/m);
+});
+
 test('edit_preset sets the patch volume and the BPM, next to chain changes', async () => {
   const s = host();
   const run = matriboxAgent(s.h).runner();

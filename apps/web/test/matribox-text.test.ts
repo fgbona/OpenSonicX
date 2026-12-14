@@ -182,6 +182,14 @@ test('the loaded preset also says its patch volume and BPM, the names of its CLO
   assert.match(mbPresetText(p, catalog, { globalEq: { eq, eqOn: false } }), /^Global EQ: off$/m);
 });
 
+test('the BPM line says when Global Tempo is off on the unit', () => {
+  const p = withMbTempo(preset(), 100);
+  const g = (tempoOn: number) => ({ globalEq: { eq: {} as never, eqOn: false, general: { tempoOn } as never } });
+  assert.match(mbPresetText(p, catalog, g(0)), /^BPM: 100 \(Global Tempo off: BPM changes are not possible\)$/m);
+  assert.match(mbPresetText(p, catalog, g(1)), /^BPM: 100$/m);
+  assert.match(mbPresetText(p, catalog), /^BPM: 100$/m, 'globals unknown: no note');
+});
+
 test('what changed: order, models with their new values, switches and values, by block', () => {
   const before = preset();
   const after = {
