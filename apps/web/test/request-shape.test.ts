@@ -5,6 +5,7 @@ import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { pocketMasterAgent } from '../lib/pocketAgent.ts';
 import { MB_CHAT_TOOLS, matriboxAgent, type MbAgentHost } from '../lib/matriboxAgent.ts';
+import { converseGemini } from '../lib/gemini.ts';
 import { converseGroq } from '../lib/groq.ts';
 import { converseWith, paidById } from '../lib/providers.ts';
 import type { Converse, ToneAgent, Turn } from '../lib/assistant.ts';
@@ -23,7 +24,7 @@ type Dialect = 'openai' | 'anthropic' | 'gemini';
 interface Provider {
   readonly name: string;
   readonly dialect: Dialect;
-  /** Paid providers keep the conversation as is: the request prefix must not change inside a message. */
+  /** Paid providers keep the conversation as is: the request prefix must not change inside a message. The free ones are lean: the catalog goes once. */
   readonly paid: boolean;
   readonly converse: Converse;
 }
@@ -33,6 +34,7 @@ const PROVIDERS: readonly Provider[] = [
   { name: 'groq-paid', dialect: 'openai', paid: true, converse: converseWith(paidById('groq-paid')!, 'openai/gpt-oss-120b') },
   { name: 'anthropic', dialect: 'anthropic', paid: true, converse: converseWith(paidById('anthropic')!, 'claude-test-haiku') },
   { name: 'groq-free', dialect: 'openai', paid: false, converse: converseGroq },
+  { name: 'gemini-free', dialect: 'gemini', paid: false, converse: converseGemini },
 ];
 
 // Names the person gave their own captures and IRs: they must reach the model on every request.
@@ -174,7 +176,15 @@ const TURNS: Turn[] = [
 ];
 
 async function flow(pedal: Pedal, rig: Rig, provider: Provider): Promise<Scenario> {
-  const agent: ToneAgent = pedal === 'matribox' ? matriboxAgent({ ...matriboxHost(rig) }) : pocketMasterAgent(pocketHost(pedal === 'smart-box', rig));
+  const pedalAgent: ToneAgent = pedal === 'matribox' ? matriboxAgent({ ...matriboxHost(rig) }) : pocketMasterAgent(pocketHost(pedal === 'smart-box', rig));
+  let stateReads = 0;
+  const agent: ToneAgent = {
+    ...pedalAgent,
+    state: () => {
+      stateReads += 1;
+      return pedalAgent.state();
+    },
+  };
   const requests: Captured[] = [];
   for (const [message, turns] of [
     [0, []],
@@ -200,6 +210,7 @@ async function flow(pedal: Pedal, rig: Rig, provider: Provider): Promise<Scenari
     });
     assert.equal(reply, 'Done.');
     assert.equal(n, 3, 'a lookup, a change and the answer');
+    assert.equal(stateReads, message + 1, 'the state is read once a message: its three requests say the same');
   }
   return { pedal, rig, provider, name: `${pedal} / ${rig} / ${provider.name}`, requests };
 }
@@ -223,10 +234,9 @@ function todo(a: Assertion, s: Scenario): string | false {
   switch (a) {
     case 'A1': // the state block is in every request (PLANO 1.2)
     case 'A2':
+    case 'A3': // paid providers never rewrite what they sent (PLANO 1.4)
     case 'A4': // each pedal has its own follow-up hint (PLANO 1.3)
       return false;
-    case 'A3':
-      return 'PLANO 1.4';
     case 'A5':
       return s.pedal === 'matribox' ? 'PLANO 2.3' : false;
     case 'A6':
@@ -309,24 +319,44 @@ test('A4: the Matribox follow-up text does not tell the model to look up "AMP, D
     (s) => {
       const follow = s.requests.filter((r) => r.message === 1);
       assert.ok(follow.every((r) => !r.body.includes('AMP, DRV')));
+      // The hint goes to lean providers only: the paid ones have the catalog in the follow-up.
       assert.ok(
-        follow.every((r) => r.body.includes('e.g. {\\"models\\": [\\"BRIT-LD\\", \\"SKR2\\"]}')),
+        follow.every((r) => s.provider.paid || r.body.includes('e.g. {\\"models\\": [\\"BRIT-LD\\", \\"SKR2\\"]}')),
         'the hint shows the list_models arguments the Matribox takes',
       );
     },
   );
 });
 
-test('free Groq: after the first request of a message the catalog is gone, the state stays, and the request is smaller', async (t) => {
-  for (const s of (await scenarios).filter((x) => x.provider.name === 'groq-free')) {
+/** A heading only the catalog has (not the block the fake model looks up, which comes back in a tool result). */
+const catalogMark = (s: Scenario) => (s.pedal === 'matribox' ? 'Models by module' : 'RVB models:');
+const HINT = 'Model names are not repeated after the first message';
+
+test('lean (free) providers: after the first request of a message the catalog is gone, the state stays, and the request is smaller', async (t) => {
+  for (const s of (await scenarios).filter((x) => !x.provider.paid)) {
     await t.test(s.name, () => {
-      const catalog = s.pedal === 'matribox' ? 'Models by module' : 'RVB models:'; // not the block the fake model looks up
       const [first, ...later] = s.requests.filter((r) => r.message === 0);
-      assert.ok(first!.body.includes(catalog));
+      assert.ok(first!.body.includes(catalogMark(s)));
+      assert.equal(later.length, 2);
       for (const r of later) {
-        assert.ok(!r.body.includes(catalog), 'the catalog goes once');
+        assert.ok(!r.body.includes(catalogMark(s)), 'the catalog goes once');
         assert.ok(r.body.includes('Loaded preset:'), 'the state is still there');
         assert.ok(r.bytes < first!.bytes, `${r.bytes} bytes, the first was ${first!.bytes}`);
+      }
+    });
+  }
+});
+
+test("follow-up messages: lean providers send the pedal's hint and no catalog; paid ones send the catalog and no hint; the state in both", async (t) => {
+  for (const s of await scenarios) {
+    await t.test(s.name, () => {
+      const follow = s.requests.filter((r) => r.message === 1);
+      assert.equal(follow.length, 3);
+      for (const r of follow) {
+        assert.equal(r.body.includes(catalogMark(s)), s.provider.paid, 'the catalog');
+        assert.equal(r.body.includes(HINT), !s.provider.paid, 'the hint');
+        assert.ok(r.body.includes('Loaded preset:'), 'the state');
+        assert.ok(r.body.includes('Request: mais gain'), 'the request');
       }
     });
   }

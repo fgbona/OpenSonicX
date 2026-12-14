@@ -101,7 +101,7 @@ export interface ChatEndpoint {
 export async function converseChat(endpoint: ChatEndpoint, options: ConverseOptions): Promise<string> {
   const { key, agent, onRequest, onStep, onLimits, onUsage, fetchFn = fetch, now = () => new Date(), wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) } = options;
   const messages: Message[] = [{ role: 'system', content: agent.instructions(options.thorough ?? false) }, ...options.turns.map((t): Message => ({ role: t.role, content: t.text }))];
-  const text = requestTexts(agent, options.turns, options.message, options.language, options.thorough);
+  const text = requestTexts(options);
   const asked = messages.push({ role: 'user', content: text.first }) - 1;
   const run = guardedRunner(agent, !options.thorough);
   let toolCallRetries = 0;
@@ -157,7 +157,7 @@ export async function converseChat(endpoint: ChatEndpoint, options: ConverseOpti
     const message = body.choices?.[0]?.message;
     if (!message) throw new Error(`${endpoint.name} sent no answer this editor understands. Try again in a moment.`);
     toolCallRetries = 0;
-    messages[asked] = { role: 'user', content: text.later }; // answered once: the model list is not sent again
+    if (text.later !== null) messages[asked] = { role: 'user', content: text.later }; // a lean plan, answered once: the model list is not sent again
     const calls = message.tool_calls ?? [];
     if (calls.length === 0) {
       // Cut at the length cap (reasoning can eat it all): never hand on half an answer or "…".

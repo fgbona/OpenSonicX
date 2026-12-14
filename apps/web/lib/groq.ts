@@ -33,5 +33,5 @@ export async function testGroqKey(key: string, fetchFn: typeof fetch = fetch): P
   return typeof models === 'string' ? models : 'ok';
 }
 
-/** Sends one message to Groq, runs the tools it asks for, and returns its answer. */
-export const converseGroq = (options: ConverseOptions): Promise<string> => converseChat(ENDPOINT, options);
+/** Sends one message to Groq, runs the tools it asks for, and returns its answer. The free plan is lean: 8,000 tokens a minute. */
+export const converseGroq = (options: ConverseOptions): Promise<string> => converseChat(ENDPOINT, { ...options, lean: true });

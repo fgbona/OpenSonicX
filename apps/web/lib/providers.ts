@@ -145,15 +145,21 @@ export function pickModel(provider: PaidProvider, ids: readonly string[]): strin
 export const listProviderModels = (provider: PaidProvider, key: string) =>
   provider.dialect === 'anthropic' ? listClaudeModels(key) : provider.dialect === 'gemini' ? listGeminiModels(key) : listModels(provider.api, key);
 
-/** How a message reaches a paid provider with the model the person picked: always the thorough request. */
+/**
+ * What every paid provider's request is: thorough, and not lean. Nothing sent is rewritten inside
+ * a message, so the provider's prompt cache holds from one request to the next.
+ */
+const PAID_REQUEST = { thorough: true, lean: false } as const;
+
+/** How a message reaches a paid provider with the model the person picked. */
 export function converseWith(provider: PaidProvider, model: string): Converse {
-  if (provider.dialect === 'anthropic') return (options) => converseClaude(model, { ...options, thorough: true });
-  if (provider.dialect === 'gemini') return (options) => converseGeminiModel(model, { ...options, thorough: true });
+  if (provider.dialect === 'anthropic') return (options) => converseClaude(model, { ...options, ...PAID_REQUEST });
+  if (provider.dialect === 'gemini') return (options) => converseGeminiModel(model, { ...options, ...PAID_REQUEST });
   // OpenRouter adds the answer's cost to its usage when asked.
   const extra = provider.id === 'openrouter' ? { usage: { include: true } } : undefined;
   // Groq's gpt-oss takes reasoning_effort; the others reject it.
   const oss = provider.id === 'groq-paid' && /gpt-oss/.test(model) ? { reasoning_effort: 'medium' } : undefined;
-  return (options) => converseChat({ provider: provider.id, name: provider.name, api: provider.api, model, extra: extra ?? oss }, { ...options, thorough: true });
+  return (options) => converseChat({ provider: provider.id, name: provider.name, api: provider.api, model, extra: extra ?? oss }, { ...options, ...PAID_REQUEST });
 }
 
 /** The provider's name as shown, with the "(paid)" tag for one that also has the free setup. */

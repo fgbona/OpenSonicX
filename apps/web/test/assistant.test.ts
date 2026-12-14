@@ -233,16 +233,26 @@ test('the guard lets a model fix one error and trip on another, and stops a rese
   assert.deepEqual(seen, [true, false], 'free plans get the brief tool texts');
 });
 
-test('the first message carries catalog, state and request; the later requests of it drop only the catalog', () => {
-  const texts = requestTexts(scriptedAgent([]), [], 'hi', 'English');
-  assert.equal(texts.first, 'CATALOG\n\nSTATE\n\nRequest: hi\n\nAnswer in English.');
-  assert.equal(texts.later, 'STATE\n\nRequest: hi\n\nAnswer in English.');
+test('the first message carries catalog, state and request; on a lean provider the later requests of it drop only the catalog', () => {
+  const agent = scriptedAgent([]);
+  const lean = requestTexts({ agent, turns: [], message: 'hi', language: 'English', lean: true });
+  assert.equal(lean.first, 'CATALOG\n\nSTATE\n\nRequest: hi\n\nAnswer in English.');
+  assert.equal(lean.later, 'STATE\n\nRequest: hi\n\nAnswer in English.');
+  const paid = requestTexts({ agent, turns: [], message: 'hi', language: 'English' });
+  assert.equal(paid.first, lean.first);
+  assert.equal(paid.later, null, 'nothing leaves: the request prefix stays as sent');
+  assert.deepEqual([paid.head, paid.asked], ['CATALOG', 'STATE\n\nRequest: hi\n\nAnswer in English.'], 'the stable part and the changing one, for a provider that caches by block');
 });
 
-test("follow-up messages carry the pedal's own hint to look models up, then the state, on every request", () => {
-  const texts = requestTexts(scriptedAgent([]), [{ role: 'user', text: 'hi' }], 'more gain');
-  assert.equal(texts.first, 'HINT.\n\nSTATE\n\nRequest: more gain');
-  assert.equal(texts.later, texts.first);
+test("follow-up messages: a lean provider gets the pedal's own hint to look models up, the others the catalog again; then the state", () => {
+  const agent = scriptedAgent([]);
+  const turns = [{ role: 'user' as const, text: 'hi' }];
+  const lean = requestTexts({ agent, turns, message: 'more gain', lean: true });
+  assert.equal(lean.first, 'HINT.\n\nSTATE\n\nRequest: more gain');
+  assert.equal(lean.later, null, 'the hint stays on every request');
+  const paid = requestTexts({ agent, turns, message: 'more gain' });
+  assert.equal(paid.first, 'CATALOG\n\nSTATE\n\nRequest: more gain');
+  assert.equal(paid.later, null);
 });
 
 test('the Pocket Master and Smart Box hint keeps their list_models syntax', () => {
@@ -257,18 +267,23 @@ test('the state is read when the request is built: a rig changed mid-chat reache
     rig: () => rig,
   } as unknown as ToneHost;
   const pedal = pocketMasterAgent(host);
-  const first = requestTexts(pedal, [], 'a tone');
+  const first = requestTexts({ agent: pedal, turns: [], message: 'a tone', lean: true });
   assert.doesNotMatch(first.first, /How the person plays/);
   assert.match(first.first, /AMP models:\n[\s\S]*\n\nLoaded preset:\nP09 "TEST"[\s\S]*\n\nRequest: a tone$/, 'catalog, then state, then the request');
-  for (const text of [first.first, first.later]) {
+  for (const text of [first.first, first.later!]) {
     assert.match(text, /Your captured profiles \(AMP models\):\n- My Amp \(profile 1\)/);
     assert.match(text, /Your IRs \(IR models\):\n- My IR \(User IR 1\)/);
   }
-  assert.doesNotMatch(first.later, /AMP models:\n/, 'the catalog goes once');
+  assert.doesNotMatch(first.later!, /AMP models:\n/, 'the catalog goes once');
 
   rig = 'amp-return';
-  const next = requestTexts(pedal, [{ role: 'user', text: 'a tone' }], 'more gain');
-  for (const text of [next.first, next.later]) assert.match(text, /^Model names are not repeated[^\n]*\n\nHow the person plays: into a real amp's FX return/);
+  const turns = [{ role: 'user' as const, text: 'a tone' }];
+  assert.match(requestTexts({ agent: pedal, turns, message: 'more gain', lean: true }).first, /^Model names are not repeated[^\n]*\n\nHow the person plays: into a real amp's FX return/);
+  assert.match(
+    requestTexts({ agent: pedal, turns, message: 'more gain' }).first,
+    /\nAMP models:\n[\s\S]*\n\nHow the person plays: into a real amp's FX return[\s\S]*\n\nRequest: more gain$/,
+    'a paid follow-up: the catalog, then the state',
+  );
   rig = 'full';
   assert.doesNotMatch(pedal.state(), /How the person plays/);
 });

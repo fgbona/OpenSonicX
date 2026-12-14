@@ -64,10 +64,19 @@ export async function listClaudeModels(key: string, fetchFn: typeof fetch = fetc
 export async function converseClaude(model: string, options: ConverseOptions): Promise<string> {
   const { key, agent, onRequest, onStep, onUsage, fetchFn = fetch, now = () => new Date() } = options;
   const messages: Message[] = options.turns.map((t) => ({ role: t.role, content: t.text }));
-  const text = requestTexts(agent, options.turns, options.message, options.language, options.thorough);
-  // The first prompt carries the model list, the bulk of every request: cached with the system
-  // prompt and tools before it, so each tool round trip reads it instead of paying it again.
-  const asked = messages.push({ role: 'user', content: [{ type: 'text', text: text.first, cache_control: CACHE }] }) - 1;
+  const text = requestTexts(options);
+  // The model list is the bulk of every request: a block of its own, cached with the system prompt
+  // and tools before it, so each tool round trip reads it instead of paying it again. The state
+  // comes after, uncached: a preset that changed does not cost the cached model list. The two
+  // blocks read as the one text the other providers send (text.first).
+  const asked =
+    messages.push({
+      role: 'user',
+      content: [
+        { type: 'text', text: `${text.head}\n\n`, cache_control: CACHE },
+        { type: 'text', text: text.asked },
+      ],
+    }) - 1;
   const system = [{ type: 'text', text: agent.instructions(options.thorough ?? false), cache_control: CACHE }];
   const run = guardedRunner(agent, !options.thorough);
   let signed = false;
@@ -94,11 +103,12 @@ export async function converseClaude(model: string, options: ConverseOptions): P
     if (!r.ok) throw new Error(`Claude answered ${r.status}${body.error?.message ? `: ${body.error.message}` : ''}`);
     const content = body.content;
     if (!Array.isArray(content)) throw new Error('Claude sent no answer this editor understands. Try again in a moment.');
-    // Answered once: the model list is not sent again, unless a reply carries signed thinking
-    // (Claude 4.5+ / 5.x may think unasked). That signature is bound to every message before it, so
-    // rewriting the prompt then makes the API refuse the next request with 400 "Invalid signature".
+    // A lean plan, answered once: the model list is not sent again, unless a reply carries signed
+    // thinking (Claude 4.5+ / 5.x may think unasked). That signature is bound to every message
+    // before it, so rewriting the prompt then makes the API refuse the next request with 400
+    // "Invalid signature".
     if (!signed && content.some((b) => b.type === 'thinking' || b.type === 'redacted_thinking')) signed = true;
-    if (!signed) messages[asked] = { role: 'user', content: text.later };
+    if (text.later !== null && !signed) messages[asked] = { role: 'user', content: text.later };
     const calls = content.filter((b): b is Extract<Block, { type: 'tool_use' }> => b.type === 'tool_use');
     if (calls.length === 0) {
       const answer = content

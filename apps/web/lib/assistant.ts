@@ -165,11 +165,11 @@ export interface ToneAgent {
   readonly acts: ReadonlySet<string>;
   /** The system instructions; paid providers get the thorough ones. Stable, so a provider can cache them. */
   instructions(thorough: boolean): string;
-  /** The models to pick from. Stable too: nothing of the preset's values or the rig in it; sent once a message. */
+  /** The models to pick from. Stable too: nothing of the preset's values or the rig in it; a lean provider sends it once. */
   catalog(thorough: boolean): string;
   /** What every request carries, read as it is built: the rig (amp return), the loaded preset, the person's filled captures and IRs, and warnings. */
   state(): string;
-  /** Said on follow-up messages, which carry the state but not the catalog: how this pedal's list_models is asked for the models. */
+  /** Said on a lean provider's follow-up messages, which carry the state but not the catalog: how this pedal's list_models is asked for the models. */
   readonly modelsHint: string;
   /** Runs the tools of one message; it refuses sound changes once the person loads another preset. `brief`: free plans (shorter lookups). */
   runner(brief?: boolean): (name: string, args: unknown) => Promise<{ ok: boolean; text: string }>;
@@ -193,18 +193,41 @@ export class KeyError extends Error {
 /** Google does not offer the Gemini API (or its free tier) where the person is. */
 export class RegionError extends Error {}
 
+/** The new message's text, as the providers send it. */
+export interface RequestTexts {
+  /** The stable part, first so a provider can cache it: the catalog, or on a lean provider's follow-up the pedal's hint. */
+  readonly head: string;
+  /** The state and the request: what differs from one message to the next. */
+  readonly asked: string;
+  /** `head`, a blank line, `asked`: the whole text of the first request. */
+  readonly first: string;
+  /** Lean providers: what the text becomes once the model has answered the first request (the catalog leaves). null: it stays as sent. */
+  readonly later: string | null;
+}
+
 /**
- * The new message's text for the first request, and for the later ones of the same message. The
- * state goes in both, so the rig and the person's captures and IRs are never lost; the catalog goes
- * only once (the model has picked by then, and list_models is there), which keeps a tone within
- * Groq's free tokens a minute and a day. A follow-up message has the pedal's hint in the catalog's
- * place. The state is read here, as the message is sent: a rig changed mid-chat is in the next one.
+ * The new message's text. The state is in every request, so the rig and the person's captures and
+ * IRs are never lost; it is read here, once, as the message is sent: a rig changed mid-chat is in
+ * the next one, and every request of a message says the same.
+ *
+ * A lean provider (a free plan with few tokens a minute) sends the catalog only in the first
+ * request of the first message: the model has picked by then, and list_models is there. Its
+ * follow-up messages have the pedal's hint in the catalog's place. The others send the catalog in
+ * every message and never change a text they sent: the request up to the catalog is the same from
+ * one request to the next, which is what a provider's prompt cache needs.
  */
-export function requestTexts(agent: ToneAgent, turns: readonly Turn[], message: string, language?: string, thorough = false): { first: string; later: string } {
+export function requestTexts({
+  agent,
+  turns,
+  message,
+  language,
+  thorough = false,
+  lean = false,
+}: Pick<ConverseOptions, 'agent' | 'turns' | 'message' | 'language' | 'thorough' | 'lean'>): RequestTexts {
   const asked = `${agent.state()}\n\nRequest: ${message}${language ? `\n\nAnswer in ${language}.` : ''}`;
-  if (turns.length === 0) return { first: `${agent.catalog(thorough)}\n\n${asked}`, later: asked };
-  const followUp = `${agent.modelsHint}\n\n${asked}`;
-  return { first: followUp, later: followUp };
+  const followUp = turns.length > 0;
+  const head = lean && followUp ? agent.modelsHint : agent.catalog(thorough);
+  return { head, asked, first: `${head}\n\n${asked}`, later: lean && !followUp ? asked : null };
 }
 
 /**
@@ -238,6 +261,12 @@ export interface ConverseOptions {
   readonly wait?: (ms: number) => Promise<void>;
   /** Paid providers: the full model descriptions and the more thorough instructions (no free-plan token budget). */
   readonly thorough?: boolean;
+  /**
+   * A free plan with few tokens a minute (free Groq, Gemini's free plan): the catalog leaves after a
+   * message's first request, and follow-up messages have the pedal's hint instead. Set by the
+   * provider (groq.ts, gemini.ts, providers.ts). The others never rewrite what they sent.
+   */
+  readonly lean?: boolean;
   /** Each request's token usage, and its cost in US dollars when the provider reports it. */
   readonly onUsage?: (input: number, output: number, cost?: number) => void;
   readonly fetchFn?: typeof fetch;

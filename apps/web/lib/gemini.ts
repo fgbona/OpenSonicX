@@ -84,15 +84,15 @@ export async function listGeminiModels(key: string, fetchFn: typeof fetch = fetc
   }
 }
 
-/** Sends one message to Gemini's free models (Flash, or Flash-Lite), runs the tools it asks for, and returns its answer. */
-export const converseGemini = (options: ConverseOptions): Promise<string> => converseGeminiModel((options.model === 'lite' ? GEMINI_MODELS.lite : GEMINI_MODELS.flash).id, options);
+/** Sends one message to Gemini's free models (Flash, or Flash-Lite), runs the tools it asks for, and returns its answer. The free plan is lean. */
+export const converseGemini = (options: ConverseOptions): Promise<string> => converseGeminiModel((options.model === 'lite' ? GEMINI_MODELS.lite : GEMINI_MODELS.flash).id, { ...options, lean: true });
 
 /** Sends one message to a Gemini model by id (a paid key's choice included), runs the tools, and returns the answer. */
 export async function converseGeminiModel(modelId: string, options: ConverseOptions): Promise<string> {
   const { key, agent, onRequest, onStep, onUsage, fetchFn = fetch, now = () => new Date() } = options;
   const model = { id: modelId };
   const input: Step[] = [...options.turns.map((t): Step => (t.role === 'user' ? { type: 'user_input', content: t.text } : { type: 'model_output', content: [{ type: 'text', text: t.text }] }))];
-  const text = requestTexts(agent, options.turns, options.message, options.language, options.thorough);
+  const text = requestTexts(options);
   const asked = input.push({ type: 'user_input', content: text.first }) - 1;
   const run = guardedRunner(agent, !options.thorough);
   for (let request = 0; request < MAX_REQUESTS; request++) {
@@ -120,7 +120,7 @@ export async function converseGeminiModel(modelId: string, options: ConverseOpti
     if (!r.ok) throw failure(r.status, body, now());
     const steps = body.steps;
     if (!Array.isArray(steps) || steps.length === 0) throw new Error('Gemini sent no answer this editor understands. Try again in a moment.');
-    input[asked] = { type: 'user_input', content: text.later }; // answered once: the model list is not sent again
+    if (text.later !== null) input[asked] = { type: 'user_input', content: text.later }; // a lean plan, answered once: the model list is not sent again
     input.push(...steps); // model steps go back exactly as received (thoughts included)
     const calls = steps.filter((s) => s.type === 'function_call');
     if (calls.length === 0) {

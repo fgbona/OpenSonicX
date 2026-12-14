@@ -91,7 +91,7 @@ function host() {
 
 test('the first message carries the catalog, then the state; later requests the state only', () => {
   const agent = matriboxAgent(host().h);
-  const { first, later } = requestTexts(agent, [], 'Black Album', 'English');
+  const { first, later } = requestTexts({ agent, turns: [], message: 'Black Album', language: 'English', lean: true });
   assert.match(first, /^Models by module/);
   assert.match(first, /\n\nLoaded preset:\nName: Drive AD/);
   assert.match(first, /DRV: Fake Drive \(Imaginary Overdrive 808\)/);
@@ -99,6 +99,7 @@ test('the first message carries the catalog, then the state; later requests the 
   assert.doesNotMatch(first, /Time 20\.\.2000/);
   assert.match(agent.catalog(true), /Time 20\.\.2000/);
   assert.doesNotMatch(agent.catalog(true), /Loaded preset|Drive AD|"Plexi"/, 'the catalog is stable: no preset, no captures');
+  assert.ok(later !== null);
   assert.match(later, /^Loaded preset:\nName: Drive AD/);
   assert.match(later, /Your captures \(CLONE slots\):\n- Clone 2: "Plexi"\n\nRequest: Black Album/, 'the captures stay after the catalog goes');
   assert.doesNotMatch(later, /Models by module/);
@@ -384,12 +385,13 @@ test('a rig changed between messages reaches the next request, on the first mess
   const s = host();
   let rig: 'full' | 'amp-return' = 'full';
   const agent = matriboxAgent({ ...s.h, rig: () => rig });
-  assert.doesNotMatch(requestTexts(agent, [], 'a tone').first, /How the person plays/);
+  assert.doesNotMatch(requestTexts({ agent, turns: [], message: 'a tone' }).first, /How the person plays/);
   rig = 'amp-return';
-  const next = requestTexts(agent, [{ role: 'user', text: 'a tone' }], 'more gain');
-  for (const text of [next.first, next.later]) assert.match(text, /How the person plays: into a real amp's FX return[\s\S]*\n\nLoaded preset:\n[\s\S]*\n\nRequest: more gain$/);
+  const turns = [{ role: 'user' as const, text: 'a tone' }];
+  for (const lean of [true, false])
+    assert.match(requestTexts({ agent, turns, message: 'more gain', lean }).first, /How the person plays: into a real amp's FX return[\s\S]*\n\nLoaded preset:\n[\s\S]*\n\nRequest: more gain$/);
   rig = 'full';
-  assert.doesNotMatch(requestTexts(agent, [{ role: 'user', text: 'a tone' }], 'more gain').first, /How the person plays/);
+  assert.doesNotMatch(requestTexts({ agent, turns, message: 'more gain', lean: true }).first, /How the person plays/);
 });
 
 test("playing into an amp's FX return with a CAB already on: the state warns, and nothing turns it off by itself", async () => {
@@ -419,7 +421,7 @@ test('the Matribox follow-up hint uses its own list_models arguments, with model
   assert.doesNotMatch(modelsHint, /AMP, DRV|"block"/);
   const names = MB_CATALOG.modules.flatMap((m) => m.models.map((x) => x.name));
   for (const name of ['BRIT-LD', 'SKR2']) assert.ok(names.includes(name), `${name} is a real model`);
-  const follow = requestTexts(matriboxAgent(host().h), [{ role: 'user', text: 'a tone' }], 'more gain').first;
+  const follow = requestTexts({ agent: matriboxAgent(host().h), turns: [{ role: 'user', text: 'a tone' }], message: 'more gain', lean: true }).first;
   assert.ok(follow.startsWith(`${modelsHint}\n\nLoaded preset:\n`));
 });
 

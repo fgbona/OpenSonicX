@@ -3,17 +3,19 @@ import assert from 'node:assert/strict';
 import { decodePreset, applyEdit, type Edit, type Preset, type ToneHost } from '@pocket-master/core';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { pocketMasterAgent } from '../lib/pocketAgent.ts';
-import { MAX_REQUESTS, type Turn } from '../lib/assistant.ts';
+import { MAX_REQUESTS, type Converse, type Turn } from '../lib/assistant.ts';
+import { converseGroq } from '../lib/groq.ts';
 import { converseWith, paidById } from '../lib/providers.ts';
 
 /**
  * Regression: "quero preset do malmsteen com referencia a musica rising force" on a Smart Box (rig
  * "no cab sim", Groq paid gpt-oss-120b) used all MAX_REQUESTS requests and changed nothing. The
  * list_models text asked for a lookup "before changing a model", read on the first message too;
- * the catalog leaves the conversation after the first request, so every block was then looked up
- * one request at a time. The fake below is a literal model: it names a model only when that block's
- * list is in view, looks up what is missing in one call when the tool takes several blocks (one
- * block a request when it refuses), and does what the list_models description asks.
+ * the catalog left the conversation after the first request (it still does on the free plans), so
+ * every block was then looked up one request at a time. The fake below is a literal model: it names
+ * a model only when that block's list is in view, looks up what is missing in one call when the
+ * tool takes several blocks (one block a request when it refuses), and does what the list_models
+ * description asks.
  */
 const SLOTS = { irNames: [null, null, null, null, null], profileNames: [null, null, null, null, null] };
 const MESSAGE = 'quero preset do malmsteen com referencia a musica rising force';
@@ -82,12 +84,11 @@ function literalModel(options: { lookUp?: string[]; badFirst?: boolean } = {}) {
   return { fetchFn, requests: () => requests };
 }
 
-async function tone(model: ReturnType<typeof literalModel>, turns: Turn[] = []) {
+const PAID = converseWith(paidById('groq-paid')!, 'openai/gpt-oss-120b');
+
+async function tone(model: ReturnType<typeof literalModel>, turns: Turn[] = [], converse: Converse = PAID) {
   const { host, applied } = smartBox();
-  const reply = await converseWith(
-    paidById('groq-paid')!,
-    'openai/gpt-oss-120b',
-  )({
+  const reply = await converse({
     key: 'fake-key-unit-0000',
     model: 'groq-paid',
     turns,
@@ -109,17 +110,23 @@ test('a Malmsteen tone on the Smart Box builds from the first message without lo
 test('looking up AMP and DRV first, then a rejected value, still finishes within the step budget', async () => {
   const r = await tone(literalModel({ lookUp: ['AMP', 'DRV'], badFirst: true }));
   assert.match(r.reply, /Marshall/);
-  // AMP+DRV, then the rest in one call (the catalog left with the first request), a refused edit, the fixed one, the answer.
-  assert.equal(r.requests, 5);
-  assert.ok(r.requests <= MAX_REQUESTS);
+  assert.equal(r.requests, 4, 'AMP+DRV, a refused edit (the catalog is still in view), the fixed one, the answer');
   assert.ok(r.applied.some((e) => e.kind === 'param' && e.value !== undefined));
+  // A free plan: the catalog left with the first request, so the rest is looked up, in one call.
+  const free = await tone(literalModel({ lookUp: ['AMP', 'DRV'], badFirst: true }), [], converseGroq);
+  assert.equal(free.requests, 5);
+  assert.ok(free.requests <= MAX_REQUESTS);
 });
 
-test('a follow-up tone (model names not repeated) looks every block up in one call', async () => {
-  const r = await tone(literalModel({ badFirst: true }), [
+test('a follow-up tone has the catalog on a paid provider; on a free plan (model names not repeated) it looks every block up in one call', async () => {
+  const turns: Turn[] = [
     { role: 'user', text: 'oi' },
     { role: 'assistant', text: 'Oi!' },
-  ]);
+  ];
+  const r = await tone(literalModel({ badFirst: true }), turns);
   assert.match(r.reply, /Marshall/);
-  assert.equal(r.requests, 4, 'one lookup, a refused edit, the fixed one, the answer');
+  assert.equal(r.requests, 3, 'a refused edit, the fixed one, the answer');
+  const free = await tone(literalModel({ badFirst: true }), turns, converseGroq);
+  assert.match(free.reply, /Marshall/);
+  assert.equal(free.requests, 4, 'one lookup, a refused edit, the fixed one, the answer');
 });

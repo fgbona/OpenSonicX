@@ -69,7 +69,16 @@ test('a tone through Claude: tool use, then the answer; the key only in x-api-ke
     (msgs.at(-1)!.content as { type: string; tool_use_id: string }[]).map((c) => [c.type, c.tool_use_id]),
     [['tool_result', 'tu_1']],
   );
-  assert.doesNotMatch(JSON.stringify(second!.body.messages), /AMP models:/, 'model list only in the first request');
+  assert.deepEqual(msgs[0], (first!.body.messages as unknown[])[0], 'the first message goes again exactly as sent: the cached prefix holds');
+});
+
+test('a lean Claude request drops the model list after the first request, and keeps the state', async () => {
+  const { h } = host();
+  const { fetchFn, requests } = scripted(toolUse('edit_preset', { changes: [{ kind: 'model', block: 'amp', model: 'Calif DualM' }] }), say('Done.'));
+  await converseClaude('claude-test-haiku', { ...options(h, fetchFn), lean: true });
+  assert.match(JSON.stringify(requests[0]!.body.messages), /AMP models:/);
+  assert.doesNotMatch(JSON.stringify(requests[1]!.body.messages), /AMP models:/);
+  assert.match(JSON.stringify(requests[1]!.body.messages), /Loaded preset:/);
 });
 
 test('a reply with a signed thinking block keeps the message it was made for (no 400 "Invalid signature")', async () => {
@@ -78,7 +87,7 @@ test('a reply with a signed thinking block keeps the message it was made for (no
   const reply = toolUse('edit_preset', { changes: [{ kind: 'model', block: 'amp', model: 'Calif DualM' }] });
   reply.body.content = [thought, ...reply.body.content] as typeof reply.body.content;
   const { fetchFn, requests } = scripted(reply, say('Done.'));
-  await converseClaude('claude-test-fable', options(h, fetchFn));
+  await converseClaude('claude-test-fable', { ...options(h, fetchFn), lean: true });
   const [first, second] = requests;
   const firstMsgs = first!.body.messages as unknown[];
   const secondMsgs = second!.body.messages as { content: unknown }[];
@@ -109,16 +118,22 @@ test('the Claude model list checks the key and lists the model ids', async () =>
   assert.equal(await listClaudeModels(KEY, scripted({ status: 500, body: {} }).fetchFn), 'unavailable');
 });
 
-test('Claude caches the system prompt, tools and the first prompt (the model list), so later requests read them at a tenth of the price', async () => {
+test('Claude caches the system prompt, tools and the model list; the state is a block of its own after them, outside the cache', async () => {
   const { h } = host();
   const { fetchFn, requests } = scripted(toolUse('edit_preset', { changes: [{ kind: 'model', block: 'amp', model: 'Calif DualM' }] }), say('ok'));
   await converseClaude('m', options(h, fetchFn));
+  assert.equal(requests.length, 2);
   for (const r of requests) {
     const system = r.body.system as { type: string; cache_control?: unknown }[];
     assert.deepEqual(system.at(-1)!.cache_control, { type: 'ephemeral' }, 'system prompt (and tools before it) cached');
+    const [catalog, state, ...rest] = (r.body.messages as { content: { type: string; text: string; cache_control?: unknown }[] }[])[0]!.content;
+    assert.deepEqual(rest, []);
+    assert.match(catalog!.text, /\nAMP models:\n[\s\S]*\S\n\n$/, 'a blank line ends it: the two blocks read as one text');
+    assert.doesNotMatch(catalog!.text, /Loaded preset:|Request:/, 'nothing that changes in the cached block');
+    assert.deepEqual(catalog!.cache_control, { type: 'ephemeral' }, 'the model list is cached');
+    assert.match(state!.text, /^Loaded preset:[\s\S]*\n\nRequest: black album$/);
+    assert.equal(state!.cache_control, undefined, 'a changed preset must not cost the cached model list');
   }
-  const first = (requests[0]!.body.messages as { content: { cache_control?: unknown }[] }[]).at(-1)!.content;
-  assert.deepEqual(first.at(-1)!.cache_control, { type: 'ephemeral' }, 'first prompt cached');
 });
 
 test('cached input counts toward the cost at its own price (writes 1.25x, reads 0.1x)', async () => {
