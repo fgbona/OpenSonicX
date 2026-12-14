@@ -3,34 +3,6 @@ import assert from 'node:assert/strict';
 import { decodePreset, PLAYER_GEAR_MAX, playerGearLine, type ToneHost } from '@pocket-master/core';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { pocketMasterAgent } from '../lib/pocketAgent.ts';
-import { loadPlayGear, savePlayGear } from '../lib/playRig.ts';
-
-const withStorage = (storage: unknown, run: () => void) => {
-  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
-  try {
-    run();
-  } finally {
-    if (had) Object.defineProperty(globalThis, 'localStorage', had);
-    else Reflect.deleteProperty(globalThis, 'localStorage');
-  }
-};
-
-test('the gear text is kept per browser, and a storage that throws gives empty without failing', () => {
-  const data = new Map<string, string>();
-  withStorage({ getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }, () => {
-    assert.equal(loadPlayGear(), '');
-    savePlayGear('Strat, neck single coil');
-    assert.equal(loadPlayGear(), 'Strat, neck single coil');
-  });
-  const boom = () => {
-    throw new Error('blocked');
-  };
-  withStorage({ getItem: boom, setItem: boom }, () => {
-    savePlayGear('x');
-    assert.equal(loadPlayGear(), '');
-  });
-});
 
 test('the gear is sanitized: one line, no tags, capped, empty when blank', () => {
   assert.equal(playerGearLine(undefined), '');

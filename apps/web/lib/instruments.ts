@@ -6,11 +6,7 @@ import { instrumentLine, mergeInstruments, sanitizeInstruments, type Instrument 
  */
 const LIST_KEY = 'mb.instruments';
 const CHOICE_KEY = 'mb.instrument';
-const TEXT_KEY = 'mb.gear';
 export const INSTRUMENTS_CHANGED = 'mb-instruments-changed';
-
-/** The choice that keeps the old free-text "My gear" field. '' is none; anything else is an instrument id. */
-export const GEAR_TEXT = '@text';
 
 export function loadInstruments(): Instrument[] {
   try {
@@ -29,15 +25,11 @@ export function saveInstruments(list: readonly Instrument[]): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(INSTRUMENTS_CHANGED));
 }
 
-/**
- * What the select shows: an instrument id, GEAR_TEXT or ''. Without a stored choice, a text
- * saved by the old "My gear" field becomes GEAR_TEXT, so it is not lost.
- */
+/** What the select shows: a saved instrument's id, or '' (none) when nothing is stored or the id is not a saved instrument. */
 export function loadGearChoice(instruments: readonly Instrument[]): string {
   try {
     const stored = localStorage.getItem(CHOICE_KEY);
-    if (stored === null) return (localStorage.getItem(TEXT_KEY) ?? '').trim() ? GEAR_TEXT : '';
-    return stored === GEAR_TEXT || instruments.some((i) => i.id === stored) ? stored : '';
+    return instruments.some((i) => i.id === stored) ? (stored as string) : '';
   } catch {
     return '';
   }
@@ -51,9 +43,8 @@ export function saveGearChoice(choice: string): void {
   }
 }
 
-/** The gear text for the assistant's state: the chosen instrument's line, the typed text, or ''. */
-export function gearFor(instruments: readonly Instrument[], choice: string, typed: string): string {
-  if (choice === GEAR_TEXT) return typed;
+/** The gear text for the assistant's state: the chosen instrument's line, or ''. */
+export function gearFor(instruments: readonly Instrument[], choice: string): string {
   const picked = instruments.find((i) => i.id === choice);
   return picked ? instrumentLine(picked) : '';
 }

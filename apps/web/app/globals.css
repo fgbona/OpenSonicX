@@ -990,7 +990,7 @@ button, select { font: inherit; color: inherit; }
 .instr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .instr-list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .instr-list li > span:first-child { flex: 1; min-width: 120px; }
-.instr-pickup { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--separator); border-radius: var(--radius-small); }
+.instr-pickup { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 10px 12px; border: 1px solid var(--separator); border-radius: var(--radius-small); }
 .instr-pickup legend { padding: 0 6px; font-size: 0.8125rem; color: var(--label-2); }
 .assistant-body p { margin: 0; }
 .assistant .panel-head { flex-wrap: wrap; gap: 8px; }

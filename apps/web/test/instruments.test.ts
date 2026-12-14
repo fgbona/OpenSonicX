@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { instrumentLine, parseBackupFile, playerGearLine, type Instrument } from '@pocket-master/core';
-import { GEAR_TEXT, gearFor, loadGearChoice, loadInstruments, restoreInstruments, saveGearChoice, saveInstruments, withInstruments } from '../lib/instruments.ts';
+import { gearFor, loadGearChoice, loadInstruments, restoreInstruments, saveGearChoice, saveInstruments, withInstruments } from '../lib/instruments.ts';
 
 const withStorage = (storage: unknown, run: () => void) => {
   const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -51,11 +51,10 @@ test('instruments are kept per browser; junk and a throwing storage give an empt
   });
 });
 
-test('migration: a saved "My gear" text becomes the "Type it" choice, so nothing is lost', () => {
-  withStorage(memory({ 'mb.gear': 'Strat, neck single coil' }).storage, () => assert.equal(loadGearChoice([]), GEAR_TEXT));
+test('the choice: a saved instrument id, anything else (a deleted instrument, the old text key) is none', () => {
+  withStorage(memory({ 'mb.gear': 'Strat, neck single coil' }).storage, () => assert.equal(loadGearChoice([tajima]), ''));
   withStorage(memory().storage, () => assert.equal(loadGearChoice([]), ''));
-  // An explicit choice wins over the old text; a choice for a deleted instrument is none.
-  withStorage(memory({ 'mb.gear': 'old', 'mb.instrument': '' }).storage, () => assert.equal(loadGearChoice([]), ''));
+  withStorage(memory({ 'mb.instrument': '@text' }).storage, () => assert.equal(loadGearChoice([tajima]), ''));
   withStorage(memory({ 'mb.instrument': 'a' }).storage, () => {
     assert.equal(loadGearChoice([tajima]), 'a');
     assert.equal(loadGearChoice([strat]), '');
@@ -67,12 +66,11 @@ test('migration: a saved "My gear" text becomes the "Type it" choice, so nothing
   });
 });
 
-test('the gear sent: the instrument line, the typed text, or nothing', () => {
-  assert.equal(gearFor([tajima, strat], 'a', 'typed'), instrumentLine(tajima));
-  assert.equal(gearFor([tajima], GEAR_TEXT, 'typed'), 'typed');
-  assert.equal(gearFor([tajima], '', 'typed'), '');
-  assert.equal(gearFor([tajima], 'gone', 'typed'), '');
-  assert.equal(playerGearLine(gearFor([tajima], 'a', '')), `Player's gear: ${instrumentLine(tajima)}`);
+test('the gear sent: the instrument line or nothing', () => {
+  assert.equal(gearFor([tajima, strat], 'a'), instrumentLine(tajima));
+  assert.equal(gearFor([tajima], ''), '');
+  assert.equal(gearFor([tajima], 'gone'), '');
+  assert.equal(playerGearLine(gearFor([tajima], 'a')), `Player's gear: ${instrumentLine(tajima)}`);
 });
 
 const backup = { format: 'pocket-master-backup', version: 1, kind: 'slot', createdAt: '2026-01-01T00:00:00.000Z', slots: [] };
