@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Tests
+
+- Tone assistant: new offline `request-shape` test in web. A fake fetch records every request body of a tone flow (a `list_models` call, a change, the answer, then a follow-up) on the Pocket Master, Smart Box and Matribox, with the full and amp-return rigs, through Gemini, OpenAI-compatible (Groq paid and free) and Anthropic, with filled CLONE/IR names. It asserts the target request shape (rig note and own captures/IRs in every request, byte-identical prefix on paid providers, no Pocket Master lookup syntax on the Matribox, no instructions about missing tools, one answer-length rule) and logs each request's size as the baseline for the prompt work. The assertions that fail today are marked `todo` with the plan task that fixes them. No production code changed.
+
 ### Fixed
 
 - Tone assistant on the Matribox, "without cab simulation": the 2.0.4 fix guarded only `edit_preset`, but `build_tone`, the Matribox's main tool for a new tone, replaces the whole chain and had no guard, so a Matribox II Pro with that option on still got a CAB turned on. `build_tone` now refuses, with the same error, a chain that has any CAB or IR on (compared against zero, since it replaces the chain); an off CAB or IR is still allowed, and nothing changes with the full rig or no choice. Test in web (`matribox-agent`).
