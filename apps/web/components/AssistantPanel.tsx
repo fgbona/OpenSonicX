@@ -36,6 +36,7 @@ import { PaidProviders } from './PaidProviders';
 import { AnswerOrder } from './AnswerOrder';
 import { Markdown } from './Markdown';
 import { AssistantBusy } from './AssistantBusy';
+import { stepStatusKey } from '../lib/assistantStatus';
 import { InfoTip } from './InfoTip';
 import { useI18n } from './I18n';
 
@@ -213,6 +214,8 @@ export function AssistantPanel({ agent, hint = 'assistant.hint', privacy = 'assi
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState('');
   const [working, setWorking] = useState(false);
+  /** Message key of the live status line while the assistant works; replaced at each step. */
+  const [status, setStatus] = useState<MessageKey>('assistant.thinking');
   const [cooldown, setCooldown] = useState<Cooldown>({});
   const [limits, setLimits] = useState<Partial<Record<AiModel, { remaining: number; limit: number }>>>({});
   const [remember, setRemember] = useState(true);
@@ -299,6 +302,7 @@ export function AssistantPanel({ agent, hint = 'assistant.hint', privacy = 'assi
     setDraft('');
     setMessages((m) => [...m, { role: 'user', text: message }]);
     setWorking(true);
+    setStatus('assistant.thinking');
     let changed: ReturnType<ToneAgent['watch']> | null = null;
     let proposed = false;
     let loaded = false;
@@ -337,6 +341,7 @@ export function AssistantPanel({ agent, hint = 'assistant.hint', privacy = 'assi
           used[model] = { input: u.input + input, output: u.output + output, ...(cost !== undefined || u.cost !== undefined ? { cost: (u.cost ?? 0) + (cost ?? 0) } : {}) };
         },
         onStep: (tool, ok) => {
+          setStatus(stepStatusKey(tool, ok));
           if (tool === 'save_preset') proposed = true;
           if (tool === 'select_preset' && ok) loaded = true;
         },
@@ -561,7 +566,7 @@ export function AssistantPanel({ agent, hint = 'assistant.hint', privacy = 'assi
               ))}
               {working && (
                 <li className="assistant-message is-assistant">
-                  <AssistantBusy />
+                  <AssistantBusy status={status} />
                 </li>
               )}
             </ol>

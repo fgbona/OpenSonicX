@@ -539,6 +539,29 @@ for (const reduced of [false, true]) {
   });
 }
 
+test('the status line follows the tool steps, replacing itself, and goes away with the answer', async ({ page, pedal }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  let requests = 0;
+  await page.route('https://generativelanguage.googleapis.com/**', async (route: Route) => {
+    if (route.request().url().includes('/models')) return route.fulfill({ json: { models: [] } });
+    requests += 1;
+    if (requests === 1) return route.fulfill({ json: call('get_preset', {}).body });
+    await gate; // the second request waits, so the status after the tool step can be seen
+    return route.fulfill({ json: say('All set.').body });
+  });
+  await connect(page, pedal);
+  await openDock(page, 'AI');
+  await addKey(page);
+  await ask(page, 'anything');
+  const status = panel(page).getByRole('status');
+  await expect(status).toHaveText(/Reading the preset…/);
+  await expect(panel(page).getByText('Working on it…')).toHaveCount(0);
+  release();
+  await expect(panel(page).getByText('All set.')).toBeVisible();
+  await expect(status).toBeHidden();
+});
+
 test('replies render bold and lists instead of raw Markdown, and never as HTML', async ({ page, pedal }) => {
   await fakeGemini(page, [say('**Amp:** Calif DualM\n- Gain 70\n- Bass 40\n<img src=x onerror=alert(1)>')]);
   await connect(page, pedal);

@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useI18n } from './I18n';
+import type { MessageKey } from '@/lib/messages';
 
 /** Seconds of silence before the elapsed counter shows: short answers stay uncluttered. */
 const SHOW_AFTER_S = 3;
 
 /** The "working" bubble: a small amp-knob glyph that turns, the busy text and, after a few seconds, how long it has run. */
-export function AssistantBusy() {
+export function AssistantBusy({ status = 'assistant.thinking' }: { status?: MessageKey }) {
   const { t } = useI18n();
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
@@ -21,7 +22,7 @@ export function AssistantBusy() {
         <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="2" />
         <path d="M10 3.5V10" stroke="var(--accent)" strokeWidth="2.4" strokeLinecap="round" />
       </svg>
-      <span>{t('assistant.thinking')}</span>
+      <span>{t(status)}</span>
       {seconds >= SHOW_AFTER_S && <span className="assistant-busy-time">{t('assistant.thinkingTime', { seconds })}</span>}
     </p>
   );
