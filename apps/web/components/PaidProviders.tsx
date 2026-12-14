@@ -6,6 +6,8 @@ import { chatModels, listProviderModels, modelOptions, PAID, paidById, paidName,
 import { InfoTip } from './InfoTip';
 import { useI18n } from './I18n';
 
+const TIER_KEY = { light: 'assistant.modelLight', standard: 'assistant.modelStandard', best: 'assistant.modelBest' } as const;
+
 interface Props {
   readonly entries: readonly PaidEntry[];
   readonly onChange: (entries: readonly PaidEntry[]) => void;
@@ -87,8 +89,7 @@ function PaidRow({ entry, onModel, onRemove }: { entry: PaidEntry; onModel: (mod
           {modelOptions(provider, models).map((m) => (
             <option key={m.id} value={m.id}>
               {m.id}
-              {m.recommended ? ` (${t('assistant.modelRecommended')})` : ''}
-              {m.light ? ` (${t('assistant.modelLight')})` : ''}
+              {` (${m.recommended ? `${t('assistant.modelRecommended')} · ` : ''}${t(TIER_KEY[m.tier])})`}
             </option>
           ))}
         </select>

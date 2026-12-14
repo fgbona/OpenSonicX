@@ -131,11 +131,24 @@ export function chatModels(ids: readonly string[]): string[] {
   return ids.filter((id) => !NOT_CHAT.test(id)).sort();
 }
 
-/** The model preselected for a provider: the first preferred one the key has, else the first chat model. */
+/** The numbers of an id's version ("gemini-3.8-flash" -> [3, 8]); long digit runs are dates (20241022), not versions. */
+const versionParts = (id: string): number[] => (id.match(/\d+/g) ?? []).filter((d) => d.length < 6).map(Number);
+
+/** Numeric, newest version first; a longer list wins a tie on the shared prefix; 0 when equal. */
+function newerFirst(a: string, b: string): number {
+  const [x, y] = [versionParts(a), versionParts(b)];
+  for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return y[i]! - x[i]!;
+  return y.length - x.length;
+}
+
+/**
+ * The model preselected for a provider: of the first preferred pattern the key has, the newest version
+ * (older ones get retired: Google answers 404 "no longer available to new users"), else the first chat model.
+ */
 export function pickModel(provider: PaidProvider, ids: readonly string[]): string | null {
   const chat = chatModels(ids);
   for (const pattern of provider.prefer) {
-    const found = chat.find((id) => pattern.test(id));
+    const found = chat.filter((id) => pattern.test(id)).sort(newerFirst)[0]; // stable: ties keep sorted order
     if (found) return found;
   }
   return chat[0] ?? null;
@@ -152,16 +165,22 @@ export const listProviderModels = (provider: PaidProvider, key: string) =>
  */
 const LIGHT_MODEL = /lite|nano|(?:^|[^\d])8b(?![a-z])|(?:^|\/)(?:gpt-[1-4](?:\.\d+)?o?|o[1-4])-mini/i;
 
-export type ModelTier = 'light' | 'standard';
+/**
+ * The conservative known top families, by id: a `pro` segment (gemini-2.5-pro, not "professional"), opus, sonnet,
+ * Mistral large, OpenAI's full gpt-N from 5 on (no mini/nano; `openai/` prefix on OpenRouter) and deepseek-reasoner.
+ */
+const BEST_MODEL = /(?:^|[/-])(?:pro|opus|sonnet)(?:$|-)|(?:^|\/)mistral-large|(?:^|\/)gpt-(?:[5-9]|\d{2,})(?:\.\d+)?$|^deepseek-reasoner$/i;
 
-/** How capable a model is for tones, from its id (the provider is part of the signature for ids that need it). */
-export const modelTier = (_providerId: string, modelId: string): ModelTier => (LIGHT_MODEL.test(modelId) ? 'light' : 'standard');
+export type ModelTier = 'light' | 'standard' | 'best';
 
-/** The select's options from the ids to show: the provider's recommended model first, then the rest sorted, each marked when light. */
-export function modelOptions(provider: PaidProvider, ids: readonly string[]): { id: string; light: boolean; recommended: boolean }[] {
+/** How capable a model is for tones, from its id (the provider is part of the signature for ids that need it). Light wins. */
+export const modelTier = (_providerId: string, modelId: string): ModelTier => (LIGHT_MODEL.test(modelId) ? 'light' : BEST_MODEL.test(modelId) ? 'best' : 'standard');
+
+/** The select's options from the ids to show: the provider's recommended model first, then the rest sorted, each with its tier. */
+export function modelOptions(provider: PaidProvider, ids: readonly string[]): { id: string; tier: ModelTier; recommended: boolean }[] {
   const recommended = pickModel(provider, ids);
   const rest = [...ids].sort().filter((id) => id !== recommended);
-  return [...(recommended ? [recommended] : []), ...rest].map((id) => ({ id, light: modelTier(provider.id, id) === 'light', recommended: id === recommended }));
+  return [...(recommended ? [recommended] : []), ...rest].map((id) => ({ id, tier: modelTier(provider.id, id), recommended: id === recommended }));
 }
 
 /**

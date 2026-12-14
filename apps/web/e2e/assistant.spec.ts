@@ -413,7 +413,7 @@ test('a paid provider added with its key answers first, with the model picked fr
   await paidSection.getByRole('button', { name: 'Save key' }).click();
   const openai = paidSection.getByRole('group', { name: 'OpenAI' });
   await expect(openai.getByLabel('Model')).toHaveValue('gpt-9-mini');
-  await expect(openai.getByLabel('Model').locator('option')).toHaveText(['gpt-9-mini (recommended)', 'gpt-9']);
+  await expect(openai.getByLabel('Model').locator('option')).toHaveText(['gpt-9-mini (recommended · balanced)', 'gpt-9 (best for tones, costs more)']);
   await openai.getByLabel('Model').selectOption('gpt-9');
   await panel(page).getByRole('button', { name: 'Back to the chat' }).click();
 

@@ -142,6 +142,7 @@ test('Gemini Flash is the default, a stable one before a preview', () => {
   const gemini = paidById('gemini-paid')!;
   assert.equal(pickModel(gemini, ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']), 'gemini-2.5-flash');
   assert.equal(pickModel(gemini, ['gemini-2.5-pro', 'gemini-3-flash-preview', 'gemini-2.5-flash']), 'gemini-2.5-flash');
+  assert.equal(pickModel(gemini, ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3-flash-preview']), 'gemini-3.5-flash', 'the newest stable one');
 });
 
 test('Gemini thought tokens are counted as output for the cost', async () => {
