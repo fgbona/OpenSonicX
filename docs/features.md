@@ -63,8 +63,19 @@ Saving still goes through the Save dialog you confirm.
   OpenAI, xAI Grok, Mistral, Cerebras), called straight from the editor: no server of
   ours, keys stay on your device (or only for the session). The panel walks you through creating
   free keys that cannot charge you; for paid ones it shows an estimate of each answer's cost.
+- With a paid key the model selector lists the provider's newest recommended model first and marks
+  each as best for tones, balanced or light (fast, less precise). A model the provider has retired
+  is left out, and the assistant switches to the recommended one and says so.
+- **My instruments**: save your guitars (name, type, strings, pickups) with *Manage...* next to the Rig menu
+  and pick one; the assistant takes it into account when it builds a tone. Backups carry them and restoring
+  merges them back.
+- While it works, the chat bubble says the current step ("Checking the models...", "Building the
+  chain...") instead of a generic wait.
 - It **prefers your clones**: it reads the names of your filled CLONE slots and uses one in place
-  of the built-in amp when its name matches the amp the reference calls for.
+  of the built-in amp when its name matches the amp the reference calls for. On the Matribox each
+  filled CLONE slot has a capture type (amp only, full rig, pedal); into an amp's FX return it will
+  not use a full-rig capture. It also sees the Patch Volume, BPM and Global EQ and can change the
+  volume and BPM (the BPM needs Global Tempo on).
 - You choose whether it builds with or without cab simulation (headphones, PA or interface, or an
   amp's FX return). With "without cab simulation" the assistant never turns a CAB or IR on: `edit_preset` refuses it, on every pedal.
 

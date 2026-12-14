@@ -1,7 +1,7 @@
 # Sonicake Matribox II Pro
 
 Protocol reference and feature notes for the Sonicake Matribox II Pro, supported by OpenSonicX
-since its editor release (current: 2.0.4). Firmware V1.2.2, confirmed on the owner's unit.
+since its editor release (current: 2.1.0). Firmware V1.2.2, confirmed on the owner's unit.
 The editor is complete: signal chain, knobs and all 240 presets, the tone assistant, your own NAM
 clones and IRs, controls (footswitches, expression, CTRL, quick knobs) and backups. The MCP server
 has read and write tools for it. The protocol code is in `packages/core/src/matribox/` (framing,
@@ -1011,6 +1011,11 @@ zxmarcos/matribox-studio and zxmarcos/waveod (both MIT, © 2026 Marcos Medeiros)
   notices already show every block off.
 - **Tone assistant and MCP tools**: nothing is checked before sending; the instructions only tell
   the assistant to keep chains lean (at most 2 CAB/IR/CLONE).
+- **What the assistant sees (2.1)**: the state sent with every request carries the Patch Volume, the
+  preset BPM, the names of the CLONE and IR slots on their block lines, each CLONE's capture type
+  (amp only, full rig, pedal) and the Global EQ. `edit_preset` can change the volume and the BPM;
+  the BPM only takes effect with Global Tempo on, so with it off `edit_preset` refuses a BPM change.
+  A full-rig CLONE is refused when playing into an amp's FX return.
 - **Simulated unit**: refuses a third CAB/IR/CLONE with the overload notice (2); with
   `cpuOverload` it switches every block off past 10 blocks, with the notice (1).
 

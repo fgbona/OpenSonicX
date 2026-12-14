@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-14
+
 ### Added
 
 - Tone assistant: the working bubble now says what the assistant is doing, replaced at each step (not a log), in English and Portuguese: "Checking the models…", "Building the chain…", "Adjusting the preset…", "Reading the preset…", "Searching captures on TONE3000…", "Sending the capture…", "Correcting…" after a failed step, and "Working…" for any other tool. It sits in the existing polite status region (the turning dial still pauses under reduced motion) and goes away with the answer or the error.
@@ -2389,7 +2391,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.0.4...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/fgbona/OpenSonicX/compare/v2.0.4...v2.1.0
 [2.0.4]: https://github.com/fgbona/OpenSonicX/compare/v2.0.3...v2.0.4
 [2.0.3]: https://github.com/fgbona/OpenSonicX/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/fgbona/OpenSonicX/compare/v2.0.1...v2.0.2

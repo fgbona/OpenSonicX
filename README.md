@@ -41,8 +41,9 @@ trademarks of their owners, used only to describe the modeled gear.
 > IRs, clones, controls and the AI assistant. The Smart Box is supported as of 2.0, including
 > the slot delete and the factory reset. A pedal already plugged in when the app opens is
 > read without a replug (2.0.3). The "without cab simulation" choice of the tone assistant is
-> enforced: it never turns a CAB or IR on (2.0.4). The screenshots here are taken against simulated
-> pedals.
+> enforced: it never turns a CAB or IR on (2.0.4). 2.1 adds "My instruments" for the assistant, capture types for
+> the Matribox's CLONE slots and a paid model selector that recommends the newest model. The screenshots
+> here are taken against simulated pedals.
 
 ### New in 2.0
 
