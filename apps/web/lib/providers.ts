@@ -157,8 +157,8 @@ export function converseWith(provider: PaidProvider, model: string): Converse {
   if (provider.dialect === 'gemini') return (options) => converseGeminiModel(model, { ...options, ...PAID_REQUEST });
   // OpenRouter adds the answer's cost to its usage when asked.
   const extra = provider.id === 'openrouter' ? { usage: { include: true } } : undefined;
-  // Groq's gpt-oss takes reasoning_effort; the others reject it.
-  const oss = provider.id === 'groq-paid' && /gpt-oss/.test(model) ? { reasoning_effort: 'medium' } : undefined;
+  // gpt-oss takes reasoning_effort (low | medium | high) on Groq and on Cerebras; their other models take other values or none.
+  const oss = (provider.id === 'groq-paid' || provider.id === 'cerebras') && /gpt-oss/.test(model) ? { reasoning_effort: 'medium' } : undefined;
   return (options) => converseChat({ provider: provider.id, name: provider.name, api: provider.api, model, extra: extra ?? oss }, { ...options, ...PAID_REQUEST });
 }
 

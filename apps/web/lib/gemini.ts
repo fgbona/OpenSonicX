@@ -32,6 +32,24 @@ const API = 'https://generativelanguage.googleapis.com/v1beta';
 /** A step of the conversation, as the Interactions API sends and takes it. */
 type Step = { readonly type: string; readonly [field: string]: unknown };
 
+/**
+ * How much the model reasons before it answers: `generation_config.thinking_level` of the
+ * Interactions API (aistudio.google.com/docs/thinking: minimal | low | medium | high | xhigh, and
+ * not every model takes every level). A paid key asks for medium. The free plan asks for low, which
+ * both free models take: Flash-Lite would otherwise run at minimal ("near-off"), and Flash at
+ * medium, where thinking more often uses up the answer (CutOffError below) and with it one of the
+ * 20 free requests a day.
+ */
+const THINKING_LEVEL = { paid: 'medium', free: 'low' } as const;
+
+/** Model ids that refused the field in this session (gemini-3-pro-preview takes only low and high): they run at their own default. */
+const refusedThinking = new Set<string>();
+
+const reasoning = (modelId: string, free: boolean) => (refusedThinking.has(modelId) ? {} : { generation_config: { thinking_level: free ? THINKING_LEVEL.free : THINKING_LEVEL.paid } });
+
+/** A 400 about the reasoning field. Google documents no wording for it, so one that names the field (or thinking) counts. */
+const refusesThinking = (status: number, body: ApiError) => status === 400 && /thinking|generation_config/i.test(body.error?.message ?? '');
+
 const tools = (agent: ToneAgent) => agent.tools.map((t) => ({ type: 'function', name: t.name, description: t.description, parameters: toToolSchema(t.parameters) }));
 
 type ApiError = { error?: { status?: string; message?: string; details?: { '@type'?: string; reason?: string; retryDelay?: string; violations?: { quotaId?: string }[] }[] } };
@@ -97,13 +115,14 @@ export async function converseGeminiModel(modelId: string, options: ConverseOpti
   const run = guardedRunner(agent, !options.thorough);
   for (let request = 0; request < MAX_REQUESTS; request++) {
     onRequest();
+    const config = reasoning(model.id, options.lean ?? false);
     const r = await post(
       fetchFn,
       `${API}/interactions`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ model: model.id, store: false, system_instruction: agent.instructions(options.thorough ?? false), tools: tools(agent), input }),
+        body: JSON.stringify({ model: model.id, store: false, system_instruction: agent.instructions(options.thorough ?? false), tools: tools(agent), input, ...config }),
       },
       now,
     );
@@ -116,6 +135,12 @@ export async function converseGeminiModel(modelId: string, options: ConverseOpti
     if (body.usage) {
       const u = body.usage;
       onUsage?.(u.total_input_tokens ?? u.input_tokens ?? 0, (u.total_output_tokens ?? u.output_tokens ?? 0) + (u.total_thought_tokens ?? u.thought_tokens ?? 0));
+    }
+    // The model does not take the reasoning field: the same request goes once more without it. The id is
+    // remembered, so no later request carries the field and this cannot happen twice for a model.
+    if ('generation_config' in config && refusesThinking(r.status, body)) {
+      refusedThinking.add(model.id);
+      continue;
     }
     if (!r.ok) throw failure(r.status, body, now());
     const steps = body.steps;

@@ -4,6 +4,7 @@ import { decodePreset, applyEdit, type Edit, type Preset, type ToneHost } from '
 import { pocketMasterAgent } from '../lib/pocketAgent.ts';
 import { realP08 } from '../../../packages/core/test/fake-pedal.ts';
 import { converseGemini as converse, GEMINI_MODELS, listGeminiModels, testGeminiKey as testKey } from '../lib/gemini.ts';
+import { converseWith, paidById } from '../lib/providers.ts';
 import { BusyError, KeyError, QuotaError, RegionError, toToolSchema as toGeminiSchema } from '../lib/assistant.ts';
 
 const KEY = 'fake-gemini-key-unit-0000';
@@ -254,4 +255,77 @@ test('the Gemini model list of a key gives model ids that generate content', asy
   assert.deepEqual(await listGeminiModels(KEY, list.fetchFn), ['gemini-9-pro']);
   assert.equal(list.requests[0]!.headers['x-goog-api-key'], KEY);
   assert.equal(await listGeminiModels(KEY, scripted({ status: 400, body: { error: { details: [{ reason: 'API_KEY_INVALID' }] } } }).fetchFn), 'invalid');
+});
+
+/** A paid key's model, by id. Each test below uses its own id: what a model refused is remembered for the session. */
+const paid = (model: string) => converseWith(paidById('gemini-paid')!, model);
+const ask = (fetchFn: typeof fetch, onRequest: () => void = () => {}) => ({
+  key: KEY,
+  model: 'flash' as const,
+  turns: [],
+  message: 'black album',
+  agent: pocketMasterAgent(host().h),
+  fetchFn,
+  onRequest,
+});
+const refused = (message: string) => ({ status: 400, body: { error: { code: 400, status: 'INVALID_ARGUMENT', message } } });
+const NO_LEVEL = 'Thinking level MEDIUM is not supported for this model.';
+
+test('Gemini is told how much to reason: medium on a paid key, low on the free plan, the same in every request', async () => {
+  const edit = () => call('edit_preset', { changes: [{ kind: 'parameter', block: 'amp', parameter: 'gain', value: 70 }] });
+  const onPaid = scripted(edit(), say('Done.'));
+  await paid('gemini-9-flash')(ask(onPaid.fetchFn));
+  assert.equal(onPaid.requests.length, 2);
+  for (const q of onPaid.requests) assert.deepEqual(q.body.generation_config, { thinking_level: 'medium' });
+  for (const model of ['flash', 'lite'] as const) {
+    const free = scripted(edit(), say('Done.'));
+    await converse({ ...ask(free.fetchFn), model });
+    assert.equal(free.requests[0]!.body.model, GEMINI_MODELS[model].id);
+    for (const q of free.requests) assert.deepEqual(q.body.generation_config, { thinking_level: 'low' });
+  }
+});
+
+test('a model that refuses the reasoning field is asked once more without it, and is not sent it again', async () => {
+  for (const [model, message] of [
+    ['gemini-9-no-level', NO_LEVEL],
+    ['gemini-9-no-field', `Invalid JSON payload received. Unknown name "thinking_level" at 'generation_config': Cannot find field.`],
+  ] as const) {
+    const { fetchFn, requests } = scripted(refused(message), say('Done.'));
+    let counted = 0;
+    assert.equal(await paid(model)(ask(fetchFn, () => void counted++)), 'Done.', model);
+    assert.equal(requests.length, 2, model);
+    assert.equal(counted, 2, model); // the refused request was sent, so it is counted
+    assert.deepEqual(requests[0]!.body.generation_config, { thinking_level: 'medium' });
+    // The same request, minus the field.
+    const { generation_config: _dropped, ...rest } = requests[0]!.body;
+    assert.deepEqual(requests[1]!.body, rest);
+    const later = scripted(say('Again.'));
+    assert.equal(await paid(model)(ask(later.fetchFn)), 'Again.');
+    assert.equal(later.requests.length, 1);
+    assert.equal('generation_config' in later.requests[0]!.body, false, model);
+  }
+});
+
+test('a model that still answers 400 without the reasoning field fails: one retry, never a loop', async () => {
+  const { fetchFn, requests } = scripted(refused(NO_LEVEL), refused(NO_LEVEL), say('never reached'));
+  const e = await paid('gemini-9-always-400')(ask(fetchFn)).catch((x) => x);
+  assert.ok(e instanceof Error);
+  assert.match(e.message, /^Gemini answered 400: Thinking level MEDIUM/);
+  assert.equal(requests.length, 2);
+  assert.equal('generation_config' in requests[1]!.body, false);
+});
+
+test('a 400 about anything else fails at once, and the reasoning field stays for the next message', async () => {
+  const { fetchFn, requests } = scripted(refused('Invalid value at input[0].content'), say('never reached'));
+  const e = await paid('gemini-9-other-400')(ask(fetchFn)).catch((x) => x);
+  assert.ok(e instanceof Error);
+  assert.match(e.message, /^Gemini answered 400: Invalid value at input/);
+  assert.equal(requests.length, 1);
+  const next = scripted(say('Done.'));
+  await paid('gemini-9-other-400')(ask(next.fetchFn));
+  assert.deepEqual(next.requests[0]!.body.generation_config, { thinking_level: 'medium' });
+  // Not a 400: a quota error naming the field is still a quota error.
+  const quota = scripted({ status: 429, body: { error: { message: 'thinking_level quota' } } }, say('never reached'));
+  assert.ok((await paid('gemini-9-other-400')(ask(quota.fetchFn)).catch((x) => x)) instanceof QuotaError);
+  assert.equal(quota.requests.length, 1);
 });

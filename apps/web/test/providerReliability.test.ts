@@ -73,7 +73,7 @@ test('an answer cut at the length cap with no text raises CutOffError (busy), ne
   assert.equal(await converseChat(chat(), opts(scripted(fine).fetchFn)), 'Done.');
 });
 
-test('reasoning_effort goes to Groq gpt-oss only', async () => {
+test('reasoning_effort goes to gpt-oss only, on Groq and Cerebras', async () => {
   const fine = () => ({ body: { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'ok' } }] } });
   const free = scripted(fine());
   await converseGroq(opts(free.fetchFn));
@@ -88,6 +88,14 @@ test('reasoning_effort goes to Groq gpt-oss only', async () => {
   const openai = scripted(fine());
   await converseWith(paidById('openai')!, 'gpt-5-mini')(opts(openai.fetchFn));
   assert.equal('reasoning_effort' in openai.requests[0]!.body, false);
+  const cerebras = paidById('cerebras')!;
+  const cerebrasOss = scripted(fine());
+  await converseWith(cerebras, 'gpt-oss-120b')(opts(cerebrasOss.fetchFn));
+  assert.equal(cerebrasOss.requests[0]!.body.reasoning_effort, 'medium');
+  // Cerebras' other models take other values (Qwen: none/low/medium/high, GLM: low/high/max): left at their default.
+  const qwen = scripted(fine());
+  await converseWith(cerebras, 'qwen-3.8-27b')(opts(qwen.fetchFn));
+  assert.equal('reasoning_effort' in qwen.requests[0]!.body, false);
 });
 
 test('the model picker drops non-chat and no-tool models', () => {
