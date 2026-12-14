@@ -275,6 +275,9 @@ function tonesFound(page: TonePage): string {
   return `${lines.join('\n')}\nFrom TONE3000 (tone3000.com); name TONE3000 and the creator when you recommend one.`;
 }
 
+/** How many CAB or IR blocks of the chain are on. */
+const cabsOn = (catalog: MbCatalog, chain: readonly MbChainBlock[]): number => chain.filter((b) => b.on && ['CAB', 'IR'].includes(moduleName(catalog, b.moduleIndex))).length;
+
 const field = (args: unknown, name: string): unknown => (typeof args === 'object' && args !== null ? (args as Record<string, unknown>)[name] : undefined);
 
 /** Exactly one source: an https `url`, or a `toneId` (with an optional `modelId`). */
@@ -303,13 +306,15 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
     case 'build_tone': {
       const blocks = field(args, 'blocks');
       if (!Array.isArray(blocks)) throw new Error('blocks must be a list');
-      return now(await host.apply(planTone(catalog, blocks as ToneBlock[])));
+      const built = planTone(catalog, blocks as ToneBlock[]);
+      // build_tone replaces the whole chain, so any CAB or IR left on is one more than the zero it replaces.
+      if (host.rig?.() === 'amp-return' && cabsOn(catalog, built) > 0) throw new Error(AMP_RETURN_REFUSAL);
+      return now(await host.apply(built));
     }
     case 'edit_preset': {
       const changes = field(args, 'changes') as ChainChange[];
       const next = editChain(catalog, preset.chain, changes);
-      const cabsOn = (chain: readonly MbChainBlock[]) => chain.filter((b) => b.on && ['CAB', 'IR'].includes(moduleName(catalog, b.moduleIndex))).length;
-      if (host.rig?.() === 'amp-return' && cabsOn(next) > cabsOn(preset.chain)) throw new Error(AMP_RETURN_REFUSAL);
+      if (host.rig?.() === 'amp-return' && cabsOn(catalog, next) > cabsOn(catalog, preset.chain)) throw new Error(AMP_RETURN_REFUSAL);
       return now(await host.apply(next)) + offNotes(catalog, next, changes);
     }
     case 'get_controls':

@@ -460,3 +460,18 @@ test("playing into an amp's FX return, edit_preset refuses to add a CAB or IR, a
   assert.equal(s.preset().chain.length, before);
   assert.equal((await matriboxAgent(s.h).runner()('edit_preset', add)).ok, true, 'no rig set: allowed');
 });
+
+test("playing into an amp's FX return, build_tone refuses a chain with a CAB or IR on, and nothing is applied; an off one is fine", async () => {
+  const s = host();
+  const amp = { module: 'AMP', model: 'Fake Plexi' };
+  const withCab = { blocks: [amp, { module: 'CAB', model: 'Fake 4x12' }] };
+  const before = s.preset().chain.length;
+  const intoReturn = matriboxAgent({ ...s.h, rig: () => 'amp-return' }).runner();
+  const refused = await intoReturn('build_tone', withCab);
+  assert.equal(refused.ok, false);
+  assert.match(refused.text, /FX return.*CAB\/IR must stay off/);
+  assert.equal(s.preset().chain.length, before, 'nothing applied');
+  assert.equal((await intoReturn('build_tone', { blocks: [amp, { module: 'CAB', model: 'Fake 4x12', on: false }] })).ok, true, 'an off CAB is allowed');
+  assert.equal((await matriboxAgent({ ...s.h, rig: () => 'full' }).runner()('build_tone', withCab)).ok, true, 'full rig: allowed');
+  assert.equal((await matriboxAgent(s.h).runner()('build_tone', withCab)).ok, true, 'no rig set: allowed');
+});
