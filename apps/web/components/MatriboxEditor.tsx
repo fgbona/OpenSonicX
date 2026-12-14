@@ -80,7 +80,8 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
   // The assistant's capture upload: the Clones panel, filled in; the person confirms the overwrite there.
   const t3k = useTone3000();
   const [cloneProposal, setCloneProposal] = useState<CloneProposal | null>(null);
-  const proposeClone = (slot: number, name: string, source: CloneSource) => new Promise<'uploaded' | 'cancelled'>((resolve, reject) => setCloneProposal({ slot, name, source, resolve, reject }));
+  const proposeClone = (slot: number, name: string, source: CloneSource, gear = '') =>
+    new Promise<'uploaded' | 'cancelled'>((resolve, reject) => setCloneProposal({ slot, name, source, gear, resolve, reject }));
   const unit = mb.unit;
   // The page's "Report a problem" reads the preset the unit plays now.
   const loadedPreset = unit?.preset ?? null;
@@ -303,7 +304,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                   label: 'ws.rack.clones',
                   content: (
                     <>
-                      <MatriboxToneSearch mb={mb} t3k={t3k} onLoad={(slot, name, source) => void proposeClone(slot, name, source).catch(() => undefined)} />
+                      <MatriboxToneSearch mb={mb} t3k={t3k} onLoad={(slot, name, source, gear) => void proposeClone(slot, name, source, gear).catch(() => undefined)} />
                       <MatriboxClones mb={mb} t3k={t3k} proposal={cloneProposal} onProposalEnd={() => setCloneProposal(null)} />
                       <MatriboxIrs mb={mb} />
                     </>

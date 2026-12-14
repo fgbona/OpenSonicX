@@ -25,6 +25,7 @@ import {
 } from '@pocket-master/core';
 import type { Lang } from './i18n.ts';
 import type { PlayRig } from './playRig.ts';
+import { type CloneKind, cloneKindNote } from './cloneKind.ts';
 import { mbFxidHex as fxidHex } from './matriboxLook.ts';
 import { modelOf, moduleName, type MbChainBlock } from './matriboxPlan.ts';
 
@@ -58,7 +59,15 @@ const spec = (p: MbParam) => (isPercent(p) && !p.unit && !optionNames(p) ? p.nam
 export interface MbFilledSlot {
   readonly model: string;
   readonly name: string;
+  /** What a CLONE capture holds (amp, full rig, pedal); unknown or missing says nothing. */
+  readonly kind?: CloneKind;
 }
+
+/** "Clone 2 "JCM800" (full rig: includes a cab)". */
+const heldText = (model: string, slot: Pick<MbFilledSlot, 'name' | 'kind'>): string => {
+  const note = cloneKindNote(slot.kind);
+  return `${model} "${slot.name}"${note ? ` (${note})` : ''}`;
+};
 
 export interface MbCatalogOptions {
   /** 'full' adds the parameters, with options, ranges and units; 'compact' (free plans, few tokens a minute) lists names only. */
@@ -99,7 +108,7 @@ function listed(mod: MbModule, o: MbCatalogOptions): readonly Listed[] {
   if (slots) {
     return slots.flatMap((slot) => {
       const model = mod.models.find((m) => mbSameName(m.name, slot.model));
-      return model ? [{ model, holds: slot.name }] : [];
+      return model ? [{ model, holds: heldText(model.name, slot) }] : [];
     });
   }
   return mod.models.filter((m) => o.instrument === 'all' || !m.instrument).map((model) => ({ model }));
@@ -113,7 +122,7 @@ const SPEAKERS = / \d+x\d+$/;
  * A model that differs from another of the same gear by a word names that one: "LD2-B (as LD2-A, 2nd voicing)".
  */
 function titled(mod: MbModule, models: readonly Listed[], { model, holds }: Listed): string {
-  if (holds !== undefined) return `${model.name} "${holds}"`;
+  if (holds !== undefined) return holds;
   const twin = model.tag && model.basedOn && models.find((o) => !o.model.tag && o.model.basedOn === model.basedOn && gainOf(mod, o.model) === gainOf(mod, model))?.model.name;
   const speakers = SPEAKERS.exec(model.name)?.[0];
   // Gear that only repeats the name ("Volume") says nothing; nor do the speakers a cabinet's name already ends with.
@@ -277,7 +286,7 @@ function blockLine(catalog: MbCatalog, b: MbChainBlock, i: number, slots: readon
     .join(', ');
   // A CLONE or IR slot reads by the name the person gave it: Clone 2 "JCM800 2203".
   const held = ['CLONE', 'IR'].includes(module) ? slots.find((s) => mbSameName(s.model, model.name)) : undefined;
-  return `${head} ${held ? `${model.name} "${held.name}"` : withGear(model)}${values ? `: ${values}` : ''}`;
+  return `${head} ${held ? heldText(model.name, held) : withGear(model)}${values ? `: ${values}` : ''}`;
 }
 
 const hz = (n: number) => `${round(n)} Hz`;

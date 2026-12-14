@@ -217,3 +217,14 @@ test('what changed: order, models with their new values, switches and values, by
     { block: 'RVB', what: 'on', from: 'on', to: 'off' },
   ]);
 });
+
+test('a filled clone with a type says it in the catalog; unknown adds nothing', () => {
+  const text = mbCatalogText(MB_CATALOG, {
+    ...OPTIONS,
+    filledClones: [
+      { model: 'Clone 2', name: 'JCM800 2203', kind: 'full-rig' },
+      { model: 'Clone 3', name: 'Rat', kind: 'unknown' },
+    ],
+  });
+  assert.match(text, /Clone 2 "JCM800 2203" \(full rig: includes a cab\); Clone 3 "Rat"$/m);
+});

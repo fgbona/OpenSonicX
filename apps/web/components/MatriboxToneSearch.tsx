@@ -14,7 +14,7 @@ interface Props {
   mb: Matribox;
   t3k: ReturnType<typeof useTone3000>;
   /** Hands a capture to the Clones panel, which converts it and asks the person to confirm the write. */
-  onLoad: (slot: number, name: string, source: CloneSource) => void;
+  onLoad: (slot: number, name: string, source: CloneSource, gear: string) => void;
 }
 
 /** Manual TONE3000 search: captures load into a CLONE slot through the Clones panel, IRs into a user IR slot. Asks to sign in first. */
@@ -68,7 +68,7 @@ export function MatriboxToneSearch({ mb, t3k, onLoad }: Props) {
   };
   const propose = (tone: Tone, modelId?: number) => {
     setChoosing(null);
-    onLoad(firstEmptyClone(mb.unit?.cloneNames ?? []), cloneNameFromTitle(tone.title) || 'Clone', { toneId: tone.id, modelId });
+    onLoad(firstEmptyClone(mb.unit?.cloneNames ?? []), cloneNameFromTitle(tone.title) || 'Clone', { toneId: tone.id, modelId }, tone.gear);
   };
   const load = async (tone: Tone) => {
     setProblem(null);

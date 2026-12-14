@@ -5,6 +5,7 @@ import { MB_CATALOG, mbBpmControlChanges } from '@pocket-master/core';
 import { useAiAgent } from '@/lib/aiBridge';
 import { matriboxAgent } from '@/lib/matriboxAgent';
 import { ccChannelOf } from '@/lib/matriboxGlobals';
+import { cloneKinds } from '@/lib/cloneKind';
 import { loadPlayGear, loadPlayRig, type PlayRig } from '@/lib/playRig';
 import type { CloneSource } from '@/lib/cloneSource';
 import type { Matribox } from '@/lib/useMatribox';
@@ -20,7 +21,7 @@ interface Props {
   /** Opens the Save dialog filled in; resolves with what the person did. */
   proposeSave: (index: number, name: string) => Promise<'saved' | 'cancelled'>;
   /** Opens the Clones panel filled in (slot 0-based); resolves with what the person did. */
-  proposeClone: (slot: number, name: string, source: CloneSource) => Promise<'uploaded' | 'cancelled'>;
+  proposeClone: (slot: number, name: string, source: CloneSource, gear?: string) => Promise<'uploaded' | 'cancelled'>;
   t3k: ReturnType<typeof useTone3000>;
 }
 
@@ -31,6 +32,7 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
   const [gear, setGear] = useState(loadPlayGear);
   // The agent stays the same across renders and reads the editor as it is now.
   const latest = useRef({ mb, history, proposeSave, proposeClone, t3k, lang, rig, gear });
+  const gearOf = useRef(new Map<number, string>());
   latest.current = { mb, history, proposeSave, proposeClone, t3k, lang, rig, gear };
   const agent = useMemo(
     () =>
@@ -63,11 +65,21 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
         },
         proposeSave: (index, name) => latest.current.proposeSave(index, name),
         cloneNames: () => latest.current.mb.unit?.cloneNames ?? [],
+        cloneKinds: () => cloneKinds(latest.current.mb.unit?.cloneNames ?? []),
         irNames: () => latest.current.mb.unit?.irNames ?? [],
         rig: () => latest.current.rig,
         gear: () => latest.current.gear,
-        proposeClone: ({ slot, name, source }) => latest.current.proposeClone(slot, name, source),
-        tone3000: t3k.configured ? { signedIn: () => latest.current.t3k.signedIn, find: (query) => latest.current.t3k.find(query, 'nam') } : undefined,
+        proposeClone: ({ slot, name, source }) => latest.current.proposeClone(slot, name, source, 'toneId' in source ? gearOf.current.get(source.toneId) : undefined),
+        tone3000: t3k.configured
+          ? {
+              signedIn: () => latest.current.t3k.signedIn,
+              find: async (query, gears) => {
+                const page = await latest.current.t3k.find(query, 'nam', 1, gears);
+                for (const tone of page.tones) gearOf.current.set(tone.id, tone.gear); // the capture type for a later upload_clone
+                return page;
+              },
+            }
+          : undefined,
       }),
     [t3k.configured], // a build-time constant
   );

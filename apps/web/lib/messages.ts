@@ -556,6 +556,11 @@ export const en = {
   'mbClone.note':
     'Turn a NAM capture (.nam) into a Clone capture, or send a .clo file, to one of the 10 CLONE slots. The conversion takes about half a minute in this browser. Check the result on the pedal and by ear.',
   'mbClone.slots': 'CLONE slots',
+  'mbClone.kindFor': 'What CLONE {slot} holds',
+  'mbClone.kind.amp': 'Amp only',
+  'mbClone.kind.full-rig': 'Amp + cab (full rig)',
+  'mbClone.kind.pedal': 'Pedal',
+  'mbClone.kind.unknown': "Don't know",
   'mbClone.empty': '(empty)',
   'mbClone.pick': 'Choose a capture file (.nam or .clo)',
   'mbClone.choose': 'Choose .nam or .clo',
@@ -1406,6 +1411,11 @@ export const pt: Record<MessageKey, string> = {
   'mbClone.note':
     'Transforme uma captura NAM (.nam) em captura Clone, ou envie um arquivo .clo, para um dos 10 slots CLONE. A conversão leva cerca de meio minuto neste navegador. Confira o resultado na pedaleira e de ouvido.',
   'mbClone.slots': 'Slots CLONE',
+  'mbClone.kindFor': 'O que o CLONE {slot} tem',
+  'mbClone.kind.amp': 'Só amp',
+  'mbClone.kind.full-rig': 'Amp + caixa (full rig)',
+  'mbClone.kind.pedal': 'Pedal',
+  'mbClone.kind.unknown': 'Não sei',
   'mbClone.empty': '(vazio)',
   'mbClone.pick': 'Escolher um arquivo de captura (.nam ou .clo)',
   'mbClone.choose': 'Escolher .nam ou .clo',

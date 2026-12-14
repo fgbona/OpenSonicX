@@ -876,3 +876,69 @@ test('a change that lacks a field its kind needs is refused by name, and nothing
   }
   assert.deepEqual(s.preset().chain, before);
 });
+
+// The fake catalog has one CLONE model, "Clone 1" (slot 0).
+const withKind = (h: MbAgentHost, kind: 'amp' | 'full-rig' | 'pedal' | 'unknown'): MbAgentHost => ({
+  ...h,
+  cloneNames: () => ['4 JCM800', 'Plexi', ...Array.from({ length: 8 }, (_, i) => `Clone ${i + 3}`)],
+  cloneKinds: () => [kind, 'amp', ...Array.from({ length: 8 }, () => 'unknown' as const)],
+});
+
+test('the state says what each capture holds; unknown says nothing', () => {
+  const s = host();
+  const full = matriboxAgent(withKind(s.h, 'full-rig')).state();
+  assert.match(full, /^- Clone 1: "4 JCM800" \(full rig: includes a cab\)$/m);
+  assert.match(full, /^- Clone 2: "Plexi" \(amp only\)$/m);
+  assert.match(matriboxAgent(withKind(s.h, 'unknown')).state(), /^- Clone 1: "4 JCM800"$/m);
+});
+
+test("into an amp's FX return, build_tone refuses a CLONE that is on and holds a full rig; amp, unknown and off are allowed", async () => {
+  const s = host();
+  const blocks = (on: boolean) => ({ blocks: [{ module: 'CLONE', model: 'Clone 1', on }] });
+  const before = s.preset().chain;
+  const run = (kind: 'amp' | 'full-rig' | 'pedal' | 'unknown') => matriboxAgent({ ...withKind(s.h, kind), rig: () => 'amp-return' }).runner();
+  const refused = await run('full-rig')('build_tone', blocks(true));
+  assert.equal(refused.ok, false);
+  assert.match(refused.text, /FX return.*full-rig capture.*cab/);
+  assert.equal(s.preset().chain, before, 'nothing applied');
+  assert.equal((await run('full-rig')('build_tone', blocks(false))).ok, true, 'off is fine');
+  assert.equal((await run('unknown')('build_tone', blocks(true))).ok, true);
+  assert.equal((await run('amp')('build_tone', blocks(true))).ok, true);
+  assert.equal((await matriboxAgent(withKind(s.h, 'full-rig')).runner()('build_tone', blocks(true))).ok, true, 'full rig: allowed');
+});
+
+test("into an amp's FX return, edit_preset refuses to add or turn on a full-rig CLONE, but leaves one already on alone", async () => {
+  const s = host();
+  const full = matriboxAgent(withKind(s.h, 'full-rig')).runner();
+  await full('build_tone', {
+    blocks: [
+      { module: 'AMP', model: 'Fake Plexi' },
+      { module: 'CLONE', model: 'Clone 1', on: false },
+    ],
+  });
+  const intoReturn = matriboxAgent({ ...withKind(s.h, 'full-rig'), rig: () => 'amp-return' }).runner();
+  const turnOn = await intoReturn('edit_preset', { changes: [{ kind: 'block', block: 'CLONE', on: true }] });
+  assert.equal(turnOn.ok, false);
+  assert.match(turnOn.text, /full-rig capture/);
+  const add = await intoReturn('edit_preset', { changes: [{ kind: 'add', module: 'CLONE', model: 'Clone 1' }] });
+  assert.equal(add.ok, false);
+  assert.equal((await intoReturn('edit_preset', { changes: [{ kind: 'parameter', block: 'AMP', parameter: 'Gain', value: 40 }] })).ok, true);
+});
+
+test("into an amp's FX return, the catalog leaves full-rig clones out, and the TONE3000 search asks for amps and pedals", async () => {
+  const s = host();
+  const real = withKind(s.h, 'full-rig');
+  assert.doesNotMatch(matriboxAgent({ ...real, rig: () => 'amp-return' }).catalog(true), /Clone 1 "4 JCM800"/);
+  assert.match(matriboxAgent({ ...real, rig: () => 'full' }).catalog(true), /Clone 1 "4 JCM800" \(full rig: includes a cab\)/);
+  const asked: (readonly string[] | undefined)[] = [];
+  const t3k = {
+    signedIn: () => true,
+    find: async (_q: string, gears?: readonly string[]) => {
+      asked.push(gears);
+      return { tones: [], page: 1, totalPages: 1, total: 0 };
+    },
+  };
+  await matriboxAgent({ ...s.h, rig: () => 'amp-return', tone3000: t3k }).runner()('search_tone3000', { query: 'jcm' });
+  await matriboxAgent({ ...s.h, tone3000: t3k }).runner()('search_tone3000', { query: 'jcm' });
+  assert.deepEqual(asked, [['amp', 'pedal'], undefined]);
+});

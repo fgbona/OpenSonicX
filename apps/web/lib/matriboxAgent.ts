@@ -16,6 +16,7 @@ import {
   isEmptyMbIr,
   checkMbPresetName,
   MB_CLONE_SLOTS,
+  mbSameName,
   MB_BPM_MAX,
   MB_BPM_MIN,
   MB_DRUM_BPM_MAX,
@@ -37,11 +38,12 @@ import {
   type TonePage,
 } from '@pocket-master/core';
 import { saveClause, type ToneAgent } from './assistant.ts';
+import { type CloneKind, cloneKindNote } from './cloneKind.ts';
 import { isEmptyClone, type CloneSource } from './cloneSource.ts';
 import type { PlayRig } from './playRig.ts';
 import type { Lang } from './i18n.ts';
 import { type ControlChange, controlPlan, MB_FS_FUNCTION_NAMES, mbControlsText } from './matriboxAssign.ts';
-import { editChain, findBlock, moduleName, planTone, type ChainChange, type MbChainBlock, type ToneBlock } from './matriboxPlan.ts';
+import { editChain, findBlock, modelOf, moduleName, planTone, type ChainChange, type MbChainBlock, type ToneBlock } from './matriboxPlan.ts';
 import { mbCatalogText, mbChanges, mbModelsText, mbPresetText, tempoOff, type MbFilledSlot } from './matriboxText.ts';
 
 /** What the assistant needs from the Matribox editor; every method works on its current state. */
@@ -66,6 +68,8 @@ export interface MbAgentHost {
   proposeSave(index: number, name: string): Promise<'saved' | 'cancelled'>;
   /** The 10 CLONE slot names as the unit lists them (an empty slot is "Clone n"). */
   cloneNames(): readonly string[];
+  /** What each of the 10 CLONE slots holds (amp, full rig, pedal), as the person set it; none: all unknown. */
+  cloneKinds?(): readonly CloneKind[];
   /** The 20 user IR slot names as the unit lists them (an empty slot is "User IR n"); none when not read. */
   irNames?(): readonly string[];
   /**
@@ -81,7 +85,7 @@ export interface MbAgentHost {
   /** The person's own gear as typed (free text). */
   gear?(): string;
   /** TONE3000 search, when the editor has it set up. */
-  tone3000?: { signedIn(): boolean; find(query: string): Promise<TonePage> };
+  tone3000?: { signedIn(): boolean; find(query: string, gears?: readonly string[]): Promise<TonePage> };
 }
 
 const object = (properties: Record<string, JsonSchema>, required: string[]): JsonSchema => ({ type: 'object', properties, required });
@@ -252,6 +256,33 @@ function swapsCabOn(catalog: MbCatalog, chain: readonly MbChainBlock[], changes:
   });
 }
 
+/** Why build_tone and edit_preset refuse a CLONE that holds a full rig when the person plays into an amp's FX return. */
+export const AMP_RETURN_CLONE_REFUSAL =
+  "the person plays into an amp's FX return (its power amp and speaker are the cabinet), and that CLONE holds a full-rig capture (amp and cab together): do not turn it on, add it or switch a CLONE to it; use an amp-only or unknown-type capture or an AMP model, and leave the rest of the change as it is.";
+
+/** The CLONE slot (0-based) a block plays, when it is a CLONE block. */
+function cloneSlotOf(catalog: MbCatalog, b: MbChainBlock): number {
+  const model = moduleName(catalog, b.moduleIndex) === 'CLONE' ? modelOf(catalog, b) : undefined;
+  return model ? (Array.from({ length: MB_CLONE_SLOTS }, (_, i) => i).find((i) => mbSameName(model.name, mbDefaultCloneName(i))) ?? -1) : -1;
+}
+
+/** For each full-rig CLONE slot, how many blocks of the chain are on and play it. */
+function fullRigOn(host: MbAgentHost, catalog: MbCatalog, chain: readonly MbChainBlock[]): ReadonlyMap<number, number> {
+  const kinds = host.cloneKinds?.() ?? [];
+  const counts = new Map<number, number>();
+  for (const b of chain) {
+    const slot = b.on ? cloneSlotOf(catalog, b) : -1;
+    if (kinds[slot] === 'full-rig') counts.set(slot, (counts.get(slot) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** Whether the chain plays a full-rig CLONE more than `before` did (one added, turned on or switched to). */
+const addsFullRig = (host: MbAgentHost, catalog: MbCatalog, before: readonly MbChainBlock[], after: readonly MbChainBlock[]): boolean => {
+  const had = fullRigOn(host, catalog, before);
+  return [...fullRigOn(host, catalog, after)].some(([slot, n]) => n > (had.get(slot) ?? 0));
+};
+
 const field = (args: unknown, name: string): unknown => (typeof args === 'object' && args !== null ? (args as Record<string, unknown>)[name] : undefined);
 
 /** Exactly one source: an https `url`, or a `toneId` (with an optional `modelId`). */
@@ -286,6 +317,7 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
       const built = planTone(catalog, blocks as ToneBlock[]);
       // build_tone replaces the whole chain, so any CAB or IR left on is one more than the zero it replaces.
       if (host.rig?.() === 'amp-return' && cabsOn(catalog, built) > 0) throw new Error(AMP_RETURN_REFUSAL);
+      if (host.rig?.() === 'amp-return' && addsFullRig(host, catalog, [], built)) throw new Error(AMP_RETURN_CLONE_REFUSAL);
       return now(await host.apply(built));
     }
     case 'edit_preset': {
@@ -299,6 +331,7 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
         throw new Error("Global Tempo is off on the Matribox: the BPM can only be changed with Global Tempo on (turn it on in the editor's global settings or on the unit).");
       const next = changes.length > 0 ? editChain(catalog, preset.chain, changes) : preset.chain;
       if (host.rig?.() === 'amp-return' && (cabsOn(catalog, next) > cabsOn(catalog, preset.chain) || swapsCabOn(catalog, preset.chain, changes))) throw new Error(AMP_RETURN_REFUSAL);
+      if (host.rig?.() === 'amp-return' && addsFullRig(host, catalog, preset.chain, next)) throw new Error(AMP_RETURN_CLONE_REFUSAL);
       // Everything is checked: the chain goes first (one Undo step), then the volume and the tempo, in the order given.
       let now_ = changes.length > 0 ? await host.apply(next) : preset;
       for (const c of levels) {
@@ -337,7 +370,8 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
       const query = String(field(args, 'query') ?? '').trim();
       if (!query) throw new Error('query must not be empty');
       if (!host.tone3000.signedIn()) throw new Error('the person is not signed in to TONE3000: ask them to sign in to TONE3000 in the Clones panel, then search again.');
-      return tonesFound(await host.tone3000.find(query));
+      // Into an amp's FX return a full-rig capture already has a cab: ask TONE3000 for amps and pedals only.
+      return tonesFound(await host.tone3000.find(query, host.rig?.() === 'amp-return' ? ['amp', 'pedal'] : undefined));
     }
     case 'upload_clone': {
       const slot = field(args, 'slot');
@@ -388,9 +422,10 @@ function filledIrs(host: MbAgentHost, catalog: MbCatalog): readonly MbFilledSlot
 }
 
 /** The filled CLONE slots by the model name build_tone takes ("Clone 2": "Plexi"); empty slots left out. */
-const filledClones = (host: MbAgentHost): readonly MbFilledSlot[] => host.cloneNames().flatMap((name, i) => (isEmptyClone(i, name) ? [] : [{ model: mbDefaultCloneName(i), name: name.trim() }]));
+const filledClones = (host: MbAgentHost): readonly MbFilledSlot[] =>
+  host.cloneNames().flatMap((name, i) => (isEmptyClone(i, name) ? [] : [{ model: mbDefaultCloneName(i), name: name.trim(), kind: host.cloneKinds?.()[i] }]));
 
-const slotsText = (slots: readonly MbFilledSlot[]): string => slots.map((s) => `- ${s.model}: "${s.name}"`).join('\n');
+const slotsText = (slots: readonly MbFilledSlot[]): string => slots.map((s) => `- ${s.model}: "${s.name}"${cloneKindNote(s.kind) ? ` (${cloneKindNote(s.kind)})` : ''}`).join('\n');
 
 export function matriboxAgent(host: MbAgentHost): ToneAgent {
   const tools = host.tone3000 ? MB_CHAT_TOOLS : MB_CHAT_TOOLS.filter((t) => t.name !== 'search_tone3000');
@@ -405,7 +440,8 @@ export function matriboxAgent(host: MbAgentHost): ToneAgent {
       return mbCatalogText(catalog, {
         detail: thorough ? 'full' : 'compact',
         rig: host.rig?.() ?? 'full',
-        filledClones: filledClones(host),
+        // Into an amp's FX return a full-rig capture is not offered: it has a cab in it.
+        filledClones: filledClones(host).filter((c) => !(host.rig?.() === 'amp-return' && c.kind === 'full-rig')),
         filledIrs: filledIrs(host, catalog),
         instrument: 'guitar',
       });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { checkMbCloneName, MB_CLONE_SLOTS, type MbCloneStep } from '@pocket-master/core';
+import { CLONE_KINDS, type CloneKind, cloneKindFromGear, cloneKinds, saveCloneKind } from '@/lib/cloneKind';
 import { cloneNameFromFile, type CloneSource, fetchCloneFile, firstEmptyClone, isEmptyClone, isNamFile, pickToneModel } from '@/lib/cloneSource';
 import { useCloneJob } from '@/lib/useCloneJob';
 import type { useTone3000 } from '@/lib/useTone3000';
@@ -17,6 +18,8 @@ export interface CloneProposal {
   readonly slot: number;
   readonly name: string;
   readonly source: CloneSource;
+  /** TONE3000's gear for the capture (sets its type), when known. */
+  readonly gear?: string;
   readonly resolve: (result: 'uploaded' | 'cancelled') => void;
   readonly reject: (error: Error) => void;
 }
@@ -57,6 +60,9 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
   const [done, setDone] = useState<{ slot: number; name: string } | null>(null);
   const section = useRef<HTMLElement>(null);
   const active = useRef<CloneProposal | null>(null);
+  const gear = useRef<string | undefined>(undefined); // TONE3000's gear of what is loaded; none for a file the person picked
+  const [, setKindsSaved] = useState(0);
+  const kinds = cloneKinds(names);
 
   const settle = (result: 'uploaded' | 'cancelled' | Error) => {
     const p = active.current;
@@ -89,6 +95,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
   useEffect(() => {
     if (!proposal) return;
     active.current = proposal;
+    gear.current = proposal.gear;
     section.current?.scrollIntoView?.({ block: 'center' });
     mb.clearError();
     setDone(null);
@@ -126,6 +133,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
     input.value = '';
     if (!chosen) return;
     settle('cancelled'); // the person went their own way
+    gear.current = undefined;
     reset();
     setDone(null);
     mb.clearError();
@@ -142,6 +150,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
     const ok = await mb.uploadClone(slot, ready.clo, name, setStep);
     setStep(null);
     if (!ok) return;
+    saveCloneKind(slot, name, cloneKindFromGear(gear.current));
     setConfirming(false);
     setDone({ slot: slot + 1, name });
     setBytes(null);
@@ -169,7 +178,29 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
         <ul className="mb-clones" aria-label={t('mbClone.slots')}>
           {Array.from({ length: MB_CLONE_SLOTS }, (_, i) => (
             <li key={i}>
-              <strong>CLONE {i + 1}</strong> {isEmptyClone(i, names[i] ?? '') ? <span className="muted">{t('mbClone.empty')}</span> : (names[i] ?? '').trim()}
+              <strong>CLONE {i + 1}</strong>{' '}
+              {isEmptyClone(i, names[i] ?? '') ? (
+                <span className="muted">{t('mbClone.empty')}</span>
+              ) : (
+                <>
+                  {(names[i] ?? '').trim()}{' '}
+                  <select
+                    className="mb-clone-kind"
+                    aria-label={t('mbClone.kindFor', { slot: i + 1 })}
+                    value={kinds[i] ?? 'unknown'}
+                    onChange={(e) => {
+                      saveCloneKind(i, names[i] ?? '', e.target.value as CloneKind);
+                      setKindsSaved((n) => n + 1);
+                    }}
+                  >
+                    {CLONE_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`mbClone.kind.${k}`)}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </li>
           ))}
         </ul>
