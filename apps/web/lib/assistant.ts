@@ -165,7 +165,7 @@ export interface ToneAgent {
   readonly acts: ReadonlySet<string>;
   /** The system instructions; paid providers get the thorough ones. Stable, so a provider can cache them. */
   instructions(thorough: boolean): string;
-  /** The models to pick from. Stable too: nothing of the preset's values or the rig in it; a lean provider sends it once. */
+  /** The models to pick from. Stable too: it follows the rig and what the person's capture and IR slots hold, which change rarely, never the preset; a lean provider sends it once. */
   catalog(thorough: boolean): string;
   /** What every request carries, read as it is built: the rig (amp return), the loaded preset, the person's filled captures and IRs, and warnings. */
   state(): string;

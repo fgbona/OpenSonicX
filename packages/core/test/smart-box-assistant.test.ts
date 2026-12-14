@@ -60,6 +60,17 @@ test('the first message lists the Smart Box models, not the Pocket Master-only o
   }
 });
 
+test("playing into an amp's FX return, the Smart Box catalog leaves the IR block's models out", () => {
+  const { host } = smartBoxHost();
+  for (const detail of ['compact', 'full'] as const) {
+    assert.match(chatCatalog(host, detail), /(?:^|\n)IR models:\n/, detail);
+    const text = chatCatalog({ ...host, rig: () => 'amp-return' }, detail);
+    assert.doesNotMatch(text, /IR models:|User IR/, detail);
+    assert.match(text, /(?:^|\n)AMP models:\n/, detail);
+    assert.equal(/EQ bands -50\.\.50: ±12 is a gentle move\.\)$/.test(text), detail === 'full', detail);
+  }
+});
+
 test('list_models answers with the Smart Box models of a block', async () => {
   const { host } = smartBoxHost();
   const amp = await runChatTool(host, 'list_models', { block: 'AMP' });

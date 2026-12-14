@@ -11,6 +11,7 @@
   },
   "DYN:3": {
     "name": "STUDIO",
+    "tag": "full studio compressor",
     "en": "A full-featured studio-style compressor with Threshold, Ratio, Attack and Release, plus Tone and a Blend knob for parallel compression. Great for smoothing clean parts.",
     "pt": "Compressor completo estilo estúdio, com Threshold, Ratio, Attack e Release, além de Tone e Blend para compressão paralela. Ótimo para suavizar timbres limpos."
   },
@@ -46,6 +47,7 @@
   },
   "DYN:16777216": {
     "name": "BODY",
+    "tag": "acoustic body resonance",
     "en": "Original acoustic-body effect loosely inspired by TC Bodyrez. It adds the woody resonance of an acoustic guitar body to a piezo or electric signal. Shape changes the body character.",
     "pt": "Efeito original de corpo acústico, vagamente inspirado no TC Bodyrez. Soma a ressonância de madeira de um violão a um sinal de piezo ou guitarra. Shape muda o caráter do corpo."
   },
@@ -61,36 +63,43 @@
   },
   "DYN:29": {
     "name": "GATE-STD",
+    "tag": "simple noise gate",
     "en": "A simple noise gate that silences hum and hiss when you stop playing. Threshold sets the cut-off, Attack and Release control how fast it opens and closes.",
     "pt": "Noise gate simples que silencia ruído e chiado quando você para de tocar. Threshold define o ponto de corte; Attack e Release controlam a velocidade de abrir e fechar."
   },
   "DYN:33": {
     "name": "GATE-FAST",
+    "tag": "gate with hold",
     "en": "A flexible noise gate with Ratio and Hold for fine control. Threshold sets the level, Ratio the amount of reduction and Hold keeps it open so note tails do not get chopped.",
     "pt": "Noise gate flexível, com Ratio e Hold para ajuste fino. Threshold define o nível, Ratio a redução e Hold mantém aberto para não cortar o final das notas."
   },
   "FREQ:16777241": {
     "name": "Step Filter",
+    "tag": "rhythmic four-step filter",
     "en": "A rhythmic step filter that jumps between four cut-off settings, for sequenced, synth-like patterns. Step 1 to Step 4 set each step, Rate the speed, Sync locks it to tempo.",
     "pt": "Filtro em degraus rítmico, que salta entre quatro frequências de corte, para padrões sequenciados de sintetizador. Step 1 a Step 4 definem cada passo, Rate a velocidade e Sync trava no tempo."
   },
   "FREQ:16777249": {
     "name": "Clean Octave",
+    "tag": "octaves down and up",
     "en": "A clean octaver that adds an octave below and above your note. Great for organ-like and fat bass lines. Low Oct, High Oct and Dry set the mix.",
     "pt": "Octaver limpo, que soma uma oitava abaixo e outra acima da nota. Ótimo para timbres de órgão e linhas graves gordas. Low Oct, High Oct e Dry definem a mistura."
   },
   "FREQ:16777251": {
     "name": "Dual Pitch",
+    "tag": "two pitch-shift voices",
     "en": "A dual pitch shifter with a high voice up to +24 and a low voice down to -24 semitones, for octaves and fixed harmonies. Hi Pitch, Low Pitch, Hi Vol, Low Vol and Dry.",
     "pt": "Pitch shifter duplo, com uma voz alta até +24 e uma baixa até -24 semitons, para oitavas e harmonias fixas. Hi Pitch, Low Pitch, Hi Vol, Low Vol e Dry."
   },
   "FREQ:16777252": {
     "name": "Pitch Bend",
+    "tag": "whammy dives and rises",
     "en": "A pitch bender for whammy-style dives and rises, best on an expression pedal. Hi Pitch (up to +12) and Low Pitch (down to -12) set the ends, Range the bend, Wet and Dry the mix.",
     "pt": "Pitch bend para subidas e mergulhos de afinação, melhor num pedal de expressão. Hi Pitch (até +12) e Low Pitch (até -12) definem os extremos, Range a curva, Wet e Dry a mistura."
   },
   "FREQ:16777294": {
     "name": "Smart Harmony",
+    "tag": "in-key harmony voices",
     "en": "An intelligent two-voice harmonizer that follows a key and scale, for twin-guitar lines. Key and Mode pick the scale, Interval 1 and Interval 2 the voices, Smooth the glide, Mix the blend.",
     "pt": "Harmonizador inteligente de duas vozes que segue tom e escala, para linhas de guitarras gêmeas. Key e Mode escolhem a escala, Interval 1 e Interval 2 as vozes, Smooth a transição e Mix a mistura."
   },
@@ -101,11 +110,13 @@
   },
   "FREQ:16777263": {
     "name": "Ring Mod",
+    "tag": "metallic ring modulator",
     "en": "A ring modulator for metallic, bell-like and robotic tones. Freq and Fine (±50) set the carrier pitch, Tone the brightness, Mix the blend with your dry signal.",
     "pt": "Modulador em anel para timbres metálicos, de sino e robóticos. Freq e Fine (±50) definem a frequência portadora, Tone o brilho e Mix a mistura com o sinal seco."
   },
   "FREQ:16777267": {
     "name": "Power Amp Sat",
+    "tag": "cranked power-amp squash",
     "en": "A power-amp saturation stage that adds the warm squash and grit of a cranked output section. Saturation sets the push, High Cut tames the top, Mix and Volume balance it.",
     "pt": "Estágio de saturação de amplificador de potência, que dá a compressão quente e o grão de um power amp no talo. Saturation define o empurrão, High Cut doma os agudos, Mix e Volume equilibram."
   },
@@ -126,16 +137,19 @@
   },
   "WAH:83886087": {
     "name": "BASS-W",
+    "instrument": "bass",
     "en": "Inspired by Hotone Bass Press. A wah voiced for bass, keeping low end intact while the sweep moves through the mids. Range, Q and Position shape it, Volume sets level.",
     "pt": "Inspirado no Hotone Bass Press. Wah voltado para baixo, que preserva os graves enquanto a varredura passa pelos médios. Range, Q e Position moldam o efeito; Volume ajusta o nível."
   },
   "WAH:16777231": {
     "name": "AUTOWAH",
+    "tag": "envelope filter quack",
     "en": "An original envelope filter that opens and closes with your picking dynamics, for funky quacks. Sense sets the response, Range and Q the sweep, Mode the shape, Mix the blend.",
     "pt": "Filtro de envelope original que abre e fecha conforme a dinâmica da palhetada, para aquele 'quá' funkeado. Sense define a resposta, Range e Q a varredura, Mode a forma e Mix a mistura."
   },
   "WAH:16777237": {
     "name": "LFO-FLT",
+    "tag": "LFO-swept auto filter",
     "en": "An original auto filter swept by an LFO for rhythmic wah-like movement. Depth and Rate set the sweep, Low, Q and High shape the range, Sync locks it to tempo.",
     "pt": "Auto filtro original movido por LFO, com movimento rítmico tipo wah. Depth e Rate definem a varredura, Low, Q e High moldam a faixa e Sync trava no tempo."
   },
@@ -251,11 +265,14 @@
   },
   "DRV:50331711": {
     "name": "BASS-OD",
+    "tag": "bass overdrive, clean blend",
+    "instrument": "bass",
     "en": "An original bass overdrive that adds grit while keeping the low end solid. Gain and Tone set the drive and color, Mode picks the voicing, Blend mixes in your clean signal.",
     "pt": "Overdrive original para baixo, que soma sujeira sem perder a firmeza dos graves. Gain e Tone definem drive e cor, Mode escolhe a voz e Blend mistura o sinal limpo."
   },
   "DRV:50331712": {
     "name": "BASS-CR",
+    "instrument": "bass",
     "en": "Inspired by Boss ODB-3. A heavy bass overdrive with a thick, aggressive growl. Gain sets the drive, Blend mixes in the clean low end, Bass and Treble shape the tone, Volume sets level.",
     "pt": "Inspirado no Boss ODB-3. Overdrive pesado para baixo, com rosnado grosso e agressivo. Gain define o drive, Blend mistura o grave limpo, Bass e Treble moldam o timbre e Volume ajusta o nível."
   },
@@ -432,6 +449,7 @@
   },
   "AMP:117440565": {
     "name": "BRIT-LD",
+    "gain": ["drive", "high-gain"],
     "en": "Inspired by Marshall JCM800. The sound of 80s hard rock: tight, punchy crunch with a cutting midrange. Great with a boost in front. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Marshall JCM800. O som do hard rock dos anos 80: crunch firme e encorpado, com médios cortantes. Fica ótimo com um boost na frente. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
@@ -442,11 +460,14 @@
   },
   "AMP:117440576": {
     "name": "HOT-A",
+    "gain": ["high-gain"],
     "en": "Inspired by Friedman BE-100 (BE channel). A hot-rodded British crunch with tight lows and rich harmonics. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Friedman BE-100 (BE channel). Crunch britânico envenenado, com graves firmes e harmônicos ricos. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
   "AMP:117440577": {
     "name": "HOT-B",
+    "tag": "alt voicing",
+    "gain": ["high-gain"],
     "en": "Inspired by Friedman BE-100 (BE channel, alt). An alternate voicing of the hot-rodded British crunch, with tight lows and rich harmonics. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Friedman BE-100 (BE channel, alt). Uma voz alternativa do crunch britânico envenenado, com graves firmes e harmônicos ricos. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
@@ -457,21 +478,27 @@
   },
   "AMP:117440606": {
     "name": "HOT+B",
+    "tag": "alt voicing",
     "en": "Inspired by Friedman BE-100 (HBE channel, alt). An alternate voicing of the high-gain hot-rodded British amp, with plenty of sustain and tight lows. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Friedman BE-100 (HBE channel, alt). Uma voz alternativa do amp britânico envenenado de alto ganho, com muito sustain e graves firmes. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
   "AMP:117440569": {
     "name": "LD2-A",
+    "gain": ["high-gain"],
     "en": "Inspired by Mesa/Boogie Mark II C+. A thick, creamy lead voice from a classic boutique high-gain amp, famous for smooth sustain. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Mesa/Boogie Mark II C+. Voz solo grossa e cremosa de um clássico amp boutique de alto ganho, famoso pelo sustain suave. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
   "AMP:117440570": {
     "name": "LD2-B",
+    "tag": "2nd voicing",
+    "gain": ["high-gain"],
     "en": "Inspired by Mesa/Boogie Mark II C+ (variant). A second voicing of the classic creamy lead amp, with the same smooth sustain and thick mids. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Mesa/Boogie Mark II C+ (variant). Uma segunda voz do clássico amp de solo cremoso, com o mesmo sustain suave e médios grossos. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
   "AMP:117440571": {
     "name": "LD2-C",
+    "tag": "3rd voicing",
+    "gain": ["high-gain"],
     "en": "Inspired by Mesa/Boogie Mark II C+ (variant). A third voicing of the classic creamy lead amp, with smooth sustain and thick mids. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Mesa/Boogie Mark II C+ (variant). Uma terceira voz do clássico amp de solo cremoso, com sustain suave e médios grossos. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
@@ -482,11 +509,13 @@
   },
   "AMP:117440598": {
     "name": "LD4-B",
+    "tag": "2nd voicing",
     "en": "Inspired by Mesa/Boogie Mark IV (lead channel, variant). A second voicing of the tight, saturated lead channel for modern rock. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Mesa/Boogie Mark IV (lead channel, variant). Uma segunda voz do canal de solo firme e saturado, para rock moderno. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
   "AMP:117440599": {
     "name": "LD4-C",
+    "tag": "3rd voicing",
     "en": "Inspired by Mesa/Boogie Mark IV (lead channel, variant). A third voicing of the tight, saturated lead channel for modern rock. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Mesa/Boogie Mark IV (lead channel, variant). Uma terceira voz do canal de solo firme e saturado, para rock moderno. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
@@ -517,6 +546,7 @@
   },
   "AMP:117440608": {
     "name": "GERM-B",
+    "tag": "2nd voicing",
     "en": "Inspired by ENGL Savage 120 (channel 4, variant). A second voicing of the tight modern metal high-gain channel. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no ENGL Savage 120 (channel 4, variant). Uma segunda voz do canal moderno de metal de alto ganho, firme. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
@@ -537,41 +567,49 @@
   },
   "AMP:117440619": {
     "name": "MTL-4S2",
+    "tag": "alt voicing",
     "en": "Inspired by Diezel VH4 (channel 4, silver panel, alt). An alternate voicing of the massive modern high-gain channel. Gain, Presence, Volume and a three-band EQ shape it.",
     "pt": "Inspirado no Diezel VH4 (channel 4, silver panel, alt). Uma voz alternativa do canal moderno de alto ganho enorme. Gain, Presence, Volume e EQ de três bandas moldam o timbre."
   },
   "AMP:117440627": {
     "name": "BASS-HD",
+    "instrument": "bass",
     "en": "Inspired by Ampeg SVT. The classic loud tube bass head, with a thick, punchy low end and a strong midrange selector. Gain, Bass, Middle, Midrange, Treble and Volume shape it.",
     "pt": "Inspirado no Ampeg SVT. O clássico cabeçote valvulado de baixo, alto, com graves grossos e encorpados e seletor de médios forte. Gain, Bass, Middle, Midrange, Treble e Volume moldam o timbre."
   },
   "AMP:117440629": {
     "name": "BASS-UK",
+    "instrument": "bass",
     "en": "Inspired by VOX AC100 (bass). A bright, clear British-style bass amp with a punchy, articulate sound. Volume, Bass and Treble are the controls.",
     "pt": "Inspirado no VOX AC100 (bass). Amp de baixo de estilo britânico, brilhante e claro, com som encorpado e articulado. Os controles são Volume, Bass e Treble."
   },
   "AMP:117440631": {
     "name": "BASS-MOD",
+    "instrument": "bass",
     "en": "Inspired by Mesa/Boogie Bass 400+. A modern, powerful bass amp with a big, clear low end and flexible EQ. Gain, Volume, Bass, Middle and Treble shape it.",
     "pt": "Inspirado no Mesa/Boogie Bass 400+. Amp de baixo moderno e potente, com graves grandes e claros e EQ flexível. Gain, Volume, Bass, Middle e Treble moldam o timbre."
   },
   "AMP:134217845": {
     "name": "BASS-FLP",
+    "instrument": "bass",
     "en": "Inspired by Ampeg B-15. A warm, deep and round vintage bass amp, famous for its thumpy, classic tone. Volume, Bass and Treble are the controls.",
     "pt": "Inspirado no Ampeg B-15. Amp de baixo vintage quente, profundo e redondo, famoso pelo som clássico e encorpado. Os controles são Volume, Bass e Treble."
   },
   "AMP:134217846": {
     "name": "BASS-HI",
+    "instrument": "bass",
     "en": "Inspired by Alembic F-2B. A hi-fi bass preamp with a clear, detailed sound and wide tonal range. Volume, Bright, Bass, Middle and Treble shape it.",
     "pt": "Inspirado no Alembic F-2B. Pré de baixo hi-fi, com som claro e detalhado e ampla faixa tonal. Volume, Bright, Bass, Middle e Treble moldam o timbre."
   },
   "AMP:134217850": {
     "name": "ACO-A",
+    "instrument": "acoustic",
     "en": "Inspired by AER Colourizer (EQ band 1). An acoustic guitar amp voice with a clean, natural tone and a tunable parametric EQ band. Volume, Tone and Balance set the sound, EQ Freq, Q and Gain shape band 1.",
     "pt": "Inspirado no AER Colourizer (EQ band 1). Voz de amp acústico, com som limpo e natural e uma banda de EQ paramétrico ajustável. Volume, Tone e Balance definem o som; EQ Freq, Q e Gain moldam a banda 1."
   },
   "AMP:134217851": {
     "name": "ACO-B",
+    "instrument": "acoustic",
     "en": "Inspired by AER Colourizer (EQ band 2). An acoustic guitar amp voice with a clean, natural tone and a second tunable parametric EQ band. Volume, Tone and Balance set the sound, EQ Freq, Q and Gain shape band 2.",
     "pt": "Inspirado no AER Colourizer (EQ band 2). Voz de amp acústico, com som limpo e natural e uma segunda banda de EQ paramétrico ajustável. Volume, Tone e Balance definem o som; EQ Freq, Q e Gain moldam a banda 2."
   },
@@ -824,111 +862,140 @@
   "CAB:167772210": {
     "name": "Hi-Fi 1x15",
     "gear": "Eden 1x15",
+    "instrument": "bass",
     "en": "Inspired by Eden 1x15. A clean, hi-fi 1x15 bass cabinet with deep, round lows. Great for warm fingerstyle and vintage bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no Eden 1x15. Caixa de baixo 1x15 limpa e hi-fi, com graves profundos e redondos. Ótima para baixo vintage e tocado com os dedos. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772215": {
     "name": "Hi-Fi 4x10",
     "gear": "Eden 4x10",
+    "instrument": "bass",
     "en": "Inspired by Eden 4x10. A clear, hi-fi 4x10 bass cabinet with punch and detail. Suits modern bass, slap and articulate lines. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no Eden 4x10. Caixa de baixo 4x10 clara e hi-fi, com punch e definição. Combina com baixo moderno, slap e linhas articuladas. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772211": {
     "name": "Pro 1x15",
     "gear": "SWR 1x15",
+    "instrument": "bass",
     "en": "Inspired by SWR 1x15. A solid 1x15 bass cabinet with a big, warm low end. A dependable base for rock and pop bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no SWR 1x15. Caixa de baixo 1x15 robusta, com graves grandes e quentes. Uma base confiável para baixo no rock e no pop. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772217": {
     "name": "Pro 4x10",
     "gear": "SWR Workingman's 4x10",
+    "instrument": "bass",
     "en": "Inspired by SWR Workingman's 4x10. A punchy 4x10 bass cabinet with tight lows and present mids. Good for rock and funk bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no SWR Workingman's 4x10. Caixa de baixo 4x10 com punch, graves firmes e médios presentes. Boa para baixo no rock e no funk. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772213": {
     "name": "Bass 2x10",
     "gear": "Mesa/Boogie 2x10",
+    "instrument": "bass",
     "en": "Inspired by Mesa/Boogie 2x10. A compact 2x10 bass cabinet with a tight, punchy voice. Good for small gigs and bright, defined lines. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no Mesa/Boogie 2x10. Caixa de baixo 2x10 compacta, de voz firme e com punch. Boa para shows pequenos e linhas brilhantes e definidas. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772214": {
     "name": "Neo 2x10",
     "gear": "Markbass 2x10",
+    "instrument": "bass",
     "en": "Inspired by Markbass 2x10. A light, modern 2x10 bass cabinet with a clear, hi-fi voice and tight lows. Great for modern and slap bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no Markbass 2x10. Caixa de baixo 2x10 leve e moderna, de voz clara e hi-fi e graves firmes. Ótima para baixo moderno e slap. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772212": {
     "name": "Flip-Top 1x15",
     "gear": "Ampeg B-15 Portaflex 1x15",
+    "instrument": "bass",
     "en": "Inspired by Ampeg B-15 Portaflex 1x15. The classic studio bass 1x15: round, warm and thumpy. Perfect for vintage soul and fingerstyle bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no Ampeg B-15 Portaflex 1x15. O clássico 1x15 de baixo de estúdio: redondo, quente e encorpado. Perfeito para soul vintage e baixo com os dedos. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772216": {
     "name": "Bass 4x10",
     "gear": "Ampeg 4x10",
+    "instrument": "bass",
     "en": "Inspired by Ampeg 4x10. A punchy rock bass 4x10 with growl and tight lows. Great for rock and pick-played bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no Ampeg 4x10. Caixa de baixo 4x10 de rock, com punch, rosnado e graves firmes. Ótima para rock e baixo tocado com palheta. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772219": {
     "name": "Fridge 8x10",
     "gear": "Ampeg SVT 8x10",
+    "instrument": "bass",
     "en": "Inspired by Ampeg SVT 8x10. The huge rock bass 8x10: deep, growling lows and a powerful midrange. The classic big-stage rock bass sound. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no Ampeg SVT 8x10. O enorme 8x10 de baixo de rock: graves profundos e rosnados e médios poderosos. O clássico som de baixo de palco grande. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772218": {
     "name": "Bass 4x12",
     "gear": "Hartke 4x12",
+    "instrument": "bass",
     "en": "Inspired by Hartke 4x12. A 4x12 bass cabinet with a wide, punchy voice and a bright top. Good for aggressive rock bass. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no Hartke 4x12. Caixa de baixo 4x12 de voz larga e com punch e agudos brilhantes. Boa para baixo de rock agressivo. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772220": {
     "name": "Dreadnought A",
+    "tag": "booming dreadnought body",
+    "instrument": "acoustic",
     "en": "A dreadnought acoustic body for piezo or acoustic-sim signals: big, booming lows and strong strum. Great for rhythm. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Corpo de violão dreadnought para sinais de piezo ou simulador de violão: graves fortes e cheios para batida. Ótimo para base. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772221": {
     "name": "Dreadnought B",
+    "tag": "balanced dreadnought body",
+    "instrument": "acoustic",
     "en": "A second dreadnought acoustic body for piezo signals, with a slightly different, more balanced voice. Good for strumming. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Um segundo corpo de violão dreadnought para piezo, de voz um pouco diferente e mais equilibrada. Bom para batidas. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772222": {
     "name": "Orchestra",
+    "tag": "orchestra-model acoustic body",
+    "instrument": "acoustic",
     "en": "An orchestra-model acoustic body for piezo signals: balanced, clear and focused. Good for fingerpicking. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Corpo de violão modelo orquestra para piezo: equilibrado, claro e focado. Bom para dedilhado. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772223": {
     "name": "Jumbo",
+    "tag": "wide jumbo body",
+    "instrument": "acoustic",
     "en": "A jumbo acoustic body for piezo signals, with a big, wide and powerful voice. Great for bold strumming. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Corpo de violão jumbo para piezo, de voz grande, larga e potente. Ótimo para batidas fortes. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772224": {
     "name": "Square Dread",
     "gear": "Gibson Hummingbird",
+    "instrument": "acoustic",
     "en": "Inspired by Gibson Hummingbird. A square-shoulder dreadnought acoustic body for piezo signals, warm and woody with a sweet midrange. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Inspirado no Gibson Hummingbird. Corpo de violão dreadnought de ombros quadrados para piezo, quente e amadeirado, com médios doces. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772225": {
     "name": "Auditorium",
+    "tag": "grand auditorium body",
+    "instrument": "acoustic",
     "en": "A grand auditorium acoustic body for piezo signals: articulate and versatile, from strum to fingerstyle. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Corpo de violão grand auditorium para piezo: articulado e versátil, da batida ao dedilhado. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772226": {
     "name": "Nylon",
+    "tag": "nylon-string classical body",
+    "instrument": "acoustic",
     "en": "A classical nylon-string guitar body for piezo signals, soft and warm. Good for bossa, classical and ballads. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Corpo de violão clássico de nylon para piezo, macio e quente. Bom para bossa, clássico e baladas. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772227": {
     "name": "Mandolin",
+    "tag": "bright mandolin body",
+    "instrument": "acoustic",
     "en": "A mandolin body for piezo signals, bright and short with a sparkling top. Good for folk and bluegrass color. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Corpo de bandolim para piezo, brilhante e curto, com agudos cintilantes. Bom para dar cor de folk e bluegrass. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772228": {
     "name": "Fretless",
+    "tag": "fretless bass body",
+    "instrument": "bass",
     "en": "A fretless bass body for piezo bass signals, with a smooth, singing, woody tone. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Corpo de baixo fretless para sinais de baixo com piezo, de timbre suave, cantado e amadeirado. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
   "CAB:167772229": {
     "name": "Upright",
+    "tag": "upright double bass body",
+    "instrument": "bass",
     "en": "An upright double bass body for piezo bass signals, with a round, woody thump. Good for jazz and rockabilly. Volume sets the level; Low Cut and High Cut trim the lows and highs.",
     "pt": "Corpo de contrabaixo acústico para sinais de baixo com piezo, com som redondo e amadeirado. Bom para jazz e rockabilly. Volume ajusta o nível; Low Cut e High Cut aparam graves e agudos."
   },
@@ -1034,21 +1101,27 @@
   },
   "EQ:16777269": {
     "name": "Guitar Mid EQ",
+    "tag": "five bands, mid-focused",
     "en": "A 5-band guitar graphic EQ focused on the mids, for shaping body and bite. 125 Hz, 400 Hz, 800 Hz, 1.6 kHz and 4 kHz bands, each ±50, plus Volume.",
     "pt": "EQ gráfico de 5 bandas para guitarra, focado nos médios, para moldar corpo e ataque. Bandas de 125 Hz, 400 Hz, 800 Hz, 1,6 kHz e 4 kHz, cada uma ±50, mais Volume."
   },
   "EQ:16777270": {
     "name": "Guitar Wide EQ",
+    "tag": "five bands, wide span",
     "en": "A 5-band guitar graphic EQ with a wider span, from low thump to top-end air. 100 Hz, 500 Hz, 1 kHz, 3 kHz and 6 kHz bands, each ±50, plus Volume.",
     "pt": "EQ gráfico de 5 bandas para guitarra com faixa mais ampla, do peso dos graves ao ar dos agudos. Bandas de 100 Hz, 500 Hz, 1 kHz, 3 kHz e 6 kHz, cada uma ±50, mais Volume."
   },
   "EQ:16777273": {
     "name": "Bass Wide EQ",
+    "tag": "five bands, wide span",
+    "instrument": "bass",
     "en": "A 5-band bass graphic EQ from deep sub to string click. 33 Hz, 150 Hz, 600 Hz, 2 kHz and 8 kHz bands, each ±50, plus Volume.",
     "pt": "EQ gráfico de 5 bandas para baixo, do subgrave ao estalo das cordas. Bandas de 33 Hz, 150 Hz, 600 Hz, 2 kHz e 8 kHz, cada uma ±50, mais Volume."
   },
   "EQ:16777274": {
     "name": "Bass Mid EQ",
+    "tag": "five bands, low-mid focus",
+    "instrument": "bass",
     "en": "A 5-band bass graphic EQ for punch and growl in the low mids. 50 Hz, 120 Hz, 400 Hz, 800 Hz and 4.5 kHz bands, each ±50, plus Volume.",
     "pt": "EQ gráfico de 5 bandas para baixo, para punch e rosnado nos médios-graves. Bandas de 50 Hz, 120 Hz, 400 Hz, 800 Hz e 4,5 kHz, cada uma ±50, mais Volume."
   },
@@ -1070,36 +1143,44 @@
   },
   "MOD:67108872": {
     "name": "CHOR-B",
+    "instrument": "bass",
     "en": "Inspired by Boss CE-2B. A bass-friendly analog chorus with a smooth, gentle sweep. Depth and Rate set the motion, Volume the level, Sync locks to tempo.",
     "pt": "Inspirado no Boss CE-2B. Chorus analógico amigo do baixo, com varredura suave e delicada. Depth e Rate definem o movimento, Volume o nível e Sync trava no tempo."
   },
   "MOD:67108879": {
     "name": "CHOR-TRI",
+    "tag": "three-voice stereo chorus",
     "en": "An original three-voice chorus with independent depths for left, center and right for a wide stereo image. Mix, Rate and Filter set the tone, Sync locks to tempo.",
     "pt": "Chorus original de três vozes, com profundidades independentes para esquerda, centro e direita, criando uma imagem estéreo ampla. Mix, Rate e Filter definem o timbre e Sync trava no tempo."
   },
   "MOD:67108881": {
     "name": "FLNG-JET",
+    "tag": "classic jet flanger",
     "en": "An original flanger with the swooshing, jet-plane sweep. Depth and Rate set the motion, Pre Delay and Feedback shape the resonance, Sync locks to tempo.",
     "pt": "Flanger original com aquela varredura de 'avião a jato'. Depth e Rate definem o movimento, Pre Delay e Feedback moldam a ressonância e Sync trava no tempo."
   },
   "MOD:67108883": {
     "name": "FLNG-DEEP",
+    "tag": "deep metallic flanger",
     "en": "An original flanger with a second voicing for a deeper, more metallic sweep. Depth and Rate set the motion, Pre Delay and Feedback shape the resonance, Sync locks to tempo.",
     "pt": "Flanger original com uma segunda voz, de varredura mais profunda e metálica. Depth e Rate definem o movimento, Pre Delay e Feedback moldam a ressonância e Sync trava no tempo."
   },
   "MOD:67108884": {
     "name": "FLNG-TR",
+    "tag": "flanger plus tremolo",
     "en": "An original combo of flanger and tremolo in one slot. Flg Depth, Flg Rate and Feedback set the flanging, Trm Depth and Trm Rate the tremolo, each with its own Sync.",
     "pt": "Combo original de flanger e tremolo num só slot. Flg Depth, Flg Rate e Feedback definem o flanger, Trm Depth e Trm Rate o tremolo, cada um com seu Sync."
   },
   "MOD:67108882": {
     "name": "FLNG-BASS",
+    "tag": "flanger voiced for bass",
+    "instrument": "bass",
     "en": "A flanger voiced for bass that keeps the low end solid while the sweep moves above it. Depth and Rate set the motion, Pre Delay and Feedback the resonance, Sync locks to tempo.",
     "pt": "Flanger voltado para baixo, que mantém os graves firmes enquanto a varredura acontece acima deles. Depth e Rate definem o movimento, Pre Delay e Feedback a ressonância e Sync trava no tempo."
   },
   "MOD:67108887": {
     "name": "VIB-WOBBLE",
+    "tag": "wobbling pitch vibrato",
     "en": "An original vibrato that rocks the pitch up and down for a wobbling, seasick effect. Depth and Rate set the motion, Volume the level, Sync locks to tempo.",
     "pt": "Vibrato original que balança a afinação para cima e para baixo, num efeito ondulante. Depth e Rate definem o movimento, Volume o nível e Sync trava no tempo."
   },
@@ -1130,6 +1211,7 @@
   },
   "MOD:67108894": {
     "name": "PHAS-PN",
+    "tag": "phaser with auto-pan",
     "en": "An original phaser combined with an auto-pan. Phs Depth and Phs Rate shape the phasing, Pan Depth and Pan Rate move it across the stereo field, each with its own Sync.",
     "pt": "Phaser original combinado com auto-pan. Phs Depth e Phs Rate moldam o phaser, Pan Depth e Pan Rate o movem pelo campo estéreo, cada um com seu Sync."
   },
@@ -1150,46 +1232,55 @@
   },
   "MOD:67108902": {
     "name": "TREM-SINE",
+    "tag": "smooth sine tremolo",
     "en": "A tremolo with a smooth sine-wave pulse, great for surf and vintage sounds. Depth and Rate set the intensity and speed, Volume the level, Sync locks to tempo.",
     "pt": "Tremolo de pulso suave em onda senoidal, ótimo para surf e sons vintage. Depth e Rate definem intensidade e velocidade, Volume o nível e Sync trava no tempo."
   },
   "MOD:67108903": {
     "name": "TREM-TRI",
+    "tag": "even triangle tremolo",
     "en": "A tremolo with a triangle-wave pulse, more even and pronounced than the sine one. Depth and Rate set the intensity and speed, Volume the level, Sync locks to tempo.",
     "pt": "Tremolo de pulso em onda triangular, mais uniforme e marcado que o senoidal. Depth e Rate definem intensidade e velocidade, Volume o nível e Sync trava no tempo."
   },
   "MOD:67108904": {
     "name": "TREM-BIAS",
+    "tag": "throbbing bias tremolo",
     "en": "A tremolo with a Bias control, for the uneven, throbbing pulse of old tube amps. Depth and Rate set the intensity and speed, Bias shapes the pulse, Volume sets level.",
     "pt": "Tremolo com controle Bias, para o pulso irregular e latejante de amps valvulados antigos. Depth e Rate ajustam intensidade e velocidade, Bias molda o pulso e Volume o nível."
   },
   "MOD:16777257": {
     "name": "DETUNE",
+    "tag": "slightly detuned double",
     "en": "An original detuner that doubles your signal slightly out of tune, for a thick, chorus-like widening. Detune sets the amount, Wet and Dry balance the blend.",
     "pt": "Detuner original que dobra o sinal levemente desafinado, para um engrossamento tipo chorus. Detune define a quantidade; Wet e Dry equilibram a mistura."
   },
   "MOD:16777262": {
     "name": "CRUSH",
+    "tag": "bit and rate crusher",
     "en": "An original lo-fi effect that crushes sample rate and bit depth for gritty, digital textures. Krush and Bit set the destruction, Hi Cut and Lo Cut shape the tone, Mix blends it.",
     "pt": "Efeito lo-fi original que reduz taxa de amostragem e bits, para texturas digitais ásperas. Krush e Bit definem a destruição, Hi Cut e Lo Cut moldam o timbre e Mix mistura."
   },
   "DLY:184549377": {
     "name": "Warm Analog",
+    "tag": "warm, dark repeats",
     "en": "An analog-style delay with warm, darkening repeats that sit behind your playing. Mix, Time (20 ms to 4 s) and Feedback set the echoes, Sync locks to tempo, Trail lets them ring out.",
     "pt": "Delay estilo analógico, com repetições quentes que escurecem e ficam atrás da sua execução. Mix, Time (20 ms a 4 s) e Feedback definem os ecos, Sync trava no tempo e Trail os deixa soar."
   },
   "DLY:184549376": {
     "name": "Pure Digital",
+    "tag": "clean, exact repeats",
     "en": "A clean digital delay with exact, full-range repeats. Great for rhythmic and dotted echoes. Mix, Time (20 ms to 4 s) and Feedback set the echoes, Sync and Trail.",
     "pt": "Delay digital limpo, com repetições exatas e de faixa completa. Ótimo para ecos rítmicos e pontuados. Mix, Time (20 ms a 4 s) e Feedback definem os ecos, além de Sync e Trail."
   },
   "DLY:184549378": {
     "name": "Tape Echo",
+    "tag": "soft, saturated repeats",
     "en": "A magnetic tape-style echo with soft, slightly saturated repeats. Great for rockabilly, ambient and vintage leads. Mix, Time and Feedback set the echoes, plus Sync and Trail.",
     "pt": "Eco estilo fita magnética, com repetições suaves e levemente saturadas. Ótimo para rockabilly, ambiências e solos vintage. Mix, Time e Feedback definem os ecos, além de Sync e Trail."
   },
   "DLY:184549387": {
     "name": "Tube Echo",
+    "tag": "warm, slightly gritty",
     "en": "A tube-style echo with warm, rich repeats and a slight grit. Good for thickening leads and classic rock. Mix, Time and Feedback set the echoes, plus Sync and Trail.",
     "pt": "Eco estilo valvulado, com repetições quentes e ricas e um leve grão. Bom para encorpar solos e rock clássico. Mix, Time e Feedback definem os ecos, além de Sync e Trail."
   },
@@ -1200,26 +1291,31 @@
   },
   "DLY:184549380": {
     "name": "Ping-Pong",
+    "tag": "bounces left and right",
     "en": "A stereo ping-pong delay that bounces repeats between left and right. Great for wide, rhythmic leads. Mix, Time and Feedback set the echoes, plus Sync and Trail.",
     "pt": "Delay estéreo ping-pong, que alterna as repetições entre esquerda e direita. Ótimo para solos largos e rítmicos. Mix, Time e Feedback definem os ecos, além de Sync e Trail."
   },
   "DLY:184549381": {
     "name": "Slapback",
+    "tag": "short rockabilly echo",
     "en": "A short slapback echo, the classic rockabilly and country doubling. Time runs from 20 to 300 ms, Mix and Feedback set the blend and repeats, Trail lets it ring out.",
     "pt": "Eco curto slapback, o clássico dobrado do rockabilly e do country. Time vai de 20 a 300 ms, Mix e Feedback definem a mistura e as repetições, e Trail deixa soar."
   },
   "DLY:184549382": {
     "name": "Sweep Echo",
+    "tag": "moving filtered repeats",
     "en": "A delay whose repeats are swept by a filter for moving, vocal echoes. Sweep Depth and Sweep Rate set the motion, Mix, Time and Feedback the echoes, Sweep Sync, Time Sync and Trail.",
     "pt": "Delay cujas repetições são varridas por um filtro, para ecos que se movem e soam vocais. Sweep Depth e Sweep Rate definem o movimento, Mix, Time e Feedback os ecos, além de Sweep Sync, Time Sync e Trail."
   },
   "DLY:184549385": {
     "name": "Ring Echo",
+    "tag": "metallic ring-mod repeats",
     "en": "A delay fed through a ring modulator for metallic, sci-fi repeats. Dly Mix, Time and Feedback set the echoes, Ring Mix, Freq and Tone shape the ring, plus Sync and Trail.",
     "pt": "Delay passado por um modulador em anel, para repetições metálicas e de ficção científica. Dly Mix, Time e Feedback definem os ecos, Ring Mix, Freq e Tone moldam o anel, além de Sync e Trail."
   },
   "DLY:184549388": {
     "name": "Multi-Head",
+    "tag": "multi-head tape patterns",
     "en": "A multi-head tape echo: Mode picks one of 12 head combinations for rhythmic, cascading repeats. Mix, Time, Feedback and Tone shape the echoes, plus Sync and Trail.",
     "pt": "Eco de fita com várias cabeças: Mode escolhe uma de 12 combinações de cabeças, para repetições rítmicas em cascata. Mix, Time, Feedback e Tone moldam os ecos, além de Sync e Trail."
   },
@@ -1237,21 +1333,25 @@
   },
   "DLY:184549396": {
     "name": "Rack Mod",
+    "tag": "80s rack, chorused",
     "en": "A vintage rack-style delay with chorused, lush repeats. Great for 80s cleans and ambient leads. Mix, Time and Feedback set the echoes, Mod the movement, Tone the color, plus Sync and Trail.",
     "pt": "Delay estilo rack vintage, com repetições exuberantes e com chorus. Ótimo para limpos dos anos 80 e solos ambientes. Mix, Time e Feedback definem os ecos, Mod o movimento, Tone a cor, além de Sync e Trail."
   },
   "DLY:184549414": {
     "name": "Lo-Fi Echo",
+    "tag": "gritty, crushed repeats",
     "en": "A lo-fi delay that degrades the repeats into gritty, crushed echoes. Crush and Bit set the damage, Mix, Time and Feedback (±100) the echoes, plus Sync and Trail.",
     "pt": "Delay lo-fi que degrada as repetições em ecos sujos e esmagados. Crush e Bit definem o estrago, Mix, Time e Feedback (±100) os ecos, além de Sync e Trail."
   },
   "DLY:184549416": {
     "name": "Reverse",
+    "tag": "repeats played backwards",
     "en": "A reverse delay that plays the repeats backwards, for swelling, psychedelic textures. Mix, Time and Feedback (±100) set the echoes, Level their volume, plus Sync and Trail.",
     "pt": "Delay reverso, que toca as repetições ao contrário, para texturas psicodélicas que crescem. Mix, Time e Feedback (±100) definem os ecos, Level o volume deles, além de Sync e Trail."
   },
   "DLY:184549379": {
     "name": "Dual Delay",
+    "tag": "two independent delays",
     "en": "Two independent delay lines in one block, for rhythmic or wide stereo patterns. Mix, Time and Feedback for A and for B, A Sync and B Sync lock each to tempo, Trail lets them ring out.",
     "pt": "Duas linhas de delay independentes num só bloco, para padrões rítmicos ou estéreo largos. Mix, Time e Feedback para A e para B, A Sync e B Sync travam cada uma no tempo e Trail deixa soar."
   },
@@ -1263,61 +1363,73 @@
   },
   "RVB:201326603": {
     "name": "Studio",
+    "tag": "polished, modulated tail",
     "en": "A polished studio reverb with a smooth, modulated tail for vocals-like leads and clean parts. Mix, Pre Delay (up to 300 ms), Decay, Low Damp, Hi Damp and Mod, plus Trail.",
     "pt": "Reverb de estúdio refinado, com cauda suave e modulada, para solos e partes limpas. Mix, Pre Delay (até 300 ms), Decay, Low Damp, Hi Damp e Mod, além de Trail."
   },
   "RVB:201326604": {
     "name": "Club",
+    "tag": "short, warm club",
     "en": "The reverb of a small live club: short, warm and natural, adding life without washing out. Mix, Pre Delay, Decay, Low Damp, Hi Damp and Mod, plus Trail.",
     "pt": "O reverb de um pequeno clube ao vivo: curto, quente e natural, dá vida sem embolar. Mix, Pre Delay, Decay, Low Damp, Hi Damp e Mod, além de Trail."
   },
   "RVB:201326592": {
     "name": "Room",
+    "tag": "small natural room",
     "en": "A small room reverb that adds natural space without blurring the tone. Good on rhythm parts. Mix, Pre Delay and Decay set the amount and length, Trail lets it ring out.",
     "pt": "Reverb de sala pequena, que dá espaço natural sem borrar o timbre. Bom em bases. Mix, Pre Delay e Decay definem quantidade e duração, e Trail deixa a cauda soar."
   },
   "RVB:201326593": {
     "name": "Hall",
+    "tag": "large hall, long tail",
     "en": "A concert-hall reverb with a large, open space and a long, even tail. Great for leads and ballads. Mix, Pre Delay and Decay set the amount and length, plus Trail.",
     "pt": "Reverb de sala de concerto, com espaço grande e aberto e cauda longa e uniforme. Ótimo para solos e baladas. Mix, Pre Delay e Decay definem quantidade e duração, além de Trail."
   },
   "RVB:201326594": {
     "name": "Church",
+    "tag": "huge, very long tail",
     "en": "A church reverb with a huge, high-ceilinged space and a very long tail. Great for ambient swells and slow leads. Mix, Pre Delay and Decay, plus Trail.",
     "pt": "Reverb de igreja, com espaço enorme de pé-direito alto e cauda muito longa. Ótimo para ambiências e solos lentos. Mix, Pre Delay e Decay, além de Trail."
   },
   "RVB:201326595": {
     "name": "Plate",
+    "tag": "dense, bright plate",
     "en": "A studio plate reverb: dense, smooth and bright, sitting well on leads and cleans. Mix and Decay set the amount and length, High Damp tames the top, Trail lets it ring out.",
     "pt": "Reverb de placa de estúdio: denso, suave e brilhante, assenta bem em solos e limpos. Mix e Decay definem quantidade e duração, High Damp doma os agudos e Trail deixa soar."
   },
   "RVB:201326596": {
     "name": "Spring",
+    "tag": "bouncy amp spring",
     "en": "A vintage amp spring reverb with a bouncy, splashy drip. Perfect for surf, rockabilly and clean twang. Mix and Decay set the amount and length, Tone the brightness, plus Trail.",
     "pt": "Reverb de mola de amp vintage, com aquele respingo saltitante. Perfeito para surf, rockabilly e twang limpo. Mix e Decay definem quantidade e duração, Tone o brilho, além de Trail."
   },
   "RVB:201326598": {
     "name": "Airy Wash",
+    "tag": "bright, open ambient",
     "en": "A simple, airy ambient reverb with a bright, open tail, quick to dial in. Mix and Decay are the only controls, Trail lets the tail ring out.",
     "pt": "Reverb ambiente simples e arejado, com cauda brilhante e aberta, rápido de ajustar. Mix e Decay são os únicos controles, e Trail deixa a cauda soar."
   },
   "RVB:201326599": {
     "name": "Deep Wash",
+    "tag": "dark, deep ambient",
     "en": "A simple, deep ambient reverb with a dark, enveloping tail for slow, moody parts. Mix and Decay are the only controls, Trail lets the tail ring out.",
     "pt": "Reverb ambiente simples e profundo, com cauda escura e envolvente para partes lentas e climáticas. Mix e Decay são os únicos controles, e Trail deixa a cauda soar."
   },
   "RVB:201326600": {
     "name": "Mod Space",
+    "tag": "gently modulated tail",
     "en": "A sweet modulated reverb with a gently moving tail, for dreamy cleans. Mix, Pre Delay and Decay set the space, Lo End and Hi End (±50) shape its tone, plus Trail.",
     "pt": "Reverb modulado e doce, com cauda que se move suavemente, para limpos sonhadores. Mix, Pre Delay e Decay definem o espaço, Lo End e Hi End (±50) moldam o timbre, além de Trail."
   },
   "RVB:201326601": {
     "name": "Shimmer",
+    "tag": "octave-up glowing tail",
     "en": "A shimmer reverb that adds a glowing, pitched-up halo to the tail. Made for ambient pads and post-rock. Mix, Pre Delay and Decay, Lo End and Hi End (±50), plus Trail.",
     "pt": "Reverb shimmer, que acrescenta à cauda um halo brilhante afinado para cima. Feito para pads ambientes e post-rock. Mix, Pre Delay e Decay, Lo End e Hi End (±50), além de Trail."
   },
   "RVB:201326613": {
     "name": "Ambient",
+    "tag": "hazy, modulated wash",
     "en": "A hazy, cloud-like ambient reverb with a soft, modulated wash. Great for swells and textures. Mix, Pre Delay (up to 300 ms), Decay, Low Damp, Hi Damp and Mod, plus Trail.",
     "pt": "Reverb ambiente enevoado, como uma nuvem, com lavagem suave e modulada. Ótimo para swells e texturas. Mix, Pre Delay (até 300 ms), Decay, Low Damp, Hi Damp e Mod, além de Trail."
   },
@@ -1373,16 +1485,19 @@
   },
   "FXLOOP:100663296": {
     "name": "FX Loop",
+    "tag": "external effects loop",
     "en": "An effects loop that sends your signal to external pedals and brings it back. Send Level and Return Level set the gain, Mix blends the processed sound.",
     "pt": "Loop de efeitos que envia o sinal para pedais externos e o traz de volta. Send Level e Return Level ajustam o ganho e Mix mistura o som processado."
   },
   "FXSND:100663297": {
     "name": "FX Send",
+    "tag": "to external gear",
     "en": "The send half of a split effects loop, feeding your signal to external gear. Send Level sets how hot the signal leaves.",
     "pt": "A metade de envio de um loop de efeitos dividido, alimentando equipamentos externos. Send Level define a força do sinal que sai."
   },
   "FXRTN:100663298": {
     "name": "FX Return",
+    "tag": "from external gear",
     "en": "The return half of a split effects loop, bringing external gear back in. Return Level sets the incoming volume, Mix blends it with the dry signal.",
     "pt": "A metade de retorno de um loop de efeitos dividido, trazendo o equipamento externo de volta. Return Level define o volume de entrada e Mix mistura com o sinal seco."
   },

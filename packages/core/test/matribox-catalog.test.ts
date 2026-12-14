@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MB_CATALOG, mbCatalog, mbTextKey, type MbMap } from '../src/matribox/catalog.ts';
+import { mbAmpVoice, mbAmpVoiceRange } from '../src/tone/matribox.ts';
 
 const read = (file: string) => readFileSync(new URL(`../src/matribox/${file}`, import.meta.url), 'utf8');
 const MAP_TEXT = read('models.json');
 const MAP = JSON.parse(MAP_TEXT) as MbMap & { version: number };
-const TEXT = JSON.parse(read('model-text.json')) as Record<string, { name: string; gear?: string; en: string; pt: string }>;
+const TEXT = JSON.parse(read('model-text.json')) as Record<string, { name: string; gear?: string; tag?: string; instrument?: string; gain?: string[]; en: string; pt: string }>;
 
 interface Generator {
   buildMap(source: unknown, text?: unknown): unknown;
@@ -74,6 +75,62 @@ test('model-text.json: every model has our own name and EN/PT text, names unique
     assert.equal(new Set(names).size, names.length, `${m.module} names are unique`);
   }
   assert.doesNotMatch(read('model-text.json'), SIGNS);
+});
+
+const words = (text: string) => text.trim().split(/\s+/).length;
+
+test("model-text.json: what the assistant's catalog says of a model (tag, instrument, gain) is well formed", () => {
+  for (const [key, t] of Object.entries(TEXT)) {
+    const module = key.split(':')[0];
+    if (t.instrument !== undefined) assert.ok(['bass', 'acoustic'].includes(t.instrument), `${key} instrument`);
+    if (t.gain !== undefined) {
+      assert.equal(module, 'AMP', `${key}: only an amp has a gain class`);
+      assert.ok(t.gain.length >= 1 && t.gain.length <= 2 && t.gain.every((g) => ['clean', 'drive', 'high-gain'].includes(g)), `${key} gain`);
+    }
+    if (t.tag !== undefined) assert.ok(t.tag.trim() === t.tag && words(t.tag) >= 1 && words(t.tag) <= 6 && !/[;()[\]"]|\.$/.test(t.tag), `${key} tag "${t.tag}"`);
+    // IR and CLONE models are the person's own slots: the catalog names them by what they hold.
+    if (!['IR', 'CLONE'].includes(module ?? '') && !t.gear && !MAP.modules.find((m) => m.module === module)?.models.find((a) => `${module}:${a.fxid}` === key)?.basedOn)
+      assert.ok(t.tag && words(t.tag) >= 3, `${key} ${t.name} has no gear: it needs a tag of 3 to 6 words`);
+  }
+});
+
+test('the catalog carries the tag, the instrument and our gain class of a model', () => {
+  const amp = MB_CATALOG.modules.find((m) => m.name === 'AMP')!;
+  const named = (name: string) => amp.models.find((m) => m.name === name)!;
+  assert.deepEqual(named('BRIT-LD').gain, ['drive', 'high-gain']);
+  assert.equal(named('BASS-HD').instrument, 'bass');
+  assert.equal(named('ACO-A').instrument, 'acoustic');
+  assert.equal(named('LD2-B').tag, '2nd voicing');
+  assert.equal(named('BRIT-HG').gain, undefined);
+  assert.equal(named('BRIT-HG').instrument, undefined);
+  assert.ok(Object.isFrozen(named('BRIT-LD').gain));
+  const plate = MB_CATALOG.modules.find((m) => m.name === 'RVB')!.models.find((m) => m.name === 'Plate')!;
+  assert.equal(plate.tag, 'dense, bright plate');
+});
+
+test("an amp's gain range is ours when set, else the class of its category; the converters match on its lowest", () => {
+  const amp = MB_CATALOG.modules.find((m) => m.name === 'AMP')!;
+  const range = (name: string) => mbAmpVoiceRange(amp, amp.models.find((m) => m.name === name)!);
+  assert.deepEqual(range('BRIT-LD'), ['drive', 'high-gain']);
+  assert.deepEqual(range('HOT-A'), ['high-gain', 'high-gain']);
+  assert.deepEqual(range('LD2-C'), ['high-gain', 'high-gain']);
+  assert.deepEqual(range('TWEED-S'), ['clean', 'clean']);
+  assert.deepEqual(range('BRT50-N'), ['drive', 'drive']);
+  assert.equal(range('BASS-HD'), undefined, 'a bass amp has no guitar gain class');
+  assert.equal(mbAmpVoice(amp, amp.models.find((m) => m.name === 'BRIT-LD')!), 'drive');
+  const drv = MB_CATALOG.modules.find((m) => m.name === 'DRV')!;
+  assert.equal(mbAmpVoiceRange(drv, drv.models[0]!), undefined);
+});
+
+test('guitar models of a module that share their gear differ by tag or gain class, so the assistant can tell them apart', () => {
+  for (const mod of MB_CATALOG.modules.filter((m) => !['IR', 'CLONE'].includes(m.name))) {
+    const seen = new Map<string, string>();
+    for (const m of mod.models.filter((x) => !x.instrument)) {
+      const about = [m.basedOn, m.tag, mbAmpVoiceRange(mod, m)?.join('-')].filter(Boolean).join('|');
+      assert.ok(!seen.has(about), `${mod.name}: ${m.name} and ${seen.get(about)} are both "${about}"`);
+      seen.set(about, m.name);
+    }
+  }
 });
 
 // Brand and model tokens of real gear that a model's own name must not carry (the gear belongs in

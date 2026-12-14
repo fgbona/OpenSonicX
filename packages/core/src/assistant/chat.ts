@@ -195,20 +195,30 @@ export const CHAT_INSTRUCTIONS_THOROUGH = [
   'Explain your choices in four to six sentences, naming the real gear each model stands for, and say what to try first if it does not sound right.',
 ].join(' ');
 
+/** How much a catalog says: 'compact' (one line a model) keeps free plans within their tokens a minute; 'full' is for the others. */
+export type Detail = 'compact' | 'full';
+
+/** Said under a catalog that lists the EQ block, on every pedal. */
+export const EQ_BANDS_NOTE = 'EQ bands -50..50: ±12 is a gentle move.';
+
 /**
- * The models of every block, so a tone needs one or two requests. It depends only on the pedal and
- * on what its slots hold, never on the preset's values or the rig, so a provider can cache it.
- * 'compact' (one line a model) keeps free plans within their tokens; 'full' adds each model's
- * description and parameter ranges, for paid providers.
+ * The models of every block, so a tone needs one or two requests. It depends only on the pedal, on
+ * what its slots hold and on the rig (playing into an amp's FX return leaves the IR block's models
+ * out), which change rarely, and never on the preset's values: a provider can cache it. 'compact'
+ * (one line a model) keeps free plans within their tokens; 'full' adds each model's description and
+ * parameter ranges, for paid providers.
  */
-export function chatCatalog(host: ToneHost, detail: 'compact' | 'full' = 'compact'): string {
+export function chatCatalog(host: ToneHost, detail: Detail = 'compact'): string {
   const s = host.snapshot();
-  const fx1 = s.preset.chain.some((b) => b.key === 'fx1') ? { label: 'FX1', names: modelNames('fx1', s.slots, s.preset.pedal) } : undefined;
-  const models = s.preset.chain
+  const blocks = host.rig?.() === 'amp-return' ? s.preset.chain.filter((b) => b.key !== 'ir') : s.preset.chain;
+  const fx1 = blocks.some((b) => b.key === 'fx1') ? { label: 'FX1', names: modelNames('fx1', s.slots, s.preset.pedal) } : undefined;
+  const models = blocks
     .map((b) => (detail === 'full' ? formatModels(b.key, b.label, s.slots, s.preset.pedal) : formatModelsCompact(b.key, b.label, s.slots, s.preset.pedal, b.key === 'fx2' ? fx1 : undefined)))
     .join('\n\n');
   const pedal = s.preset.pedal === 'smart-box' ? `Pedal: Sonicake Smart Box (QME-20); the models below are the ones it has. ${SMART_BOX_SYNC_NOTE}\n\n` : '';
-  return `${pedal}${models}`;
+  // Paid providers only: a free plan's first request has no room left on the Smart Box, and the instructions say it too.
+  const note = detail === 'full' && blocks.some((b) => b.key === 'eq') ? `\n\n(${EQ_BANDS_NOTE})` : '';
+  return `${pedal}${models}${note}`;
 }
 
 const SMART_BOX_SYNC_NOTE = `With a Sync switch on, the Rate or Time it controls (S-Rate for S-Sync, Time for D-Sync) takes a tempo division (${MB_SYNC_DIVISIONS.map((d) => d.name).join(', ')}), not Hz or ms; every other parameter keeps its range.`;

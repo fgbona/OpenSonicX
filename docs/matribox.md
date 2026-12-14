@@ -1075,7 +1075,15 @@ them as `MB_CATALOG`, built by `mbCatalog(map, text)` from two files of ours:
   shows the description in its language; the MCP server and the assistant read the English one
   (the web assistant the one of the UI). An optional `gear` names the real gear in plain text
   (no trademark signs); when set it is the model's `basedOn` (the menus' right column, "Based
-  on"), and the descriptions start with "Inspired by <gear>." / "Inspirado no <gear>.".
+  on"), and the descriptions start with "Inspired by <gear>." / "Inspirado no <gear>.". Three more
+  optional fields are for the catalog the tone assistant reads (English only, never shown in the UI):
+  `tag`, at most six words, says what a model with no gear is ("dense, bright plate"; every such
+  model has one of three words or more) or what tells a model from another of the same gear ("2nd
+  voicing"); `instrument` (`"bass"` or `"acoustic"`) marks a model voiced for another instrument
+  than the electric guitar, which the assistant's catalog leaves out and `list_models` still
+  gives; `gain` (`["drive", "high-gain"]`, lowest then highest of `clean`, `drive`, `high-gain`)
+  is our gain class for an amp where the map's category understates it (`mbAmpVoiceRange`; the
+  tone converters match on the lowest).
 
 Parameter units live in a third file, `packages/core/src/matribox/units.json`, which is edited by hand
 (the generator never touches it): a key `"MODULE:Label"` gives the unit to every model of that module

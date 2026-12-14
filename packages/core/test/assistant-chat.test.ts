@@ -236,6 +236,26 @@ test("the state says where the person plays when they play into an amp's FX retu
   assert.doesNotMatch(chatCatalog({ ...host, rig: () => 'amp-return' }), /How the person plays/, 'the rig is state, not catalog');
 });
 
+test("playing into an amp's FX return, the catalog leaves the IR block's models out; list_models still has them", async () => {
+  const { host } = fakeHost();
+  const intoAmp: ToneHost = { ...host, rig: () => 'amp-return' };
+  for (const detail of ['compact', 'full'] as const) {
+    assert.match(chatCatalog(host, detail), /(?:^|\n)IR models:\n/, `${detail}: no rig set`);
+    assert.match(chatCatalog({ ...host, rig: () => 'full' }, detail), /(?:^|\n)IR models:\n/, `${detail}: full rig`);
+    const text = chatCatalog(intoAmp, detail);
+    assert.doesNotMatch(text, /IR models:|TWD 1x8|User IR/, detail);
+    for (const label of ['NR', 'DRV', 'AMP', 'EQ', 'RVB']) assert.match(text, new RegExp(`(?:^|\\n)${label} models:\\n`), `${detail}: ${label} stays`);
+  }
+  assert.match((await runChatTool(intoAmp, 'list_models', { block: 'IR' })).text, /^IR models:\n/);
+});
+
+test('the full catalog carries the range note that applies to what it lists; the compact one stays as it was', () => {
+  const { host } = fakeHost();
+  assert.match(chatCatalog(host, 'full'), /\n\n\(EQ bands -50\.\.50: ±12 is a gentle move\.\)$/);
+  assert.doesNotMatch(chatCatalog(host, 'full'), /Feedback -100|Low Cut 19/, 'no note for a range this pedal does not have');
+  assert.doesNotMatch(chatCatalog(host), /EQ bands/, 'a free plan has no room for it, and the instructions say it');
+});
+
 test("the state lists the person's captured profiles and IR files by the names edit_preset takes; empty slots are left out", () => {
   const { host } = fakeHost();
   const state = chatState(host);

@@ -98,13 +98,35 @@ test('the first message carries the catalog, then the state; later requests the 
   assert.match(first, /Request: Black Album\n\nAnswer in English\.$/);
   assert.doesNotMatch(first, /Time 20\.\.2000/);
   assert.match(agent.catalog(true), /Time 20\.\.2000/);
-  assert.doesNotMatch(agent.catalog(true), /Loaded preset|Drive AD|"Plexi"/, 'the catalog is stable: no preset, no captures');
+  assert.doesNotMatch(agent.catalog(true), /Loaded preset|Drive AD/, 'the catalog is stable: nothing of the preset in it');
   assert.ok(later !== null);
   assert.match(later, /^Loaded preset:\nName: Drive AD/);
   assert.match(later, /Your captures \(CLONE slots\):\n- Clone 2: "Plexi"\n\nRequest: Black Album/, 'the captures stay after the catalog goes');
   assert.doesNotMatch(later, /Models by module/);
   assert.match(agent.instructions(false), /Matribox II Pro/);
   assert.ok(agent.instructions(true).length > agent.instructions(false).length);
+});
+
+test('the catalog follows the rig and the filled slots, never the preset: a provider can cache it', async () => {
+  const s = host();
+  const real: MbAgentHost = { ...s.h, snapshot: () => ({ ...s.h.snapshot(), catalog: MB_CATALOG }), irNames: () => Array.from({ length: 20 }, (_, i) => (i === 3 ? 'V30 4x12' : `User IR ${i + 1}`)) };
+  const agent = matriboxAgent(real);
+  for (const thorough of [true, false]) {
+    const text = agent.catalog(thorough);
+    assert.match(text, /^CLONE[^\n]*: Clone 2 "Plexi"/m, 'the filled capture, by the name the person gave it');
+    assert.match(text, /^IR[^\n]*: IR 4 "V30 4x12"/m);
+    assert.doesNotMatch(text, /Clone 1\b|Clone 3\b|IR 1\b|IR 5\b|User IR/, 'empty slots are not listed');
+    assert.match(text, /^CAB[ :]/m);
+    assert.doesNotMatch(text, /BASS-HD|Fridge 8x10/, 'guitar models only');
+    const intoAmp = matriboxAgent({ ...real, rig: () => 'amp-return' }).catalog(thorough);
+    assert.doesNotMatch(intoAmp, /^(CAB|IR)[ :]/m, 'no cabinet models when the amp is the cabinet');
+    assert.match(intoAmp, /^CLONE[^\n]*: Clone 2 "Plexi"/m);
+    assert.doesNotMatch(intoAmp, /How the person plays|FX return/, 'the rig note is state');
+  }
+  const before = agent.catalog(true);
+  assert.ok((await agent.runner()('build_tone', { blocks: [{ module: 'AMP', model: 'BRIT-LD', params: [{ name: 'Gain', value: 70 }] }] })).ok);
+  assert.equal(agent.catalog(true), before, 'a new chain changes the state, not the catalog');
+  assert.match(agent.state(), /BRIT-LD/);
 });
 
 test('build_tone replaces the chain in one step and answers with the preset as it now is', async () => {

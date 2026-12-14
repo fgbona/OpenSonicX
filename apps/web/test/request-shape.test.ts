@@ -175,8 +175,10 @@ const TURNS: Turn[] = [
   { role: 'assistant', text: 'Done.' },
 ];
 
+const agentFor = (pedal: Pedal, rig: Rig): ToneAgent => (pedal === 'matribox' ? matriboxAgent({ ...matriboxHost(rig) }) : pocketMasterAgent(pocketHost(pedal === 'smart-box', rig)));
+
 async function flow(pedal: Pedal, rig: Rig, provider: Provider): Promise<Scenario> {
-  const pedalAgent: ToneAgent = pedal === 'matribox' ? matriboxAgent({ ...matriboxHost(rig) }) : pocketMasterAgent(pocketHost(pedal === 'smart-box', rig));
+  const pedalAgent = agentFor(pedal, rig);
   let stateReads = 0;
   const agent: ToneAgent = {
     ...pedalAgent,
@@ -264,6 +266,46 @@ test('baseline: the size of every request of a tone flow', async (t) => {
     assert.ok(s.requests.every((r) => r.bytes > 0));
   }
   t.diagnostic(`request bytes\n${rows.join('\n')}`);
+});
+
+/**
+ * The catalog's bytes before the curated catalog (PLANO 2.1), by pedal and detail, for these hosts and
+ * either rig: what `agent.catalog()` gave when PR #378 logged its baseline (37,366 bytes for the first
+ * request of matribox / full / gemini-paid, 19,322 of them the catalog).
+ */
+const CATALOG_BEFORE: Readonly<Record<Pedal, { readonly full: number; readonly compact: number }>> = {
+  'pocket-master': { full: 13_867, compact: 6_258 },
+  'smart-box': { full: 21_617, compact: 9_417 },
+  matribox: { full: 19_322, compact: 6_993 },
+};
+
+test('catalog size: the Matribox full catalog is at most 60% of the baseline, and no catalog grew', (t) => {
+  const rows = ['pedal / rig / detail: catalog bytes (before)'];
+  for (const pedal of PEDALS)
+    for (const rig of RIGS)
+      for (const detail of ['full', 'compact'] as const) {
+        const bytes = Buffer.byteLength(agentFor(pedal, rig).catalog(detail === 'full'));
+        const before = CATALOG_BEFORE[pedal][detail];
+        rows.push(`${pedal} / ${rig} / ${detail}: ${bytes} (${before}, ${Math.round((100 * bytes) / before)}%)`);
+        // The notes a catalog gained (ranges, what is left out) are a few dozen bytes on the pedals whose lists did not change.
+        assert.ok(bytes <= before + 100, `${pedal} / ${rig} / ${detail}: ${bytes} bytes, ${before} before`);
+        if (pedal === 'matribox' && detail === 'full') assert.ok(bytes <= 0.6 * before, `${pedal} / ${rig}: ${bytes} bytes is over 60% of ${before}`);
+      }
+  t.diagnostic(`catalog bytes\n${rows.join('\n')}`);
+});
+
+test("amp-return: no request lists the cabinet models (CAB, IR); a full rig's catalog has them", async (t) => {
+  // A line of the catalog: "CAB (parameters…): …" on the Matribox, "IR models:" on the others. The lean
+  // providers send the catalog once, so only requests that carry it can have the line.
+  const cabs = (s: Scenario) => (s.pedal === 'matribox' ? /\\n(?:CAB|IR)(?::| \()/ : /\\nIR models:\\n/);
+  for (const s of await scenarios) {
+    await t.test(s.name, () => {
+      const withCatalog = s.requests.filter((r) => r.body.includes(catalogMark(s)));
+      assert.ok(withCatalog.length > 0);
+      for (const r of withCatalog) assert.equal(cabs(s).test(r.body), s.rig === 'full', `message ${r.message}`);
+      if (s.rig === 'amp-return') s.requests.forEach((r, i) => assert.doesNotMatch(r.body, cabs(s), `request ${i}`));
+    });
+  }
 });
 
 test('the rig note is not sent on a full rig', async (t) => {

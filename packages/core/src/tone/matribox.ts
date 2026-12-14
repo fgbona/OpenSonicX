@@ -80,13 +80,25 @@ const GENERIC: Partial<Record<ToneRole, string>> = {
 };
 
 const AMP_VOICES: Readonly<Record<string, AmpVoice>> = { Clean: 'clean', Drive: 'drive', 'Hi Gain': 'high-gain' };
+
+/**
+ * An AMP module model's gain character, [lowest, highest] class it reaches: our own `gain` when the
+ * model has one (model-text.json), else its type (Clean, Drive or Hi Gain); none for other modules
+ * and for bass and acoustic amps.
+ */
+export function mbAmpVoiceRange(module: MbModule, model: MbModel): readonly [AmpVoice, AmpVoice] | undefined {
+  if (module.name !== 'AMP') return undefined;
+  const [lo, hi = lo] = model.gain ?? [AMP_VOICES[model.type]];
+  return lo && hi ? [lo, hi] : undefined;
+}
+
+/** An amp's base gain class (the lowest of its range), which the tone converters match on. */
+export const mbAmpVoice = (module: MbModule, model: MbModel): AmpVoice | undefined => mbAmpVoiceRange(module, model)?.[0];
+
 const voiceOf = (module: MbModule, model: MbModel): { voice?: AmpVoice } => {
-  const voice = module.name === 'AMP' ? AMP_VOICES[model.type] : undefined;
+  const voice = mbAmpVoice(module, model);
   return voice ? { voice } : {};
 };
-
-/** An AMP module model's gain class (its type: Clean, Drive or Hi Gain); none for other modules. */
-export const mbAmpVoice = (module: MbModule, model: MbModel): AmpVoice | undefined => voiceOf(module, model).voice;
 
 /** The generic amp for a clean one (the role's generic is a drive amp). */
 const CLEAN_AMP = 'BLK-BIG';

@@ -36,7 +36,7 @@ import type { PlayRig } from './playRig.ts';
 import type { Lang } from './i18n.ts';
 import { type ControlChange, controlPlan, MB_FS_FUNCTION_NAMES, mbControlsText } from './matriboxAssign.ts';
 import { editChain, findBlock, moduleName, planTone, type ChainChange, type MbChainBlock, type ToneBlock } from './matriboxPlan.ts';
-import { mbCatalogText, mbChanges, mbModelsText, mbPresetText } from './matriboxText.ts';
+import { mbCatalogText, mbChanges, mbModelsText, mbPresetText, type MbFilledSlot } from './matriboxText.ts';
 
 /** What the assistant needs from the Matribox editor; every method works on its current state. */
 export interface MbAgentHost {
@@ -396,36 +396,39 @@ function offNotes(catalog: MbCatalog, chain: readonly MbChainBlock[], changes: r
  * The filled user IR slots by the model name build_tone takes ("IR 3": "V30 4x12"), empty slots left
  * out. The catalog names slot n "IR n" (fxid low byte n-1); the unit's default name is "User IR n".
  */
-function irsText(host: MbAgentHost, catalog: MbCatalog): string {
+function filledIrs(host: MbAgentHost, catalog: MbCatalog): readonly MbFilledSlot[] {
   const models = catalog.modules.find((m) => m.name === 'IR')?.models ?? [];
-  return (host.irNames?.() ?? [])
-    .map((name, i) => {
-      const model = models.find((m) => (m.fxid & 0xff) === i)?.name;
-      return model && !isEmptyMbIr(i, name) ? `- ${model}: "${name.trim()}"` : null;
-    })
-    .filter((line) => line !== null)
-    .join('\n');
+  return (host.irNames?.() ?? []).flatMap((name, i) => {
+    const model = models.find((m) => (m.fxid & 0xff) === i)?.name;
+    return model && !isEmptyMbIr(i, name) ? [{ model, name: name.trim() }] : [];
+  });
 }
 
 /** The filled CLONE slots by the model name build_tone takes ("Clone 2": "Plexi"); empty slots left out. */
-const capturesText = (host: MbAgentHost): string =>
-  host
-    .cloneNames()
-    .map((name, i) => (isEmptyClone(i, name) ? null : `- ${mbDefaultCloneName(i)}: "${name.trim()}"`))
-    .filter((line) => line !== null)
-    .join('\n');
+const filledClones = (host: MbAgentHost): readonly MbFilledSlot[] => host.cloneNames().flatMap((name, i) => (isEmptyClone(i, name) ? [] : [{ model: mbDefaultCloneName(i), name: name.trim() }]));
+
+const slotsText = (slots: readonly MbFilledSlot[]): string => slots.map((s) => `- ${s.model}: "${s.name}"`).join('\n');
 
 export function matriboxAgent(host: MbAgentHost): ToneAgent {
   return {
     tools: host.tone3000 ? MB_CHAT_TOOLS : MB_CHAT_TOOLS.filter((t) => t.name !== 'search_tone3000'),
     acts: ACTS,
     instructions: (thorough) => (thorough ? `${INSTRUCTIONS} ${CHAT_INSTRUCTIONS_THOROUGH}` : INSTRUCTIONS),
-    catalog: (thorough) => `Models by module (name, then the gear it is based on):\n${mbCatalogText(host.snapshot().catalog, thorough)}`,
+    catalog: (thorough) => {
+      const { catalog } = host.snapshot();
+      return mbCatalogText(catalog, {
+        detail: thorough ? 'full' : 'compact',
+        rig: host.rig?.() ?? 'full',
+        filledClones: filledClones(host),
+        filledIrs: filledIrs(host, catalog),
+        instrument: 'guitar',
+      });
+    },
     state: () => {
       const { catalog, preset } = host.snapshot();
       const intoAmp = host.rig?.() === 'amp-return';
-      const captures = capturesText(host);
-      const irs = irsText(host, catalog);
+      const captures = slotsText(filledClones(host));
+      const irs = slotsText(filledIrs(host, catalog));
       return [
         intoAmp ? AMP_RETURN_NOTE : '',
         intoAmp && cabsOn(catalog, preset.chain) > 0 ? AMP_RETURN_CAB_ON : '',
