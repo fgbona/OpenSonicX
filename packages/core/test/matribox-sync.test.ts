@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mbApplyParam, mbApplyParams } from '../src/matribox/edit.ts';
+import { mbApplyParam, mbApplyParams, mbCheckParamValue } from '../src/matribox/edit.ts';
+import { fakeCatalog, fakeModel, fakeParam } from './matribox-fake-catalog.ts';
 import { MB_CATALOG } from '../src/matribox/catalog.ts';
 import { mbFormatValue } from '../src/matribox/format.ts';
 import { MB_SYNC_DIVISIONS, mbIsSynced, mbSyncFind, mbSyncIndex, mbSyncMs, mbSyncName, mbSyncToggleValues } from '../src/matribox/sync.ts';
@@ -105,4 +106,33 @@ test('AI-style edits: a division by name, never ms while synced, the switch firs
   assert.equal(mbApplyParam(warm, on, 'Time', 2)[1], 2);
   assert.equal(mbApplyParam(warm, on, 'Sync', 0)[1], 500); // the ms is lost: the default
   assert.equal(mbApplyParam(warm, values, 'Time', 800)[1], 800);
+});
+
+test('named values: booleans, on/off and option names map to the number the unit takes', () => {
+  const list = { ...fakeParam('Voicing', 7, 1, 3), options: ['Clean', 'Crunch', 'Lead'] };
+  const sw = { ...fakeParam('Bright', 6, 0, 1), options: ['Off', 'On'] };
+  const plexi = fakeCatalog([['AMP', 4, [fakeModel(0x0700001a, 'Fake Plexi', '', [fakeParam('Gain', 0), sw, list])]]]).modules[0]!.models[0]!;
+  const val = (name: string, v: number | boolean | string) => mbCheckParamValue(plexi, name, v).value;
+  assert.equal(val('Bright', true), 1);
+  assert.equal(val('Bright', false), 0);
+  assert.equal(val('Bright', 'On'), 1);
+  assert.equal(val('Bright', ' off '), 0);
+  assert.equal(val('Voicing', ' LEAD '), 3); // index = min + position
+  assert.equal(val('Voicing', 'clean'), 1);
+  assert.equal(val('Gain', 'on'), 1); // no options: on/off still 1/0
+  assert.throws(() => val('Voicing', 'Heavy'), /Voicing options: Clean, Crunch, Lead, got "Heavy"/);
+  assert.throws(() => val('Bright', 2), /Bright must be 0\.\.1/);
+});
+
+test('named values leave tempo divisions alone', () => {
+  assert.equal(
+    mbCheckParamValue(
+      warm,
+      'Time',
+      '1/8',
+      Array.from({ length: 15 }, (_, i) => (i === time.syncId ? 1 : 0)),
+    ).value,
+    7,
+  );
+  assert.equal(mbCheckParamValue(warm, 'Sync', true).value, 1);
 });

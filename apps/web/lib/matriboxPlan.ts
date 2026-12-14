@@ -32,7 +32,7 @@ export type MbOp =
 export interface ParamValue {
   readonly name: string;
   /** A number, or a tempo-division name ("1/4") for a value a sync switch controls. */
-  readonly value: number | string;
+  readonly value: number | boolean | string;
 }
 
 export interface ToneBlock {
@@ -43,7 +43,7 @@ export interface ToneBlock {
 }
 
 export type ChainChange =
-  | { readonly kind: 'parameter'; readonly block: string; readonly parameter: string; readonly value: number | string }
+  | { readonly kind: 'parameter'; readonly block: string; readonly parameter: string; readonly value: number | boolean | string }
   | { readonly kind: 'block'; readonly block: string; readonly on: boolean }
   | { readonly kind: 'model'; readonly block: string; readonly model: string }
   | ({ readonly kind: 'add'; readonly position?: number } & ToneBlock)

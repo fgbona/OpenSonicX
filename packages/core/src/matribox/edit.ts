@@ -50,23 +50,30 @@ export function mbCheckChainLength(length: number): void {
 }
 
 /**
- * The value to write for `name`, given as a number or, for a value a sync switch can re-purpose, a
+ * The value to write for `name`, given as a number, a boolean or "on"/"off" (1/0), the name of one of
+ * the parameter's options ("Bright", its index from `min`) or, for a value a sync switch can re-purpose, a
  * division name ("1/4"). `values` are the block's 15 values by id: when given and the parameter is
  * synced, only a division (name or index 0..10) is accepted, never ms; a division name needs the
  * sync switch on. Without `values` the value is checked against the catalog range as before.
  */
-export function mbCheckParamValue(model: MbModel, name: string, value: number | string, values?: ArrayLike<number>): { readonly param: MbParam; readonly value: number } {
+export function mbCheckParamValue(model: MbModel, name: string, value: number | boolean | string, values?: ArrayLike<number>): { readonly param: MbParam; readonly value: number } {
   const param = mbFindParam(model, name);
   const synced = values !== undefined && mbIsSynced(param, values);
   const switchName = model.params.find((p) => p.id === param.syncId)?.name ?? 'Sync';
   const last = MB_SYNC_DIVISIONS.length - 1;
+  if (typeof value === 'boolean') value = value ? 1 : 0;
   if (typeof value === 'string') {
     const division = param.syncId === undefined ? undefined : mbSyncFind(value);
     if (division !== undefined) {
       if (values !== undefined && !synced) throw new Error(`${param.name} is a time in ms while ${switchName} is off: turn ${switchName} on first to give a division (${value})`);
       return { param, value: division };
     }
-    const n = value.trim() === '' ? Number.NaN : Number(value);
+    const word = value.trim().toLowerCase();
+    const at = param.options?.findIndex((o) => mbSameName(o, word)) ?? -1;
+    if (at >= 0) return { param, value: param.min + at };
+    if (word === 'on' || word === 'off') return { param: mbCheckParam(model, name, word === 'on' ? 1 : 0), value: word === 'on' ? 1 : 0 };
+    const n = word === '' ? Number.NaN : Number(word);
+    if (Number.isNaN(n) && param.options) throw new Error(`${param.name} options: ${param.options.join(', ')}, got "${value.trim()}"`);
     return { param: mbCheckParam(model, name, n), value: n };
   }
   if (synced) {
@@ -83,7 +90,7 @@ const withValue = (values: readonly number[], id: number, value: number) => Arra
  * The block's values after `name` is set to `value` (checked as mbCheckParamValue does): a new array.
  * Turning a sync switch also sets what the unit sets for the value it controls (1/4 on, the default off).
  */
-export function mbApplyParam(model: MbModel, values: readonly number[], name: string, value: number | string): readonly number[] {
+export function mbApplyParam(model: MbModel, values: readonly number[], name: string, value: number | boolean | string): readonly number[] {
   const checked = mbCheckParamValue(model, name, value, values);
   const set = withValue(values, checked.param.id, checked.value);
   const was = (values[checked.param.id] ?? 0) >= 0.5;
@@ -92,7 +99,7 @@ export function mbApplyParam(model: MbModel, values: readonly number[], name: st
 }
 
 /** The block's values with `given` set in order, but a value a sync switch controls after the switch (a division needs it on). */
-export function mbApplyParams(model: MbModel, values: readonly number[], given: readonly { readonly name: string; readonly value: number | string }[]): readonly number[] {
+export function mbApplyParams(model: MbModel, values: readonly number[], given: readonly { readonly name: string; readonly value: number | boolean | string }[]): readonly number[] {
   const controlled = (name: string) => model.params.find((p) => mbSameName(p.name, name))?.syncId !== undefined;
   return [...given.filter((g) => !controlled(g.name)), ...given.filter((g) => controlled(g.name))].reduce((acc, g) => mbApplyParam(model, acc, g.name, g.value), values);
 }

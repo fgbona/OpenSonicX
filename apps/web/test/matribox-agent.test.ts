@@ -124,6 +124,24 @@ test('build_tone replaces the chain in one step and answers with the preset as i
   assert.equal(s.preset().chain.length, 2); // nothing sent
 });
 
+test('build_tone accepts a switch given as "On" and an option by name', async () => {
+  const s = host();
+  const run = matriboxAgent(s.h).runner();
+  const r = await run('build_tone', {
+    blocks: [
+      {
+        module: 'AMP',
+        model: 'Fake Plexi',
+        params: [{ name: 'Bright', value: 'On' }],
+      },
+    ],
+  });
+  assert.equal(r.ok, true);
+  assert.match(r.text, /Bright 1 \(0\.\.1\)/);
+  const bad = await run('build_tone', { blocks: [{ module: 'AMP', model: 'Fake Plexi', params: [{ name: 'Bright', value: 'Heavy' }] }] });
+  assert.match(bad.text, /Bright options: Off, On/);
+});
+
 test("the instructions tell the model about the unit's System overloaded warning, without a DSP estimate", () => {
   const instructions = matriboxAgent(host().h).instructions(false);
   assert.match(instructions, /System overloaded/);

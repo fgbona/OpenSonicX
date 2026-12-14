@@ -73,9 +73,9 @@ const BLOCK: JsonSchema = { type: 'string', description: 'Block of the loaded pr
 const MODULE: JsonSchema = { type: 'string', description: 'Module name: DYN, FREQ, WAH, DRV, AMP, CAB, IR, EQ, MOD, DLY, RVB, CLONE, FXLOOP, FXSND, FXRTN or VOL' };
 const MODEL: JsonSchema = { type: 'string', description: 'Model name of that module, as the catalog lists it' };
 const VALUE: JsonSchema = {
-  type: ['number', 'string'],
+  type: ['number', 'boolean', 'string'],
   description:
-    'A number in the range; for a delay Time or a Rate whose Sync is on, a tempo division name ("1/4", "1/8D", "1/4T") or its index 0..10 (never ms). Turn Sync on first, or in the same list.',
+    'A number in the range; for a delay Time or a Rate whose Sync is on, a tempo division name ("1/4", "1/8D", "1/4T") or its index 0..10 (never ms). For a switch, true/false or "on"/"off"; for a list, the option name. Turn Sync on first, or in the same list.',
 };
 const PARAMS: JsonSchema = {
   type: 'array',

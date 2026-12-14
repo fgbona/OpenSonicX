@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Tone assistant on the Matribox: a switch or list parameter could only be set by number, so a model that sent `true`, `"On"` or an option name ("Bright" on, "Crunch") got a range error. `build_tone` and `edit_preset` now accept booleans, "on"/"off" and an option name (case and outer spaces ignored, mapped to its step from the parameter's minimum); a wrong option name lists the valid ones. Tempo divisions behave as before. Tests in core (`matribox-sync`) and web (`matribox-agent`).
 - Tone assistant on the Matribox, "without cab simulation": the 2.0.4 fix guarded only `edit_preset`, but `build_tone`, the Matribox's main tool for a new tone, replaces the whole chain and had no guard, so a Matribox II Pro with that option on still got a CAB turned on. `build_tone` now refuses, with the same error, a chain that has any CAB or IR on (compared against zero, since it replaces the chain); an off CAB or IR is still allowed, and nothing changes with the full rig or no choice. Test in web (`matribox-agent`).
 
 ## [2.0.4] - 2026-12-13

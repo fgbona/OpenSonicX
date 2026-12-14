@@ -41,7 +41,7 @@ export const FAKE_CATALOG = fakeCatalog([
       model(0x03000010, 'Fake Fuzz', 'Imaginary Fuzz Face', [p('Fuzz', 0), p('Level', 1)], '', 'Fuzz'),
     ],
   ],
-  ['AMP', 4, [model(0x0700001a, 'Fake Plexi', 'Imaginary Plexi 50W', [p('Gain', 0), p('Master', 5)], '', 'Hi Gain')]],
+  ['AMP', 4, [model(0x0700001a, 'Fake Plexi', 'Imaginary Plexi 50W', [p('Gain', 0), p('Master', 5), { ...p('Bright', 6, 0, 1), options: ['Off', 'On'] }], '', 'Hi Gain')]],
   ['CAB', 5, [model(0x0a000001, 'Fake 4x12', '', [p('Volume', 1)], '', '4x12"')]],
   ['IR', 6, [model(0x0a100000, 'User IR 1', '', [p('Volume', 1)], '', 'User IR')]],
   ['DLY', 9, [model(0x0b000001, 'Fake Echo', 'Imaginary Tape Echo', [p('Mix', 0), p('Time', 1, 20, 2000)], '', 'Tape')]],
