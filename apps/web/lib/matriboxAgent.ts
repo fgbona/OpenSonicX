@@ -46,7 +46,13 @@ import { mbCatalogText, mbChanges, mbModelsText, mbPresetText, tempoOff, type Mb
 /** What the assistant needs from the Matribox editor; every method works on its current state. */
 export interface MbAgentHost {
   /** `lang`: the UI language, for the model descriptions the assistant reads. */
-  snapshot(): { readonly current: number; readonly preset: MbPreset; readonly catalog: MbCatalog; readonly lang?: Lang; /** The Global EQ, when the editor has read it. */ readonly globals?: (Pick<MbGlobalState, 'eq' | 'eqOn'> & { readonly general?: Pick<MbGlobalState['general'], 'tempoOn'> }) | null };
+  snapshot(): {
+    readonly current: number;
+    readonly preset: MbPreset;
+    readonly catalog: MbCatalog;
+    readonly lang?: Lang /** The Global EQ, when the editor has read it. */;
+    readonly globals?: (Pick<MbGlobalState, 'eq' | 'eqOn'> & { readonly general?: Pick<MbGlobalState['general'], 'tempoOn'> }) | null;
+  };
   /** Sends the chain as one Undo step; resolves with the preset as the unit has it, throws when refused. */
   apply(chain: readonly MbChainBlock[]): Promise<MbPreset>;
   /** Sends assignment writes (footswitches, CTRL, quick knobs, expression); resolves with the preset as the unit has it, throws when refused. */
@@ -352,7 +358,8 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
       const changes = all.filter((c): c is ChainChange => !isLevel(c));
       checkLevels(levels);
       if (levels.some((c) => c.kind === 'bpm') && !host.setBpm) throw new Error('this editor cannot set the BPM.');
-      if (levels.some((c) => c.kind === 'bpm') && tempoOff(host.snapshot().globals)) throw new Error('Global Tempo is off on the Matribox: the BPM can only be changed with Global Tempo on (turn it on in the editor\'s global settings or on the unit).');
+      if (levels.some((c) => c.kind === 'bpm') && tempoOff(host.snapshot().globals))
+        throw new Error("Global Tempo is off on the Matribox: the BPM can only be changed with Global Tempo on (turn it on in the editor's global settings or on the unit).");
       const next = changes.length > 0 ? editChain(catalog, preset.chain, changes) : preset.chain;
       if (host.rig?.() === 'amp-return' && (cabsOn(catalog, next) > cabsOn(catalog, preset.chain) || swapsCabOn(catalog, preset.chain, changes))) throw new Error(AMP_RETURN_REFUSAL);
       // Everything is checked: the chain goes first (one Undo step), then the volume and the tempo, in the order given.

@@ -177,7 +177,14 @@ test('the loaded preset also says its patch volume and BPM, the names of its CLO
   assert.doesNotMatch(mbPresetText(withClone, catalog), /JCM800/, 'no slot names given: the model name only');
   assert.doesNotMatch(mbPresetText(withClone, catalog), /Global EQ/, 'no host global EQ: no line');
   const band = (on: boolean, frequency: number, gain = 0) => ({ on, frequency, q: 1, gain });
-  const eq = { level: 50, lowCut: band(true, 80), lowShelf: band(false, 100), bands: [band(true, 800, 3), band(false, 1000), band(false, 2000), band(false, 4000)], highShelf: band(false, 8000), highCut: band(true, 20001) };
+  const eq = {
+    level: 50,
+    lowCut: band(true, 80),
+    lowShelf: band(false, 100),
+    bands: [band(true, 800, 3), band(false, 1000), band(false, 2000), band(false, 4000)],
+    highShelf: band(false, 8000),
+    highCut: band(true, 20001),
+  };
   assert.match(mbPresetText(p, catalog, { globalEq: { eq, eqOn: true } }), /^Global EQ: on \(level 50, Low Cut 80 Hz, band 800 Hz \+3 dB Q1\)$/m);
   assert.match(mbPresetText(p, catalog, { globalEq: { eq, eqOn: false } }), /^Global EQ: off$/m);
 });

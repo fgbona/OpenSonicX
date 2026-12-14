@@ -624,7 +624,12 @@ test('with Global Tempo off on the unit, a BPM change is refused up front and no
   const s = host();
   const off = matriboxAgent({ ...s.h, snapshot: () => ({ ...s.h.snapshot(), globals: tempoGlobals(0) }) });
   const before = s.preset();
-  const r = await off.runner()('edit_preset', { changes: [{ kind: 'volume', value: 61 }, { kind: 'bpm', value: 96 }] });
+  const r = await off.runner()('edit_preset', {
+    changes: [
+      { kind: 'volume', value: 61 },
+      { kind: 'bpm', value: 96 },
+    ],
+  });
   assert.equal(r.ok, false);
   assert.match(r.text, /Global Tempo is off/);
   assert.equal(s.preset(), before, 'the volume in the same call was not sent either');
