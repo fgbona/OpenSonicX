@@ -6,7 +6,8 @@ import type { MatriboxSession } from './matribox-session.ts';
 import { registerMatriboxLive } from './matribox-live-tools.ts';
 import { fetchCapture } from './matribox-clone.ts';
 import { convertPresetFile } from './preset-convert.ts';
-import { PEDAL_NAMES, TONE_STYLE_GUIDE } from '@pocket-master/core';
+import { PEDAL_NAMES, PLAYER_GEAR_MAX, rigReport, TONE_STYLE_GUIDE } from '@pocket-master/core';
+import { MCP_RIG_SOURCE, PlayerSettings } from './player-settings.ts';
 import type { Session } from './session.ts';
 import { registerSmartBoxTools } from './smart-box-tools.ts';
 
@@ -46,6 +47,8 @@ export interface ServerOptions {
   smartBox?: Session;
   /** MIDI port names, for which_pedal. */
   midiPorts?: () => Promise<readonly string[]>;
+  /** The rig, gear and capture kinds set_rig and matribox_set_capture_kind change; give the sessions the same one. None: in memory, a full rig. */
+  player?: PlayerSettings;
 }
 
 /** Runs a session call, times it, and turns its result or error into tool text the assistant can act on. */
@@ -82,6 +85,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
         // The rules every pedal's assistant in the editor follows (core's style.ts): one source for all three surfaces.
         `How to build a tone, on any of the pedals: ${TONE_STYLE_GUIDE}`,
         'Matribox II Pro: matribox_get_preset shows the loaded preset (chain in signal order, each block\'s model and the real gear it is based on, on/off, parameters with ranges); matribox_list_models is the palette, with each model\'s origin (the real gear: e.g. a model based on "Ibanez TS808" is the Tube Screamer). To plan a tone from a reference, work out the gear used, then find the models whose origin matches it. matribox_build_tone sends a whole chain in one call; matribox_set_param, matribox_set_module_on, matribox_set_model, matribox_add_block, matribox_remove_block and matribox_move_block adjust it. They change the loaded preset only: matribox_save_preset stores it (confirm with the slot label; the slot is backed up first). After writing, check with matribox_get_preset and tell the user. matribox_export_preset and matribox_import_preset move whole presets as .prst files, and matribox_restore_backup undoes a matribox_save_preset (both overwrite a slot only with confirm); matribox_backup_all_presets keeps all 240 presets in one file and matribox_restore_all_presets puts them back (confirm "ALL"); they store the whole preset in the slot in one write, assignments, volume and tempo included. matribox_get_assignments shows the patch volume, tempo, footswitch functions, CTRL 1-4, quick knobs and expression-pedal assignments; matribox_set_volume, matribox_assign_footswitch, matribox_assign_ctrl, matribox_set_footswitch_function, matribox_assign_quick_knob, matribox_assign_expression and matribox_set_expression_range change them live (after a tone for live use, set them: e.g. EXP on the wah, a footswitch on the delay, a quick knob on the drive gain); matribox_tuner, matribox_tap_tempo, matribox_set_bpm, matribox_looper, matribox_drum, matribox_ctrl and matribox_quick_knob send the manual\'s MIDI Control Changes, which the unit does not answer. matribox_set_drums starts, stops and sets the drum machine for practice (rhythm by name, own BPM or following the preset tempo, volume), read back from the unit; matribox_rename_ir renames a user IR slot. matribox_load_ir loads a WAV from ~/.pocket-master-editor/irs into a user IR slot (confirm "IR<slot>"; an occupied slot only with replace: true). For gear the Matribox has no model of, find a NAM capture (search_tone3000, a link the user gave, or a file in ~/.pocket-master-editor/nams) and matribox_upload_clone writes it to a CLONE slot (converted, checked in a simulated CLONE block; confirm "CLONE<slot>"; an occupied slot only with replace: true), then pick it in a CLONE block.',
+        "How the person plays decides the end of the chain: get_preset, smart_box_get_preset and matribox_get_preset report the rig (full rig: headphones, PA or interface, so a CAB or IR; or into a real amp's FX return, so none), the player's guitar and what each Matribox capture holds (amp, full rig with a cab, pedal). They are kept by this server, not taken from the editor: when the person says how they play, their guitar or what a capture holds, call set_rig or matribox_set_capture_kind. Into an amp's FX return the edit and build tools refuse a CAB or IR turned on, and a full-rig capture.",
         'Keep calls few: edit_preset, select_preset, save_preset and import_preset already return the resulting preset, and list_models only needs to be called once per conversation.',
       ].join(' '),
     },
@@ -94,7 +98,27 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
       description: 'The preset loaded on the pedal: name, volume, amp mode, unsaved-changes flag, chain order and every block with its model, on/off state and parameter values.',
       annotations: READ,
     },
-    () => reply('get_preset', options, () => session.describe()),
+    () => reply('get_preset', options, () => session.describe(true)),
+  );
+
+  const player = options.player ?? new PlayerSettings();
+  server.registerTool(
+    'set_rig',
+    {
+      title: 'Set how the person plays',
+      description:
+        "How the person plays every pedal, and their guitar, kept by this server (the editor's own choice does not reach it). rig: full (headphones, a PA or an interface: the chain ends with a CAB or IR) or amp-return (into a real amp's FX return: no CAB or IR; the tools refuse one). gear: their guitar and pickups as text, e.g. 'superstrat, 6 strings; bridge SD JB (passive humbucker)'; '' clears it. Give only what changes; nothing given just reports them. No pedal needed.",
+      inputSchema: {
+        rig: z.enum(['full', 'amp-return']).optional(),
+        gear: z.string().max(PLAYER_GEAR_MAX).optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ rig, gear }) =>
+      reply('set_rig', options, async () => {
+        player.set({ rig, gear });
+        return rigReport({ rig: player.rig, gear: player.gear }, MCP_RIG_SOURCE);
+      }),
   );
 
   server.registerTool(
@@ -471,7 +495,7 @@ function registerMatriboxTools(server: McpServer, options: ServerOptions, sessio
       description: 'Matribox II Pro: the loaded preset: name, chain in signal order, and each block with its model, the real gear the model is based on, on/off and its parameters with their ranges.',
       annotations: READ,
     },
-    () => reply('matribox_get_preset', options, () => matribox().describe()),
+    () => reply('matribox_get_preset', options, () => matribox().describe(true)),
   );
 
   server.registerTool(
@@ -500,10 +524,22 @@ function registerMatriboxTools(server: McpServer, options: ServerOptions, sessio
     'matribox_list_captures',
     {
       title: 'List the Matribox captures',
-      description: 'Matribox II Pro: the names of the 10 capture (clone) slots the CLONE module plays.',
+      description: 'Matribox II Pro: the names of the 10 capture (clone) slots the CLONE module plays, with what each holds when set (matribox_set_capture_kind).',
       annotations: READ,
     },
     () => reply('matribox_list_captures', options, () => matribox().listCaptures()),
+  );
+
+  server.registerTool(
+    'matribox_set_capture_kind',
+    {
+      title: 'Set what a Matribox capture holds',
+      description:
+        "Matribox II Pro: what CLONE slot 1..10 holds, which the unit cannot say: amp (the amp alone), full-rig (amp and cab together: refused into an amp's FX return), pedal, or unknown. Kept by this server by the slot's current name: a renamed or replaced capture is unknown again. Returns the captures with their kinds.",
+      inputSchema: { slot: z.number().int().min(1).max(10), kind: z.enum(['amp', 'full-rig', 'pedal', 'unknown']) },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    ({ slot, kind }) => reply('matribox_set_capture_kind', options, () => matribox().setCaptureKind({ slot, kind })),
   );
 
   server.registerTool(

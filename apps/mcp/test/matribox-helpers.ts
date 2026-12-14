@@ -9,6 +9,7 @@ import { fakeCatalog, fakeModel as model, fakeParam as w } from '../../../packag
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import type { CloneConverter } from '../src/matribox-clone.ts';
 import { MatriboxSession } from '../src/matribox-session.ts';
+import { PlayerSettings } from '../src/player-settings.ts';
 import { Session } from '../src/session.ts';
 import { createServer } from '../src/tools.ts';
 
@@ -38,7 +39,8 @@ export const fakeLink = (fake = new FakeMatribox(), timeoutMs = 1000) => {
   return matriboxLink(ports, timeoutMs);
 };
 
-export async function connected(options: { catalog?: MbCatalog; ports?: readonly string[]; convertClone?: CloneConverter } = {}) {
+export async function connected(options: { catalog?: MbCatalog; ports?: readonly string[]; convertClone?: CloneConverter; player?: PlayerSettings } = {}) {
+  const player = options.player ?? new PlayerSettings();
   const fake = new FakeMatribox();
   fake.catalog = options.catalog ?? CATALOG; // set params by order, echoed by widget ID, like the unit
   const link = fakeLink(fake);
@@ -47,12 +49,12 @@ export async function connected(options: { catalog?: MbCatalog; ports?: readonly
   const presets = join(dir, 'p', 'matribox');
   const irs = join(dir, 'i');
   const nams = join(dir, 'n');
-  const matribox = new MatriboxSession(() => ({ ...link, close: () => undefined }), { backups, presets, irs }, options.catalog ?? CATALOG, options.convertClone);
-  const pocketMaster = new Session(() => Promise.reject(new Error('no Pocket Master in this test')) as never, { backups, presets: join(dir, 'p'), irs, nams });
+  const matribox = new MatriboxSession(() => ({ ...link, close: () => undefined }), { backups, presets, irs }, options.catalog ?? CATALOG, options.convertClone, player);
+  const pocketMaster = new Session(() => Promise.reject(new Error('no Pocket Master in this test')) as never, { backups, presets: join(dir, 'p'), irs, nams }, { player });
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test', version: '0' });
-  await Promise.all([createServer(pocketMaster, { matribox, midiPorts: async () => options.ports ?? ['Matribox II PRO'] }).connect(a), client.connect(b)]);
-  return { client, fake, backups, presets, irs, nams };
+  await Promise.all([createServer(pocketMaster, { matribox, player, midiPorts: async () => options.ports ?? ['Matribox II PRO'] }).connect(a), client.connect(b)]);
+  return { client, fake, backups, presets, irs, nams, player };
 }
 
 export const text = (r: unknown) => (r as { content: { text: string }[] }).content.map((c) => c.text).join('\n');

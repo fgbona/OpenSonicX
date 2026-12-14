@@ -4,7 +4,12 @@ import type { Tone3000Store } from './tone3000-store.ts';
 import { describeGlobals, globalWrites, type GlobalChanges } from './globals.ts';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
+import { MCP_RIG_SOURCE, type PlayerSettings } from './player-settings.ts';
 import {
+  AMP_RETURN_REFUSAL,
+  irOn,
+  refusesIr,
+  rigReport,
   formatModels,
   formatPreset,
   toEdit,
@@ -90,6 +95,8 @@ export interface Extras {
   readonly convert?: Converter;
   /** 0-based user slots the write tools refuse (OPENSONICX_PROTECTED_SLOTS); none by default. */
   readonly protectedSlots?: readonly number[];
+  /** How the person plays and their gear (set_rig): edit_preset refuses an IR into an amp's FX return; get_preset reports them. */
+  readonly player?: PlayerSettings;
 }
 
 const defaultTone3000Api: Tone3000Api = { startDeviceLogin, pollDeviceToken: (o) => pollDeviceToken(o), searchTones, listModels, downloadModel };
@@ -167,8 +174,14 @@ export class Session {
     return formatPreset(index, names[index] ?? '', preset, slots, modified);
   }
 
-  describe(): Promise<string> {
-    return this.#use((io) => this.#describe(io));
+  /** The loaded preset; with `report`, also the rig, its IR warning and the player's gear (get_preset). */
+  describe(report = false): Promise<string> {
+    return this.#use(async (io) => {
+      const text = await this.#describe(io);
+      if (!report) return text;
+      const cabOn = irOn(decodePreset(await io.readEditBuffer(), io.pedal)) > 0;
+      return `${text}\n\n${rigReport({ rig: this.#extras.player?.rig ?? 'full', gear: this.#extras.player?.gear, cabOn }, MCP_RIG_SOURCE)}`;
+    });
   }
 
   listPresets(): Promise<string> {
@@ -202,6 +215,8 @@ export class Session {
         edits.push(edit);
         preset = applyEdit(preset, edit);
       }
+      // The editor's own refusal (core): into an amp's FX return no IR turns on or changes model while on. Nothing is sent.
+      if (this.#extras.player?.rig === 'amp-return' && refusesIr(before.before, edits)) throw new Error(AMP_RETURN_REFUSAL);
       await io.sendEdits(commands);
       await this.#checkTaken(io, edits);
       this.#undo = [...this.#undo, before].slice(-UNDO_LIMIT);

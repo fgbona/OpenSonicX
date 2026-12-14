@@ -67,7 +67,10 @@ cannot share it with the editor).
 The tools are the tone assistant's: for the Pocket Master `get_preset`, `list_presets`,
 `list_models`, `edit_preset`, `undo_edit`, `revert_preset`, `select_preset` and `save_preset`; for the Matribox II Pro the same set with a `matribox_` prefix
 plus `matribox_build_tone`; `which_pedal` says which one is connected. With no pedal connected they
-answer with an error saying so. `convert_preset` needs no pedal: it converts a preset file of one
+answer with an error saying so. They are the editor's own, so they follow its Rig option, My
+instruments and the Matribox capture types: `get_preset` / `matribox_get_preset` add how you
+play, your instrument and what each capture holds, and into an amp's FX return the tools refuse a
+CAB/IR or a full-rig capture, as in the chat. `convert_preset` needs no pedal: it converts a preset file of one
 pedal to the other offline and returns the converted file and the report.
 
 **Security model.** The server listens on 127.0.0.1 only, never on the network. Every request

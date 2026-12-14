@@ -147,6 +147,23 @@ The same server reads and edits a Matribox II Pro. `which_pedal` says which peda
   `matribox_set_footswitch_function` and `matribox_rename_ir`. See
   [docs/matribox.md](https://github.com/fgbona/OpenSonicX/blob/main/docs/matribox.md).
 
+### How you play (rig, guitar, capture types)
+
+The editor's assistant knows whether you play into a real amp's FX return ("without cab
+simulation"), your guitar and what each Matribox capture holds. This server cannot read the
+editor's settings (they live in the browser, and the server owns the MIDI port while it runs), so
+it keeps its own in `~/.pocket-master-editor/player.json`:
+
+- `set_rig`: `rig` (`full`, the default: headphones, PA or interface; or `amp-return`) and `gear`
+  (your guitar as text, `''` clears it). No pedal needed.
+- `matribox_set_capture_kind`: what CLONE slot 1..10 holds (`amp`, `full-rig`, `pedal`, `unknown`),
+  kept by the slot's name (a renamed or replaced capture is unknown again).
+
+`get_preset`, `smart_box_get_preset` and `matribox_get_preset` report them. With `amp-return` the
+edit tools refuse what the editor's assistant refuses, before anything is sent: turning on,
+adding or swapping the model of a CAB or IR, and turning on, adding or switching to a full-rig
+capture. Nothing set refuses nothing.
+
 Tested on firmware V1.3.3. Source, protocol notes and the web editor:
 <https://github.com/fgbona/OpenSonicX>.
 

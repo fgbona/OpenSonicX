@@ -28,7 +28,13 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
   const tool = (name: string, description: string, annotations: typeof READ | typeof LIVE | typeof WRITE_SLOT, inputSchema: Record<string, z.ZodType>, call: (args: never) => Promise<string>) =>
     server.registerTool(name, { title: name, description: `Sonicake Smart Box: ${description}`, inputSchema, annotations }, ((args: never) => run(name, () => call(args))) as never);
 
-  tool('smart_box_get_preset', 'the loaded preset: name, volume, chain order and every block with its model, on/off state and parameter values.', READ, {}, () => session.describe());
+  tool(
+    'smart_box_get_preset',
+    "the loaded preset: name, volume, chain order and every block with its model, on/off state and parameter values; then the rig and the player's guitar (set_rig).",
+    READ,
+    {},
+    () => session.describe(true),
+  );
   tool('smart_box_list_presets', 'names of all 100 presets (P01..P50 user, F01..F50 factory).', READ, {}, () => session.listPresets());
   tool(
     'smart_box_list_models',

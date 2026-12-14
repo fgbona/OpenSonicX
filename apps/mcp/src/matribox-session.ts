@@ -52,7 +52,15 @@ import {
   type MbPreset,
   type MbResolvedBlock,
   type MbResolvedPreset,
+  CLONE_KINDS,
+  cloneKindNote,
+  isEmptyMbClone,
+  mbRigRefusal,
+  rigReport,
+  type CloneKind,
+  type RigBlock,
 } from '@pocket-master/core';
+import { MCP_RIG_SOURCE, PlayerSettings } from './player-settings.ts';
 import { assignCtrl, assignExpression, assignFootswitch, assignQuickKnob, CC_NOTE, setFootswitchFunction, describeAssignments, setExpressionRange, setVolume } from './matribox-live.ts';
 import { MATRIBOX_DEVICE, readMatriboxBackup, readMatriboxBackupAll, readMatriboxPrst, writeMatriboxBackupAll, writeMatriboxPrstFile } from './matribox-files.ts';
 import { prepareMatriboxIr, uploadMatriboxIr, type MatriboxIrOptions } from './matribox-ir.ts';
@@ -86,6 +94,9 @@ const sectionHex = (preset: MbPreset, id: number) => toHex(preset.sections.find(
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 type Target = { index: number; label: string; name: string };
 const firstSentence = (text: string) => /^.*?[.!?](\s|$)/s.exec(text.trim())?.[0].trim() ?? text.trim();
+
+/** The chain as core's rig refusals see it. */
+const rigBlocks = (preset: MbResolvedPreset): RigBlock[] => preset.chain.map((b) => ({ module: b.module, model: b.model?.name, on: b.on }));
 
 /** IR and CLONE models stand for a user slot: its number is the fxid's low byte. */
 function slotName(block: MbResolvedBlock, irNames: readonly string[], cloneNames: readonly string[]): string | undefined {
@@ -147,11 +158,22 @@ export class MatriboxSession {
   readonly #catalog: MbCatalog;
   readonly #folders: MatriboxFolders;
   readonly #convertClone: CloneConverter | undefined;
+  readonly #player: PlayerSettings;
   #queue: Promise<unknown> = Promise.resolve();
 
-  /** `convertClone` turns a .nam into a .clo (nodeCloneConverter); without it only .clo files upload. */
-  constructor(connect: () => MatriboxConnection | Promise<MatriboxConnection>, folders: MatriboxFolders, catalog: MbCatalog = MB_CATALOG, convertClone?: CloneConverter) {
+  /**
+   * `convertClone` turns a .nam into a .clo (nodeCloneConverter); without it only .clo files upload.
+   * `player`: the rig and capture kinds (set_rig, matribox_set_capture_kind); none: a full rig, kinds unknown.
+   */
+  constructor(
+    connect: () => MatriboxConnection | Promise<MatriboxConnection>,
+    folders: MatriboxFolders,
+    catalog: MbCatalog = MB_CATALOG,
+    convertClone?: CloneConverter,
+    player: PlayerSettings = new PlayerSettings(),
+  ) {
     this.#connect = connect;
+    this.#player = player;
     this.#convertClone = convertClone;
     this.#catalog = catalog;
     this.#folders = folders;
@@ -179,8 +201,8 @@ export class MatriboxSession {
     });
   }
 
-  /** The loaded preset: chain in signal order, each block's model, what it is based on, on/off and parameters. */
-  describe(): Promise<string> {
+  /** The loaded preset: chain in signal order, each block's model, what it is based on, on/off and parameters; with `report`, the rig, gear and captures too. */
+  describe(report = false): Promise<string> {
     return this.#use(async (unit) => {
       const catalog = this.#catalog;
       const current = parseMbCurrentPresetNumber(await unit.read(mbReadCurrentPresetNumber()));
@@ -188,8 +210,48 @@ export class MatriboxSession {
       const irNames = parseMbIrNames(await unit.read(mbReadIrNames()));
       const cloneNames = parseMbCloneNames(await unit.read(mbReadCloneNames()));
       const head = `${mbPresetLabel(current)} "${preset.name}"${preset.style ? ` · style ${preset.style}` : ''}`;
-      return [head, `Chain: ${preset.chain.map((b) => b.module).join(' → ')}`, ...preset.chain.map((b) => formatBlock(b, irNames, cloneNames))].join('\n');
+      const lines = [head, `Chain: ${preset.chain.map((b) => b.module).join(' → ')}`, ...preset.chain.map((b) => formatBlock(b, irNames, cloneNames))];
+      return report ? `${lines.join('\n')}\n\n${this.#report(preset, cloneNames)}` : lines.join('\n');
     });
+  }
+
+  /** What get_preset adds: how the person plays, their gear, the filled captures with their kinds. */
+  #report(preset: MbResolvedPreset, cloneNames: readonly string[]): string {
+    const player = this.#player;
+    const kinds = player.cloneKinds(cloneNames);
+    const clones = cloneNames.flatMap((name, slot) => (isEmptyMbClone(slot, name) ? [] : [{ slot, name: name.trim(), kind: kinds[slot] ?? ('unknown' as const) }]));
+    const cabOn = preset.chain.some((b) => b.on && (b.module === 'CAB' || b.module === 'IR'));
+    return rigReport({ rig: player.rig, gear: player.gear, cabOn, clones }, MCP_RIG_SOURCE);
+  }
+
+  /** Refuses what the editor refuses into an amp's FX return (core's check), before anything is sent: a CAB/IR, or a full-rig CLONE, turned on. */
+  async #refuseRig(unit: MatriboxConnection, before: readonly RigBlock[], after: readonly RigBlock[], swapsCabOn = false): Promise<void> {
+    if (this.#player.rig !== 'amp-return') return;
+    const kinds = this.#player.cloneKinds(parseMbCloneNames(await unit.read(mbReadCloneNames())));
+    const refusal = mbRigRefusal('amp-return', kinds, before, after, swapsCabOn);
+    if (refusal) throw new Error(`${refusal} Nothing was sent.`);
+  }
+
+  /** Sets what CLONE `slot` (1..10) holds, by the name it has now (renamed or replaced: unknown again). */
+  setCaptureKind(options: { slot: number; kind: CloneKind }): Promise<string> {
+    if (!CLONE_KINDS.includes(options.kind)) throw new Error(`kind must be one of ${CLONE_KINDS.join(', ')}`);
+    return this.#use(async (unit) => {
+      const names = parseMbCloneNames(await unit.read(mbReadCloneNames()));
+      const name = names[options.slot - 1] ?? '';
+      if (isEmptyMbClone(options.slot - 1, name)) throw new Error(`CLONE ${options.slot} is empty: write a capture to it first.`);
+      this.#player.setCloneKind(options.slot - 1, name, options.kind);
+      return this.#capturesText(names);
+    });
+  }
+
+  #capturesText(names: readonly string[]): string {
+    const kinds = this.#player.cloneKinds(names);
+    return names
+      .map((name, i) => {
+        const note = isEmptyMbClone(i, name) ? '' : cloneKindNote(kinds[i]);
+        return `Capture ${i + 1}: ${name.trim()}${note ? ` (${note})` : ''}`;
+      })
+      .join('\n');
   }
 
   /** The catalog (no pedal needed): every module's models, or one module's. */
@@ -240,11 +302,7 @@ export class MatriboxSession {
   }
 
   listCaptures(): Promise<string> {
-    return this.#use(async (unit) =>
-      parseMbCloneNames(await unit.read(mbReadCloneNames()))
-        .map((name, i) => `Capture ${i + 1}: ${name.trim()}`)
-        .join('\n'),
-    );
+    return this.#use(async (unit) => this.#capturesText(parseMbCloneNames(await unit.read(mbReadCloneNames()))));
   }
 
   /** The loaded preset, raw and named from the catalog. */
@@ -287,7 +345,14 @@ export class MatriboxSession {
 
   setBlockOn(options: { block: string; on: boolean }): Promise<string> {
     return this.#use(async (unit) => {
-      const block = findBlock((await this.#loaded(unit)).preset, options.block);
+      const { preset } = await this.#loaded(unit);
+      const block = findBlock(preset, options.block);
+      const chain = rigBlocks(preset);
+      await this.#refuseRig(
+        unit,
+        chain,
+        chain.map((b, i) => (i === block.position - 1 ? { ...b, on: options.on } : b)),
+      );
       await unit.write(mbSetBlockOn(block.slot, options.on));
       return withCheck([`${block.module} ${block.model?.name ?? 'unknown model'}: ${options.on ? 'on' : 'off'}`]);
     });
@@ -308,6 +373,9 @@ export class MatriboxSession {
       const { catalog, preset } = await this.#loaded(unit);
       const block = findBlock(preset, options.block);
       const { module, model } = findModel(catalog, options.model);
+      const chain = rigBlocks(preset);
+      const after = chain.map((b, i) => (i === block.position - 1 ? { module: module.name, model: model.name, on: b.on } : b));
+      await this.#refuseRig(unit, chain, after, block.on && (block.module === 'CAB' || block.module === 'IR'));
       await unit.write(mbChangeModel(block.slot, module.index, model.fxid));
       const now = findBlock((await this.#loaded(unit)).preset, String(block.position));
       const values = now.params.map((p) => `${p.name} ${round(p.value)}`).join(', ');
@@ -321,8 +389,10 @@ export class MatriboxSession {
       const { module, model } = findModel(catalog, options.model, findModule(catalog, options.module));
       const values = modelValues(model, 0, options.params); // checked before the unit is opened
       return this.#use(async (unit) => {
-        const loaded = (await this.#loaded(unit)).preset.chain;
+        const { preset } = await this.#loaded(unit);
+        const loaded = preset.chain;
         const count = loaded.length;
+        await this.#refuseRig(unit, rigBlocks(preset), [...rigBlocks(preset), { module: module.name, model: model.name, on: options.on ?? true }]);
         if (count >= MB_SLOTS) throw new Error(`The chain is full (${MB_SLOTS} blocks): remove one first.`);
         const position = options.position ?? count + 1;
         if (!Number.isInteger(position) || position < 1 || position > count + 1) throw new Error(`position must be 1..${count + 1}, got ${position}`);
@@ -368,6 +438,9 @@ export class MatriboxSession {
       const plan = planTone(catalog, options.blocks); // everything checked before the unit is opened
       return this.#use(async (unit) => {
         const { raw } = await this.#loaded(unit);
+        // build_tone replaces the whole chain: anything it turns on is compared with nothing.
+        const built = plan.blocks.map((b) => ({ module: catalog.modules.find((m) => m.index === b.moduleIndex)?.name ?? '', model: b.model.name, on: b.on }));
+        await this.#refuseRig(unit, [], built);
         try {
           await this.#replaceChain(
             unit,

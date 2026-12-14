@@ -8,6 +8,7 @@ import { nodeCloneConverter } from './matribox-clone.ts';
 import { connectMatribox, midiPortNames } from './devices.ts';
 import { MatriboxSession } from './matribox-session.ts';
 import { connectPocketMaster } from './midi.ts';
+import { PlayerSettings } from './player-settings.ts';
 import { parseProtectedSlots } from './protected-slots.ts';
 import { Session } from './session.ts';
 import { fileTone3000Store } from './tone3000-store.ts';
@@ -23,10 +24,12 @@ try {
   console.error(e instanceof Error ? e.message : e);
   process.exit(1);
 }
+// How the person plays, their guitar and what each capture holds (set_rig): one for every pedal's tools.
+const player = new PlayerSettings(join(home, 'player.json'));
 const session = new Session(
   () => connectPocketMaster(),
   { backups: join(home, 'backups'), presets: join(home, 'presets'), irs: join(home, 'irs'), nams: join(home, 'nams') },
-  { tone3000: { store: fileTone3000Store(home) }, convert: nodeConverter(join(home, 'cache')), protectedSlots },
+  { tone3000: { store: fileTone3000Store(home) }, convert: nodeConverter(join(home, 'cache')), protectedSlots, player },
 );
 // One line per tool call: how long it spent on the pedal, to tell pedal time from the assistant's thinking.
 const timings = join(home, 'timings.log');
@@ -37,13 +40,14 @@ const onTiming = ({ tool, ms, ok }: { tool: string; ms: number; ok: boolean }) =
 const smartBox = new Session(
   () => connectPocketMaster(undefined, 'smart-box'),
   { backups: join(home, 'backups'), presets: join(home, 'presets'), irs: join(home, 'irs'), nams: join(home, 'nams') },
-  { protectedSlots },
+  { protectedSlots, player },
 );
 const matribox = new MatriboxSession(
   () => connectMatribox(),
   { backups: join(home, 'backups'), presets: join(home, 'presets', 'matribox'), irs: join(home, 'irs') },
   undefined,
   nodeCloneConverter(() => referenceDi(join(home, 'cache'))),
+  player,
 );
-await createServer(session, { onTiming, matribox, smartBox, midiPorts: midiPortNames }).connect(new StdioServerTransport());
+await createServer(session, { onTiming, matribox, smartBox, midiPorts: midiPortNames, player }).connect(new StdioServerTransport());
 console.error(`Sonicake pedals MCP server ready (files in ${home})`);

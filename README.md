@@ -197,6 +197,9 @@ claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 Full docs (tools, safety, other clients, TONE3000, files): [apps/mcp/README.md](apps/mcp/README.md).
 To keep tones you care about safe, set `OPENSONICX_PROTECTED_SLOTS` (for example `P01-P04`): the
 server then refuses to write those slots. It is opt-in; unset, no slot is protected.
+The server cannot see the editor's Rig option, instruments or capture types: tell it with
+`set_rig` and `matribox_set_capture_kind`, and into an amp's FX return it refuses a CAB/IR or a
+full-rig capture like the editor's assistant. The desktop app's AI connection uses the editor's own.
 
 ## Protocol
 

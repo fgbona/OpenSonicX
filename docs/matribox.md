@@ -441,7 +441,10 @@ Pocket Master keeps its tools; the Matribox's start with `matribox_` (read tools
   based on, on/off, parameters by name with their ranges; IR and CLONE blocks show the slot's name.
 - `matribox_list_models`: the catalog by module (all 16, or one), with origins and parameter ranges:
   the palette the assistant plans a tone from. Built in (below): nothing to install.
-- `matribox_list_irs`, `matribox_list_captures`: the user IR and capture slot names.
+- `matribox_list_irs`, `matribox_list_captures`: the user IR and capture slot names (a capture
+  with its type when set with `matribox_set_capture_kind`, which `set_rig` goes with: see
+  apps/mcp/README.md, "How you play"). `matribox_get_preset` ends with the rig, the guitar and
+  the captures with their types.
 - `matribox_load_ir` (write): a WAV into a user IR slot; see "User IR and capture
   uploads".
 
