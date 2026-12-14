@@ -189,6 +189,6 @@ test("the AI connection's instructions carry the tone rules every pedal's assist
   // The shared guide as this connection needs it: lead and rhythm apart, both rigs, and saying when a tone is an approximation.
   assert.match(INSTRUCTIONS, /Lead: moderate gate, boost/);
   assert.match(INSTRUCTIONS, /Into an amp's FX return or a real cabinet: no CAB or IR/);
-  assert.match(INSTRUCTIONS, /tell the person it is an approximation/);
+  assert.match(INSTRUCTIONS, /say it is an approximation/);
   assert.doesNotMatch(INSTRUCTIONS, /Van Halen|Slash/, 'no artist is named');
 });

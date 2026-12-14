@@ -197,7 +197,7 @@ test("the server's instructions carry the tone rules every pedal's assistant in 
   assert.ok(instructions.includes(TONE_STYLE_GUIDE));
   assert.match(instructions, /Lead: moderate gate, boost/);
   assert.match(instructions, /Into an amp's FX return or a real cabinet: no CAB or IR/);
-  assert.match(instructions, /tell the person it is an approximation/);
+  assert.match(instructions, /say it is an approximation/);
   assert.doesNotMatch(instructions, /build the whole chain|drive, amp, cabinet/, 'nothing tells the model to always add a cabinet');
   assert.doesNotMatch(instructions, /Van Halen|Slash/, 'no artist is named');
 });
