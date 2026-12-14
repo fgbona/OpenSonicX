@@ -77,6 +77,18 @@ test('no instruction states what an artist used: styles and gear only (D4)', () 
   assert.doesNotMatch(TONE_STYLE_GUIDE, ARTISTS);
 });
 
+test("a request that names a record, song or player starts from that recording's real rig, on every pedal and plan", () => {
+  // Requests by reference are the main use: the model recalls the rig itself; the instructions state no rig of anyone's (D4).
+  const RECALL = "When the request names a record, song or player, first recall that recording's real rig (guitar/pickups, amp and channel, cabinet, pedals in order) and build from it.";
+  for (const pedal of PEDALS)
+    for (const detail of ['full', 'compact'] as const) {
+      const text = buildInstructions(pedal, TOOLS[pedal], detail);
+      const role = text.slice(0, text.indexOf('</role>'));
+      assert.ok(role.includes(RECALL), `${pedal} ${detail}`);
+      assert.ok(buildInstructions(pedal, [], detail).includes(RECALL), `${pedal} ${detail}: it needs no tool`);
+    }
+});
+
 test('one rule for how long the answer is: three to five sentences, in the language the request names', () => {
   const LENGTH_RULE = /\b(?:one|two|three|four|five|\d+)(?:\s+(?:to|or|-)\s+(?:one|two|three|four|five|six|\d+))?\s+(?:short\s+)?(?:sentences?|paragraphs?|lines?)\b/gi;
   for (const pedal of PEDALS)

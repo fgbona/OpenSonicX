@@ -409,7 +409,7 @@ test("the state lists the person's own captures by CLONE model, and the instruct
   const context = agent.state();
   assert.match(context, /Your captures \(CLONE slots\):\n- Clone 2: "Plexi"/);
   assert.doesNotMatch(context, /Clone 3: "/, 'empty slots are not listed');
-  assert.match(agent.instructions(false), /The person's own capture \(a CLONE named in the state\) of the reference's amp or drive beats the AMP model/);
+  assert.match(agent.instructions(false), /The person's own capture \(a CLONE in the state\) of the reference's amp or drive beats the AMP model/);
   assert.match(agent.instructions(false), /never one of other gear/);
   assert.match(agent.instructions(false), /Named as boosted: no boost before it/);
 });

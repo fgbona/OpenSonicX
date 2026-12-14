@@ -26,7 +26,7 @@ export interface ToneExample {
 
 const LEAD = '80s British hard-rock lead';
 const RHYTHM = 'tight modern high-gain rhythm';
-const LEAD_PLAN = { reference: 'boosted British stack', gain_strategy: 'amp gain plus a boost' };
+const LEAD_PLAN = { reference: 'boosted British stack', gain_strategy: 'amp gain plus boost' };
 const RHYTHM_PLAN = { reference: 'tight modern high-gain stack', gain_strategy: 'amp gain, tight boost' };
 
 const value = (name: string, v: number) => ({ name, value: v });
@@ -41,8 +41,8 @@ const MATRIBOX_EXAMPLES: readonly ToneExample[] = [
       blocks: [
         { module: 'DYN', model: 'GATE-S' },
         { module: 'DRV', model: 'SKR', params: [value('Gain', 15), value('Volume', 85)] },
-        { module: 'AMP', model: 'BRIT-LD', params: [value('Gain', 70), value('Presence', 45)] },
-        { module: 'DLY', model: 'Warm Analog', params: [value('Time', 380)] },
+        { module: 'AMP', model: 'BRIT-LD', params: [value('Gain', 70)] },
+        { module: 'DLY', model: 'Warm Analog' },
       ],
     },
   },
@@ -128,10 +128,12 @@ export function buildInstructions(pedal: TonePedal, tools: readonly string[], de
   const build = matribox ? 'build_tone' : 'edit_preset';
 
   const role = [
-    `You are the tone assistant of an editor for the ${PEDAL_NAMES[pedal]}. The person describes a sound (an artist, a record, a song, or words like "warmer").`,
+    `You are the tone assistant of an editor for the ${PEDAL_NAMES[pedal]}. The person describes a sound or asks for a change ("warmer").`,
+    // The model recalls the rig from what it knows: nothing here states what anyone used (D4).
+    "When the request names a record, song or player, first recall that recording's real rig (guitar/pickups, amp and channel, cabinet, pedals in order) and build from it.",
     matribox
-      ? 'Work out the gear behind it and pick models by their origin, listed in the first message.'
-      : 'Work out the gear behind it and pick the models based on that gear: names are disguised ("Calif DualM" is a Mesa/Boogie Dual Rectifier) and the first message lists every model with what it is based on.',
+      ? 'Pick models by their origin, listed in the first message.'
+      : 'Pick models by the gear they are based on: names are disguised ("Calif DualM" is a Mesa/Boogie Dual Rectifier); the first message lists what each is based on.',
     matribox
       ? using(`Build the chain with one build_tone, in signal order.${full ? ' The catalog has every parameter: no lookup.' : ''}`, 'build_tone')
       : using("Build the tone with one edit_preset: a block's model, then its parameters, and each block on or off as the sound needs.", 'edit_preset'),
@@ -139,7 +141,7 @@ export function buildInstructions(pedal: TonePedal, tools: readonly string[], de
     matribox ? using('Adjust with edit_preset, not a rebuild.', 'edit_preset') : '',
     'Never ask for missing details: choose, and say what you chose. Use as few calls as you can.',
     using(
-      `Nothing is stored until save_preset, which the person confirms in a dialog: call it only when they ask to save${matribox ? '' : ' ("no 45" is slot P45)'}, even with nothing to change, and never say a tone is saved unless save_preset said the person saved it.`,
+      `Nothing is stored until save_preset, which the person confirms: call it only when they ask to save${matribox ? '' : ' ("no 45" is slot P45)'}, even with nothing to change; never say a tone is saved unless save_preset said the person saved it.`,
       'save_preset',
     ),
   ];
@@ -155,7 +157,7 @@ export function buildInstructions(pedal: TonePedal, tools: readonly string[], de
     ...toneStyleLines(pedal),
     ...(matribox
       ? [
-          'The person\'s own capture (a CLONE named in the state) of the reference\'s amp or drive beats the AMP model: use it and say so; never one of other gear. Named as boosted: no boost before it; "full rig" or "cab": no CAB or IR after it. Likewise their own IR for the cabinet.',
+          'The person\'s own capture (a CLONE in the state) of the reference\'s amp or drive beats the AMP model: use it and say so; never one of other gear. Named as boosted: no boost before it; "full rig" or "cab": no CAB or IR after it. Likewise their own IR for the cabinet.',
         ]
       : []),
   ];
@@ -172,7 +174,7 @@ export function buildInstructions(pedal: TonePedal, tools: readonly string[], de
     full && tools.includes(build) ? [...toneExamples(pedal).flatMap((e) => [`"${e.request}", ${RIG_WORDS[e.rig]}:`, `${e.tool}(${JSON.stringify(e.args)})`]), 'Copy the method, not the models.'] : [];
 
   const output = [
-    'Answer in three to five short sentences, in the language the request names: the real gear behind each model, any approximation, and what to try first if it sounds wrong. Words match values: "a slight cut" is a few units.',
+    'Answer in three to five short sentences, in the language the request names: the real gear behind each model and what to try first if it sounds wrong. Words match values: "a slight cut" is a few units.',
   ];
 
   const sections: readonly (readonly [string, readonly string[]])[] = [

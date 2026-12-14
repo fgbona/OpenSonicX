@@ -24,7 +24,7 @@ const ORDER = {
 /** What changes with where the person plays. The rig itself is in the state of every request, not here. */
 const RIG = {
   matribox:
-    "Into an amp's FX return: also no Power Amp Sat; amp Bass 35-50, Presence 35-50, Volume 45-60. Otherwise (full rig): end with a CAB or IR matching the amp; with distortion, CAB Low Cut 80-100 Hz and High Cut 6500-9000 Hz.",
+    "Into an amp's FX return: also no Power Amp Sat; amp Bass 35-50, Presence 35-50, Volume 45-60. Otherwise (full rig): end with a matching CAB or IR; with distortion, CAB Low Cut 80-100 Hz and High Cut 6500-9000 Hz.",
   pocket: "Into an amp's FX return: amp Bass 35-50, Pres 35-50, Vol 45-60. Otherwise (full rig): IR on, with the cabinet matching the amp.",
   any: "Into an amp's FX return or a real cabinet: no CAB or IR (on the Matribox no Power Amp Sat either); amp Bass 35-50, Presence 35-50, Volume 45-60. Otherwise a CAB or IR matching the amp; with distortion on the Matribox, CAB Low Cut 80-100 Hz and High Cut 6500-9000 Hz.",
 } as const;
@@ -43,7 +43,7 @@ export function toneStyleLines(pedal?: TonePedal): readonly string[] {
     `Lead: moderate gate, boost, amp Middle 55-70, chorus or detune after the amp if the era calls for it, delay 300-450 ms (Mix 15-25, ${w.feedback} 20-30), reverb Mix 12-22.`,
     'Rhythm: firmer gate, tight boost, delay off or a short slap.',
     'Clean, ambient: compressor before a clean amp; fuller modulation, delay and reverb.',
-    'Lead or rhythm unsaid: infer it (solo, lead, base, riff); if unclear, build for rhythm and say so.',
+    'Lead or rhythm unsaid: infer it (solo, lead, base, riff); if unclear, build rhythm and say so.',
     pocket ? ORDER.fixed : ORDER.free,
     "Shape the tone with the amp's own controls first (mids at noon or above for rock and leads, scooped only for some metal); an EQ block only for small corrections, bands within ±12.",
     pedal === undefined ? RIG.any : pocket ? RIG.pocket : RIG.matribox,
