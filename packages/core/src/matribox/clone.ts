@@ -35,6 +35,9 @@ export function checkMbCloneName(name: string): string {
 /** The default name of an empty clone slot n (0-based), as the unit lists it. */
 export const mbDefaultCloneName = (slot: number): string => `Clone ${slot + 1}`;
 
+/** An empty slot lists as its default name ("Clone 3"). */
+export const isEmptyMbClone = (slot: number, name: string): boolean => name.trim() === '' || name.trim() === mbDefaultCloneName(slot);
+
 const nameField = (name: string) => {
   const field = new Uint8Array(NAME_FIELD);
   field.set(Array.from(checkMbCloneName(name), (c) => c.charCodeAt(0)));

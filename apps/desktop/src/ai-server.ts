@@ -72,6 +72,7 @@ export const INSTRUCTIONS = [
   'Drives the Sonicake pedal connected to the OpenSonicX editor, in the same session the person sees: every change shows in the editor at once and its Undo takes it back.',
   'Call which_pedal first: the tools without a prefix are for the Pocket Master or the Smart Box, the matribox_ ones for the Matribox II Pro.',
   'Edits change the loaded preset live; nothing is stored until a save, which needs confirm (the slot label) and the person allowing it in OpenSonicX, after which the editor opens its Save dialog for them to confirm.',
+  "get_preset also says how the person plays (full rig, or into an amp's FX return), their instrument and what each CLONE capture holds, as they set them in the editor: build for that; the tools refuse a CAB or IR, or a full-rig capture, into an amp's FX return.",
   'For a tone, pick models by the real gear they are based on (list_models) and build it this way:',
   TONE_STYLE_GUIDE,
 ].join(' ');

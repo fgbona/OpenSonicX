@@ -175,6 +175,11 @@ export interface ToneAgent {
   runner(brief?: boolean): (name: string, args: unknown) => Promise<{ ok: boolean; text: string }>;
   /** Called as a message is sent; the function it returns lists what the answer changed (undefined: another preset is loaded now). */
   watch(off: string): (moved: { loaded: boolean; saved: boolean }) => readonly Difference[] | undefined;
+  /**
+   * What an outside client (the desktop app's AI connection) is told after get_preset, since it never
+   * sees the state: the rig, its CAB/IR warning, the player's gear and the captures with their kinds.
+   */
+  report?(): string;
   /** The connected pedal's name ("Smart Box"), when the agent serves more than one. */
   pedalName?(): string;
   /** The message asked to save in a slot the model did not propose: opens the Save dialog and returns the slot's label, else null. */

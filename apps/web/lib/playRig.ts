@@ -3,7 +3,9 @@
  * cabinet, CAB or IR), or into a real amp's FX return (its power amp and speaker are the cabinet).
  * One choice for every pedal, kept per browser; a storage that throws or is empty gives the default.
  */
-export type PlayRig = 'full' | 'amp-return';
+import type { PlayRig } from '@pocket-master/core';
+
+export type { PlayRig } from '@pocket-master/core';
 
 // Same key the Matribox's choice has always used, so it carries over.
 const KEY = 'mb.rig';

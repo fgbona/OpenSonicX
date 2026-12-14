@@ -182,10 +182,10 @@ export const AMP_RETURN_REFUSAL =
   "the person plays into an amp's FX return (its power amp and speaker are the cabinet), so CAB/IR must stay off: do not turn one on or add one, and leave the rest of the change as it is.";
 
 /** How many IR blocks of the preset are on (these pedals have no separate cab block). */
-const irOn = (p: Preset): number => p.chain.filter((b) => b.key === 'ir' && b.on).length;
+export const irOn = (p: Preset): number => p.chain.filter((b) => b.key === 'ir' && b.on).length;
 
-/** Playing into an amp's FX return: an edit that turns the IR on, or swaps the model of one that is on. */
-function refusesIr(preset: Preset, edits: readonly Edit[]): boolean {
+/** Playing into an amp's FX return: an edit that turns the IR on, or swaps the model of one that is on (also the MCP server's edit_preset). */
+export function refusesIr(preset: Preset, edits: readonly Edit[]): boolean {
   const swaps = edits.some((e, i) => {
     if (e.kind !== 'model') return false;
     const before = edits.slice(0, i).reduce(applyEdit, preset);

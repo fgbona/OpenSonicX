@@ -892,6 +892,19 @@ test('the state says what each capture holds; unknown says nothing', () => {
   assert.match(matriboxAgent(withKind(s.h, 'unknown')).state(), /^- Clone 1: "4 JCM800"$/m);
 });
 
+test('the report for an outside client says the rig, the gear and every filled capture with its kind', () => {
+  const s = host();
+  const report = matriboxAgent({ ...withKind(s.h, 'full-rig'), rig: () => 'amp-return', gear: () => 'Tele, single coils' }).report!();
+  assert.match(report, /^How the person plays: into a real amp's FX return/);
+  assert.match(report, /^Player's gear: Tele, single coils$/m);
+  assert.match(report, /^- Clone 1: "4 JCM800" \(full rig: includes a cab; refused while playing into an amp's FX return\)$/m);
+  assert.match(report, /^- Clone 2: "Plexi" \(amp only\)$/m);
+  assert.doesNotMatch(report, /Clone 3/, 'empty slots left out');
+  const none = matriboxAgent(s.h).report!();
+  assert.match(none, /full rig/);
+  assert.match(none, /Player's gear: not given/);
+});
+
 test("into an amp's FX return, build_tone refuses a CLONE that is on and holds a full rig; amp, unknown and off are allowed", async () => {
   const s = host();
   const blocks = (on: boolean) => ({ blocks: [{ module: 'CLONE', model: 'Clone 1', on }] });

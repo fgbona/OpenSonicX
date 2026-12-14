@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CHAT_TOOLS, SMART_BOX_CHAT_TOOLS, chatCatalog, chatState, chatTools, runChatTool, type JsonSchema, type ToneHost } from '../src/assistant/chat.ts';
 import { buildInstructions } from '../src/assistant/instructions.ts';
+import { chatReport } from '../src/assistant/rig.ts';
 import { decodePreset, type Preset } from '../src/dump.ts';
 import { applyEdit, type Edit } from '../src/edit.ts';
 import { realP08 } from './fake-pedal.ts';
@@ -254,6 +255,15 @@ test('the state warns about an IR that is already on when playing into an amp re
   await runChatTool(host, 'edit_preset', { changes: [{ kind: 'block', block: 'ir', on: false }] });
   assert.doesNotMatch(chatState(intoAmp), WARNING, 'the IR is off');
   assert.match(chatState(intoAmp), /How the person plays/);
+});
+
+test('the report for an outside client says the rig, warns about the IR on, and gives the gear; a full rig by default', () => {
+  const { host } = fakeHost();
+  const report = chatReport({ ...host, rig: () => 'amp-return', gear: () => 'Les Paul' }, 'Set in the editor.');
+  assert.match(report, /^How the person plays: into a real amp's FX return.*turn it off unless they ask to keep it\. Set in the editor\.$/m);
+  assert.match(report, /^Player's gear: Les Paul$/m);
+  assert.match(chatReport(host), /^How the person plays: full rig/);
+  assert.match(chatReport(host), /Player's gear: not given/);
 });
 
 test("the compact context adds an amp's sentence only when it says more than its tag, and shares what FX2 repeats from FX1", () => {

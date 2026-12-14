@@ -7,8 +7,11 @@
 import {
   AMP_RETURN_CAB_ON,
   AMP_RETURN_NOTE,
-  AMP_RETURN_REFUSAL,
   TONE_PLAN,
+  asPlayRig,
+  mbRigRefusal,
+  rigReport,
+  EDITOR_RIG_SOURCE,
   buildInstructions,
   playerGearLine,
   checkMbCloneName,
@@ -16,7 +19,6 @@ import {
   isEmptyMbIr,
   checkMbPresetName,
   MB_CLONE_SLOTS,
-  mbSameName,
   MB_BPM_MAX,
   MB_BPM_MIN,
   MB_DRUM_BPM_MAX,
@@ -35,6 +37,7 @@ import {
   type MbDrumState,
   type MbGlobalState,
   type MbPreset,
+  type RigBlock,
   type TonePage,
 } from '@pocket-master/core';
 import { saveClause, type ToneAgent } from './assistant.ts';
@@ -244,8 +247,11 @@ function checkLevels(levels: readonly LevelChange[]): void {
   }
 }
 
+/** The chain as core's rig refusals see it: module and model names, on/off. */
+const rigBlocks = (catalog: MbCatalog, chain: readonly MbChainBlock[]): RigBlock[] => chain.map((b) => ({ module: moduleName(catalog, b.moduleIndex), model: modelOf(catalog, b)?.name, on: b.on }));
+
 /** How many CAB or IR blocks of the chain are on. */
-const cabsOn = (catalog: MbCatalog, chain: readonly MbChainBlock[]): number => chain.filter((b) => b.on && ['CAB', 'IR'].includes(moduleName(catalog, b.moduleIndex))).length;
+const cabsOn = (catalog: MbCatalog, chain: readonly MbChainBlock[]): number => rigBlocks(catalog, chain).filter((b) => b.on && ['CAB', 'IR'].includes(b.module)).length;
 
 /** Whether a change swaps the model of a CAB or IR that is on, as the chain stands just before it. */
 function swapsCabOn(catalog: MbCatalog, chain: readonly MbChainBlock[], changes: readonly ChainChange[]): boolean {
@@ -256,32 +262,11 @@ function swapsCabOn(catalog: MbCatalog, chain: readonly MbChainBlock[], changes:
   });
 }
 
-/** Why build_tone and edit_preset refuse a CLONE that holds a full rig when the person plays into an amp's FX return. */
-export const AMP_RETURN_CLONE_REFUSAL =
-  "the person plays into an amp's FX return (its power amp and speaker are the cabinet), and that CLONE holds a full-rig capture (amp and cab together): do not turn it on, add it or switch a CLONE to it; use an amp-only or unknown-type capture or an AMP model, and leave the rest of the change as it is.";
-
-/** The CLONE slot (0-based) a block plays, when it is a CLONE block. */
-function cloneSlotOf(catalog: MbCatalog, b: MbChainBlock): number {
-  const model = moduleName(catalog, b.moduleIndex) === 'CLONE' ? modelOf(catalog, b) : undefined;
-  return model ? (Array.from({ length: MB_CLONE_SLOTS }, (_, i) => i).find((i) => mbSameName(model.name, mbDefaultCloneName(i))) ?? -1) : -1;
+/** Core's refusal (CAB/IR or full-rig CLONE into an amp's FX return) for the chain going from `before` to `after`; throws it. */
+function refuseRig(host: MbAgentHost, catalog: MbCatalog, before: readonly MbChainBlock[], after: readonly MbChainBlock[], swaps = false): void {
+  const refusal = mbRigRefusal(asPlayRig(host.rig?.()), host.cloneKinds?.() ?? [], rigBlocks(catalog, before), rigBlocks(catalog, after), swaps);
+  if (refusal) throw new Error(refusal);
 }
-
-/** For each full-rig CLONE slot, how many blocks of the chain are on and play it. */
-function fullRigOn(host: MbAgentHost, catalog: MbCatalog, chain: readonly MbChainBlock[]): ReadonlyMap<number, number> {
-  const kinds = host.cloneKinds?.() ?? [];
-  const counts = new Map<number, number>();
-  for (const b of chain) {
-    const slot = b.on ? cloneSlotOf(catalog, b) : -1;
-    if (kinds[slot] === 'full-rig') counts.set(slot, (counts.get(slot) ?? 0) + 1);
-  }
-  return counts;
-}
-
-/** Whether the chain plays a full-rig CLONE more than `before` did (one added, turned on or switched to). */
-const addsFullRig = (host: MbAgentHost, catalog: MbCatalog, before: readonly MbChainBlock[], after: readonly MbChainBlock[]): boolean => {
-  const had = fullRigOn(host, catalog, before);
-  return [...fullRigOn(host, catalog, after)].some(([slot, n]) => n > (had.get(slot) ?? 0));
-};
 
 const field = (args: unknown, name: string): unknown => (typeof args === 'object' && args !== null ? (args as Record<string, unknown>)[name] : undefined);
 
@@ -316,8 +301,7 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
       if (!Array.isArray(blocks)) throw new Error('blocks must be a list');
       const built = planTone(catalog, blocks as ToneBlock[]);
       // build_tone replaces the whole chain, so any CAB or IR left on is one more than the zero it replaces.
-      if (host.rig?.() === 'amp-return' && cabsOn(catalog, built) > 0) throw new Error(AMP_RETURN_REFUSAL);
-      if (host.rig?.() === 'amp-return' && addsFullRig(host, catalog, [], built)) throw new Error(AMP_RETURN_CLONE_REFUSAL);
+      refuseRig(host, catalog, [], built);
       return now(await host.apply(built));
     }
     case 'edit_preset': {
@@ -330,8 +314,7 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
       if (levels.some((c) => c.kind === 'bpm') && tempoOff(host.snapshot().globals))
         throw new Error("Global Tempo is off on the Matribox: the BPM can only be changed with Global Tempo on (turn it on in the editor's global settings or on the unit).");
       const next = changes.length > 0 ? editChain(catalog, preset.chain, changes) : preset.chain;
-      if (host.rig?.() === 'amp-return' && (cabsOn(catalog, next) > cabsOn(catalog, preset.chain) || swapsCabOn(catalog, preset.chain, changes))) throw new Error(AMP_RETURN_REFUSAL);
-      if (host.rig?.() === 'amp-return' && addsFullRig(host, catalog, preset.chain, next)) throw new Error(AMP_RETURN_CLONE_REFUSAL);
+      refuseRig(host, catalog, preset.chain, next, host.rig?.() === 'amp-return' && swapsCabOn(catalog, preset.chain, changes));
       // Everything is checked: the chain goes first (one Undo step), then the volume and the tempo, in the order given.
       let now_ = changes.length > 0 ? await host.apply(next) : preset;
       for (const c of levels) {
@@ -461,6 +444,12 @@ export function matriboxAgent(host: MbAgentHost): ToneAgent {
       ]
         .filter(Boolean)
         .join('\n\n');
+    },
+    report: () => {
+      const { catalog, preset } = host.snapshot();
+      const kinds = host.cloneKinds?.() ?? [];
+      const clones = host.cloneNames().flatMap((name, slot) => (isEmptyClone(slot, name) ? [] : [{ slot, name: name.trim(), kind: kinds[slot] ?? 'unknown' }]));
+      return rigReport({ rig: asPlayRig(host.rig?.()), gear: host.gear?.(), cabOn: cabsOn(catalog, preset.chain) > 0, clones }, EDITOR_RIG_SOURCE);
     },
     // One call with the models picked: `modules` with several modules answers with every model of each.
     modelsHint: 'Model names are not repeated after the first message: before changing models, call list_models once with the models you want, e.g. {"models": ["BRIT-LD", "SKR2"]}.',

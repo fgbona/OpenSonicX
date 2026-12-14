@@ -3,17 +3,12 @@
  * a full rig (amp and cab), a pedal, or unknown. Kept per browser (the unit cannot say), by slot and
  * by the name the slot had when it was set: a renamed or replaced slot falls back to unknown.
  */
-export type CloneKind = 'amp' | 'full-rig' | 'pedal' | 'unknown';
+import { CLONE_KINDS, type CloneKind } from '@pocket-master/core';
 
-export const CLONE_KINDS: readonly CloneKind[] = ['amp', 'full-rig', 'pedal', 'unknown'];
+// The kinds and their notes live in core: the MCP server and the desktop AI connection use them too.
+export { CLONE_KINDS, type CloneKind, cloneKindFromGear, cloneKindNote } from '@pocket-master/core';
 
 const KEY = 'mb.cloneKinds';
-
-/** TONE3000's gear for a capture as a kind; anything else (outboard, missing) is unknown. */
-export const cloneKindFromGear = (gear: string | undefined): CloneKind => (gear === 'amp' || gear === 'full-rig' || gear === 'pedal' ? gear : 'unknown');
-
-/** What the assistant is told after a filled slot's name; unknown says nothing. */
-export const cloneKindNote = (kind: CloneKind | undefined): string => (kind === 'amp' ? 'amp only' : kind === 'full-rig' ? 'full rig: includes a cab' : kind === 'pedal' ? 'pedal' : '');
 
 type Stored = Record<string, { readonly name: string; readonly kind: CloneKind }>;
 

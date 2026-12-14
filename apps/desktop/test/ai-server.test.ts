@@ -192,3 +192,9 @@ test("the AI connection's instructions carry the tone rules every pedal's assist
   assert.match(INSTRUCTIONS, /say it is an approximation/);
   assert.doesNotMatch(INSTRUCTIONS, /Van Halen|Slash/, 'no artist is named');
 });
+
+test("the instructions point the client at the editor's rig, gear and capture types, which get_preset reports", async () => {
+  const { INSTRUCTIONS } = await import('../src/ai-server.ts');
+  assert.match(INSTRUCTIONS, /get_preset also says how the person plays \(full rig, or into an amp's FX return\), their instrument and what each CLONE capture holds/);
+  assert.match(INSTRUCTIONS, /refuse a CAB or IR, or a full-rig capture, into an amp's FX return/);
+});

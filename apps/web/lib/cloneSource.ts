@@ -1,5 +1,5 @@
 /** Where a Matribox Clone capture comes from, and the small rules around naming and picking it. */
-import { MB_CLONE_SLOTS, mbDefaultCloneName, type ToneModel } from '@pocket-master/core';
+import { isEmptyMbClone, MB_CLONE_SLOTS, type ToneModel } from '@pocket-master/core';
 
 /** What the assistant proposes to load: a link to a .nam/.clo, or a TONE3000 tone (and which of its models). */
 export type CloneSource = { readonly url: string } | { readonly toneId: number; readonly modelId?: number };
@@ -15,7 +15,7 @@ export const cloneNameFromFile = (file: string): string =>
     .trim();
 
 /** An empty slot lists as its default name ("Clone 3"). */
-export const isEmptyClone = (slot: number, name: string): boolean => name.trim() === '' || name.trim() === mbDefaultCloneName(slot);
+export const isEmptyClone = isEmptyMbClone;
 
 /** The first empty CLONE slot (0-based), else the first. */
 export function firstEmptyClone(names: readonly string[]): number {

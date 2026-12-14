@@ -81,3 +81,14 @@ test('which_pedal names a Smart Box on the unprefixed tools as a Smart Box, not 
   assert.match(AI_TOOLS.find((t) => t.name === 'edit_preset')!.description, /edit buffer/);
   assert.match(JSON.stringify(AI_TOOLS.find((t) => t.name === 'edit_preset')!.inputSchema), /"footswitch"/, 'the Smart Box changes are offered');
 });
+
+test('get_preset over the connection carries the rig, the gear and the captures the editor knows (the client never sees the chat state)', async () => {
+  const report = "How the person plays: into a real amp's FX return.\nPlayer's gear: Strat";
+  const off = registerAiAgent('matribox', { ...agent([]), report: () => report });
+  try {
+    assert.deepEqual(await runAiTool('matribox_get_preset', {}), { ok: true, text: `ran get_preset\n\n${report}` });
+    assert.deepEqual(await runAiTool('matribox_build_tone', { blocks: [] }), { ok: true, text: 'ran build_tone' }, 'only get_preset');
+  } finally {
+    off();
+  }
+});

@@ -96,7 +96,11 @@ export async function runAiTool(name: string, args: unknown): Promise<Result> {
   const entry = active.get(pedal);
   if (!entry) return { ok: false, text: `Error: no ${NAMES[pedal]} is connected to the OpenSonicX editor (or its preset is not read yet). Call which_pedal; ask the person to plug it in by USB.` };
   try {
-    return await entry.run(name.slice(PREFIX[pedal].length), args);
+    const tool = name.slice(PREFIX[pedal].length);
+    const result = await entry.run(tool, args);
+    // The client never sees the chat's state: get_preset tells it the rig, the gear and the captures' kinds.
+    const report = tool === 'get_preset' && result.ok ? entry.agent.report?.() : undefined;
+    return report ? { ...result, text: `${result.text}\n\n${report}` } : result;
   } catch (error) {
     return { ok: false, text: `Error: ${error instanceof Error ? error.message : String(error)}` };
   }
