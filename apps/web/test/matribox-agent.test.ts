@@ -1,6 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MB_CATALOG, matriboxLink, mbAssignments, mbReadDrumState, mbWriteDrum, parseMbPreset, TONE_STYLE_GUIDE, type MbPreset, type TonePage } from '@pocket-master/core';
+import {
+  MB_CATALOG,
+  matriboxLink,
+  mbAssignments,
+  mbBpmControlChanges,
+  withMbTempo,
+  mbReadDrumState,
+  mbWriteDrum,
+  parseMbPreset,
+  TONE_STYLE_GUIDE,
+  type MbPreset,
+  type TonePage,
+} from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { FAKE_CATALOG } from '../../../packages/core/test/matribox-fake-catalog.ts';
 import { askedToSaveMb, matriboxAgent, type MbAgentHost } from '../lib/matriboxAgent.ts';
@@ -43,7 +55,7 @@ function host() {
         sent.push(frame);
         await unit.write(frame);
       }
-      preset = parseMbPreset(fake.editBuffer);
+      preset = { ...parseMbPreset(fake.editBuffer), chain: preset.chain }; // the unit's sections; apply here only changes the chain in memory
       return preset;
     },
     undo: async () => {
@@ -68,6 +80,10 @@ function host() {
       },
     },
     drums: (change) => (change ? mbWriteDrum(unit, change) : mbReadDrumState(unit)),
+    setBpm: async (bpm) => {
+      for (const m of mbBpmControlChanges(1, bpm)) unit.control(m);
+      preset = withMbTempo(preset, bpm);
+    },
   };
   return {
     h,
@@ -141,7 +157,7 @@ test('build_tone replaces the chain in one step and answers with the preset as i
     ],
   });
   assert.equal(r.ok, true);
-  assert.match(r.text, /^Name: Drive AD\nChain: DRV → AMP\n1\. DRV on Fake Fuzz \(based on Imaginary Fuzz Face\): Fuzz 80/);
+  assert.match(r.text, /^Name: Drive AD\nPatch Volume: \d+\nBPM: \d+\nChain: DRV → AMP\n1\. DRV on Fake Fuzz \(based on Imaginary Fuzz Face\): Fuzz 80/);
   assert.equal(agent.acts.has('build_tone'), true);
   const changes = watch({ loaded: false, saved: false })!;
   assert.deepEqual(changes[0], { what: 'order', from: 'DYN DRV AMP CAB RVB VOL', to: 'DRV AMP' });
@@ -587,4 +603,64 @@ test("playing into an amp's FX return, edit_preset refuses to change the model o
   assert.equal((await matriboxAgent({ ...s.h, rig: () => 'full' }).runner()('edit_preset', swap)).ok, true, 'full rig: allowed');
   await full('edit_preset', { changes: [{ kind: 'block', block: 'CAB', on: false }] });
   assert.equal((await intoReturn('edit_preset', swap)).ok, true, 'an off CAB may change model');
+});
+
+test('the state carries the patch volume, the BPM and the Global EQ the host has', () => {
+  const s = host();
+  const { volume, tempo } = mbAssignments(s.preset());
+  const plain = matriboxAgent(s.h).state();
+  assert.match(plain, new RegExp(`^Patch Volume: ${volume}$`, 'm'));
+  assert.match(plain, new RegExp(`^BPM: ${tempo}$`, 'm'));
+  assert.doesNotMatch(plain, /Global EQ/);
+  const band = { on: false, frequency: 1000, q: 1, gain: 0 };
+  const eq = { level: 50, lowCut: { ...band, on: true, frequency: 80 }, lowShelf: band, bands: [band, band, band, band], highShelf: band, highCut: band };
+  const withEq = matriboxAgent({ ...s.h, snapshot: () => ({ ...s.h.snapshot(), globals: { eq, eqOn: true } }) }).state();
+  assert.match(withEq, /^Global EQ: on \(level 50, Low Cut 80 Hz\)$/m);
+});
+
+test('edit_preset sets the patch volume and the BPM, next to chain changes', async () => {
+  const s = host();
+  const run = matriboxAgent(s.h).runner();
+  const r = await run('edit_preset', {
+    changes: [
+      { kind: 'volume', value: 61 },
+      { kind: 'bpm', value: 96 },
+    ],
+  });
+  assert.equal(r.ok, true, r.text);
+  assert.equal(mbAssignments(s.preset()).volume, 61, 'the patch volume write reached the unit');
+  assert.deepEqual(
+    s.fake.controls,
+    mbBpmControlChanges(1, 96).map((m) => [...m].map((b) => b.toString(16).padStart(2, '0')).join('')),
+    'the tempo Control Changes',
+  );
+  assert.match(r.text, /^Patch Volume: 61$/m);
+  assert.match(r.text, /^BPM: 96$/m);
+  const mixed = await run('edit_preset', {
+    changes: [
+      { kind: 'parameter', block: 'DRV', parameter: 'Gain', value: 40 },
+      { kind: 'volume', value: 55 },
+    ],
+  });
+  assert.equal(mixed.ok, true, mixed.text);
+  assert.match(mixed.text, /Gain 40/);
+  assert.match(mixed.text, /^Patch Volume: 55$/m);
+});
+
+test('edit_preset refuses a BPM or volume out of range, checking everything before sending anything', async () => {
+  for (const bad of [
+    { kind: 'volume', value: 101 },
+    { kind: 'volume', value: -1 },
+    { kind: 'volume', value: 50.5 },
+    { kind: 'bpm', value: 39 },
+    { kind: 'bpm', value: 301 },
+    { kind: 'bpm', value: '120' },
+  ]) {
+    const s = host();
+    const before = mbAssignments(s.preset()).volume;
+    const r = await matriboxAgent(s.h).runner()('edit_preset', { changes: [{ kind: 'parameter', block: 'DRV', parameter: 'Gain', value: 40 }, { kind: 'volume', value: 20 }, bad] });
+    assert.equal(r.ok, false, JSON.stringify(bad));
+    assert.match(r.text, /must be an integer/);
+    assert.deepEqual([s.sent.length, s.fake.controls.length, mbAssignments(s.preset()).volume], [0, 0, before], `${JSON.stringify(bad)}: nothing sent`);
+  }
 });

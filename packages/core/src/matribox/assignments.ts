@@ -65,6 +65,14 @@ function section(preset: MbPreset, id: number): DataView {
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
+/** The patch volume and tempo alone (section 5); null for a preset without that section. */
+export function mbVolumeTempo(preset: Pick<MbPreset, 'sections'>): { readonly volume: number; readonly tempo: number } | null {
+  const body = preset.sections?.find((s) => s.id === 5)?.body;
+  if (!body) return null;
+  const v = new DataView(body.buffer, body.byteOffset, body.byteLength);
+  return { volume: v.getUint16(VOLUME_AT, true), tempo: v.getUint16(TEMPO_AT, true) };
+}
+
 export function mbAssignments(preset: MbPreset): MbAssignments {
   const [s2, s3, s5, s7, s8] = [2, 3, 5, 7, 8].map((id) => section(preset, id)) as [DataView, DataView, DataView, DataView, DataView];
   return {

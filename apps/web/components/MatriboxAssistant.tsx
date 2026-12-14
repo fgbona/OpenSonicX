@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { MB_CATALOG } from '@pocket-master/core';
+import { MB_CATALOG, mbBpmControlChanges } from '@pocket-master/core';
 import { useAiAgent } from '@/lib/aiBridge';
 import { matriboxAgent } from '@/lib/matriboxAgent';
+import { ccChannelOf } from '@/lib/matriboxGlobals';
 import { loadPlayRig, type PlayRig } from '@/lib/playRig';
 import type { CloneSource } from '@/lib/cloneSource';
 import type { Matribox } from '@/lib/useMatribox';
@@ -36,13 +37,17 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
         snapshot: () => {
           const { mb: now, history: steps, lang: language } = latest.current;
           if (!now.unit) throw new Error('The Matribox is not there any more.');
-          return { current: now.unit.current, preset: steps.preset() ?? now.unit.preset, catalog: MB_CATALOG, lang: language };
+          return { current: now.unit.current, preset: steps.preset() ?? now.unit.preset, catalog: MB_CATALOG, lang: language, globals: now.globals };
         },
         apply: (chain) => latest.current.history.applyChain(chain),
         assign: async (frames) => {
           const read = await latest.current.mb.assignFrames(frames);
           if (!read) throw new Error('The Matribox did not take the change (see the error above the chain).');
           return read;
+        },
+        setBpm: async (bpm) => {
+          const now = latest.current.mb;
+          if (!(await now.control(() => mbBpmControlChanges(ccChannelOf(now.globals) ?? 1, bpm)))) throw new Error('The Matribox did not take the tempo (see the error above the chain).');
         },
         undo: () => latest.current.history.undo(),
         drums: async (change) => {

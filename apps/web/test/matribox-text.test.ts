@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MB_CATALOG, parseMbPreset } from '@pocket-master/core';
+import { MB_CATALOG, mbAssignments, parseMbPreset, withMbTempo, withMbVolume } from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { FAKE_CATALOG } from '../../../packages/core/test/matribox-fake-catalog.ts';
 import { editChain } from '../lib/matriboxPlan.ts';
@@ -162,6 +162,24 @@ test('the loaded preset: chain in signal order, each block with its gear, on/off
   assert.match(text, /^Chain: DYN → DRV → AMP → CAB → RVB → VOL$/m);
   assert.match(text, /^2\. DRV off Fake Drive \(based on Imaginary Overdrive 808\): Gain 15 \(0\.\.100\), Tone 50 \(0\.\.100\), Volume 14 \(0\.\.100\)$/m);
   assert.match(text, /^4\. CAB on unknown model 0x0a000006$/m);
+});
+
+test('the loaded preset also says its patch volume and BPM, the names of its CLONE and IR slots, and the Global EQ', () => {
+  const p = withMbTempo(withMbVolume(preset(), 73), 132);
+  assert.equal(mbAssignments(p).volume, 73);
+  const clone = { ...p.chain[0]!, moduleIndex: 11, fxid: 0x0f000000, on: true };
+  const withClone = { ...p, chain: [...p.chain, clone] };
+  const slots = [{ model: 'Clone 1', name: 'JCM800 2203' }];
+  const text = mbPresetText(withClone, catalog, { slots });
+  assert.match(text, /^Patch Volume: 73$/m);
+  assert.match(text, /^BPM: 132$/m);
+  assert.match(text, /^\d+\. CLONE on Clone 1 "JCM800 2203":/m, 'the real name of the capture on the block line');
+  assert.doesNotMatch(mbPresetText(withClone, catalog), /JCM800/, 'no slot names given: the model name only');
+  assert.doesNotMatch(mbPresetText(withClone, catalog), /Global EQ/, 'no host global EQ: no line');
+  const band = (on: boolean, frequency: number, gain = 0) => ({ on, frequency, q: 1, gain });
+  const eq = { level: 50, lowCut: band(true, 80), lowShelf: band(false, 100), bands: [band(true, 800, 3), band(false, 1000), band(false, 2000), band(false, 4000)], highShelf: band(false, 8000), highCut: band(true, 20001) };
+  assert.match(mbPresetText(p, catalog, { globalEq: { eq, eqOn: true } }), /^Global EQ: on \(level 50, Low Cut 80 Hz, band 800 Hz \+3 dB Q1\)$/m);
+  assert.match(mbPresetText(p, catalog, { globalEq: { eq, eqOn: false } }), /^Global EQ: off$/m);
 });
 
 test('what changed: order, models with their new values, switches and values, by block', () => {

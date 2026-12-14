@@ -10,10 +10,14 @@ import {
   mbSameName,
   mbIsSynced,
   mbSyncName,
+  mbVolumeTempo,
+  MB_HIGH_CUT_OFF_HZ,
+  MB_LOW_CUT_OFF_HZ,
   MB_SYNC_DIVISIONS,
   type Detail,
   type Difference,
   type MbCatalog,
+  type MbGlobalState,
   type MbModel,
   type MbModule,
   type MbParam,
@@ -263,20 +267,57 @@ export function mbModelsText(catalog: MbCatalog, modules?: readonly string[], la
   return `${synced ? `${text}\n\n(${SYNC_NOTE})` : text}${notFound}`.trimStart();
 }
 
-function blockLine(catalog: MbCatalog, b: MbChainBlock, i: number): string {
+function blockLine(catalog: MbCatalog, b: MbChainBlock, i: number, slots: readonly MbFilledSlot[]): string {
   const model = modelOf(catalog, b);
-  const head = `${i + 1}. ${moduleName(catalog, b.moduleIndex)} ${b.on ? 'on' : 'off'}`;
+  const module = moduleName(catalog, b.moduleIndex);
+  const head = `${i + 1}. ${module} ${b.on ? 'on' : 'off'}`;
   if (!model) return `${head} unknown model ${fxidHex(b.fxid)}`;
   const values = model.params
     .map((p) => (mbIsSynced(p, b.values) ? `${p.name} ${shown(p, b.values)}` : `${p.name} ${round(b.values[p.id] ?? Number.NaN)} (${round(p.min)}..${round(p.max)})`))
     .join(', ');
-  return `${head} ${withGear(model)}${values ? `: ${values}` : ''}`;
+  // A CLONE or IR slot reads by the name the person gave it: Clone 2 "JCM800 2203".
+  const held = ['CLONE', 'IR'].includes(module) ? slots.find((s) => mbSameName(s.model, model.name)) : undefined;
+  return `${head} ${held ? `${model.name} "${held.name}"` : withGear(model)}${values ? `: ${values}` : ''}`;
 }
 
-/** The loaded preset: name, chain in signal order, each block with its model, gear, on/off and values. */
-export function mbPresetText(preset: Pick<MbPreset, 'name' | 'chain'>, catalog: MbCatalog): string {
+const hz = (n: number) => `${round(n)} Hz`;
+const signed = (n: number) => `${n > 0 ? '+' : ''}${round(n)}`;
+
+/** The Global EQ in one line: on or off, and what it does (level, cuts, shelves and bands that are on). */
+export function mbGlobalEqText({ eq, eqOn }: Pick<MbGlobalState, 'eq' | 'eqOn'>): string {
+  if (!eqOn) return 'Global EQ: off';
+  const part = (name: string, b: MbGlobalState['eq']['lowCut'], gain: boolean) => (b.on ? [`${name} ${hz(b.frequency)}${gain ? ` ${signed(b.gain)} dB` : ''} Q${round(b.q)}`] : []);
+  const { lowCut, highCut } = eq;
+  const cut = (name: string, b: typeof lowCut, off: number) => (b.on && b.frequency !== off ? [`${name} ${hz(b.frequency)}`] : []);
+  const parts = [
+    `level ${round(eq.level)}`,
+    ...cut('Low Cut', lowCut, MB_LOW_CUT_OFF_HZ),
+    ...cut('High Cut', highCut, MB_HIGH_CUT_OFF_HZ),
+    ...part('low shelf', eq.lowShelf, true),
+    ...eq.bands.flatMap((b) => part('band', b, true)),
+    ...part('high shelf', eq.highShelf, true),
+  ];
+  return `Global EQ: on (${parts.join(', ')})`;
+}
+
+export interface MbPresetTextExtras {
+  /** The filled CLONE and IR slots, to name them on their block lines. */
+  readonly slots?: readonly MbFilledSlot[];
+  /** The host's Global EQ; none: no line. */
+  readonly globalEq?: Pick<MbGlobalState, 'eq' | 'eqOn'> | null;
+}
+
+/** The loaded preset: name, patch volume, BPM, chain in signal order, each block with its model, gear, on/off and values; the Global EQ when the host has it. */
+export function mbPresetText(preset: Pick<MbPreset, 'name' | 'chain'> & Partial<Pick<MbPreset, 'sections'>>, catalog: MbCatalog, extras: MbPresetTextExtras = {}): string {
   const chain = preset.chain.map((b) => moduleName(catalog, b.moduleIndex)).join(' → ') || 'empty';
-  return [`Name: ${preset.name}`, `Chain: ${chain}`, ...preset.chain.map((b, i) => blockLine(catalog, b, i))].join('\n');
+  const levels = mbVolumeTempo({ sections: preset.sections ?? [] });
+  return [
+    `Name: ${preset.name}`,
+    ...(levels ? [`Patch Volume: ${levels.volume}`, `BPM: ${levels.tempo}`] : []),
+    `Chain: ${chain}`,
+    ...preset.chain.map((b, i) => blockLine(catalog, b, i, extras.slots ?? [])),
+    ...(extras.globalEq ? [mbGlobalEqText(extras.globalEq)] : []),
+  ].join('\n');
 }
 
 /**

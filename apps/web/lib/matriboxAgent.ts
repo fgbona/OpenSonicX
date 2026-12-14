@@ -15,11 +15,15 @@ import {
   isEmptyMbIr,
   checkMbPresetName,
   MB_CLONE_SLOTS,
+  MB_BPM_MAX,
+  MB_BPM_MIN,
   MB_DRUM_BPM_MAX,
   MB_DRUM_BPM_MIN,
   MB_DRUM_GENRES,
   mbDrumChangeOf,
   mbDrumText,
+  mbSetPatchVolume,
+  withMbTempo,
   mbPresetLabel,
   parseMbPresetLabel,
   type ChatTool,
@@ -27,6 +31,7 @@ import {
   type MbCatalog,
   type MbDrumChange,
   type MbDrumState,
+  type MbGlobalState,
   type MbPreset,
   type TonePage,
 } from '@pocket-master/core';
@@ -41,11 +46,13 @@ import { mbCatalogText, mbChanges, mbModelsText, mbPresetText, type MbFilledSlot
 /** What the assistant needs from the Matribox editor; every method works on its current state. */
 export interface MbAgentHost {
   /** `lang`: the UI language, for the model descriptions the assistant reads. */
-  snapshot(): { readonly current: number; readonly preset: MbPreset; readonly catalog: MbCatalog; readonly lang?: Lang };
+  snapshot(): { readonly current: number; readonly preset: MbPreset; readonly catalog: MbCatalog; readonly lang?: Lang; /** The Global EQ, when the editor has read it. */ readonly globals?: Pick<MbGlobalState, 'eq' | 'eqOn'> | null };
   /** Sends the chain as one Undo step; resolves with the preset as the unit has it, throws when refused. */
   apply(chain: readonly MbChainBlock[]): Promise<MbPreset>;
   /** Sends assignment writes (footswitches, CTRL, quick knobs, expression); resolves with the preset as the unit has it, throws when refused. */
   assign(frames: readonly Uint8Array[]): Promise<MbPreset>;
+  /** Sets the loaded preset's tempo (the manual's MIDI Control Changes, which the unit does not answer); throws when it cannot. */
+  setBpm?(bpm: number): Promise<void>;
   /** The editor's Undo; false when there is nothing to undo. */
   undo(): Promise<boolean>;
   /** Opens the Save dialog filled in; resolves with what the person did. */
@@ -96,6 +103,8 @@ const CHANGE: JsonSchema = {
     ]),
     object({ kind: kind('remove'), block: BLOCK }, ['kind', 'block']),
     object({ kind: kind('move'), block: BLOCK, position: { type: 'integer', description: 'New 1-based chain position' } }, ['kind', 'block', 'position']),
+    object({ kind: kind('volume'), value: { type: 'integer', minimum: 0, maximum: 100, description: "The preset's patch volume" } }, ['kind', 'value']),
+    object({ kind: kind('bpm'), value: { type: 'integer', minimum: MB_BPM_MIN, maximum: MB_BPM_MAX, description: "The preset's tempo, in BPM" } }, ['kind', 'value']),
   ],
 };
 const FOOTSWITCH: JsonSchema = { type: 'string', description: 'A, B, C or D' };
@@ -165,7 +174,7 @@ export const MB_CHAT_TOOLS: readonly ChatTool[] = [
   {
     name: 'edit_preset',
     description:
-      'Small changes to the loaded preset, applied in order (each names blocks as the chain is after the changes before it); a new model starts at its defaults. Live only: nothing is saved. Returns the preset as it now is.',
+      'Small changes to the loaded preset (blocks, patch volume, BPM), applied in order (each names blocks as the chain is after the changes before it); a new model starts at its defaults. Live only: nothing is saved. Returns the preset as it now is.',
     parameters: object({ changes: { type: 'array', items: CHANGE } }, ['changes']),
   },
   {
@@ -242,7 +251,7 @@ const INSTRUCTIONS = [
   TONE_STYLE_GUIDE,
   "Shape the sound with the amp's own tone controls first; an EQ block is for small corrections (bands within ±12) unless the person asks for more.",
   'The unit\'s DSP is limited: past it the Matribox shows "System overloaded" and switches every block off. Keep chains lean (usually 5 to 9 blocks, at most 2 CAB/IR/CLONE).',
-  'For adjustments ("warmer", "less gain") use edit_preset. Values must be within the ranges given. With Sync on, a delay Time is a tempo division (1/4, 1/8D, 1/4T...), never ms; turning Sync on makes it 1/4 and off restores the default ms. Say what you did in the same terms as the values.',
+  'For adjustments ("warmer", "less gain") use edit_preset, which also sets the patch volume (kind volume) and the tempo (kind bpm). Values must be within the ranges given. With Sync on, a delay Time is a tempo division (1/4, 1/8D, 1/4T...), never ms; turning Sync on makes it 1/4 and off restores the default ms. Say what you did in the same terms as the values.',
   'Do not ask for details the person did not give: make reasonable choices, say briefly what you chose and why, naming the real gear, and invite them to ask for adjustments by ear.',
   'The editor shows every change live, and the person can undo. Nothing is stored until save_preset, which opens the editor\'s Save dialog for the person to confirm; propose it only when the person asks to save (e.g. "on 12A"). Never say a tone is saved unless save_preset answered that the person saved it.',
   "Use one of the person's own IRs (listed by name when filled) when they name it or it matches the reference cabinet.",
@@ -276,6 +285,18 @@ function tonesFound(page: TonePage): string {
   return `${lines.join('\n')}\nFrom TONE3000 (tone3000.com); name TONE3000 and the creator when you recommend one.`;
 }
 
+/** A change of the preset's patch volume or tempo, not of its chain. */
+type LevelChange = { readonly kind: 'volume' | 'bpm'; readonly value: number };
+const isLevel = (c: { readonly kind: string }): c is LevelChange => c?.kind === 'volume' || c?.kind === 'bpm';
+
+/** Checks the volume and BPM changes (before anything is sent): whole numbers in the ranges the MCP takes. */
+function checkLevels(levels: readonly LevelChange[]): void {
+  for (const c of levels) {
+    const [lo, hi] = c.kind === 'volume' ? [0, 100] : [MB_BPM_MIN, MB_BPM_MAX];
+    if (typeof c.value !== 'number' || !Number.isInteger(c.value) || c.value < lo || c.value > hi) throw new Error(`${c.kind} must be an integer ${lo}..${hi}, got ${String(c.value)}`);
+  }
+}
+
 /** How many CAB or IR blocks of the chain are on. */
 const cabsOn = (catalog: MbCatalog, chain: readonly MbChainBlock[]): number => chain.filter((b) => b.on && ['CAB', 'IR'].includes(moduleName(catalog, b.moduleIndex))).length;
 
@@ -305,9 +326,12 @@ function cloneSourceOf(args: unknown): CloneSource {
   return modelId === undefined ? { toneId: toneId as number } : { toneId: toneId as number, modelId: modelId as number };
 }
 
+/** What the preset text needs of the host besides the preset: the filled slots' names and the Global EQ. */
+const presetExtras = (host: MbAgentHost) => ({ slots: [...filledClones(host), ...filledIrs(host, host.snapshot().catalog)], globalEq: host.snapshot().globals });
+
 async function run(host: MbAgentHost, name: string, args: unknown, brief: boolean): Promise<string> {
   const { preset, catalog, lang } = host.snapshot();
-  const now = (p: MbPreset) => mbPresetText(p, catalog);
+  const now = (p: MbPreset) => mbPresetText(p, catalog, presetExtras(host));
   switch (name) {
     case 'get_preset':
       return now(preset);
@@ -322,10 +346,24 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
       return now(await host.apply(built));
     }
     case 'edit_preset': {
-      const changes = field(args, 'changes') as ChainChange[];
-      const next = editChain(catalog, preset.chain, changes);
+      const all = field(args, 'changes') as (ChainChange | LevelChange)[];
+      if (!Array.isArray(all) || all.length === 0) throw new Error('changes must be a non-empty list');
+      const levels = all.filter(isLevel);
+      const changes = all.filter((c): c is ChainChange => !isLevel(c));
+      checkLevels(levels);
+      if (levels.some((c) => c.kind === 'bpm') && !host.setBpm) throw new Error('this editor cannot set the BPM.');
+      const next = changes.length > 0 ? editChain(catalog, preset.chain, changes) : preset.chain;
       if (host.rig?.() === 'amp-return' && (cabsOn(catalog, next) > cabsOn(catalog, preset.chain) || swapsCabOn(catalog, preset.chain, changes))) throw new Error(AMP_RETURN_REFUSAL);
-      return now(await host.apply(next)) + offNotes(catalog, next, changes);
+      // Everything is checked: the chain goes first (one Undo step), then the volume and the tempo, in the order given.
+      let now_ = changes.length > 0 ? await host.apply(next) : preset;
+      for (const c of levels) {
+        if (c.kind === 'volume') now_ = await host.assign([mbSetPatchVolume(c.value)]);
+        else {
+          await host.setBpm!(c.value);
+          now_ = withMbTempo(now_, c.value);
+        }
+      }
+      return now(now_) + offNotes(catalog, next, changes);
     }
     case 'get_controls':
       return mbControlsText(preset, catalog);
@@ -432,7 +470,7 @@ export function matriboxAgent(host: MbAgentHost): ToneAgent {
       return [
         intoAmp ? AMP_RETURN_NOTE : '',
         intoAmp && cabsOn(catalog, preset.chain) > 0 ? AMP_RETURN_CAB_ON : '',
-        `Loaded preset:\n${mbPresetText(preset, catalog)}`,
+        `Loaded preset:\n${mbPresetText(preset, catalog, presetExtras(host))}`,
         captures ? `Your captures (CLONE slots):\n${captures}` : '',
         irs ? `Your IRs (IR slots):\n${irs}` : '',
       ]
