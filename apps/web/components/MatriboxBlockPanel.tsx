@@ -1,5 +1,6 @@
 'use client';
 
+import { loadCloneKind } from '@/lib/cloneKind';
 import { MB_CATALOG, mbIsSynced, type MbResolvedBlock } from '@pocket-master/core';
 import { hasTube } from '@/lib/ampSkins';
 import { mbAmpSkin, mbFxidHex, mbLookKey, mbModelValue, parseMbModelValue } from '@/lib/matriboxLook';
@@ -63,6 +64,8 @@ export function MatriboxBlockPanel({ block, values, bpm, userSlot, disabled, onP
   const groups = block.model ? listed : [{ name: null, options: [{ value, name: unknown, disabled: true }] }, ...listed];
   const gear = block.model?.basedOn ?? '';
   const description = block.model?.description[lang] ?? '';
+  // A CLONE block says what its capture is (amp only, full rig...), as set in the Clones panel.
+  const cloneKind = block.module === 'CLONE' ? loadCloneKind(block.fxid & 0xff, userSlot(block) ?? '') : null;
   // The faceplate needs the model: an AMP the catalog does not name shows its raw values like any block.
   const amp = key === 'amp' && block.model !== null;
   const skin = amp && block.model ? mbAmpSkin(block.model.basedOn) : null;
@@ -139,6 +142,12 @@ export function MatriboxBlockPanel({ block, values, bpm, userSlot, disabled, onP
                         <span className="ws-face-model">{block.model.name}</span>
                       </>
                     )}
+                  </div>
+                )}
+                {cloneKind && (
+                  <div className={`mb-clone-badge mb-clone-badge-${cloneKind}`}>
+                    <span className="muted small">{t('mbClone.kindLabel')}</span>
+                    <strong>{t(`mbClone.kind.${cloneKind}`)}</strong>
                   </div>
                 )}
                 <div className="editor-params">
