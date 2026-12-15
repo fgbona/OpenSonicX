@@ -158,8 +158,8 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.clones.alt': 'A aba Clones e IRs',
   'site.controls.title': 'Controles',
   'site.controls.text':
-    'A janela Preset settings, como a do editor oficial: o que cada footswitch faz (toque, segurar, os pares A+B, B+C e C+D, Reset) e quais blocos cada CTRL e o CTRL do preset ligam e desligam, os três knobs rápidos e as entradas do pedal de expressão (bloco, parâmetro, mínimo e máximo). A aba Controles guarda o afinador, tap tempo e BPM, o looper e a bateria.',
-  'site.controls.alt': 'A janela Preset settings, aba Footswitches',
+    'A janela Configurações do preset, como a do editor oficial: o que cada footswitch faz (toque, segurar, os pares A+B, B+C e C+D, Reset) e quais blocos cada CTRL e o CTRL do preset ligam e desligam, os três knobs rápidos e as entradas do pedal de expressão (bloco, parâmetro, mínimo e máximo). A aba Controles guarda o afinador, tap tempo e BPM, o looper e a bateria.',
+  'site.controls.alt': 'A janela Configurações do preset, aba Footswitches',
   'site.backups.title': 'Backups, Global e EQ',
   'site.backups.text':
     'Faça backup dos 240 presets num arquivo só e restaure, ou restaure, baixe ou apague o backup de um slot na lista guardada no navegador; os backups levam o rótulo da pedaleira (com o filtro “Este pedal / Todos os pedais”) e, ao restaurar, o editor mostra o que muda antes de você confirmar, inclusive os parâmetros em comum de um modelo trocado. As opções do aparelho e o EQ global são desenhados como um gráfico de resposta em frequência, com um ponto arrastável por banda.',

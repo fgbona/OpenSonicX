@@ -47,7 +47,7 @@ donos, usados só para descrever o equipamento modelado.
 
 - **Um papel de preset CRUNCH**, em amarelo, entre CLEAN e RHY: um nome terminado em `-CRUNCH` mostra o chip,
   e os diálogos de salvar têm um botão CRUNCH, como os outros papéis.
-- **Matribox II Pro: a janela "Preset settings…"** (configurações do preset), como a do editor oficial, aberta
+- **Matribox II Pro: a janela "Configurações do preset…"**, como a do editor oficial, aberta
   pelo cabeçalho do preset. Tem as chaves CTRL 1-4 e o CTRL do preset (os blocos que cada uma liga e desliga),
   EXP 1 modo A, EXP 1 modo B e EXP 2, os knobs rápidos e os footswitches (toque, segurar, os pares
   A+B / B+C / C+D e Reset). O CTRL do preset, o segurar do footswitch, os pares e o Reset foram conferidos
@@ -111,10 +111,10 @@ gerencie IRs de usuário.
 
 ### Controles
 
-Afinador, tap tempo, looper e bateria, e a janela **Preset settings…** (pelo cabeçalho do preset): chaves CTRL
+Afinador, tap tempo, looper e bateria, e a janela **Configurações do preset…** (pelo cabeçalho do preset): chaves CTRL
 e CTRL do preset, pedal de expressão, knobs rápidos e footswitches.
 
-![A janela Preset settings da Matribox, aba Footswitches](docs/media/matribox-controls.jpg)
+![A janela Configurações do preset da Matribox, aba Footswitches](docs/media/matribox-controls.jpg)
 
 ### Backups, Global e EQ
 
