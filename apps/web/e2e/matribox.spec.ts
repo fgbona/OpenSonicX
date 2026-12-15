@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { MB_CATALOG, mbAssignments, parseMbPreset, toHex } from '@pocket-master/core';
 import { measure } from './contrast.ts';
-import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, settled, test, turnKnob, openDock, openTempo } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, settled, test, turnKnob, openDock, openPresetSettings, openTempo } from './matribox-fixtures.ts';
 
 const loaded = (unit: { editBuffer: Uint8Array }) => parseMbPreset(unit.editBuffer);
 
@@ -161,35 +161,37 @@ test('patch volume, footswitch, CTRL, quick knob and expression assignments reac
   await turnKnob(page.getByRole('slider', { name: 'Patch volume' }), 80);
   await expect.poll(() => assigned().volume).toBe(80);
 
-  // The chip follows the unit: it shows the preset read back after the write.
-  await openDock(page, 'Controls');
-  const footswitches = page.getByRole('region', { name: 'Footswitches and CTRL (stomp mode)' });
-  await expect(footswitches.getByRole('group', { name: 'CTRL 1' }).getByRole('switch', { checked: true })).toHaveText(['1DYN']);
-  await expect(footswitches.getByRole('group', { name: 'CTRL 1' }).getByText('Footswitch A', { exact: true })).toBeVisible();
-  const ctrl3 = footswitches.getByRole('switch', { name: 'CTRL 3 switches 2. DRV' });
+  // Preset settings, CTRL tab: the tiles follow the unit, showing the preset read back after the write.
+  const settings = await openPresetSettings(page);
+  await expect(settings.getByRole('radio', { name: 'CTRL 1' })).toBeChecked();
+  await expect(settings.getByRole('checkbox', { name: 'CTRL 1 switches 1. DYN' })).toBeChecked();
+  await expect(settings.getByText('Footswitch A', { exact: true })).toBeVisible();
+  await settings.getByRole('radio', { name: 'CTRL 3' }).check();
+  const ctrl3 = settings.getByRole('checkbox', { name: 'CTRL 3 switches 2. DRV' });
   await ctrl3.click();
-  await expect(ctrl3).toHaveAttribute('aria-checked', 'true');
+  await expect(ctrl3).toBeChecked();
   expect(assigned().ctrl[2]).toContain(0);
   await ctrl3.click();
-  await expect(ctrl3).toHaveAttribute('aria-checked', 'false');
+  await expect(ctrl3).not.toBeChecked();
   expect(assigned().ctrl[2]).not.toContain(0);
   // What a footswitch runs: D from CTRL 4 to tap tempo; CTRL 4 then has no footswitch.
-  const fsD = footswitches.getByRole('combobox', { name: 'Function of footswitch D' });
+  await settings.getByRole('tab', { name: 'Footswitches' }).click();
+  const fsD = settings.getByRole('combobox', { name: 'Footswitch D tap' });
   await expect(fsD).toHaveValue('4');
   await fsD.selectOption({ label: 'Tap tempo' });
   await expect.poll(() => assigned().footswitches[3]?.press).toBe(8);
-  await expect(footswitches.getByRole('group', { name: 'CTRL 4' }).getByText('No footswitch')).toBeVisible();
+  await settings.getByRole('tab', { name: 'CTRL', exact: true }).click();
+  await settings.getByRole('radio', { name: 'CTRL 4' }).check();
+  await expect(settings.getByText('No footswitch')).toBeVisible();
 
-  // Quick knobs: folded away; knob 2 on the DRV's Tone, knob 3 on the tempo.
-  const knobs = page.getByRole('region', { name: 'Quick knobs' });
-  await knobs.getByText('Quick knobs').click();
+  // Quick knobs: knob 2 on the DRV's Tone (its model shown), knob 3 on the tempo.
+  await settings.getByRole('tab', { name: 'Quick knobs' }).click();
+  const knobs = settings.getByRole('tabpanel');
+  const knob2 = knobs.getByRole('listitem').filter({ has: page.getByRole('combobox', { name: 'Target of quick knob 2' }) });
   await knobs.getByRole('combobox', { name: 'Target of quick knob 2' }).selectOption({ label: `2. DRV ${MODELS.drive.name}` });
+  await expect(knob2.getByText(MODELS.drive.name, { exact: true })).toBeVisible();
   await knobs.getByRole('combobox', { name: 'Parameter of quick knob 2' }).selectOption({ label: 'Tone' });
-  await knobs
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('combobox', { name: 'Target of quick knob 2' }) })
-    .getByRole('button', { name: 'Apply' })
-    .click();
+  await knob2.getByRole('button', { name: 'Apply' }).click();
   await expect.poll(() => assigned().quickKnobs[1]).toEqual({ knob: 1, target: 0, paramId: 1 });
   await knobs.getByRole('combobox', { name: 'Target of quick knob 3' }).selectOption({ label: 'Tempo (BPM)' });
   await expect(knobs.getByRole('combobox', { name: 'Parameter of quick knob 3' })).toHaveCount(0);
@@ -200,23 +202,23 @@ test('patch volume, footswitch, CTRL, quick knob and expression assignments reac
     .click();
   await expect.poll(() => assigned().quickKnobs[2]?.target).toBe(12);
 
-  // Expression: folded away until asked for; entries in their pedal modes.
-  const expression = page.getByRole('region', { name: 'Expression pedal' });
-  await expect(expression.getByText('1 of 9 in use')).toBeVisible();
-  await expect(expression.getByRole('combobox', { name: 'Block of expression entry 4' })).toBeHidden();
-  await expression.getByText('Expression pedal').click();
-  await expect(expression.getByRole('group', { name: 'EXP 1 · mode B' }).getByRole('combobox', { name: /^Block of expression entry/ })).toHaveCount(3);
-  await page.getByRole('combobox', { name: 'Block of expression entry 4' }).selectOption({ label: `2. DRV ${MODELS.drive.name}` });
-  await page.getByRole('combobox', { name: 'Parameter of expression entry 4' }).selectOption({ label: 'Tone' });
-  await page.getByRole('spinbutton', { name: 'Minimum of expression entry 4' }).fill('10');
-  await page.getByRole('spinbutton', { name: 'Maximum of expression entry 4' }).fill('90');
-  await page
+  // Expression: one tab a pedal mode, three targets each.
+  await settings.getByRole('tab', { name: 'EXP 1 · mode B' }).click();
+  await expect(settings.getByRole('combobox', { name: /^Block of expression entry/ })).toHaveCount(3);
+  await settings.getByRole('combobox', { name: 'Block of expression entry 4' }).selectOption({ label: `2. DRV ${MODELS.drive.name}` });
+  await settings.getByRole('combobox', { name: 'Parameter of expression entry 4' }).selectOption({ label: 'Tone' });
+  await settings.getByRole('spinbutton', { name: 'Minimum of expression entry 4' }).fill('10');
+  await settings.getByRole('spinbutton', { name: 'Maximum of expression entry 4' }).fill('90');
+  await settings
     .getByRole('listitem')
     .filter({ has: page.getByRole('combobox', { name: 'Block of expression entry 4' }) })
     .getByRole('button', { name: 'Apply' })
     .click();
   await expect.poll(() => assigned().expression[3]).toEqual({ entry: 3, slot: 0, paramId: 1, min: 10, max: 90 });
+  await settings.getByRole('button', { name: 'Done' }).click();
+  await expect(settings).toBeHidden();
 
+  await openDock(page, 'Controls');
   // The tempo panel starts folded.
   await expect(page.getByRole('region', { name: 'Tempo' }).locator('details')).not.toHaveAttribute('open', '');
   await openTempo(page);
@@ -339,7 +341,6 @@ for (const theme of ['dark', 'light'] as const) {
     if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
     expect(await violations()).toEqual([]);
     await openDock(page, 'Controls');
-    await page.getByText('Expression pedal').click();
     expect(await violations()).toEqual([]);
     // An off block (the DRV): its dimmed knob labels still read at AA.
     const drive = await blockPanel(page, 2, 'DRV');

@@ -23,6 +23,8 @@ interface Props {
   role?: PresetRole | 'free' | null;
   /** "Bank 17": the bank the slot is in. */
   bank?: string;
+  /** Opens the Preset settings sheet (CTRL, expression, knobs, footswitches). */
+  onSettings?: () => void;
 }
 
 /** The loaded Matribox preset as the Pocket Master's preset header: big label and name, patch volume as a knob.
@@ -48,6 +50,11 @@ export function MatriboxHeader(p: Props) {
         {p.device && <SyncStatus device={p.device} />}
       </div>
       <div className="mb-head-end">
+        {p.onSettings && (
+          <button type="button" className="btn btn-small mb-ps-button" onClick={p.onSettings}>
+            {t('mb.presetSettingsOpen')}
+          </button>
+        )}
         <section className="fields" aria-label={t('fields.aria')}>
           <Knob label={t('mb.volume')} value={p.volume} min={0} max={100} display={String(p.volume)} disabled={p.disabled} onChange={p.onVolume} />
         </section>

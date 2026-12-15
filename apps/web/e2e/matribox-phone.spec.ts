@@ -1,6 +1,6 @@
 import { devices, type Page } from '@playwright/test';
 import { parseMbPreset, writeMatriboxPrst } from '@pocket-master/core';
-import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, test, openTempo } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, test, openPresetSettings, openTempo } from './matribox-fixtures.ts';
 
 // A phone: narrow, touch, no hover (the chain's move arrows stay visible).
 const { defaultBrowserType: _, ...pixel } = devices['Pixel 7'];
@@ -62,14 +62,19 @@ test('the model menu opens as a sheet inside the screen and the panels fit', asy
   await expect(page.getByRole('listbox', { name: 'Add a block: type' })).toBeFocused();
   await page.keyboard.press('Escape');
 
-  await page.getByText('Expression pedal').tap();
+  const settings = await openPresetSettings(page);
+  await settings.getByRole('radio', { name: 'CTRL 4' }).check();
+  const ctrl4 = settings.getByRole('checkbox', { name: 'CTRL 4 switches 6. VOL' });
+  await ctrl4.scrollIntoViewIfNeeded();
+  const ctrl4Box = (await ctrl4.boundingBox())!;
+  expect(ctrl4Box.x + ctrl4Box.width).toBeLessThanOrEqual(screen.width);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await settings.getByRole('button', { name: 'Done' }).tap();
   await openTempo(page);
-  for (const control of [page.getByRole('switch', { name: 'CTRL 4 switches 6. VOL' }), page.getByRole('button', { name: 'Set BPM' })]) {
-    await control.scrollIntoViewIfNeeded();
-    const b = (await control.boundingBox())!;
-    expect(b.x + b.width).toBeLessThanOrEqual(screen.width);
-  }
+  const setBpm = page.getByRole('button', { name: 'Set BPM' });
+  await setBpm.scrollIntoViewIfNeeded();
+  const b = (await setBpm.boundingBox())!;
+  expect(b.x + b.width).toBeLessThanOrEqual(screen.width);
 });
 
 test('tiles do not drag on touch, and a swipe on the chain scrolls the page', async ({ page }) => {

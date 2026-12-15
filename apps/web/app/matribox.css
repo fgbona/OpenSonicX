@@ -191,6 +191,69 @@
   .mb-chip, .mb-tile-add, .fold summary::after { transition: none; }
 }
 
+/* Preset settings (MatriboxPresetSettings): the official editor's window as tabs in one wide sheet. */
+.sheet:has(.mb-ps) { width: min(960px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.mb-ps { display: grid; gap: 12px; min-width: 0; }
+.mb-ps p { margin: 0; }
+.mb-ps-tabs { display: flex; flex-wrap: wrap; gap: 2px 4px; border-bottom: 1px solid var(--separator); }
+.mb-ps-tab {
+  padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--label-2);
+  font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: color 120ms, border-color 120ms;
+}
+.mb-ps-tab:hover { color: var(--label); }
+.mb-ps-tab.is-on { color: var(--label); border-bottom-color: var(--ws-amber); }
+.mb-ps-tab:focus-visible { outline: 2px solid var(--ws-amber); outline-offset: -2px; border-radius: 6px 6px 0 0; }
+.mb-ps-panel { display: grid; gap: 10px; min-width: 0; min-height: 240px; align-content: start; }
+.mb-ps fieldset { min-width: 0; margin: 0; padding: 8px 12px 12px; border: 1px solid var(--separator); border-radius: 12px; }
+.mb-ps legend, .mb-ps-target-title { padding: 0 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--label-2); }
+.mb-ps-target-title { margin: 0; padding: 0; }
+/* CTRL: the five groups on the left, the chain's blocks to check on the right. */
+.mb-ps-ctrl { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: 12px; }
+.mb-ps-ctrl-list { display: grid; gap: 2px; align-content: start; }
+.mb-ps-ctrl-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 0.9375rem; }
+.mb-ps-ctrl-item input { accent-color: var(--ws-amber); margin: 0; }
+.mb-ps-ctrl-item.is-on { background: color-mix(in srgb, var(--ws-amber) 22%, transparent); font-weight: 600; }
+.mb-ps-ctrl-item:focus-within { outline: 2px solid var(--ws-amber); outline-offset: 1px; }
+.mb-ps-ctrl-blocks { display: grid; gap: 10px; align-content: start; }
+.mb-ps-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.mb-ps-tile {
+  position: relative; display: grid; place-items: center; gap: 2px; min-width: 0; padding: 28px 8px 10px;
+  border: 2px solid color-mix(in srgb, var(--tint) 45%, transparent); border-radius: 12px;
+  background: color-mix(in srgb, var(--tint) 10%, var(--surface-2)); cursor: pointer; transition: border-color 120ms, box-shadow 120ms;
+}
+.mb-ps-tile input { position: absolute; top: 6px; left: 6px; width: 18px; height: 18px; margin: 0; accent-color: var(--ws-amber); cursor: pointer; }
+.mb-ps-tile-module { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--label); }
+.mb-ps-tile-model { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: var(--label-2); }
+.mb-ps-tile.is-held { border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint), 0 0 12px color-mix(in srgb, var(--tint) 30%, transparent); }
+/* Lit: the CTRL holds the block and it is on now (the LED of its chain tile). */
+.mb-ps-tile.is-lit::after { content: ''; position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 6px var(--tint); }
+.mb-ps-tile:focus-within { outline: 2px solid var(--ws-amber); outline-offset: 2px; }
+.mb-ps-tile:has(input:disabled) { opacity: 0.55; cursor: default; }
+/* EXP and knob tabs: three targets side by side, each block, model (read only), parameter. */
+.mb-ps-targets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.mb-ps-target { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 12px; border: 1px solid var(--separator); border-radius: 12px; }
+.mb-ps-field { display: grid; gap: 4px; min-width: 0; font-size: 0.8125rem; color: var(--label-2); }
+.mb-ps-field select { width: 100%; min-width: 0; }
+.mb-ps-model span:last-child { color: var(--label); font-size: 0.9375rem; overflow-wrap: anywhere; }
+.mb-ps-range { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.mb-ps-target > .btn { justify-self: start; }
+/* Footswitches: A..D with tap and hold, the pairs, Reset. */
+.mb-ps-fs { display: grid; gap: 12px; }
+.mb-ps-fs-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.mb-ps-fs-card { display: grid; gap: 8px; background: var(--surface-2); }
+.mb-ps-fs-card legend { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: 0.8125rem; }
+.mb-ps-combo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mb-ps-reset { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+@media (max-width: 720px) {
+  .mb-ps-ctrl { grid-template-columns: minmax(0, 1fr); }
+  .mb-ps-ctrl-list { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .mb-ps-fs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mb-ps-combo-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-ps-tab, .mb-ps-tile { transition: none; }
+}
+
 /* Clones panel: the 10 slots, then the name and slot of the capture to write. */
 .mb-clones { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 12px; font-size: 0.875rem; }
 .mb-clone-form { display: flex; flex-wrap: wrap; gap: 8px 12px; }

@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { mbAssignments, parseMbPreset } from '@pocket-master/core';
-import { blockPanel, connectMatribox, expect, expectChain, MODELS, test, turnKnob, openDock } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, expectChain, MODELS, test, turnKnob, openDock, openPresetSettings } from './matribox-fixtures.ts';
 
 // Groq is simulated: every call is answered here, so nothing leaves the machine.
 type Reply = { body: unknown };
@@ -99,8 +99,9 @@ test('the assistant makes the tone live-ready: EXP, a footswitch and a quick kno
   // The tool answer the model read back lists the controls as the unit has them now.
   const answer = requests[1]!.messages.at(-1)!.content!;
   expect(answer).toMatch(/Quick knob 1: 2 DRV Gain/);
-  await openDock(page, 'Controls');
-  await expect(page.getByRole('region', { name: 'Footswitches and CTRL (stomp mode)' }).getByRole('switch', { name: 'CTRL 2 switches 5. RVB' })).toHaveAttribute('aria-checked', 'true');
+  const settings = await openPresetSettings(page);
+  await settings.getByRole('radio', { name: 'CTRL 2' }).check();
+  await expect(settings.getByRole('checkbox', { name: 'CTRL 2 switches 5. RVB' })).toBeChecked();
 });
 
 test("Undo and Redo replay the editor's own edits through the unit, from the buttons and the keyboard", async ({ page, unit }) => {

@@ -29,15 +29,13 @@ import { MatriboxChain } from './MatriboxChain';
 import { type CloneProposal, MatriboxClones } from './MatriboxClones';
 import { MatriboxControls } from './MatriboxControls';
 import { MatriboxDrums } from './MatriboxDrums';
-import { MatriboxExpression } from './MatriboxExpression';
 import { MatriboxFormatNotice } from './MatriboxFormatNotice';
-import { MatriboxFootswitches } from './MatriboxFootswitches';
 import { MatriboxGlobals } from './MatriboxGlobals';
 import { MatriboxHeader } from './MatriboxHeader';
 import { MatriboxIrs } from './MatriboxIrs';
 import { useMatriboxPresetFile } from './MatriboxPresetFile';
 import { MatriboxPresets } from './MatriboxPresets';
-import { MatriboxQuickKnobs } from './MatriboxQuickKnobs';
+import { MatriboxPresetSettings } from './MatriboxPresetSettings';
 import { MatriboxSaveDialog } from './MatriboxSaveDialog';
 import { OrganizeDialog } from './OrganizeDialog';
 import { useI18n } from './I18n';
@@ -53,6 +51,11 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
   const [saveOpen, setSaveOpen] = useState(false);
   const [organizeOpen, setOrganizeOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const openSettings = () => {
+    mb.clearError();
+    setSettingsOpen(true);
+  };
   const files = useMatriboxPresetFile(mb);
   // The preset actions live in the page's toolbar, the same place as on the Pocket Master.
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
@@ -169,7 +172,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
       )}
       <main className="main">
         <MatriboxFormatNotice mb={mb} />
-        {mb.error && !saveOpen && (
+        {mb.error && !saveOpen && !settingsOpen && (
           <p className="alert" role="alert">
             {te(mb.error)}
           </p>
@@ -190,6 +193,16 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                 device={device}
                 role={chipRole(unit.preset.name, unit.current, 4)}
                 bank={t('ws.bank', { n: Math.floor(unit.current / 4) + 1 })}
+                onSettings={openSettings}
+              />
+              <MatriboxPresetSettings
+                open={settingsOpen}
+                onClose={() => setSettingsOpen(false)}
+                assignments={assignments}
+                chain={chain}
+                disabled={disabled}
+                error={mb.error ? te(mb.error) : null}
+                actions={mb}
               />
               {toolbar &&
                 createPortal(
@@ -315,22 +328,12 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                   label: 'ws.rack.controls',
                   content: (
                     <>
-                      <MatriboxFootswitches
-                        footswitches={assignments.footswitches}
-                        ctrl={assignments.ctrl}
-                        chain={chain}
-                        disabled={disabled}
-                        onFunction={(f, fn) => void mb.setFootswitchFunction(f, fn)}
-                        onCtrl={(c, s, on) => void mb.assignCtrl(c, s, on)}
-                      />
-                      <MatriboxQuickKnobs quickKnobs={assignments.quickKnobs} chain={chain} disabled={disabled} onAssign={(k, target, p) => void mb.assignQuickKnob(k, target, p)} />
-                      <MatriboxExpression
-                        expression={assignments.expression}
-                        chain={chain}
-                        disabled={disabled}
-                        onExpression={(a) => void mb.assignExpression(a)}
-                        onClear={(entry) => void mb.clearExpression(entry)}
-                      />
+                      <section className="panel mb-ps-open" aria-label={t('mb.presetSettings')}>
+                        <p className="muted small">{t('mb.psMoved')}</p>
+                        <button type="button" className="btn btn-small" onClick={openSettings}>
+                          {t('mb.presetSettingsOpen')}
+                        </button>
+                      </section>
                       <MatriboxControls tempo={assignments.tempo} unitChannel={ccChannelOf(mb.globals)} onControl={(m) => void mb.control(m)} />
                       <MatriboxDrums mb={mb} />
                     </>

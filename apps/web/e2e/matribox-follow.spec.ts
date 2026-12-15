@@ -1,7 +1,7 @@
 import { mbReadPresetTempo, parseMbPreset, toHex, wrapMbMessage } from '@pocket-master/core';
 import { type FakeMatribox, replyFrames } from '../../../packages/core/test/fake-matribox.ts';
 import type { Page } from '@playwright/test';
-import { blockPanel, connectMatribox, expect, MODELS, openDock, optionName, settled, test, openTempo } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, MODELS, openDock, optionName, settled, test, openPresetSettings, openTempo } from './matribox-fixtures.ts';
 
 /** Delivers a frame the simulated unit sends on its own (no request from the editor). */
 const fromUnit = (page: Page, frame: Uint8Array) => page.evaluate((bytes) => window.__midi.receive('Matribox II PRO', bytes), Array.from(frame));
@@ -131,25 +131,25 @@ test('the tempo tapped on the unit shows in the editor (mb-47: 04 00 05 01 + u32
   }
 });
 
-test('a CTRL card checks what it holds and lights those of them that are on, following a press on the unit', async ({ page, unit }) => {
+test('a CTRL tile checks what it holds and lights those of them that are on, following a press on the unit', async ({ page, unit }) => {
   await connectMatribox(page);
-  await openDock(page, 'Controls');
-  const card = page.getByRole('region', { name: 'Footswitches and CTRL (stomp mode)' }).getByRole('group', { name: 'CTRL 1' });
+  const settings = await openPresetSettings(page);
+  await expect(settings.getByRole('radio', { name: 'CTRL 1' })).toBeChecked();
   const chain = parseMbPreset(unit.editBuffer).chain;
-  const chips = card.getByRole('switch');
-  const lit = () => chips.evaluateAll((els) => els.map((el) => el.classList.contains('is-lit')));
-  const holds = async () => await chips.evaluateAll((els) => els.map((el) => el.getAttribute('aria-checked') === 'true'));
+  const chips = settings.getByRole('checkbox');
+  const lit = () => chips.evaluateAll((els) => els.map((el) => Boolean(el.closest('label')?.classList.contains('is-lit'))));
+  const holds = async () => await chips.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).checked));
   // Only a block CTRL 1 holds is lit, and only while it is on.
   const heldNow = await holds();
   await expect.poll(lit).toEqual(chain.map((b, i) => heldNow[i]! && b.on));
   // A CTRL press on the unit flips every block it holds: the lights follow, what CTRL 1 holds does not change.
-  const held = await chips.evaluateAll((els) => els.map((el) => el.getAttribute('aria-checked')));
+  const held = await holds();
   const flipped = chain.map((b) => !b.on);
   const states = Array.from({ length: 12 }, (_, slot) => (flipped[chain.findIndex((b) => b.slot === slot)] ? 1 : 0));
   await settled(unit);
   await fromUnit(page, unit.footswitchPress(states));
   await expect.poll(lit).toEqual(flipped.map((on, i) => heldNow[i]! && on));
-  expect(await chips.evaluateAll((els) => els.map((el) => el.getAttribute('aria-checked')))).toEqual(held);
+  expect(await holds()).toEqual(held);
 });
 
 test('a model chosen from a menu opened before a reload began is changed once the reload ends, not dropped', async ({ page, unit }) => {

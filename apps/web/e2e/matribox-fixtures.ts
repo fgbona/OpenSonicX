@@ -123,3 +123,15 @@ export async function openTempo(page: Page) {
   if ((await fold.getAttribute('open')) === null) await fold.locator('summary').click();
   await expect(fold).toHaveAttribute('open', '');
 }
+
+/** Opens the Preset settings sheet from the preset header and, with `tab`, that tab; returns the dialog. */
+export async function openPresetSettings(page: Page, tab?: string) {
+  await page.getByRole('button', { name: 'Preset settings…' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Preset settings' });
+  await expect(dialog).toBeVisible();
+  if (tab) {
+    await dialog.getByRole('tab', { name: tab, exact: true }).click();
+    await expect(dialog.getByRole('tab', { name: tab, exact: true })).toHaveAttribute('aria-selected', 'true');
+  }
+  return dialog;
+}

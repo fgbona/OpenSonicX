@@ -3,7 +3,7 @@
  * catalog: MB_SCREENS=<folder> npx playwright test e2e/matribox-screens.spec.ts. Skipped otherwise.
  */
 import { devices, type Page, type PageScreenshotOptions } from '@playwright/test';
-import { blockPanel, connectMatribox, expect, test } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, openPresetSettings, test } from './matribox-fixtures.ts';
 
 const DIR = process.env.MB_SCREENS;
 test.skip(!DIR, 'set MB_SCREENS to a folder to take the pictures');
@@ -50,13 +50,10 @@ test("add menu: block types, then a module's models", async ({ page }) => {
   await snap(page, 'add-models-dark', { clip: SCREEN });
 });
 
-test('footswitch, expression and tuner panels', async ({ page }) => {
+test('the Preset settings sheet', async ({ page }) => {
   await connectMatribox(page);
-  await page.getByText('Expression pedal').click();
-  const panels = page.locator('.fold');
-  const first = (await panels.first().boundingBox())!;
-  const last = (await panels.nth(2).boundingBox())!;
-  await snap(page, 'panels-dark', { fullPage: true, clip: { x: 0, y: first.y - 12, width: 1440, height: last.y + last.height - first.y + 24 } });
+  await openPresetSettings(page);
+  await snap(page, 'preset-settings-dark', { clip: SCREEN });
 });
 
 test.describe('phone', () => {
