@@ -20,7 +20,7 @@ real-gear reference in their "Based on" column.
   CLEAN / RHY / LEAD chip comes from the preset name's role suffix ("MTL-RHY"), so it moves with
   the preset; a blank slot shows the hint for its place in the bank. The save dialog's role
   button sets the suffix, and pressing it again clears it.
-- **Header actions (both pedals).** One header, in one order: Undo, Redo, Read, Revert, Save…,
+- **Header actions (every pedal).** One header, in one order: Undo, Redo, Read, Revert, Save…,
   Copy…, Export, Import, Convert preset to…, Tuner and a gear for Global options. On a narrow
   screen everything after Save… folds into a "More actions" menu.
 - **Convert preset to…** rebuilds the loaded preset (unsaved edits included) for the other pedal.
@@ -60,7 +60,7 @@ Saving still goes through the Save dialog you confirm.
 ![The AI tab: a request, the assistant's answer and what changed in the chain above](media/matribox-ai.jpg)
 
 - It runs on your own free AI key (Groq or Google Gemini) or a paid one (OpenRouter, Claude,
-  OpenAI, xAI Grok, Mistral, Cerebras), called straight from the editor: no server of
+  OpenAI, xAI Grok, Mistral, Cerebras, or the paid plans of Google Gemini and Groq), called straight from the editor: no server of
   ours, keys stay on your device (or only for the session). The panel walks you through creating
   free keys that cannot charge you; for paid ones it shows an estimate of each answer's cost.
 - With a paid key the model selector lists the provider's newest recommended model first and marks
@@ -77,15 +77,14 @@ Saving still goes through the Save dialog you confirm.
   not use a full-rig capture. It also sees the Patch Volume, BPM and Global EQ and can change the
   volume and BPM (the BPM needs Global Tempo on).
 - You choose whether it builds with or without cab simulation (headphones, PA or interface, or an
-  amp's FX return). With "without cab simulation" the assistant never turns a CAB or IR on: `edit_preset` refuses it, on every pedal.
+  amp's FX return). With "without cab simulation" the assistant never turns a CAB or IR on, adds one or swaps the model of one that is on (`edit_preset` refuses it on every pedal, and so does the Matribox's `build_tone`), and it does not use a full-rig CLONE.
 
 ### Clones & IRs
 
 Turn a NAM capture (`.nam`) into a CLONE slot (10 slots) by choosing a `.nam` (or a ready `.clo`): the
 conversion runs in the browser and asks for confirmation before anything is sent. Search
 [TONE3000](https://www.tone3000.com) from the tab (sign in with a code you approve on the site),
-pick a capture and load it into a CLONE slot. IR results can be browsed there but not uploaded to
-the Matribox yet. User IRs are listed and renamed in the same tab.
+pick a capture and load it into a CLONE slot, or an IR into one of the 20 user IR slots. User IRs are listed and renamed in the same tab.
 
 ![The Clones & IRs tab](media/matribox-clones.jpg)
 
@@ -129,6 +128,16 @@ itself (preset change, block on/off, knobs 1-3) without a read.
 On a phone the same editor stacks into one column:
 
 ![The Matribox editor on a phone](media/matribox-phone.jpg)
+
+### MIDI
+
+The MIDI tab shows the pedal's MIDI implementation (the Control Change and SysEx messages it
+understands, from its manual, with the firmware and pages it comes from) and helps you set up a
+controller: say how many buttons it has and the MIDI channel, pick what each one does, and it shows
+the CC and SysEx bytes to set on each button. The layout is kept in this browser for this pedal. A
+monitor shows, read only, what a connected controller sends and what it does on the pedal.
+
+![The MIDI tab with Set up my controller filled in for a four-button controller](media/midi-controller.jpg)
 
 ## The Pocket Master
 

@@ -53,6 +53,7 @@ write every preset of a Matribox II Pro (1A..60D) to one `.json` file; *Restore 
 | `presets[].index` | 0..239. |
 | `presets[].label` | `1A`..`60D`; must match `index` (four per bank). |
 | `presets[].name` | The preset's name, for people; the name written back is the one inside `preset`. |
+| `instruments` | Optional (2.1). The guitars saved in "My instruments", written only when some exist; restoring merges them into the saved ones by id. The binary `.prst` never carries them. |
 | `presets[].preset` | The 1211 bytes the unit sent for that slot once it was loaded (u32 index + 9 sections), hex without spaces. |
 
 Restore checks the whole file before sending anything (format, version, device, date, entry
@@ -61,7 +62,7 @@ file order, stopping at the first failure. The same stability rules as below app
 
 ## Stability
 
-Version 1 is frozen for every 1.x release: a file written by any 1.x opens in every later 1.x.
+Version 1 is frozen: a file written by any release since 1.0 opens in every later one.
 A later 1.x may add optional fields; readers ignore fields they do not know. Anything else
 (renaming or removing a field, changing what `payload` holds) means a new `version`, and the
 editor keeps reading version 1. `packages/core/test/fixtures/preset-files/` holds files that the

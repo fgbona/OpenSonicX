@@ -164,7 +164,7 @@ edit tools refuse what the editor's assistant refuses, before anything is sent: 
 adding or swapping the model of a CAB or IR, and turning on, adding or switching to a full-rig
 capture. Nothing set refuses nothing.
 
-Tested on firmware V1.3.3. Source, protocol notes and the web editor:
+Tested on firmware V1.3.3 (Pocket Master), V1.0.6 (Smart Box) and V1.2.2 (Matribox II Pro). Source, protocol notes and the web editor:
 <https://github.com/fgbona/OpenSonicX>.
 
 ## License

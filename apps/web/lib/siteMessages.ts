@@ -5,7 +5,8 @@
  */
 export const siteEn = {
   'site.title': 'OpenSonicX: free open-source editor for Sonicake pedals',
-  'site.description': 'OpenSonicX is a free, open-source editor for the Sonicake Matribox II Pro and Pocket Master, in the browser, as a desktop app and as an MCP server for AI assistants.',
+  'site.description':
+    'OpenSonicX is a free, open-source editor for the Sonicake Matribox II Pro, Pocket Master and Smart Box, in the browser, as a desktop app and as an MCP server for AI assistants.',
   'site.skip': 'Skip to the content',
   'site.nav': 'Project page',
   'site.hero.eyebrow': 'Open source · Free · MIT',
@@ -74,7 +75,7 @@ export const siteEn = {
   'site.pedals.soon.status': 'Coming soon',
   'site.pedals.soon.name': 'Sonicake Matribox and Matribox II',
   'site.pedals.soon.text':
-    'Planned. Every pedal also gets a MIDI tab that shows its MIDI implementation and helps set up a controller, a USB pedal can switch to Bluetooth from the toolbar, and the editor works on a phone.',
+    'Planned. Meanwhile, every supported pedal has a MIDI tab that shows its MIDI implementation and helps set up a controller; a USB pedal can switch to Bluetooth from the toolbar, and the editor works on a phone.',
   'site.pedals.browsers':
     'Chrome, Edge and Opera on a computer over USB; Bluetooth in Chrome and Edge. Not supported: Safari and every browser on iPhone and iPad (no Web MIDI there). The desktop app covers macOS, Windows and Linux without a browser.',
   'site.privacy.title': 'Your keys stay with you',
@@ -109,7 +110,8 @@ export const siteEn = {
 
 export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.title': 'OpenSonicX: editor livre e de código aberto para pedaleiras Sonicake',
-  'site.description': 'O OpenSonicX é um editor livre e de código aberto para a Sonicake Matribox II Pro e a Pocket Master, no navegador, como app desktop e como servidor MCP para assistentes de IA.',
+  'site.description':
+    'O OpenSonicX é um editor livre e de código aberto para a Sonicake Matribox II Pro, a Pocket Master e a Smart Box, no navegador, como app desktop e como servidor MCP para assistentes de IA.',
   'site.skip': 'Pular para o conteúdo',
   'site.nav': 'Página do projeto',
   'site.hero.eyebrow': 'Código aberto · Grátis · MIT',
@@ -178,11 +180,11 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.pedals.sb.name': 'Sonicake Smart Box',
   'site.pedals.sb.status': 'Suportada',
   'site.pedals.sb.text':
-    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (o .prst oficial e .json), uma aba Controles com footswitches e a entrada EXP / FS, IR e capturas, TONE3000 e o assistente de tom, cada gravação conferida por leitura na unidade. Apagar um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET. Testado com o firmware V1.0.6.',
+    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (o .prst oficial e .json), uma aba Controles com footswitches e a entrada EXP / FS, IR e capturas, TONE3000 e o assistente de timbre, cada gravação conferida por leitura na unidade. Apagar um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET. Testado com o firmware V1.0.6.',
   'site.pedals.soon.status': 'Em breve',
   'site.pedals.soon.name': 'Sonicake Matribox e Matribox II',
   'site.pedals.soon.text':
-    'Planejadas. Toda pedaleira tem também uma aba MIDI que mostra a implementação MIDI dela e ajuda a configurar um controlador, uma pedaleira USB pode passar para Bluetooth pela barra de ferramentas, e o editor funciona no celular.',
+    'Planejadas. Enquanto isso, toda pedaleira suportada tem uma aba MIDI que mostra a implementação MIDI dela e ajuda a configurar um controlador; uma pedaleira USB pode passar para Bluetooth pela barra de ferramentas, e o editor funciona no celular.',
   'site.pedals.browsers':
     'Chrome, Edge e Opera no computador, por USB; Bluetooth no Chrome e no Edge. Sem suporte: Safari e todos os navegadores no iPhone e no iPad (não têm Web MIDI). O app desktop cobre macOS, Windows e Linux sem navegador.',
   'site.privacy.title': 'Suas chaves ficam com você',

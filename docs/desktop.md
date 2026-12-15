@@ -12,8 +12,8 @@ attaches installers:
 | Windows | `OpenSonicX-<version>-win-x64.exe` |
 | Linux | `OpenSonicX-<version>-linux-x86_64.AppImage` |
 
-The app runs the same editor without a browser or an internet connection; only TONE3000 and the first NAM conversion
-(which downloads a reference file once) need the network.
+The app runs the same editor without a browser or an internet connection; only TONE3000, the AI assistant and the first NAM
+conversion (which downloads a reference file once) need the network.
 
 - **Renamed in 1.0.0** from *Pocket Master Editor* to *OpenSonicX*. Installed copies update in
   place and keep their data (backups, keys, settings); on macOS an updated copy keeps its old
@@ -64,14 +64,15 @@ cannot share it with the editor).
 
    Then ask Claude Code something like "make the Pocket Master sound like the Black Album".
 
-The tools are the tone assistant's: for the Pocket Master `get_preset`, `list_presets`,
-`list_models`, `edit_preset`, `undo_edit`, `revert_preset`, `select_preset` and `save_preset`; for the Matribox II Pro the same set with a `matribox_` prefix
-plus `matribox_build_tone`; `which_pedal` says which one is connected. With no pedal connected they
+The tools are the tone assistant's: unprefixed for the Pocket Master and the Smart Box (`get_preset`, `list_presets`,
+`list_models`, `edit_preset`, `undo_edit`, `revert_preset`, `select_preset` and `save_preset`), and with a `matribox_` prefix
+for the Matribox II Pro (`get_preset`, `list_models`, `build_tone`, `edit_preset`, `get_controls`, `set_controls`, `undo_edit`,
+`save_preset`, `list_clones`, `search_tone3000`, `upload_clone` and `set_drums`); `which_pedal` says which one is connected. With no pedal connected they
 answer with an error saying so. They are the editor's own, so they follow its Rig option, My
 instruments and the Matribox capture types: `get_preset` / `matribox_get_preset` add how you
 play, your instrument and what each capture holds, and into an amp's FX return the tools refuse a
-CAB/IR or a full-rig capture, as in the chat. `convert_preset` needs no pedal: it converts a preset file of one
-pedal to the other offline and returns the converted file and the report.
+CAB/IR or a full-rig capture, as in the chat. `convert_preset` (converting a preset file of one pedal to the other offline) is
+only in the stdio MCP server, see [apps/mcp/README.md](../apps/mcp/README.md).
 
 **Security model.** The server listens on 127.0.0.1 only, never on the network. Every request
 needs the bearer token (256 random bits, made when you first turn the connection on, kept in the

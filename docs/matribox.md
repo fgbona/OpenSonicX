@@ -462,12 +462,18 @@ The write tools (every answer says to check the result with `matribox_get_preset
 - `matribox_select_preset`: loads a preset by label (unsaved changes are lost).
 - `matribox_set_model`: swaps the model in a block (assignment tables, the chain with the slot's new
   module and fxid, then every parameter at the model's default).
+- `matribox_add_block`: one block (module, model, optional position, on and parameters) added to the chain.
+- `matribox_remove_block`: one block removed, named by its chain position or module.
+- `matribox_move_block`: one block moved to another position in the chain.
 - `matribox_build_tone`: the whole chain in one call, `[{module, model, on?, params?}]` in signal
   order, block i in slot i, every parameter written (the model's default when not given). All of it
   is checked against the catalog before anything is sent. It clears the assignment tables.
 - `matribox_save_preset`: stores the loaded preset in a slot under a name. `confirm` must repeat the
   slot label; the slot is read first and kept in `~/.pocket-master-editor/backups`
   (`<time>-matribox-<label>.json`: label, index, name and the 1211 bytes as hex).
+
+With the rig `amp-return` (set with `set_rig`), `matribox_build_tone`, `matribox_set_module_on`,
+`matribox_set_model` and `matribox_add_block` refuse a CAB/IR or a full-rig capture before anything is sent.
 
 Each write waits for the unit's echo of it (same flag, cmd and data; 3 s; a set param or on/off
 takes the echo of its slot and parameter whatever value it carries, since the unit echoes the
@@ -1011,13 +1017,16 @@ zxmarcos/matribox-studio and zxmarcos/waveod (both MIT, © 2026 Marcos Medeiros)
   notices already show every block off.
 - **Tone assistant and MCP tools**: nothing is checked before sending; the instructions only tell
   the assistant to keep chains lean (at most 2 CAB/IR/CLONE).
-- **What the assistant sees (2.1)**: the state sent with every request carries the Patch Volume, the
-  preset BPM, the names of the CLONE and IR slots on their block lines, each CLONE's capture type
-  (amp only, full rig, pedal) and the Global EQ. `edit_preset` can change the volume and the BPM;
-  the BPM only takes effect with Global Tempo on, so with it off `edit_preset` refuses a BPM change.
-  A full-rig CLONE is refused when playing into an amp's FX return.
 - **Simulated unit**: refuses a third CAB/IR/CLONE with the overload notice (2); with
   `cpuOverload` it switches every block off past 10 blocks, with the notice (1).
+
+## What the assistant sees (2.1)
+
+The state sent with every request carries the Patch Volume, the
+preset BPM, the names of the CLONE and IR slots on their block lines, each CLONE's capture type
+(amp only, full rig, pedal) and the Global EQ. `edit_preset` can change the volume and the BPM;
+the BPM only takes effect with Global Tempo on, so with it off `edit_preset` refuses a BPM change.
+A full-rig CLONE is refused when playing into an amp's FX return.
 
 ## Phases
 

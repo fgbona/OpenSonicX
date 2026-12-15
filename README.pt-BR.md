@@ -35,13 +35,25 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
 Não oficial: sem vínculo com a Sonicake nem endosso dela. Nomes de produtos são marcas dos seus
 donos, usados só para descrever o equipamento modelado.
 
-> **Status: 2.0.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
+> **Status: 2.1.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
 > conferidos numa pedaleira real, no computador e num tablet Android (USB e Bluetooth). Todo
 > salvamento faz backup do slot que vai sobrescrever, a menos que você dispense isso naquele
 > salvamento. O editor da Matribox II Pro também é estável: cada recurso
 > foi conferido numa unidade real, leitura, edição ao vivo, salvar, backups, IRs, clones,
 > controles e o assistente de IA. A Smart Box tem suporte oficial desde a 2.0, inclusive apagar slot
 > e restaurar a fábrica. As capturas de tela daqui foram feitas com pedaleiras simuladas.
+
+### Novidades da 2.1
+
+- **Meus instrumentos** para o assistente: guarde suas guitarras e escolha uma; elas vão junto nos backups em JSON.
+- **Um tipo de captura por slot CLONE da Matribox** (só amp, rig completo, pedal): rig completo é recusado no retorno de efeitos de um ampli.
+- **O seletor de modelo pago** recomenda o modelo mais novo, marca cada um como melhor para timbres, equilibrado ou leve,
+  e troca um modelo que o provedor aposentou.
+- **O assistente da Matribox vê o Volume do Patch, o BPM e o EQ Global** e pode ajustar o volume e o BPM
+  (o BPM precisa do Global Tempo ligado).
+- **O chat mostra a etapa atual** enquanto o assistente trabalha.
+- **MCP:** `set_rig` e `matribox_set_capture_kind` dizem ao assistente como você toca e o que cada captura guarda.
+- **O provedor DeepSeek foi removido.**
 
 ### Novidades da 2.0
 
@@ -60,11 +72,11 @@ Uma tela fixa, tema escuro "de palco" por padrão, como uma estação de multi-e
 Axe-Edit); a pedaleira continua sendo a fonte da verdade.
 
 - Lista de presets com marcas de sincronia e edição, cadeia de blocos (adicionar, remover, mover,
-  trocar modelo, bypass) e knobs, tudo ao vivo na pedaleira, com Desfazer e Refazer.
+  trocar modelo, bypass) e knobs, tudo ao vivo na pedaleira, com Desfazer e Refazer. **Organizar…** reordena os slots.
 - Ações do cabeçalho: Ler, Reverter, Salvar…, Copiar…, Exportar (o `.prst` oficial da Sonicake, igual em
   todas as pedaleiras), Importar (`.prst` ou `.json`, até de outra pedaleira: é convertido num passo
   só e o relatório diz o que foi aproximado), **Converter preset
-  para…**, **Organizar…** (reordenar slots), Afinador e Opções globais.
+  para…**, Afinador e Opções globais.
 - Footswitches A-D sob a cadeia; no celular tudo empilha numa coluna:
 
 ![O editor da Matribox no celular](docs/media/matribox-phone.jpg)
@@ -135,6 +147,11 @@ Android na pedaleira: no Chrome do Android abra https://fgbona.github.io/OpenSon
 Bluetooth funcionam como no navegador; TONE3000, o assistente de IA e a primeira conversão de NAM
 continuam precisando de rede. Quando sai uma versão nova, o editor avisa e só recarrega quando
 você escolhe *Recarregar*.
+
+## Rodar localmente com Docker
+
+`docker compose up --build` serve o editor em http://localhost:3000 (só em localhost; o Web MIDI
+exige localhost ou https).
 
 ## Organização do repositório
 

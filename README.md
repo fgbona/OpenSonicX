@@ -34,16 +34,27 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
 Unofficial: not affiliated with or endorsed by Sonicake. Product names are
 trademarks of their owners, used only to describe the modeled gear.
 
-> **Status: 2.0.** The Pocket Master editor is stable: reading, live editing and saving are
+> **Status: 2.1.** The Pocket Master editor is stable: reading, live editing and saving are
 > checked on a real pedal, on a computer and on an Android tablet (USB and Bluetooth). Every save
 > backs up the slot it overwrites, unless you opt out for that save. The Matribox II Pro editor is
 > stable too: every feature is checked on a real unit, reading, live editing, saving, backups,
 > IRs, clones, controls and the AI assistant. The Smart Box is supported as of 2.0, including
 > the slot delete and the factory reset. A pedal already plugged in when the app opens is
 > read without a replug (2.0.3). The "without cab simulation" choice of the tone assistant is
-> enforced: it never turns a CAB or IR on (2.0.4). 2.1 adds "My instruments" for the assistant, capture types for
-> the Matribox's CLONE slots and a paid model selector that recommends the newest model. The screenshots
-> here are taken against simulated pedals.
+> enforced: it never turns a CAB or IR on (2.0.4).
+> The screenshots here are taken against simulated pedals.
+
+### New in 2.1
+
+- **My instruments** for the assistant: save your guitars and pick one; they are carried in the JSON backups.
+- **A capture type per Matribox CLONE slot** (amp only, full rig, pedal): a full rig is refused into an amp's FX return.
+- **The paid model selector** recommends the newest model, marks each as best for tones, balanced or light,
+  and switches away from a model the provider has retired.
+- **The Matribox assistant sees the Patch Volume, BPM and Global EQ** and can set the volume and the BPM
+  (the BPM needs Global Tempo on).
+- **The chat shows the current step** while the assistant works.
+- **MCP:** `set_rig` and `matribox_set_capture_kind` tell the assistant how you play and what each capture holds.
+- **The DeepSeek provider was removed.**
 
 ### New in 2.0
 
@@ -60,10 +71,10 @@ One fixed screen, dark "stage" theme by default, like a multi-effects workstatio
 Axe-Edit); the pedal stays the source of truth.
 
 - A preset list with sync and edit markers, a signal chain of blocks (add, remove, move, change
-  model, bypass) and knobs, all live on the pedal, with Undo and Redo.
+  model, bypass) and knobs, all live on the pedal, with Undo and Redo. **Organize…** reorders the slots.
 - Header actions: Read, Revert, Save…, Copy…, Export (the official Sonicake `.prst`, same on every
   pedal), Import (`.prst` or `.json`, even another pedal's file: it is converted in one step and
-  the report says what was approximated), **Convert preset to…** (rebuilds a preset for the other pedal), **Organize…** (reorder slots), Tuner and Global options.
+  the report says what was approximated), **Convert preset to…** (rebuilds a preset for the other pedal), Tuner and Global options.
 - Footswitches A-D under the chain; one column on a phone.
 
 All the details: [docs/features.md](docs/features.md#the-workstation).
@@ -142,6 +153,11 @@ the pedalboard: in Chrome on Android open https://fgbona.github.io/OpenSonicX/ a
 Bluetooth work as in the browser; TONE3000, the AI assistant and the first NAM conversion still
 need the network. When a new version is out the editor says so and reloads only when you choose
 *Reload*.
+
+## Run it locally with Docker
+
+`docker compose up --build` serves the editor on http://localhost:3000 (localhost only; Web MIDI
+needs localhost or https).
 
 ## Repository layout
 

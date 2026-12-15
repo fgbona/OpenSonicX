@@ -201,9 +201,9 @@ refused before anything is sent. The assistant's tools build the same edits as t
 (`param`, `on`, `model`, `chain`, `volume`) and the editor sends them through the one path above: every
 frame is checked against `isSmartBoxWrite` and the edit buffer is read back, with the "did not take" banner when the unit kept something else. Loading a preset
 (`select_preset`) goes through the Discard question and the load check, and `save_preset` only opens
-the Save dialog (a user slot, P01..P50, backed up first) for the person to confirm. The assistant has no
-footswitch tool, so the three-blocks-per-footswitch rule (`SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH`) is never
-in play; if one is added, `applyEdit` refuses a fourth block before a frame is built. No new frame type.
+the Save dialog (a user slot, P01..P50, backed up first) for the person to confirm. Its `edit_preset` also
+takes `footswitch` (FS1/FS2, a block and on/off) and `bpm` (40..260) changes; the
+three-blocks-per-footswitch rule (`SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH`) applies, and `applyEdit` refuses a fourth block before a frame is built. No new frame type.
 The tests use scripted fakes: no key, no provider call.
 
 The MCP server drives the Smart Box with the `smart_box_` tools (`get_preset`, `list_presets`,
