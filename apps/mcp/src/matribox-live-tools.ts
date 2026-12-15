@@ -5,7 +5,20 @@
  */
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { MB_BPM_MAX, MB_BPM_MIN, MB_CC, MB_DRUM_BPM_MAX, MB_DRUM_BPM_MIN, MB_DRUM_GENRES, MB_FS_FUNCTIONS, MB_IR_SLOTS, mbBpmControlChanges, mbControlChange, mbSwitch } from '@pocket-master/core';
+import {
+  MB_BPM_MAX,
+  MB_BPM_MIN,
+  MB_CC,
+  MB_DRUM_BPM_MAX,
+  MB_DRUM_BPM_MIN,
+  MB_DRUM_GENRES,
+  MB_CLONE_SLOTS,
+  MB_FS_FUNCTIONS,
+  MB_IR_SLOTS,
+  mbBpmControlChanges,
+  mbControlChange,
+  mbSwitch,
+} from '@pocket-master/core';
 import type { MatriboxSession } from './matribox-session.ts';
 
 type Run = (tool: string, run: () => Promise<string>) => Promise<{ content: { type: 'text'; text: string }[]; isError?: boolean }>;
@@ -187,6 +200,17 @@ export function registerMatriboxLive(server: McpServer, run: Run, matribox: () =
       annotations: LIVE,
     },
     (args) => run('matribox_rename_ir', () => matribox().renameIr(args)),
+  );
+
+  server.registerTool(
+    'matribox_rename_clone',
+    {
+      title: 'Rename a Matribox CLONE capture',
+      description: `Matribox II Pro: renames the capture in CLONE slot 1..10 (1..16 printable ASCII characters); the capture and its type stay. An empty slot is refused. Checked by reading the names back.`,
+      inputSchema: { slot: z.number().int().min(1).max(MB_CLONE_SLOTS), name: z.string().min(1).max(16) },
+      annotations: LIVE,
+    },
+    (args) => run('matribox_rename_clone', () => matribox().renameClone(args)),
   );
 
   registerCcTools(server, run, matribox);

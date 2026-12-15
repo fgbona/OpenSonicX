@@ -11,6 +11,7 @@ import {
   mbDrumText,
   mbReadDrumState,
   mbWriteDrum,
+  mbWriteCloneName,
   mbWriteIrName,
   type MbDrumRequest,
   checkMbPresetName,
@@ -292,6 +293,20 @@ export class MatriboxSession {
     return this.#use(async (unit) => {
       const names = await mbWriteIrName(unit, options.slot - 1, options.name);
       return withCheck([`User IR ${options.slot} is now "${names[options.slot - 1]?.trim() ?? ''}".`]);
+    });
+  }
+
+  /** Renames CLONE `slot` (1..10, filled), checked in the names read back; the capture stays and keeps its type. */
+  renameClone(options: { slot: number; name: string }): Promise<string> {
+    return this.#use(async (unit) => {
+      const slot = options.slot - 1;
+      const before = parseMbCloneNames(await unit.read(mbReadCloneNames()))[slot] ?? '';
+      if (isEmptyMbClone(slot, before)) throw new Error(`CLONE ${options.slot} is empty: nothing to rename.`);
+      const kind = this.#player.cloneKind(slot, before);
+      const names = await mbWriteCloneName(unit, slot, options.name);
+      const now = names[slot]?.trim() ?? '';
+      this.#player.setCloneKind(slot, now, kind);
+      return withCheck([`CLONE ${options.slot} "${before.trim()}" is now "${now}".`]);
     });
   }
 

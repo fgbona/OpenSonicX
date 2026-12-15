@@ -75,6 +75,14 @@ export function mbRenameClone(slot: number, name: string): Uint8Array {
   return buildMbFrame(MB_WRITE, wrapMbMessage(RENAME_FLAG, CLONE_CMD, data));
 }
 
+/** Renames clone `slot` (0..9) and reads the names back to check it; resolves with them. The capture in the slot stays. */
+export async function mbWriteCloneName(link: MatriboxLink, slot: number, name: string): Promise<readonly string[]> {
+  link.post(mbRenameClone(slot, name));
+  const names = parseMbCloneNames(await link.read(mbReadCloneNames()));
+  if (names[slot]?.trim() !== name.trim()) throw new Error(`CLONE ${slot + 1} shows "${names[slot]?.trim() ?? ''}" after the rename, not "${name.trim()}"`);
+  return names;
+}
+
 export type MbCloneStep = 'sending' | 'stored' | 'renaming' | 'checked';
 
 export interface MbCloneUploadOptions {

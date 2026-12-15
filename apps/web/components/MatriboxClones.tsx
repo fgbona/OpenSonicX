@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { checkMbCloneName, MB_CLONE_SLOTS, type MbCloneStep } from '@pocket-master/core';
-import { CLONE_KINDS, type CloneKind, cloneKindFromGear, cloneKinds, saveCloneKind } from '@/lib/cloneKind';
+import { CLONE_KINDS, type CloneKind, cloneKindFromGear, cloneKinds, loadCloneKind, saveCloneKind } from '@/lib/cloneKind';
 import { cloneNameFromFile, type CloneSource, fetchCloneFile, firstEmptyClone, isEmptyClone, isNamFile, pickToneModel } from '@/lib/cloneSource';
 import { useCloneJob } from '@/lib/useCloneJob';
 import type { useTone3000 } from '@/lib/useTone3000';
@@ -65,6 +65,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
   const active = useRef<CloneProposal | null>(null);
   const gear = useRef<string | undefined>(undefined); // TONE3000's gear of what is loaded; none for a file the person picked
   const [, setKindsSaved] = useState(0);
+  const [renaming, setRenaming] = useState<{ slot: number; name: string } | null>(null);
   const kinds = cloneKinds(names);
 
   const settle = (result: 'uploaded' | 'cancelled' | Error) => {
@@ -163,6 +164,15 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
     reset();
     settle('uploaded');
   };
+  const rename = async () => {
+    if (!renaming || !validName(renaming.name)) return;
+    const { slot: at } = renaming;
+    const next = renaming.name.trim();
+    const kind = loadCloneKind(at, names[at] ?? '');
+    if (!(await mb.renameClone(at, next))) return;
+    saveCloneKind(at, next, kind); // the capture stays: so does its type
+    setRenaming(null);
+  };
   const closeConfirm = () => {
     setConfirming(false);
     settle('cancelled');
@@ -182,26 +192,80 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
         <p className="muted small">{t('mbClone.note')}</p>
         <ul className="mb-clones" aria-label={t('mbClone.slots')}>
           {Array.from({ length: MB_CLONE_SLOTS }, (_, i) => (
-            <li key={i}>
-              <span className="mb-clone-name" title={(names[i] ?? '').trim() || undefined}>
-                <strong>CLONE {i + 1}</strong> {isEmptyClone(i, names[i] ?? '') ? <span className="muted">{t('mbClone.empty')}</span> : (names[i] ?? '').trim()}
-              </span>
-              {!isEmptyClone(i, names[i] ?? '') && (
-                <select
-                  className="mb-clone-kind"
-                  aria-label={t('mbClone.kindFor', { slot: i + 1 })}
-                  value={kinds[i] ?? 'unknown'}
-                  onChange={(e) => {
-                    saveCloneKind(i, names[i] ?? '', e.target.value as CloneKind);
-                    setKindsSaved((n) => n + 1);
-                  }}
-                >
-                  {CLONE_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {t(`mbClone.kind.${k}`)}
-                    </option>
-                  ))}
-                </select>
+            <li key={i} className={renaming?.slot === i ? 'mb-renaming' : undefined}>
+              {renaming?.slot === i ? (
+                <>
+                  <form
+                    className="mb-rename"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void rename();
+                    }}
+                  >
+                    <strong>CLONE {i + 1}</strong>
+                    <input
+                      value={renaming.name}
+                      maxLength={16}
+                      aria-label={t('mbClone.renameField', { slot: i + 1 })}
+                      aria-invalid={!validName(renaming.name)}
+                      aria-describedby="mb-clone-rename-error"
+                      autoComplete="off"
+                      spellCheck={false}
+                      // biome-ignore lint/a11y/noAutofocus: the field the person just asked for
+                      autoFocus
+                      onChange={(e) => setRenaming({ slot: i, name: e.target.value })}
+                      onKeyDown={(e) => e.key === 'Escape' && setRenaming(null)}
+                    />
+                    <button type="submit" className="btn btn-small btn-primary" disabled={busy || !validName(renaming.name)}>
+                      {t('mbClone.rename')}
+                    </button>
+                    <button type="button" className="btn btn-small" onClick={() => setRenaming(null)}>
+                      {t('action.cancel')}
+                    </button>
+                  </form>
+                  {renaming.name.length > 0 && !validName(renaming.name) && (
+                    <p className="field-error" id="mb-clone-rename-error">
+                      {t('mb.nameRule')}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="mb-clone-name" title={(names[i] ?? '').trim() || undefined}>
+                    <strong>CLONE {i + 1}</strong> {isEmptyClone(i, names[i] ?? '') ? <span className="muted">{t('mbClone.empty')}</span> : (names[i] ?? '').trim()}
+                  </span>
+                  {!isEmptyClone(i, names[i] ?? '') && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-small"
+                        disabled={busy}
+                        aria-label={t('mbClone.renameAria', { slot: i + 1 })}
+                        onClick={() => {
+                          mb.clearError();
+                          setRenaming({ slot: i, name: (names[i] ?? '').trim() });
+                        }}
+                      >
+                        {t('mbClone.rename')}
+                      </button>
+                      <select
+                        className="mb-clone-kind"
+                        aria-label={t('mbClone.kindFor', { slot: i + 1 })}
+                        value={kinds[i] ?? 'unknown'}
+                        onChange={(e) => {
+                          saveCloneKind(i, names[i] ?? '', e.target.value as CloneKind);
+                          setKindsSaved((n) => n + 1);
+                        }}
+                      >
+                        {CLONE_KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {t(`mbClone.kind.${k}`)}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
+                </>
               )}
             </li>
           ))}

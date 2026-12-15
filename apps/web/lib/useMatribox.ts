@@ -34,6 +34,7 @@ import {
   mbSetGlobalEqLevel,
   mbSetPatchVolume,
   mbUploadClone,
+  mbWriteCloneName,
   mbUploadIr,
   mbWriteGlobalEqOn,
   mbDrumWith,
@@ -652,6 +653,16 @@ export function useMatribox(port: MidiPort | null) {
     [run],
   );
 
+  /** Renames CLONE `slot` (0-based), checked by reading the names back; the capture stays. False when it failed. */
+  const renameClone = useCallback(
+    (slot: number, name: string) =>
+      run('Renaming', async (unit) => {
+        const cloneNames = await mbWriteCloneName(unit, slot, name);
+        setState((s) => (s.unit ? { ...s, unit: { ...s.unit, cloneNames } } : s));
+      }),
+    [run],
+  );
+
   /** Writes a WAV into user IR `slot` (0-based) under `name`; overwriting cannot be undone (callers confirm first). False when it failed. */
   const uploadIr = useCallback(
     (slot: number, wav: Uint8Array, name: string) =>
@@ -717,6 +728,7 @@ export function useMatribox(port: MidiPort | null) {
     refresh,
     setDrum,
     renameIr,
+    renameClone,
     uploadIr,
     uploadClone,
     select,

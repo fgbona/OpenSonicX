@@ -144,7 +144,8 @@ The same server reads and edits a Matribox II Pro. `which_pedal` says which peda
   `~/.pocket-master-editor/nams`) to a CLONE slot, converted and checked first; `confirm`
   repeats `CLONE<slot>` and an occupied slot is only overwritten with `replace: true`. Also
   `matribox_set_drums`, `matribox_assign_ctrl`, `matribox_assign_quick_knob`,
-  `matribox_set_footswitch_function` and `matribox_rename_ir`. See
+  `matribox_set_footswitch_function`, `matribox_rename_ir` and `matribox_rename_clone` (renames a
+  filled CLONE slot 1..10; the capture and its type stay). See
   [docs/matribox.md](https://github.com/fgbona/OpenSonicX/blob/main/docs/matribox.md).
 
 ### How you play (rig, guitar, capture types)

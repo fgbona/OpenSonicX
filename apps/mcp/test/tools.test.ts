@@ -84,6 +84,7 @@ test('the server lists every tool, marking reads read-only and slot writes destr
     'matribox_move_block',
     'matribox_quick_knob',
     'matribox_remove_block',
+    'matribox_rename_clone',
     'matribox_rename_ir',
     'matribox_restore_all_presets',
     'matribox_restore_backup',

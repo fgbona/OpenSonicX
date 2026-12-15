@@ -129,3 +129,13 @@ test('matribox_rename_ir renames a user IR slot, checked in the names read back'
   assert.match(await call(client, 'matribox_rename_ir', { slot: 2, name: 'V30 57' }), /^User IR 2 is now "V30 57"\.$/m);
   assert.match(await call(client, 'matribox_list_irs'), /^User IR 2: V30 57$/m);
 });
+
+test('matribox_rename_clone renames a filled CLONE slot, keeps its type, and refuses an empty one', async () => {
+  const { client } = await connected();
+  await call(client, 'matribox_set_capture_kind', { slot: 1, kind: 'amp' });
+  assert.match(await call(client, 'matribox_rename_clone', { slot: 1, name: 'Plexi Lead' }), /^CLONE 1 "1 FENDER" is now "Plexi Lead"\.$/m);
+  assert.match(await call(client, 'matribox_list_captures'), /^Capture 1: Plexi Lead \(.*\)$/m);
+  const empty = Number(/^Capture (\d+): Clone \d+$/m.exec(await call(client, 'matribox_list_captures'))?.[1]);
+  assert.ok(empty > 0, 'the simulated unit has an empty slot');
+  assert.match(await call(client, 'matribox_rename_clone', { slot: empty, name: 'Nope' }), /empty/);
+});
