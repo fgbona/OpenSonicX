@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A CRUNCH preset role, in yellow, between CLEAN and RHY: a name ending in `-CRUNCH` shows the chip in the preset list and display, and the save dialogs have a CRUNCH button that renames the preset within its bank (`FALKNER-RHY` → `FALKNER-CRUNCH`), like the other roles. A bank's places still hint at CLEAN, RHY and LEAD; CRUNCH is only ever chosen.
+- A CRUNCH preset role, in yellow, between CLEAN and RHY: a name ending in `-CRUNCH` shows the chip in the preset list and display, and the save dialogs have a CRUNCH button that renames the preset within its bank (`FALKNER-RHY` → `FALKNER-CRUNCH`), like the other roles. A bank's places still hint at CLEAN, RHY and LEAD; CRUNCH is only ever chosen. The save dialogs show the four role buttons in one row under their "Bank role" label, and a dialog never scrolls sideways.
 
 ### Changed
 
