@@ -28,10 +28,10 @@ test('the header opens the sheet; the Controls tab keeps the tempo row and a but
   await expect(settings.getByRole('tab', { name: 'Footswitches' })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Escape');
   await expect(settings).toBeHidden();
+  // The Controls tab keeps only what is not per preset: the dialog opens from the preset header alone.
   await openDock(page, 'Controls');
   await expect(page.getByRole('region', { name: 'Tempo' })).toBeVisible();
-  await page.getByRole('region', { name: 'Preset settings' }).getByRole('button', { name: 'Preset settings…' }).click();
-  await expect(settings).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Preset settings…' })).toHaveCount(1);
 });
 
 test('a CTRL checkbox and the preset CTRL reach the unit as 01 00 08 01 writes and read back', async ({ page, unit }) => {

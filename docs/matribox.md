@@ -1012,8 +1012,7 @@ write the preset whole, read it back (sections 2, 3, 4, 5, 7, 9). The target sta
 the name the file carries (no cmd `05`); unsaved edits of the loaded preset are lost, which the
 dialog says. A Pocket Master `.prst` (515 bytes, starts with "Pocket Master") and anything else
 that is not a Matribox preset are refused before anything is sent. It also shows the patch volume (a slider, newest value only, like a knob) and,
-like the official editor, a **Preset settings…** button in the preset header (also in the Controls
-tab) that opens one sheet with tabs (`components/MatriboxPresetSettings.tsx`): **CTRL** (CTRL 1–4
+like the official editor, a **Preset settings…** button in the preset header that opens one sheet with tabs (`components/MatriboxPresetSettings.tsx`): **CTRL** (CTRL 1–4
 and the preset CTRL on the left, the chain's blocks as module-coloured tiles with a checkbox each),
 **EXP 1 · mode A / mode B / EXP 2** (three targets each: block, its model read only, parameter,
 min, max, Apply), **Quick knobs** (block, Tempo or Patch volume; model; parameter) and

@@ -328,12 +328,6 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                   label: 'ws.rack.controls',
                   content: (
                     <>
-                      <section className="panel mb-ps-open" aria-label={t('mb.presetSettings')}>
-                        <p className="muted small">{t('mb.psMoved')}</p>
-                        <button type="button" className="btn btn-small" onClick={openSettings}>
-                          {t('mb.presetSettingsOpen')}
-                        </button>
-                      </section>
                       <MatriboxControls tempo={assignments.tempo} unitChannel={ccChannelOf(mb.globals)} onControl={(m) => void mb.control(m)} />
                       <MatriboxDrums mb={mb} />
                     </>
