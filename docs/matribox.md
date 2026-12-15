@@ -195,13 +195,22 @@ From waveod (`fw/preset_format.h`, `editor/preset_msgs.c` `fs_list`), and it fit
 |--------|------|---------|
 | 4..7 | u8 × 4 | Function of footswitch A..D on a press |
 | 8..11 | u8 × 4 | Function on a hold (long press) |
-| 12..14 | u8 × 3 | Functions of the pairs A+B, B+C, C+D |
+| 12..14 | u8 × 3 | Functions of the pairs A+B, B+C, C+D (pressed together) |
+
+Written live (waveod `editor/preset_msgs.c` `sub_fs`, **not checked on the unit yet**): a press is
+`01 00 03 01`, a hold `02 00 03 01`, a pair `03 00 03 01`, each + u32 switch (or pair 0..2) + u32
+function. The official editor's Preset Settings offers None, TUNER and LOOPER for a pair; the
+editor here offers those and footswitch mode (the function of the factory BANK- + BANK+ pair,
+waveod `factory_fs`), and shows any other stored value as it is.
 
 Functions (waveod `enum fs_function`, listed in the official editor's order by `model/assign.c`):
 0 none, 1..4 CTRL 1..4, 8 tap tempo, 5 looper, 6 drum machine, 19 / 18 previous / next rhythm,
 7 tuner, 20 EXP A/B, 12 / 11 preset down / up, 10 / 9 bank down / up, 13..16 preset A..D, 23
 footswitch mode. 24..35 toggle slot 1..12 directly: the firmware knows them, the editor does not
-offer them, so we only read them. Factory presets: A..D = CTRL 1..4, pairs tuner, looper, mode.
+offer them, so we only read them. Factory layout (waveod `fw/preset_controls.c` `factory_fs`, our
+27 presets and the official editor's Reset screen agree): A..D press = CTRL 1..4, no hold, pairs
+A+B tuner, B+C none, C+D looper (`07 00 05`); a fourth pair, BANK- + BANK+ = footswitch mode, is
+in the stored record only.
 The preset-mode table (FS A..D = preset A..D) lives only in the stored record, not in this section.
 
 ### Section 7 (95 bytes): expression pedal assignments
@@ -228,8 +237,11 @@ the EXP/CTRL jack). Only entries 0 and 3 were ever used in our samples.
 The rows are CTRL groups (waveod: `u8 member[12]` for CTRL 1-4 and the preset CTRL), not
 footswitches: a footswitch whose function (section 3) is CTRL n toggles every slot of row n - 1.
 With the factory functions FS A runs CTRL 1, which is why the official editor's "footswitch A"
-write (capture mb-09, `01 00 08 01` + u32 0 + slot + 1/0) lands in row 0. The tools offer CTRL 1..4;
-the preset CTRL (preset mode, pressing the active preset's switch again) is not offered.
+write (capture mb-09, `01 00 08 01` + u32 0 + slot + 1/0) lands in row 0. Row 4 is the **preset
+CTRL** (preset mode: pressing the active preset's switch again toggles its slots). waveod's
+`sub_ctrl` takes CTRL index 0..4 (`CTRL_COUNT` 5) in that same message, so the editor writes it as
+`01 00 08 01` + u32 4 + u32 slot + u32 1/0 (`mbAssignCtrl(MB_PRESET_CTRL, …)`; **not checked on the
+unit yet**). The AI tools still offer CTRL 1..4 only; `mbAssignmentsText` reads the preset CTRL back.
 
 ### Rest of sections 1, 5 and 9; sections 0 and 3
 
@@ -900,7 +912,15 @@ tempo, footswitch rows and expression entries back from a preset.
 - **CTRL (was "footswitch"):** CTRL 1 = 0 (capture mb-09: the editor's footswitch A box put slot
   0 in, out, then slot 1; FS A runs CTRL 1). A CTRL can hold several slots (one section 8 row).
 - **Footswitch function** (waveod, not captured): `01 00 03 01` (press) or `02 00 03 01` (hold) +
-  u32 switch 0..3 + u32 function; the unit echoes it. Stomp mode only.
+  u32 switch 0..3 + u32 function; the unit echoes it. Stomp mode only. Press checked on the unit;
+  **hold not checked on the unit yet**.
+- **Footswitch pair** (waveod `sub_fs` sub-id 3, not captured, **not checked on the unit yet**):
+  `03 00 03 01` + u32 pair (0 = A+B, 1 = B+C, 2 = C+D) + u32 function (`mbSetComboFunction`).
+- **Footswitch reset** (**not checked on the unit yet**): the official editor's Reset, sent as the
+  11 single writes of the factory layout (`mbFootswitchResetWrites`: 4 presses, 4 holds, 3 pairs).
+  waveod also has a one-message reset to the firmware's template (`04 00 03 01`), not used.
+- **Preset CTRL** (waveod `sub_ctrl`, not captured, **not checked on the unit yet**): the CTRL
+  write with CTRL index 4 (section 8 row 4).
 - **Quick knob** (waveod, not captured): `01 00 02 01` + u32 knob 0..2 + u32 target (slot, 12 BPM,
   13 volume, `FFFFFFFF` none), then `02 00 02 01` + u32 knob + u32 parameter; each echoed.
   `mbAssignQuickKnob` sends both. The AI tools and `mbAssignmentsText` read them back.
@@ -991,11 +1011,16 @@ write"): select the target (the loaded slot by default), keep what it stores in 
 write the preset whole, read it back (sections 2, 3, 4, 5, 7, 9). The target stays loaded, under
 the name the file carries (no cmd `05`); unsaved edits of the loaded preset are lost, which the
 dialog says. A Pocket Master `.prst` (515 bytes, starts with "Pocket Master") and anything else
-that is not a Matribox preset are refused before anything is sent. It also shows the patch volume (a slider, newest value only, like a knob), the **Footswitches
-and CTRL** panel (what footswitches A–D run in stomp mode, and a grid of the blocks in CTRL 1–4),
-**Quick knobs** (each knob's block and parameter, BPM or volume, Apply), the nine expression entries (block, parameter, min, max, Apply) and a
-tuner / tap tempo / BPM row sent as Control Changes on a chosen MIDI channel; after an assignment
-it reads the loaded preset again. Undo and Redo cover the chain edits only (the history replays
+that is not a Matribox preset are refused before anything is sent. It also shows the patch volume (a slider, newest value only, like a knob) and,
+like the official editor, a **Preset settings…** button in the preset header (also in the Controls
+tab) that opens one sheet with tabs (`components/MatriboxPresetSettings.tsx`): **CTRL** (CTRL 1–4
+and the preset CTRL on the left, the chain's blocks as module-coloured tiles with a checkbox each),
+**EXP 1 · mode A / mode B / EXP 2** (three targets each: block, its model read only, parameter,
+min, max, Apply), **Quick knobs** (block, Tempo or Patch volume; model; parameter) and
+**Footswitches** (A–D tap and hold, the pairs A+B / B+C / C+D, Reset). Each change is a live
+write followed by a read of the loaded preset, an unsaved edit until the preset is saved (the
+sheet says so). The Controls tab keeps the tuner / tap tempo / BPM row sent as Control Changes on a
+chosen MIDI channel. Undo and Redo cover the chain edits only (the history replays
 chains). The model catalog is built in (below): nothing is picked or loaded. The e2e tests
 (`apps/web/e2e/matribox.spec.ts`) run the editor against the simulated unit with it.
 

@@ -94,9 +94,15 @@ release image).
 
 ### Controls
 
-What each footswitch does and which blocks each CTRL switches, the three quick knobs, the
-expression pedal entries (block, parameter, min and max), plus tuner, tap tempo and BPM, looper
-and the drum machine.
+Tuner, tap tempo and BPM, looper and the drum machine, and a button to **Preset settings**.
+
+**Preset settings…** (also in the preset header) opens the loaded preset's assignments as tabs,
+like the official editor's window: CTRL 1–4 and the preset CTRL (preset mode: pressing the active
+preset's footswitch again) with a checkbox on each block, the three expression modes (EXP 1 A,
+EXP 1 B, EXP 2: three targets each), the three quick knobs, and the footswitches (tap, hold, the
+pairs pressed together, Reset to the factory layout). Changes go to the unit at once and are kept
+when you save the preset. The preset CTRL, hold, pairs and Reset follow waveod's firmware and are
+not checked on a unit yet.
 
 ![The Controls tab](media/matribox-controls.jpg)
 
