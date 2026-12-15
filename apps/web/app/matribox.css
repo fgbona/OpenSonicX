@@ -262,7 +262,9 @@
 .mb-clone-head .mb-clone-name { flex: 1; min-width: 0; }
 .mb-clone-rename { flex: none; padding: 2px 6px; min-height: 0; font-size: 0.875rem; line-height: 1; }
 /* The card's ✎ and ⇄ stay small so the name keeps its room (the workstation's 40 px icon minimum is for toolbars; a phone keeps its 44 px). */
-:root:root .mb-clones .btn-icon.mb-clone-rename { min-width: 28px; min-height: 26px; padding: 2px 6px; justify-content: center; letter-spacing: 0; }
+@media not ((pointer: coarse) and (max-width: 720px)) {
+  :root:root .mb-clones .btn-icon.mb-clone-rename { min-width: 28px; min-height: 26px; padding: 2px 6px; justify-content: center; letter-spacing: 0; }
+}
 .mb-clones .mb-rename { flex-wrap: wrap; gap: 6px; }
 .mb-clones .mb-rename strong { flex: 1 1 100%; }
 .mb-clones .mb-rename input { flex: 1 1 100%; min-width: 0; max-width: none; }

@@ -717,7 +717,7 @@ renamed or overwritten elsewhere (the unit, the official app) no longer matches,
 When the browser will not keep the bytes, only the TONE3000 origin is kept. Captures written before this was added, by
 the MCP server or by another app have no copy.
 
-**Move and swap CLONE slots** (editor only; not checked on the unit yet). A CLONE block selects its capture by
+**Move and swap CLONE slots** (editor only; checked on the owner's unit, 2026-12-15). A CLONE block selects its capture by
 slot (section 4: module 11, fxid `0x0F00000n`), so moving a capture means writing it to the new slot *and*
 repointing the presets that play it. The Clones panel has a small ⇄ (*Move CLONE n…*) per filled slot; its
 sheet reads every preset first (each loaded, as Backup all does: refused while the loaded preset has unsaved
