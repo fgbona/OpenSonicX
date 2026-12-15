@@ -257,6 +257,13 @@
 /* Clones panel: the 10 slots, then the name and slot of the capture to write. */
 .mb-clones { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 12px; font-size: 0.875rem; }
 .mb-clone-form { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+/* A clone card: name and a small rename pencil on one line; renaming fills the card (field, then its two buttons). */
+.mb-clone-head { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.mb-clone-head .mb-clone-name { flex: 1; min-width: 0; }
+.mb-clone-rename { flex: none; padding: 2px 6px; min-height: 0; font-size: 0.875rem; line-height: 1; }
+.mb-clones .mb-rename { flex-wrap: wrap; gap: 6px; }
+.mb-clones .mb-rename strong { flex: 1 1 100%; }
+.mb-clones .mb-rename input { flex: 1 1 100%; min-width: 0; max-width: none; }
 
 /* Global options: the less used groups fold (MatriboxGlobals FoldedGroup). */
 details.settings-group { display: block; }

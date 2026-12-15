@@ -231,23 +231,29 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
                 </>
               ) : (
                 <>
-                  <span className="mb-clone-name" title={(names[i] ?? '').trim() || undefined}>
-                    <strong>CLONE {i + 1}</strong> {isEmptyClone(i, names[i] ?? '') ? <span className="muted">{t('mbClone.empty')}</span> : (names[i] ?? '').trim()}
-                  </span>
-                  {!isEmptyClone(i, names[i] ?? '') && (
-                    <>
+                  <span className="mb-clone-head">
+                    <span className="mb-clone-name" title={(names[i] ?? '').trim() || undefined}>
+                      <strong>CLONE {i + 1}</strong> {isEmptyClone(i, names[i] ?? '') ? <span className="muted">{t('mbClone.empty')}</span> : (names[i] ?? '').trim()}
+                    </span>
+                    {!isEmptyClone(i, names[i] ?? '') && (
+                      // A small pencil beside the name: renaming is occasional, the card stays light.
                       <button
                         type="button"
-                        className="btn btn-small"
+                        className="btn btn-icon mb-clone-rename"
                         disabled={busy}
                         aria-label={t('mbClone.renameAria', { slot: i + 1 })}
+                        title={t('mbClone.renameAria', { slot: i + 1 })}
                         onClick={() => {
                           mb.clearError();
                           setRenaming({ slot: i, name: (names[i] ?? '').trim() });
                         }}
                       >
-                        {t('mbClone.rename')}
+                        <span aria-hidden="true">✎</span>
                       </button>
+                    )}
+                  </span>
+                  {!isEmptyClone(i, names[i] ?? '') && (
+                    <>
                       <select
                         className="mb-clone-kind"
                         aria-label={t('mbClone.kindFor', { slot: i + 1 })}
