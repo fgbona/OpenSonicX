@@ -708,6 +708,40 @@ name 1..16 printable ASCII). The editor's *Clones* panel has a small rename penc
 slot has none) and carries the slot's capture type over to the new name; the MCP server has
 `matribox_rename_clone` (slot 1..10, filled only). The simulated unit applies it.
 
+**Local capture copies.** The unit cannot send a capture back, so the editor keeps its own copy of
+every `.clo` it writes to a CLONE slot (a file, the TONE3000 search, the assistant), in this browser
+(`localStorage` key `mb.cloneCopies`, about 12 KB each, at most 10; `apps/web/lib/cloneCopies.ts`). A copy is
+kept by slot and by the name the slot had when it was written, with the `.clo`'s byte sum and size, and the
+TONE3000 tone and model when the capture came from there. A rename in the editor carries it over; a slot
+renamed or overwritten elsewhere (the unit, the official app) no longer matches, so its copy is not offered.
+When the browser will not keep the bytes, only the TONE3000 origin is kept. Captures written before this was added, by
+the MCP server or by another app have no copy.
+
+**Move and swap CLONE slots** (editor only; not checked on the unit yet). A CLONE block selects its capture by
+slot (section 4: module 11, fxid `0x0F00000n`), so moving a capture means writing it to the new slot *and*
+repointing the presets that play it. The Clones panel has a small ⇄ (*Move CLONE n…*) per filled slot; its
+sheet reads every preset first (each loaded, as Backup all does: refused while the loaded preset has unsaved
+edits), then lists the presets that play the slot(s) involved. To an **empty** slot it is a *move*: the
+capture is written there and the presets that play the source are pointed at the target; the source keeps
+its capture, since we send no clone delete (presets that already played the empty target are left alone).
+To a **filled** slot it is a *swap*: each capture is written to the other's slot and the presets are
+repointed both ways in one pass. Every capture written comes from the local copy, or the person gives the
+`.nam`/`.clo` again (the same conversion and check as an upload), or downloads it again from TONE3000 when the
+copy says where it came from. The capture type moves with the capture. Nothing is written before an explicit
+checkbox naming the slots overwritten and the number of presets rewritten.
+
+`mbRepointClones(preset, map)` (core, `matribox/clone-move.ts`) returns the preset with every CLONE block that
+plays a slot of `map` playing its new slot (only those fxid bytes change; null when none does);
+`mbClonesUsed(preset)` lists the slots a preset plays. `mbMoveClone(link, { uploads, map, presets }, { keep,
+onProgress })` has Organize's safety: it loads and reads each preset to rewrite and hands them all to `keep`
+(the editor's Backups; nothing is written if they cannot be kept), writes the captures (`mbUploadClone`:
+status 1 and the names read back), then each preset rewritten from what was just read, loaded, written whole
+and read back (`mbStoreSlot`), stopping at the first failure with what was already written ("Move stopped at
+3C: ... Already written: CLONE 10, 2B. ... restore them from Backups"), and loads the preset that was loaded
+again. Progress reads "Reading 12A", "Backing up 12A", "Writing CLONE 10", "Writing 12A". The MCP server and
+the assistant have no move tool yet (`matribox_upload_clone` and the presets' `matribox_set_model` can do it
+by hand).
+
 **User IR rename** (waveod, not captured): flag 2, cmd 0x14, `u32 slot` (0..19) + a 20-byte name,
 not answered, the clone rename's shape (`mbRenameIr`). `mbWriteIrName(link, slot, name)` posts it and
 reads the IR names back to check it. The editor's *User IRs* panel lists the 20 slots and renames

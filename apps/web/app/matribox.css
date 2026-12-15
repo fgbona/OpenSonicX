@@ -287,3 +287,6 @@ details.settings-group > * + * { margin-top: 10px; }
   .mb-more-menu .act-options-label { display: inline; }
 }
 .toolbar-slot { display: contents; }
+.mb-move-supply { display: grid; gap: 6px; }
+.mb-clone-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.mb-clone-row .mb-clone-kind { flex: 1; min-width: 0; }

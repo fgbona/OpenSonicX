@@ -86,6 +86,12 @@ conversion runs in the browser and asks for confirmation before anything is sent
 [TONE3000](https://www.tone3000.com) from the tab (sign in with a code you approve on the site),
 pick a capture and load it into a CLONE slot, or an IR into one of the 20 user IR slots. User IRs are listed and renamed in the same tab.
 
+To put a capture in another CLONE slot, press the small ⇄ on its card (*Move CLONE n…*). The editor finds the
+presets that play it (it reads all 240, so save or revert your edits first), writes the capture to the
+new slot and points those presets at it, each preset backed up first and read back. To a filled slot the two
+captures swap. The editor keeps a copy of every capture it writes in this browser; for one written before, or by
+another app, it asks for the `.nam`/`.clo` again. Not checked on the unit yet: take *Back up all presets* first.
+
 ![The Clones & IRs tab](media/matribox-clones.jpg)
 
 The site needs a TONE3000 publishable key at build time: `NEXT_PUBLIC_TONE3000_CLIENT_ID` (in

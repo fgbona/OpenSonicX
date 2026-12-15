@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { checkMbCloneName, MB_CLONE_SLOTS, type MbCloneStep } from '@pocket-master/core';
+import { type CloneTone, renameCloneCopy, saveCloneCopy } from '@/lib/cloneCopies';
 import { CLONE_KINDS, type CloneKind, cloneKindFromGear, cloneKinds, loadCloneKind, saveCloneKind } from '@/lib/cloneKind';
 import { cloneNameFromFile, type CloneSource, fetchCloneFile, firstEmptyClone, isEmptyClone, isNamFile, pickToneModel } from '@/lib/cloneSource';
 import { useCloneJob } from '@/lib/useCloneJob';
@@ -10,6 +11,7 @@ import type { Matribox } from '@/lib/useMatribox';
 import { FileButton } from './FileButton';
 import { useI18n } from './I18n';
 import { MatriboxCloneConfirm } from './MatriboxCloneConfirm';
+import { MatriboxCloneMove } from './MatriboxCloneMove';
 import { ProgressBar } from './ProgressBar';
 import { Tone3000SignIn } from './Tone3000SignIn';
 
@@ -33,6 +35,8 @@ interface Props {
   proposal: CloneProposal | null;
   /** The proposal is settled (the editor drops it). */
   onProposalEnd: () => void;
+  /** The loaded preset has unsaved edits (a move reads every preset, which would discard them). */
+  edited: boolean;
 }
 
 const validName = (name: string) => {
@@ -48,7 +52,7 @@ const validName = (name: string) => {
  * Turns a NAM capture (or takes a .clo) into a Matribox Clone capture and writes it to one of the 10
  * CLONE slots, after the person confirms the overwrite. The assistant can open it filled in.
  */
-export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
+export function MatriboxClones({ mb, t3k, proposal, onProposalEnd, edited }: Props) {
   const { t, te } = useI18n();
   const names = mb.unit?.cloneNames ?? [];
   const { job, run, cancel, reset } = useCloneJob();
@@ -64,6 +68,8 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
   const section = useRef<HTMLElement>(null);
   const active = useRef<CloneProposal | null>(null);
   const gear = useRef<string | undefined>(undefined); // TONE3000's gear of what is loaded; none for a file the person picked
+  const tone = useRef<CloneTone | undefined>(undefined); // the TONE3000 model loaded, kept with the copy to download it again
+  const [moving, setMoving] = useState<number | null>(null);
   const [, setKindsSaved] = useState(0);
   const [renaming, setRenaming] = useState<{ slot: number; name: string } | null>(null);
   const kinds = cloneKinds(names);
@@ -84,6 +90,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
   const load = async (source: CloneSource): Promise<Uint8Array> => {
     if ('url' in source) return fetchCloneFile(source.url);
     const model = pickToneModel(await t3k.models(source.toneId), source.modelId);
+    tone.current = { toneId: source.toneId, modelId: model.id };
     return t3k.download(model.url);
   };
   const convert = async (data: Uint8Array) => {
@@ -100,6 +107,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
     if (!proposal) return;
     active.current = proposal;
     gear.current = proposal.gear;
+    tone.current = undefined;
     section.current?.scrollIntoView?.({ block: 'center' });
     mb.clearError();
     setDone(null);
@@ -140,6 +148,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
     if (!chosen) return;
     settle('cancelled'); // the person went their own way
     gear.current = undefined;
+    tone.current = undefined;
     reset();
     setDone(null);
     mb.clearError();
@@ -157,6 +166,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
     setStep(null);
     if (!ok) return;
     saveCloneKind(slot, name, cloneKindFromGear(gear.current));
+    saveCloneCopy(slot, name, ready.clo, tone.current); // to move it to another slot later: the unit cannot send it back
     setConfirming(false);
     setDone({ slot: slot + 1, name });
     setBytes(null);
@@ -171,6 +181,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
     const kind = loadCloneKind(at, names[at] ?? '');
     if (!(await mb.renameClone(at, next))) return;
     saveCloneKind(at, next, kind); // the capture stays: so does its type
+    renameCloneCopy(at, names[at] ?? '', next); // and this browser's copy of it
     setRenaming(null);
   };
   const closeConfirm = () => {
@@ -253,7 +264,8 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
                     )}
                   </span>
                   {!isEmptyClone(i, names[i] ?? '') && (
-                    <>
+                    // The type and a small Move icon share the second row: the name keeps the first.
+                    <span className="mb-clone-row">
                       <select
                         className="mb-clone-kind"
                         aria-label={t('mbClone.kindFor', { slot: i + 1 })}
@@ -269,7 +281,20 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
                           </option>
                         ))}
                       </select>
-                    </>
+                      <button
+                        type="button"
+                        className="btn btn-icon mb-clone-rename"
+                        disabled={busy}
+                        aria-label={t('mbMove.aria', { slot: i + 1 })}
+                        title={t('mbMove.aria', { slot: i + 1 })}
+                        onClick={() => {
+                          mb.clearError();
+                          setMoving(i);
+                        }}
+                      >
+                        <span aria-hidden="true">⇄</span>
+                      </button>
+                    </span>
                   )}
                 </>
               )}
@@ -385,6 +410,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
         )}
         <Tone3000SignIn t3k={t3k} />
       </div>
+      {moving !== null && <MatriboxCloneMove mb={mb} t3k={t3k} slot={moving} edited={edited} onClose={() => setMoving(null)} />}
       <MatriboxCloneConfirm
         open={confirming && slot !== null}
         slot={(slot ?? 0) + 1}

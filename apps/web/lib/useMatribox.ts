@@ -18,6 +18,9 @@ import {
   mbSetComboFunction,
   mbFootswitchResetWrites,
   mbBackupAllPresets,
+  mbClonesUsed,
+  mbMoveClone,
+  fromHex,
   mbChangeModel,
   mbMoveBlock,
   mbReadEditBuffer,
@@ -49,6 +52,7 @@ import {
   withMbVolume,
   type MatriboxLink,
   type MbBackupAll,
+  type MbCloneMove,
   type MbCloneStep,
   type MbDrumChange,
   type MbDrumState,
@@ -122,6 +126,14 @@ async function readDrum(link: MatriboxLink): Promise<MbDrumState | null> {
     console.error('Matribox: could not read the drum machine', e);
     return null;
   }
+}
+
+/** A preset with a CLONE block: the CLONE slots (0-based) it plays. */
+export interface MbCloneUser {
+  readonly index: number;
+  readonly label: string;
+  readonly name: string;
+  readonly clones: readonly number[];
 }
 
 /** The Matribox II Pro editor's state and actions over its open MIDI ports. */
@@ -506,7 +518,7 @@ export function useMatribox(port: MidiPort | null) {
     [run, patch, keep],
   );
 
-  const track = useCallback((verb: 'Backing up' | 'Restoring') => (p: MbProgress) => patch({ progress: { step: `${verb} ${p.label}`, done: p.done, total: p.total } }), [patch]);
+  const track = useCallback((verb: 'Backing up' | 'Restoring' | 'Reading') => (p: MbProgress) => patch({ progress: { step: `${verb} ${p.label}`, done: p.done, total: p.total } }), [patch]);
 
   /** After a backup or restore: the progress cleared and the unit read again (a failure here must not hide the first one). */
   const settle = useCallback(
@@ -575,26 +587,63 @@ export function useMatribox(port: MidiPort | null) {
    * up in this browser first (all kept, even past 20); when the browser will not keep them, nothing
    * is written. The loaded preset is loaded again from its new slot. False when it failed.
    */
+  /** Keeps every slot backup taken together (Organize, a clone move); throws when the browser will not keep them, before anything is written. */
+  const keepAll = useCallback(
+    (held: ReadonlyMap<number, Uint8Array>) => {
+      const createdAt = new Date().toISOString();
+      backupsRef.current = keepMbBackups(
+        backupsRef.current,
+        [...held].map(([index, data]) => backupFromSlot(index, data, createdAt)),
+      );
+      const stored = storeMbBackups(backupsRef.current);
+      patch({ backups: backupsRef.current, storageWarning: !stored });
+      if (!stored) throw new Error(en['error.notKeptMany']);
+    },
+    [patch],
+  );
   const organize = useCallback(
     (writes: readonly SlotWrite[]) =>
       run('Organizing', async (unit) => {
-        const keepAll = (held: ReadonlyMap<number, Uint8Array>) => {
-          const createdAt = new Date().toISOString();
-          backupsRef.current = keepMbBackups(
-            backupsRef.current,
-            [...held].map(([index, data]) => backupFromSlot(index, data, createdAt)),
-          );
-          const stored = storeMbBackups(backupsRef.current);
-          patch({ backups: backupsRef.current, storageWarning: !stored });
-          if (!stored) throw new Error(en['error.notKeptMany']);
-        };
         try {
           await mbReorderPresets(unit, writes, { keep: keepAll, onProgress: (p) => patch({ progress: p }) });
         } finally {
           await settle(unit);
         }
       }),
-    [run, patch, settle],
+    [run, patch, settle, keepAll],
+  );
+
+  /**
+   * Reads every preset (each loaded, as a backup all does) and returns the ones with a CLONE block,
+   * with the CLONE slots they play; the loaded preset is loaded again. Null when it failed.
+   */
+  const findCloneUsers = useCallback(async (): Promise<readonly MbCloneUser[] | null> => {
+    let users: MbCloneUser[] | null = null;
+    await run('Reading', async (unit) => {
+      try {
+        const file = await mbBackupAllPresets(unit, { onProgress: track('Reading') });
+        users = file.presets.flatMap((e) => {
+          const clones = mbClonesUsed(parseMbPreset(fromHex(e.preset)));
+          return clones.length > 0 ? [{ index: e.index, label: e.label, name: e.name, clones }] : [];
+        });
+      } finally {
+        await settle(unit);
+      }
+    });
+    return users;
+  }, [run, track, settle]);
+
+  /** Moves or swaps captures between CLONE slots and repoints the presets (core mbMoveClone), each preset backed up first. False when it failed. */
+  const moveClone = useCallback(
+    (move: MbCloneMove) =>
+      run('Moving', async (unit) => {
+        try {
+          await mbMoveClone(unit, move, { keep: keepAll, onProgress: (p) => patch({ progress: p }) });
+        } finally {
+          await settle(unit);
+        }
+      }),
+    [run, patch, settle, keepAll],
   );
 
   /**
@@ -765,6 +814,8 @@ export function useMatribox(port: MidiPort | null) {
     backupAll,
     restoreAll,
     organize,
+    findCloneUsers,
+    moveClone,
     clearError: () => patch({ error: null }),
     clearOverload: () => patch({ overload: null }),
   };

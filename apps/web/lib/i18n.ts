@@ -159,7 +159,7 @@ const STEPS: ReadonlyArray<[RegExp, MessageKey]> = [
   [/^Saved (\S+)$/, 'progress.saved'],
   [/^Copying (\S+ to \S+)$/, 'progress.copying'],
   [/^Restoring (\S+)$/, 'progress.restoring'],
-  [/^Writing (\S+)$/, 'progress.writing'],
+  [/^Writing (\S+|CLONE \d+)$/, 'progress.writing'],
   [/^Preparing$/, 'progress.preparing'],
   [/^Loading$/, 'progress.loading'],
   [/^Renaming$/, 'progress.renaming'],
@@ -169,6 +169,7 @@ const STEPS: ReadonlyArray<[RegExp, MessageKey]> = [
   [/^Converting$/, 'progress.converting'],
   [/^Verifying$/, 'progress.verifying'],
   [/^Reading settings$/, 'progress.readingSettings'],
+  [/^Reading (\S+)$/, 'progress.reading'],
   [/^Factory reset$/, 'progress.factoryReset'],
 ];
 

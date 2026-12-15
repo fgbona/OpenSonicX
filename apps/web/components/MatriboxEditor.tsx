@@ -318,7 +318,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                   content: (
                     <>
                       <MatriboxToneSearch mb={mb} t3k={t3k} onLoad={(slot, name, source, gear) => void proposeClone(slot, name, source, gear).catch(() => undefined)} />
-                      <MatriboxClones mb={mb} t3k={t3k} proposal={cloneProposal} onProposalEnd={() => setCloneProposal(null)} />
+                      <MatriboxClones mb={mb} t3k={t3k} proposal={cloneProposal} onProposalEnd={() => setCloneProposal(null)} edited={device.edited} />
                       <MatriboxIrs mb={mb} />
                     </>
                   ),
