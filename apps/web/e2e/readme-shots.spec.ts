@@ -5,7 +5,7 @@
 import { writeMatriboxPrst, parseMbPreset } from '@pocket-master/core';
 import type { Page, Route } from '@playwright/test';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
-import { blockPanel, connectMatribox, expectChain, MODELS, test } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expectChain, MODELS, openPresetSettings, test } from './matribox-fixtures.ts';
 import { connect, openDock, test as pmTest } from './fixtures.ts';
 
 const dir = process.env.README_SHOTS;
@@ -22,13 +22,11 @@ test('README: the Matribox workstation', async ({ page }) => {
   await page.keyboard.press('ArrowUp');
   await page.getByText('Edited · not stored in 17C').waitFor();
   await page.screenshot(jpg(`${dir}/matribox.jpg`));
-  for (const [tab, file] of [
-    ['Clones & IRs', 'clones'],
-    ['Controls', 'controls'],
-  ] as const) {
-    await page.getByRole('tab', { name: tab }).click();
-    await page.screenshot(jpg(`${dir}/matribox-${file}.jpg`));
-  }
+  await page.getByRole('tab', { name: 'Clones & IRs' }).click();
+  await page.screenshot(jpg(`${dir}/matribox-clones.jpg`));
+  // matribox-controls.jpg: the Preset settings window (the footswitch panels left the Controls tab).
+  await openPresetSettings(page, 'Footswitches');
+  await page.screenshot(jpg(`${dir}/matribox-controls.jpg`));
 });
 
 test('README: the Matribox AI tab with a conversation', async ({ page }) => {

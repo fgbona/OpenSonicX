@@ -35,13 +35,23 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
 Não oficial: sem vínculo com a Sonicake nem endosso dela. Nomes de produtos são marcas dos seus
 donos, usados só para descrever o equipamento modelado.
 
-> **Status: 2.1.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
+> **Status: 2.2.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
 > conferidos numa pedaleira real, no computador e num tablet Android (USB e Bluetooth). Todo
 > salvamento faz backup do slot que vai sobrescrever, a menos que você dispense isso naquele
 > salvamento. O editor da Matribox II Pro também é estável: cada recurso
 > foi conferido numa unidade real, leitura, edição ao vivo, salvar, backups, IRs, clones,
 > controles e o assistente de IA. A Smart Box tem suporte oficial desde a 2.0, inclusive apagar slot
 > e restaurar a fábrica. As capturas de tela daqui foram feitas com pedaleiras simuladas.
+
+### Novidades da 2.2
+
+- **Um papel de preset CRUNCH**, em amarelo, entre CLEAN e RHY: um nome terminado em `-CRUNCH` mostra o chip,
+  e os diálogos de salvar têm um botão CRUNCH, como os outros papéis.
+- **Matribox II Pro: a janela "Preset settings…"** (configurações do preset), como a do editor oficial, aberta
+  pelo cabeçalho do preset. Tem as chaves CTRL 1-4 e o CTRL do preset (os blocos que cada uma liga e desliga),
+  EXP 1 modo A, EXP 1 modo B e EXP 2, os knobs rápidos e os footswitches (toque, segurar, os pares
+  A+B / B+C / C+D e Reset). O CTRL do preset, o segurar do footswitch, os pares e o Reset foram conferidos
+  numa unidade real.
 
 ### Novidades da 2.1
 
@@ -101,9 +111,10 @@ gerencie IRs de usuário.
 
 ### Controles
 
-Footswitches, chaves CTRL, knobs rápidos, pedal de expressão, afinador, tap tempo, looper e bateria.
+Afinador, tap tempo, looper e bateria, e a janela **Preset settings…** (pelo cabeçalho do preset): chaves CTRL
+e CTRL do preset, pedal de expressão, knobs rápidos e footswitches.
 
-![A aba Controles](docs/media/matribox-controls.jpg)
+![A janela Preset settings da Matribox, aba Footswitches](docs/media/matribox-controls.jpg)
 
 ### Backups, Global e EQ
 

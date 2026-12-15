@@ -17,7 +17,7 @@ real-gear reference in their "Based on" column.
 - **Preset display and bank list.** The loaded preset shows on an OLED-style display with a sync
   chip: in sync with the pedal, edited and not stored in its slot, or being read or sent. Amber
   dots mark the edited preset in the list, each edited block and each edited knob. The
-  CLEAN / RHY / LEAD chip comes from the preset name's role suffix ("MTL-RHY"), so it moves with
+  CLEAN / CRUNCH / RHY / LEAD chip comes from the preset name's role suffix ("MTL-RHY"), so it moves with
   the preset; a blank slot shows the hint for its place in the bank. The save dialog's role
   button sets the suffix, and pressing it again clears it.
 - **Header actions (every pedal).** One header, in one order: Undo, Redo, Read, Revert, Save…,
@@ -102,9 +102,9 @@ preset's footswitch again) with a checkbox on each block, the three expression m
 EXP 1 B, EXP 2: three targets each), the three quick knobs, and the footswitches (tap, hold, the
 pairs pressed together, Reset to the factory layout). Changes go to the unit at once and are kept
 when you save the preset. The preset CTRL, hold, pairs and Reset follow waveod's firmware and are
-not checked on a unit yet.
+checked on the owner's unit (2026-12-15).
 
-![The Controls tab](media/matribox-controls.jpg)
+![The Matribox Preset settings window, Footswitches tab](media/matribox-controls.jpg)
 
 ### Backups, Global & EQ
 

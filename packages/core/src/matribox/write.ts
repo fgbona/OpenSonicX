@@ -219,7 +219,7 @@ export function mbSetPatchVolume(volume: number): Uint8Array {
  * Puts storage `slot` in CTRL `ctrl` (0..3 = CTRL 1..4) or takes it out: `01 00 08 01` + u32 CTRL +
  * u32 slot + u32 1/0 (capture mb-09, the official editor's "footswitch A" box: FS A runs CTRL 1 by
  * default). A footswitch whose function is that CTRL toggles every slot in it. `ctrl` 4
- * (MB_PRESET_CTRL) is the preset CTRL: waveod only, not checked on the unit yet.
+ * (MB_PRESET_CTRL) is the preset CTRL: waveod, checked on the owner's unit (2026-12-15).
  */
 export function mbAssignCtrl(ctrl: number, slot: number, member: boolean): Uint8Array {
   if (!isIn(ctrl, MB_PRESET_CTRL + 1)) fail(`CTRL must be 0..${MB_PRESET_CTRL} (CTRL 1..4, ${MB_PRESET_CTRL} the preset CTRL), got ${ctrl}`);
@@ -249,7 +249,7 @@ export const MB_FS_COMBO_FUNCTIONS: readonly number[] = [0, 7, 5, 23];
 /**
  * What pair `combo` (0 = A+B, 1 = B+C, 2 = C+D) does when pressed together in stomp mode:
  * `03 00 03 01` + u32 pair + u32 function (waveod, editor/preset_msgs.c sub_fs, sub-id 3 = entry
- * FS_COMBO + pair; not captured from the official editor, not checked on the unit yet).
+ * FS_COMBO + pair; not captured from the official editor; checked on the owner's unit (2026-12-15)).
  */
 export function mbSetComboFunction(combo: number, fn: number): Uint8Array {
   if (!isIn(combo, MB_FS_COMBOS)) fail(`footswitch pair must be 0..${MB_FS_COMBOS - 1} (A+B, B+C, C+D), got ${combo}`);

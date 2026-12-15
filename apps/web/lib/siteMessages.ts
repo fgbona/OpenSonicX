@@ -50,8 +50,8 @@ export const siteEn = {
   'site.clones.alt': 'The Clones & IRs tab',
   'site.controls.title': 'Controls',
   'site.controls.text':
-    'What each footswitch does and which blocks each CTRL switches, the three quick knobs, the expression pedal entries (block, parameter, min and max), plus tuner, tap tempo and BPM, looper and the drum machine.',
-  'site.controls.alt': 'The Controls tab',
+    'The Preset settings window, like the official editor’s: what each footswitch does (tap, hold, the A+B, B+C and C+D pairs, Reset) and which blocks each CTRL and the Preset CTRL switch, the three quick knobs and the expression pedal entries (block, parameter, min and max). The Controls tab keeps the tuner, tap tempo and BPM, looper and the drum machine.',
+  'site.controls.alt': 'The Preset settings window, Footswitches tab',
   'site.backups.title': 'Backups, Global & EQ',
   'site.backups.text':
     'Back up all 240 presets in one file and restore them, or restore, download or delete the backup of a single slot from the list kept in the browser; backups are labelled per pedal (with a “This pedal / All pedals” filter), and restoring shows what changes before you confirm, including the parameters shared by a changed model. The device-wide options and the global EQ are drawn as a frequency-response graph with a draggable node per band.',
@@ -158,8 +158,8 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.clones.alt': 'A aba Clones e IRs',
   'site.controls.title': 'Controles',
   'site.controls.text':
-    'O que cada footswitch faz e quais blocos cada CTRL liga e desliga, os três knobs rápidos, as entradas do pedal de expressão (bloco, parâmetro, mínimo e máximo), além de afinador, tap tempo e BPM, looper e a bateria.',
-  'site.controls.alt': 'A aba Controles',
+    'A janela Preset settings, como a do editor oficial: o que cada footswitch faz (toque, segurar, os pares A+B, B+C e C+D, Reset) e quais blocos cada CTRL e o CTRL do preset ligam e desligam, os três knobs rápidos e as entradas do pedal de expressão (bloco, parâmetro, mínimo e máximo). A aba Controles guarda o afinador, tap tempo e BPM, o looper e a bateria.',
+  'site.controls.alt': 'A janela Preset settings, aba Footswitches',
   'site.backups.title': 'Backups, Global e EQ',
   'site.backups.text':
     'Faça backup dos 240 presets num arquivo só e restaure, ou restaure, baixe ou apague o backup de um slot na lista guardada no navegador; os backups levam o rótulo da pedaleira (com o filtro “Este pedal / Todos os pedais”) e, ao restaurar, o editor mostra o que muda antes de você confirmar, inclusive os parâmetros em comum de um modelo trocado. As opções do aparelho e o EQ global são desenhados como um gráfico de resposta em frequência, com um ponto arrastável por banda.',

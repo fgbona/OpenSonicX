@@ -6,14 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-15
+
 ### Added
 
 - A CRUNCH preset role, in yellow, between CLEAN and RHY: a name ending in `-CRUNCH` shows the chip in the preset list and display, and the save dialogs have a CRUNCH button that renames the preset within its bank (`FALKNER-RHY` → `FALKNER-CRUNCH`), like the other roles. A bank's places still hint at CLEAN, RHY and LEAD; CRUNCH is only ever chosen. The save dialogs show the four role buttons in one row under their "Bank role" label, and a dialog never scrolls sideways.
 - Matribox II Pro: a **Preset settings…** sheet, like the official editor's window, opened from the preset header. Tabs: CTRL (CTRL 1–4 and the preset CTRL, each block of the chain as a module-coloured tile with a checkbox), EXP 1 mode A, EXP 1 mode B and EXP 2 (three targets each: block, its model shown, parameter, min, max), Quick knobs (block, Tempo or Patch volume, model, parameter) and Footswitches (A–D tap and hold, the pairs A+B / B+C / C+D, Reset to the factory layout). Every change is a live write followed by a read-back, an unsaved edit until the preset is saved; English and Portuguese, keyboard tabs, phone width without sideways scroll. The footswitch, CTRL, quick-knob and expression panels moved from the Controls tab into it.
-- Matribox core: the preset CTRL (section 8 row 4) and the footswitch pairs (section 3 at 12..14) are read (`mbAssignments` `presetCtrl`, `combos`) and written (`mbAssignCtrl` with `MB_PRESET_CTRL`, `mbSetComboFunction`, `mbFootswitchResetWrites`); the assistant's assignment text lists them. These writes come from waveod's firmware (zxmarcos/waveod, MIT), not from a capture, and are not checked on a unit yet. The simulated unit takes the pair write. No AI tool or MCP tool contract changed.
+- Matribox core: the preset CTRL (section 8 row 4) and the footswitch pairs (section 3 at 12..14) are read (`mbAssignments` `presetCtrl`, `combos`) and written (`mbAssignCtrl` with `MB_PRESET_CTRL`, `mbSetComboFunction`, `mbFootswitchResetWrites`); the assistant's assignment text lists them. These writes come from waveod's firmware (zxmarcos/waveod, MIT), not from a capture; the preset CTRL, the footswitch hold, the pairs and the Reset are checked on the owner's unit (2026-12-15). The simulated unit takes the pair write. No AI tool or MCP tool contract changed.
 
 ### Changed
 
+- The READMEs and the /about page show the Preset settings window (Footswitches tab) in place of the old Controls tab screenshot, and say 2.2 with what is new in it.
 - Documentation reviewed against 2.1.0: the desktop AI-connection tool list now matches the code (the Smart Box shares the unprefixed tools, the Matribox set is listed in full, `convert_preset` is only in the stdio MCP server); the features guide says TONE3000 IRs load into the Matribox's user IR slots, lists the Gemini and Groq paid plans, states every refusal of "without cab simulation" and has a MIDI section; the Smart Box guide describes the `footswitch` and `bpm` edits; the Matribox guide lists `matribox_add_block`, `matribox_remove_block` and `matribox_move_block`, the `amp-return` refusals, and has its own "What the assistant sees (2.1)" section; the preset file format documents the backup `instruments` field and the version 1 promise; the READMEs say 2.1, list what is new in 2.1 and how to run it with Docker; the site description names the Smart Box and the "coming soon" text separates planned from shipped; the MCP README lists the firmware of each pedal.
 
 ## [2.1.0] - 2026-12-14
@@ -2401,7 +2404,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/fgbona/OpenSonicX/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/fgbona/OpenSonicX/compare/v2.0.4...v2.1.0
 [2.0.4]: https://github.com/fgbona/OpenSonicX/compare/v2.0.3...v2.0.4
 [2.0.3]: https://github.com/fgbona/OpenSonicX/compare/v2.0.2...v2.0.3

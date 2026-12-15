@@ -34,7 +34,7 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
 Unofficial: not affiliated with or endorsed by Sonicake. Product names are
 trademarks of their owners, used only to describe the modeled gear.
 
-> **Status: 2.1.** The Pocket Master editor is stable: reading, live editing and saving are
+> **Status: 2.2.** The Pocket Master editor is stable: reading, live editing and saving are
 > checked on a real pedal, on a computer and on an Android tablet (USB and Bluetooth). Every save
 > backs up the slot it overwrites, unless you opt out for that save. The Matribox II Pro editor is
 > stable too: every feature is checked on a real unit, reading, live editing, saving, backups,
@@ -43,6 +43,15 @@ trademarks of their owners, used only to describe the modeled gear.
 > read without a replug (2.0.3). The "without cab simulation" choice of the tone assistant is
 > enforced: it never turns a CAB or IR on (2.0.4).
 > The screenshots here are taken against simulated pedals.
+
+### New in 2.2
+
+- **A CRUNCH preset role**, in yellow, between CLEAN and RHY: a name ending in `-CRUNCH` shows the chip,
+  and the save dialogs have a CRUNCH button, like the other roles.
+- **Matribox II Pro: a "Preset settings…" window**, like the official editor's, opened from the preset header.
+  It has the CTRL 1-4 and the Preset CTRL (the blocks each one toggles), EXP 1 mode A, EXP 1 mode B and EXP 2,
+  the quick knobs and the footswitches (tap, hold, the A+B / B+C / C+D pairs and Reset). The Preset CTRL, the
+  footswitch hold, the pairs and Reset are checked on a real unit.
 
 ### New in 2.1
 
@@ -104,10 +113,11 @@ IRs. [More](docs/features.md#clones--irs).
 
 ### Controls
 
-Footswitch and CTRL assignments, quick knobs, expression pedal, tuner, tap tempo, looper and drums.
+Tuner, tap tempo, looper and drums, and the **Preset settings…** window (from the preset header): CTRL and
+Preset CTRL, expression pedal, quick knobs and footswitches.
 [More](docs/features.md#controls).
 
-![The Controls tab](docs/media/matribox-controls.jpg)
+![The Matribox Preset settings window, Footswitches tab](docs/media/matribox-controls.jpg)
 
 ### Backups, Global & EQ
 

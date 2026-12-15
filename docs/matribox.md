@@ -1,7 +1,7 @@
 # Sonicake Matribox II Pro
 
 Protocol reference and feature notes for the Sonicake Matribox II Pro, supported by OpenSonicX
-since its editor release (current: 2.1.0). Firmware V1.2.2, confirmed on the owner's unit.
+since its editor release (current: 2.2.0). Firmware V1.2.2, confirmed on the owner's unit.
 The editor is complete: signal chain, knobs and all 240 presets, the tone assistant, your own NAM
 clones and IRs, controls (footswitches, expression, CTRL, quick knobs) and backups. The MCP server
 has read and write tools for it. The protocol code is in `packages/core/src/matribox/` (framing,
@@ -197,7 +197,7 @@ From waveod (`fw/preset_format.h`, `editor/preset_msgs.c` `fs_list`), and it fit
 | 8..11 | u8 × 4 | Function on a hold (long press) |
 | 12..14 | u8 × 3 | Functions of the pairs A+B, B+C, C+D (pressed together) |
 
-Written live (waveod `editor/preset_msgs.c` `sub_fs`, **not checked on the unit yet**): a press is
+Written live (waveod `editor/preset_msgs.c` `sub_fs`; the hold and the pairs checked on the owner's unit (2026-12-15)): a press is
 `01 00 03 01`, a hold `02 00 03 01`, a pair `03 00 03 01`, each + u32 switch (or pair 0..2) + u32
 function. The official editor's Preset Settings offers None, TUNER and LOOPER for a pair; the
 editor here offers those and footswitch mode (the function of the factory BANK- + BANK+ pair,
@@ -240,8 +240,7 @@ With the factory functions FS A runs CTRL 1, which is why the official editor's 
 write (capture mb-09, `01 00 08 01` + u32 0 + slot + 1/0) lands in row 0. Row 4 is the **preset
 CTRL** (preset mode: pressing the active preset's switch again toggles its slots). waveod's
 `sub_ctrl` takes CTRL index 0..4 (`CTRL_COUNT` 5) in that same message, so the editor writes it as
-`01 00 08 01` + u32 4 + u32 slot + u32 1/0 (`mbAssignCtrl(MB_PRESET_CTRL, …)`; **not checked on the
-unit yet**). The AI tools still offer CTRL 1..4 only; `mbAssignmentsText` reads the preset CTRL back.
+`01 00 08 01` + u32 4 + u32 slot + u32 1/0 (`mbAssignCtrl(MB_PRESET_CTRL, …)`; checked on the owner's unit (2026-12-15)). The AI tools still offer CTRL 1..4 only; `mbAssignmentsText` reads the preset CTRL back.
 
 ### Rest of sections 1, 5 and 9; sections 0 and 3
 
@@ -913,13 +912,13 @@ tempo, footswitch rows and expression entries back from a preset.
   0 in, out, then slot 1; FS A runs CTRL 1). A CTRL can hold several slots (one section 8 row).
 - **Footswitch function** (waveod, not captured): `01 00 03 01` (press) or `02 00 03 01` (hold) +
   u32 switch 0..3 + u32 function; the unit echoes it. Stomp mode only. Press checked on the unit;
-  **hold not checked on the unit yet**.
-- **Footswitch pair** (waveod `sub_fs` sub-id 3, not captured, **not checked on the unit yet**):
+  hold checked on the owner's unit (2026-12-15).
+- **Footswitch pair** (waveod `sub_fs` sub-id 3, not captured, checked on the owner's unit (2026-12-15)):
   `03 00 03 01` + u32 pair (0 = A+B, 1 = B+C, 2 = C+D) + u32 function (`mbSetComboFunction`).
-- **Footswitch reset** (**not checked on the unit yet**): the official editor's Reset, sent as the
+- **Footswitch reset** (checked on the owner's unit (2026-12-15)): the official editor's Reset, sent as the
   11 single writes of the factory layout (`mbFootswitchResetWrites`: 4 presses, 4 holds, 3 pairs).
   waveod also has a one-message reset to the firmware's template (`04 00 03 01`), not used.
-- **Preset CTRL** (waveod `sub_ctrl`, not captured, **not checked on the unit yet**): the CTRL
+- **Preset CTRL** (waveod `sub_ctrl`, not captured, checked on the owner's unit (2026-12-15)): the CTRL
   write with CTRL index 4 (section 8 row 4).
 - **Quick knob** (waveod, not captured): `01 00 02 01` + u32 knob 0..2 + u32 target (slot, 12 BPM,
   13 volume, `FFFFFFFF` none), then `02 00 02 01` + u32 knob + u32 parameter; each echoed.
