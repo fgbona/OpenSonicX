@@ -41,6 +41,9 @@ test('roles come from the name suffix', () => {
   assert.equal(presetRole('mtl rhy'), 'rhy');
   assert.equal(presetRole('BLUES_LEAD '), 'lead');
   assert.equal(presetRole('Leaders'), null);
+  assert.equal(presetRole('FALKNER-CRUNCH'), 'crunch');
+  assert.equal(bankPrefix('MTL-CRUNCH'), 'MTL');
+  assert.equal(withRole('MTL-RHY', 'crunch', 16), 'MTL-CRUNCH');
   assert.equal(bankPrefix('MTL-RHY'), 'MTL');
   assert.equal(bankPrefix('Drive AD'), 'Drive AD');
 });

@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A CRUNCH preset role, in yellow, between CLEAN and RHY: a name ending in `-CRUNCH` shows the chip in the preset list and display, and the save dialogs have a CRUNCH button that renames the preset within its bank (`FALKNER-RHY` → `FALKNER-CRUNCH`), like the other roles. A bank's places still hint at CLEAN, RHY and LEAD; CRUNCH is only ever chosen.
+
 ### Changed
 
 - Documentation reviewed against 2.1.0: the desktop AI-connection tool list now matches the code (the Smart Box shares the unprefixed tools, the Matribox set is listed in full, `convert_preset` is only in the stdio MCP server); the features guide says TONE3000 IRs load into the Matribox's user IR slots, lists the Gemini and Groq paid plans, states every refusal of "without cab simulation" and has a MIDI section; the Smart Box guide describes the `footswitch` and `bpm` edits; the Matribox guide lists `matribox_add_block`, `matribox_remove_block` and `matribox_move_block`, the `amp-return` refusals, and has its own "What the assistant sees (2.1)" section; the preset file format documents the backup `instruments` field and the version 1 promise; the READMEs say 2.1, list what is new in 2.1 and how to run it with Docker; the site description names the Smart Box and the "coming soon" text separates planned from shipped; the MCP README lists the firmware of each pedal.

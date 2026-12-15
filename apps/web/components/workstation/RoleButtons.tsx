@@ -11,7 +11,7 @@ interface Props {
   onName: (name: string) => void;
 }
 
-/** CLEAN / RHY / LEAD: renames the preset to that role of its bank, keeping the prefix ("MTL-RHY" → "MTL-LEAD"); the active one again removes the suffix. */
+/** CLEAN / CRUNCH / RHY / LEAD: renames the preset to that role of its bank, keeping the prefix ("MTL-RHY" → "MTL-LEAD"); the active one again removes the suffix. */
 export function RoleButtons({ name, max, disabled = false, onName }: Props) {
   const { t } = useI18n();
   const current = presetRole(name);
@@ -35,7 +35,7 @@ export function RoleButtons({ name, max, disabled = false, onName }: Props) {
   );
 }
 
-/** The role chip a preset list or display shows for a slot (slotRole): CLEAN, RHY, LEAD or FREE. */
+/** The role chip a preset list or display shows for a slot (slotRole): CLEAN, CRUNCH, RHY, LEAD or FREE. */
 export function RoleChip({ role }: { role: PresetRole | 'free' | null }) {
   const { t } = useI18n();
   if (!role) return null;

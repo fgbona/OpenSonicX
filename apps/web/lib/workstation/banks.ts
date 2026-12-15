@@ -1,11 +1,14 @@
 /**
- * Banks of three: a name ending in -CLEAN, -RHY or -LEAD has that role, and the save dialogs
+ * Banks of three: a name ending in -CLEAN, -CRUNCH, -RHY or -LEAD has that role, and the save dialogs
  * rename a preset to another role of the same bank ("MTL-RHY" → "MTL-LEAD").
  */
-export const ROLES = ['clean', 'rhy', 'lead'] as const;
+export const ROLES = ['clean', 'crunch', 'rhy', 'lead'] as const;
 export type PresetRole = (typeof ROLES)[number];
 
-const SUFFIX = /[\s_-]+(CLEAN|RHY|LEAD)$/i;
+/** The roles a bank's places hint at, in order (CRUNCH is only ever chosen, never a place's hint). */
+const PLACE_ROLES: readonly PresetRole[] = ['clean', 'rhy', 'lead'];
+
+const SUFFIX = /[\s_-]+(CLEAN|CRUNCH|RHY|LEAD)$/i;
 
 /**
  * The role a slot has by its place in its bank, a visual hint only (presets are never renamed for
@@ -13,7 +16,7 @@ const SUFFIX = /[\s_-]+(CLEAN|RHY|LEAD)$/i;
  */
 export function slotRole(index: number, bankSize: number): PresetRole | 'free' {
   const at = index % bankSize;
-  return at < ROLES.length ? (ROLES[at] as PresetRole) : 'free';
+  return at < PLACE_ROLES.length ? (PLACE_ROLES[at] as PresetRole) : 'free';
 }
 
 /** The role a preset name ends with, or null. */

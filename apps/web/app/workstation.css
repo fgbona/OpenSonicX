@@ -143,6 +143,7 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
 }
 .ws-role-chip::before { content: attr(data-label); }
 .ws-role-clean { color: var(--cyan); }
+.ws-role-crunch { color: var(--yellow); }
 .ws-role-rhy { color: var(--orange); }
 .ws-role-lead { color: var(--red); }
 .ws-dirty-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ws-amber); }
