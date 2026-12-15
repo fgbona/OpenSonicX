@@ -702,9 +702,9 @@ rebuilds mb-19 byte for byte from the official `.clo`. It has no builder for the
 the bootloader message. The simulated unit (`packages/core/test/fake-matribox.ts`) answers the
 names, takes the upload (checking the sum), acknowledges it and applies the rename.
 
-**Clone rename in place** (waveod, not captured): `mbWriteCloneName(link, slot, name)` (core, next to
+**Clone rename in place** (waveod, not captured; checked on the owner's unit, 2026-12-15): `mbWriteCloneName(link, slot, name)` (core, next to
 `mbUploadClone`) posts the rename above on its own and reads the clone names back to check it (slot 0..9,
-name 1..16 printable ASCII). The editor's *Clones* panel has a Rename button on each filled slot (an empty
+name 1..16 printable ASCII). The editor's *Clones* panel has a small rename pencil (✎) beside each filled slot's name (an empty
 slot has none) and carries the slot's capture type over to the new name; the MCP server has
 `matribox_rename_clone` (slot 1..10, filled only). The simulated unit applies it.
 

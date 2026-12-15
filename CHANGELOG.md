@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Matribox II Pro: rename a CLONE capture in place. Each filled slot in the Clones panel has a Rename button (an inline field like the User IRs one: 1 to 16 printable ASCII characters, Enter saves, Escape cancels; English and Portuguese) and the slot's capture type is carried over to the new name. The name is checked by reading the clone names back (`mbWriteCloneName`, core). The MCP server has `matribox_rename_clone` (slot 1..10, a filled slot only). Tested on the simulated unit only; the rename frame (flag 2, cmd 0x18) comes from waveod and has not been captured on a real unit.
+- Matribox II Pro: rename a CLONE capture in place. Each filled slot in the Clones panel has a small rename pencil (✎) beside its name (an inline field like the User IRs one: 1 to 16 printable ASCII characters, Enter saves, Escape cancels; English and Portuguese) and the slot's capture type is carried over to the new name. The name is checked by reading the clone names back (`mbWriteCloneName`, core). The MCP server has `matribox_rename_clone` (slot 1..10, a filled slot only). The rename frame (flag 2, cmd 0x18) comes from waveod; checked on the owner's unit (2026-12-15).
 
 ### Fixed
 
