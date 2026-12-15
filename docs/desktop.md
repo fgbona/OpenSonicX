@@ -67,7 +67,7 @@ cannot share it with the editor).
 The tools are the tone assistant's: unprefixed for the Pocket Master and the Smart Box (`get_preset`, `list_presets`,
 `list_models`, `edit_preset`, `undo_edit`, `revert_preset`, `select_preset` and `save_preset`), and with a `matribox_` prefix
 for the Matribox II Pro (`get_preset`, `list_models`, `build_tone`, `edit_preset`, `get_controls`, `set_controls`, `undo_edit`,
-`save_preset`, `list_clones`, `search_tone3000`, `upload_clone` and `set_drums`); `which_pedal` says which one is connected. With no pedal connected they
+`save_preset`, `list_presets`, `select_preset`, `list_clones`, `search_tone3000`, `upload_clone` and `set_drums`); `which_pedal` says which one is connected. With no pedal connected they
 answer with an error saying so. They are the editor's own, so they follow its Rig option, My
 instruments and the Matribox capture types: `get_preset` / `matribox_get_preset` add how you
 play, your instrument and what each capture holds, and into an amp's FX return the tools refuse a

@@ -91,7 +91,7 @@ test('desktop: an AI edit runs in the editor’s own session, shows at once and 
   await connect(page, pedal);
   await expect.poll(() => page.evaluate(() => typeof window.__aiRun)).toBe('function');
   const tools = await page.evaluate(() => window.__aiTools!.map((t) => t.name));
-  expect(tools).toEqual(expect.arrayContaining(['which_pedal', 'get_preset', 'edit_preset', 'save_preset', 'matribox_build_tone']));
+  expect(tools).toEqual(expect.arrayContaining(['which_pedal', 'get_preset', 'edit_preset', 'save_preset', 'matribox_build_tone', 'matribox_list_presets', 'matribox_select_preset']));
 
   expect((await run(page, 'which_pedal', {})).text).toMatch(/Pocket Master connected/);
   expect((await run(page, 'matribox_get_preset', {})).text).toMatch(/no Matribox II Pro is connected/);

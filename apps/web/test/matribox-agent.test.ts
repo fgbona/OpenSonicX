@@ -35,6 +35,9 @@ function host() {
   const clones: { slot: number; name: string; source: unknown }[] = [];
   const searches: string[] = [];
   let answer: 'uploaded' | 'cancelled' = 'uploaded';
+  const selected: number[] = [];
+  let edited = false;
+  let keep = false; // the person answers the unsaved-changes question with "keep"
   let signedIn = true;
   const page: TonePage = {
     tones: [
@@ -63,6 +66,14 @@ function host() {
       const last = past.pop();
       if (last) preset = last;
       return last !== undefined;
+    },
+    presetNames: () => Array.from({ length: 240 }, (_, i) => ({ name: `Preset ${i}`, style: i === 3 ? 'Rock' : '' })),
+    selectPreset: async (index) => {
+      if (edited && keep) return false; // the editor asked and the person kept the current preset
+      selected.push(index);
+      current = index;
+      edited = false;
+      return true;
     },
     proposeSave: async (index, name) => {
       saves.push([index, name]);
@@ -93,6 +104,11 @@ function host() {
     saves,
     clones,
     searches,
+    selected,
+    edit: (isEdited: boolean, keepIt = false) => {
+      edited = isEdited;
+      keep = keepIt;
+    },
     answer: (a: 'uploaded' | 'cancelled') => {
       answer = a;
     },
@@ -827,8 +843,10 @@ test('tone_plan is the first property of build_tone and edit_preset, optional, a
 const SCHEMAS_BEFORE = { declared: 12_520, sent: 12_617 };
 
 test('the Matribox tool schemas are at least 30% smaller than they were, tone_plan included', (t) => {
-  const declared = JSON.stringify(MB_CHAT_TOOLS).length;
-  const sent = JSON.stringify(MB_CHAT_TOOLS.map((tool) => ({ name: tool.name, description: tool.description, parameters: toToolSchema(tool.parameters) }))).length;
+  // list_presets and select_preset came later (the desktop AI connection needed them); they are not part of what was shrunk.
+  const shrunk = MB_CHAT_TOOLS.filter((tool) => tool.name !== 'list_presets' && tool.name !== 'select_preset');
+  const declared = JSON.stringify(shrunk).length;
+  const sent = JSON.stringify(shrunk.map((tool) => ({ name: tool.name, description: tool.description, parameters: toToolSchema(tool.parameters) }))).length;
   t.diagnostic(`Matribox tool schemas: declared ${declared} (${SCHEMAS_BEFORE.declared} before), sent ${sent} (${SCHEMAS_BEFORE.sent} before)`);
   assert.ok(declared <= 0.7 * SCHEMAS_BEFORE.declared, `declared: ${declared} characters, ${SCHEMAS_BEFORE.declared} before`);
   assert.ok(sent <= 0.7 * SCHEMAS_BEFORE.sent, `sent: ${sent} characters, ${SCHEMAS_BEFORE.sent} before`);
@@ -954,4 +972,65 @@ test("into an amp's FX return, the catalog leaves full-rig clones out, and the T
   await matriboxAgent({ ...s.h, rig: () => 'amp-return', tone3000: t3k }).runner()('search_tone3000', { query: 'jcm' });
   await matriboxAgent({ ...s.h, tone3000: t3k }).runner()('search_tone3000', { query: 'jcm' });
   assert.deepEqual(asked, [['amp', 'pedal'], undefined]);
+});
+
+test('list_presets lists the 240 presets by label with the style tag, the loaded one marked', async () => {
+  const s = host();
+  const out = await matriboxAgent(s.h).runner()('list_presets', {});
+  assert.equal(out.ok, true);
+  const lines = out.text.split('\n');
+  assert.equal(lines.length, 241);
+  assert.match(lines[0]!, /^Loaded: 17C "/); // current 66
+  assert.match(lines.find((l) => / 1D /.test(l))!, /^ {2}1D {2}Preset 3 \(Rock\)$/);
+  assert.match(lines.find((l) => l.startsWith('*'))!, /^\* 17C/);
+});
+
+test('select_preset 1D loads slot 3 and the assistant sees the loaded preset', async () => {
+  const s = host();
+  const agent = matriboxAgent(s.h);
+  const run = agent.runner();
+  const out = await run('select_preset', { preset: '1D' });
+  assert.equal(out.ok, true, out.text);
+  assert.deepEqual(s.selected, [3]);
+  assert.ok(agent.acts.has('select_preset'));
+  // The runner follows the preset it loaded: a sound change after it is not refused as "the person loaded another".
+  assert.equal((await run('undo_edit', {})).text.includes('while you were working'), false);
+});
+
+test('select_preset refuses a bad label before anything is sent', async () => {
+  const s = host();
+  const run = matriboxAgent(s.h).runner();
+  for (const preset of ['61A', '1E', 'P01', '', undefined]) {
+    const out = await run('select_preset', { preset });
+    assert.equal(out.ok, false, String(preset));
+  }
+  assert.deepEqual(s.selected, []);
+});
+
+test('select_preset with unsaved edits: the editor asks the person; kept means nothing loaded, and the refusal says so', async () => {
+  const s = host();
+  const run = matriboxAgent(s.h).runner();
+  s.edit(true, true);
+  const kept = await run('select_preset', { preset: '1D' });
+  assert.equal(kept.ok, false);
+  assert.match(kept.text, /person kept the current preset \(it has unsaved changes\), so 1D was not loaded/);
+  assert.deepEqual(s.selected, []);
+  s.edit(true, false); // the person discards
+  assert.equal((await run('select_preset', { preset: '1D' })).ok, true);
+  assert.deepEqual(s.selected, [3]);
+});
+
+test('a sound change after the person loaded another preset is still refused, but select_preset itself is not', async () => {
+  const s = host();
+  const run = matriboxAgent(s.h).runner();
+  await s.h.selectPreset!(5); // the person loads another one
+  assert.match((await run('undo_edit', {})).text, /the preset changed to/);
+  assert.equal((await run('select_preset', { preset: '1D' })).ok, true);
+});
+
+test('a host that cannot load presets (the prompt eval) is not offered list_presets or select_preset', () => {
+  const { presetNames: _names, selectPreset: _select, ...bare } = host().h;
+  const names = matriboxAgent(bare).tools.map((t) => t.name);
+  assert.ok(!names.includes('list_presets') && !names.includes('select_preset'));
+  assert.ok(matriboxAgent(host().h).tools.some((t) => t.name === 'select_preset'));
 });

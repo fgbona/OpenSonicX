@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState } from 'react';
-import { MB_CATALOG, mbBpmControlChanges } from '@pocket-master/core';
+import { MB_CATALOG, mbBpmControlChanges, mbPresetLabel } from '@pocket-master/core';
 import { useAiAgent } from '@/lib/aiBridge';
 import { matriboxAgent } from '@/lib/matriboxAgent';
 import { ccChannelOf } from '@/lib/matriboxGlobals';
@@ -13,6 +13,7 @@ import type { Matribox } from '@/lib/useMatribox';
 import type { MatriboxHistory } from '@/lib/useMatriboxHistory';
 import type { useTone3000 } from '@/lib/useTone3000';
 import { AssistantPanel } from './AssistantPanel';
+import { Dialog } from './Dialog';
 import { RigSelect } from './RigSelect';
 import { useI18n } from './I18n';
 
@@ -28,7 +29,13 @@ interface Props {
 
 /** The tone assistant on the Matribox: it picks models from the built-in catalog by the gear they are based on. */
 export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k }: Props) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
+  // The person is asked before unsaved edits are dropped by a preset the assistant loads (as in the preset list).
+  const [asking, setAsking] = useState<{ index: number; resolve: (discard: boolean) => void } | null>(null);
+  const answer = (discard: boolean) => {
+    asking?.resolve(discard);
+    setAsking(null);
+  };
   const [rig, setRig] = useState<PlayRig>(loadPlayRig);
   const gearState = useGear();
   const gear = gearState.gear;
@@ -65,6 +72,14 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
           if (!state) throw new Error('The Matribox did not take the drum machine change (see the error above the chain).');
           return state;
         },
+        presetNames: () => latest.current.mb.unit?.names ?? [],
+        selectPreset: async (index) => {
+          const now = latest.current.mb;
+          if (now.edited && !(await new Promise<boolean>((resolve) => setAsking({ index, resolve })))) return false;
+          if (!(await now.select(index))) throw new Error(`The Matribox did not load ${mbPresetLabel(index)} (see the error above the chain).`);
+          await new Promise((done) => setTimeout(done, 0)); // let the editor show the loaded preset before the assistant reads it
+          return true;
+        },
         proposeSave: (index, name) => latest.current.proposeSave(index, name),
         cloneNames: () => latest.current.mb.unit?.cloneNames ?? [],
         cloneKinds: () => cloneKinds(latest.current.mb.unit?.cloneNames ?? []),
@@ -88,5 +103,20 @@ export function MatriboxAssistant({ mb, history, proposeSave, proposeClone, t3k 
   // The desktop app's AI connection drives the same tools while this editor is up.
   useAiAgent('matribox', agent);
   const options = <RigSelect rig={rig} onChange={setRig} gear={gearState} />;
-  return <AssistantPanel agent={agent} hint="mb.assistantHint" privacy="mb.assistantPrivacy" options={options} />;
+  return (
+    <>
+      <AssistantPanel agent={agent} hint="mb.assistantHint" privacy="mb.assistantPrivacy" options={options} />
+      <Dialog open={asking !== null} title={t('presets.unsavedTitle')} onClose={() => answer(false)}>
+        <p>{t('presets.unsaved', { current: mbPresetLabel(mb.unit?.current ?? 0), next: asking ? mbPresetLabel(asking.index) : '' })}</p>
+        <div className="sheet-actions">
+          <button type="button" className="btn" onClick={() => answer(false)}>
+            {t('action.cancel')}
+          </button>
+          <button type="button" className="btn btn-danger" onClick={() => answer(true)}>
+            {t('presets.discard')}
+          </button>
+        </div>
+      </Dialog>
+    </>
+  );
 }

@@ -67,6 +67,14 @@ export interface MbAgentHost {
   setBpm?(bpm: number): Promise<void>;
   /** The editor's Undo; false when there is nothing to undo. */
   undo(): Promise<boolean>;
+  /** The 240 presets as the unit lists them (name and style tag), in order. Without presetNames and selectPreset the assistant has no list_presets or select_preset. */
+  presetNames?(): readonly { readonly name: string; readonly style?: string }[];
+  /**
+   * Loads preset `index` (0-based) like a click in the preset list, with its read-back. When the
+   * loaded one has unsaved edits the editor asks the person first: resolves false when they keep it
+   * (nothing was loaded); throws when the unit did not load it.
+   */
+  selectPreset?(index: number): Promise<boolean>;
   /** Opens the Save dialog filled in; resolves with what the person did. */
   proposeSave(index: number, name: string): Promise<'saved' | 'cancelled'>;
   /** The 10 CLONE slot names as the unit lists them (an empty slot is "Clone n"). */
@@ -188,6 +196,12 @@ export const MB_CHAT_TOOLS: readonly ChatTool[] = [
       'Proposes saving the sound to a preset slot under a name: the editor opens its Save dialog filled in, backs the slot up and saves only if the person confirms. Only when the person asked to save.',
     parameters: object({ slot: { type: 'string', description: 'Preset label, 1A..60D' }, name: { type: 'string', description: '1..16 printable ASCII characters' } }, ['slot', 'name']),
   },
+  { name: 'list_presets', description: 'The 240 presets by bank label (1A..60D, four per bank) with their style tags, the loaded one marked with *.', parameters: NONE },
+  {
+    name: 'select_preset',
+    description: 'Loads a preset, like turning the preset knob. With unsaved changes the editor asks the person first.',
+    parameters: object({ preset: { type: 'string', description: 'Preset label, 1A..60D' } }, ['preset']),
+  },
   { name: 'list_clones', description: 'The names of the 10 CLONE (capture) slots; an empty slot shows as empty.', parameters: NONE },
   {
     name: 'search_tone3000',
@@ -208,8 +222,10 @@ export const MB_CHAT_TOOLS: readonly ChatTool[] = [
   },
 ];
 
-/** The tools that change the sound (or open the Save dialog or the Clones panel). */
+/** The tools that change the sound (or open the Save dialog or the Clones panel); refused when the person loaded another preset meanwhile. */
 const ACTS = new Set(['build_tone', 'edit_preset', 'set_controls', 'undo_edit', 'save_preset', 'upload_clone']);
+/** Those, and the one that loads a preset itself (it is the person's request to move, so it is not refused for it). */
+const ACTS_ALL = new Set([...ACTS, 'select_preset']);
 
 /** "12A" written together, "preset 12A", or "no 12 A" right after a preposition in the save's clause. */
 const LABEL_TIGHT = /\b(\d{1,2})([a-d])\b/i;
@@ -289,7 +305,7 @@ function cloneSourceOf(args: unknown): CloneSource {
 const presetExtras = (host: MbAgentHost) => ({ slots: [...filledClones(host), ...filledIrs(host, host.snapshot().catalog)], globalEq: host.snapshot().globals });
 
 async function run(host: MbAgentHost, name: string, args: unknown, brief: boolean): Promise<string> {
-  const { preset, catalog, lang } = host.snapshot();
+  const { preset, catalog, lang, current } = host.snapshot();
   const now = (p: MbPreset) => mbPresetText(p, catalog, presetExtras(host));
   switch (name) {
     case 'get_preset':
@@ -343,6 +359,15 @@ async function run(host: MbAgentHost, name: string, args: unknown, brief: boolea
       const label = mbPresetLabel(index);
       const done = await host.proposeSave(index, presetName);
       return done === 'saved' ? `The person saved it to ${label} "${presetName}".` : `The person closed the Save dialog without saving; ${label} is unchanged.`;
+    }
+    case 'list_presets': {
+      const lines = (host.presetNames?.() ?? []).map((p, i) => `${i === current ? '*' : ' '} ${mbPresetLabel(i).padEnd(3)} ${p.name}${p.style ? ` (${p.style})` : ''}`);
+      return [`Loaded: ${mbPresetLabel(current)} "${preset.name}"`, ...lines].join('\n');
+    }
+    case 'select_preset': {
+      const index = parseMbPresetLabel(String(field(args, 'preset') ?? '')); // a bad label throws before anything is sent
+      if (!(await host.selectPreset!(index))) throw new Error(`The person kept the current preset (it has unsaved changes), so ${mbPresetLabel(index)} was not loaded.`);
+      return now(host.snapshot().preset);
     }
     case 'list_clones': {
       const names = host.cloneNames();
@@ -411,11 +436,12 @@ const filledClones = (host: MbAgentHost): readonly MbFilledSlot[] =>
 const slotsText = (slots: readonly MbFilledSlot[]): string => slots.map((s) => `- ${s.model}: "${s.name}"${cloneKindNote(s.kind) ? ` (${cloneKindNote(s.kind)})` : ''}`).join('\n');
 
 export function matriboxAgent(host: MbAgentHost): ToneAgent {
-  const tools = host.tone3000 ? MB_CHAT_TOOLS : MB_CHAT_TOOLS.filter((t) => t.name !== 'search_tone3000');
+  const hidden = new Set([...(host.tone3000 ? [] : ['search_tone3000']), ...(host.presetNames && host.selectPreset ? [] : ['list_presets', 'select_preset'])]);
+  const tools = MB_CHAT_TOOLS.filter((t) => !hidden.has(t.name));
   const names = tools.map((t) => t.name);
   return {
     tools,
-    acts: ACTS,
+    acts: ACTS_ALL,
     // Only the tools this request offers are named: without TONE3000 set up, nothing sends the model to search it.
     instructions: (thorough) => buildInstructions('matribox', names, thorough ? 'full' : 'compact'),
     catalog: (thorough) => {
@@ -466,7 +492,9 @@ export function matriboxAgent(host: MbAgentHost): ToneAgent {
           };
         }
         try {
-          return { ok: true, text: await run(host, name, args, brief) };
+          const text = await run(host, name, args, brief);
+          if (name === 'select_preset') working = host.snapshot().current; // the preset this message works on is the one it loaded
+          return { ok: true, text };
         } catch (error) {
           return { ok: false, text: `Error: ${error instanceof Error ? error.message : String(error)}` };
         }

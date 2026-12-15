@@ -33,6 +33,13 @@ test('the connection offers both pedals: Pocket Master tools by their names, the
   for (const t of AI_TOOLS) assert.equal(t.inputSchema.type, 'object', t.name);
 });
 
+test('the Matribox set on the connection includes listing and loading presets', () => {
+  const names = AI_TOOLS.map((t) => t.name);
+  assert.ok(names.includes('matribox_list_presets'));
+  assert.ok(names.includes('matribox_select_preset'));
+  assert.match(JSON.stringify(AI_TOOLS.find((t) => t.name === 'matribox_select_preset')!.inputSchema), /1A\.\.60D/);
+});
+
 test('with no pedal connected, every tool answers with a clear error', async () => {
   assert.match((await runAiTool('which_pedal', {})).text, /No pedal is connected/);
   const pm = await runAiTool('get_preset', {});
