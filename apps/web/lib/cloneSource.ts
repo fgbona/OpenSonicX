@@ -17,10 +17,10 @@ export const cloneNameFromFile = (file: string): string =>
 /** An empty slot lists as its default name ("Clone 3"). */
 export const isEmptyClone = isEmptyMbClone;
 
-/** The first empty CLONE slot (0-based), else the first. */
-export function firstEmptyClone(names: readonly string[]): number {
+/** The first empty CLONE slot (0-based), or null when every one is in use. */
+export function firstEmptyClone(names: readonly string[]): number | null {
   const empty = Array.from({ length: MB_CLONE_SLOTS }, (_, i) => i).find((i) => isEmptyClone(i, names[i] ?? ''));
-  return empty ?? 0;
+  return empty ?? null; // every slot in use: the person picks the one to overwrite
 }
 
 /** A .nam is JSON text; a .clo is binary. */

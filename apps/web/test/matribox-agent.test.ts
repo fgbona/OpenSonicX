@@ -382,7 +382,7 @@ test('clone names and TONE3000 models are picked by simple rules', () => {
   assert.equal(cloneNameFromFile('Mesa Rectifier Crunch (v2).nam'), 'Mesa Rectifier C');
   assert.equal(cloneNameFromFile('Amp ção.nam'), 'Amp o');
   assert.equal(firstEmptyClone(['A', 'Clone 2', 'B', 'Clone 4']), 1);
-  assert.equal(firstEmptyClone(Array.from({ length: 10 }, (_, i) => `n${i}`)), 0);
+  assert.equal(firstEmptyClone(Array.from({ length: 10 }, (_, i) => `n${i}`)), null); // all in use: the person picks the one to overwrite
   const models = [
     { id: 1, name: 'Std', size: 'standard', url: 'u1', architecture: '1' },
     { id: 2, name: 'Lite', size: 'lite', url: 'u2', architecture: '1' },

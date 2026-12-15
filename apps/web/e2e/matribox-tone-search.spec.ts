@@ -76,6 +76,32 @@ test('searches TONE3000, picks a model and hands the capture to the Clones panel
   expect(unit.cloneUploads).toHaveLength(0);
 });
 
+test('with every CLONE slot in use, the person picks which one a TONE3000 capture overwrites', async ({ page, unit }) => {
+  for (let slot = 0; slot < 10; slot++) unit.nameClone(slot, `Amp ${slot + 1}`);
+  await mockTone3000(page, []);
+  await connectMatribox(page);
+  await openDock(page, 'Clones & IRs');
+  const search = page.getByRole('region', { name: 'Search TONE3000' });
+  await search.getByRole('searchbox', { name: 'Search TONE3000' }).fill('plexi');
+  await search.getByRole('button', { name: 'Search', exact: true }).click();
+  const result = search.getByRole('listitem').filter({ hasText: 'Mock Plexi' });
+  await result.getByRole('button', { name: /^Load Mock Plexi/ }).click();
+  await result
+    .getByRole('group', { name: 'Choose a model' })
+    .getByRole('button', { name: /Crunch/ })
+    .click();
+
+  const clones = page.getByRole('region', { name: 'Clones', exact: true });
+  // No slot is chosen for the person: not CLONE 1 by default.
+  const slot = clones.getByRole('combobox', { name: 'Slot' });
+  await expect(slot).toHaveValue('');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The slot can be picked while the capture converts (here the conversion stops: the reference DI is blocked).
+  await slot.selectOption('4');
+  await expect(slot).toHaveValue('4');
+  expect(unit.cloneUploads).toHaveLength(0);
+});
+
 test('without a TONE3000 session the panel asks to sign in', async ({ page }) => {
   await page.route(`${API}/**`, (route) => route.fulfill({ status: 401, json: {} }));
   await connectMatribox(page);

@@ -14,7 +14,7 @@ interface Props {
   mb: Matribox;
   t3k: ReturnType<typeof useTone3000>;
   /** Hands a capture to the Clones panel, which converts it and asks the person to confirm the write. */
-  onLoad: (slot: number, name: string, source: CloneSource, gear: string) => void;
+  onLoad: (slot: number | null, name: string, source: CloneSource, gear: string) => void;
 }
 
 /** Manual TONE3000 search: captures load into a CLONE slot through the Clones panel, IRs into a user IR slot. Asks to sign in first. */

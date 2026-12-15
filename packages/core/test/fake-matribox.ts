@@ -346,6 +346,12 @@ export class FakeMatribox {
   }
 
   /** A 17-byte name field from a 20-byte one at `at`. */
+  /** Names CLONE slot `slot` (0-based) as if a capture were in it (tests where every slot is in use). */
+  nameClone(slot: number, name: string): void {
+    const bytes = Uint8Array.from({ length: 17 }, (_, i) => (i < 16 ? name.charCodeAt(i) || 0 : 0));
+    this.#cloneNames = patched(this.#cloneNames, MB_CLONE_SLOTS * 8 + slot * 17, bytes);
+  }
+
   #name17(data: Uint8Array, at: number): Uint8Array {
     return Uint8Array.from({ length: 17 }, (_, i) => (i < 16 ? (data[at + i] as number) : 0));
   }

@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Matribox II Pro: a capture loaded from the TONE3000 search when every CLONE slot is in use no longer goes to CLONE 1 by default. The Slot menu starts on "Choose a CLONE slot…" (it can be changed while the capture converts), the Write button waits for a choice, and the confirmation names the capture being replaced. With an empty slot, or a slot the assistant names, nothing changes.
+
 ## [2.2.0] - 2026-12-15
 
 ### Added

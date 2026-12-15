@@ -83,7 +83,7 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
   // The assistant's capture upload: the Clones panel, filled in; the person confirms the overwrite there.
   const t3k = useTone3000();
   const [cloneProposal, setCloneProposal] = useState<CloneProposal | null>(null);
-  const proposeClone = (slot: number, name: string, source: CloneSource, gear = '') =>
+  const proposeClone = (slot: number | null, name: string, source: CloneSource, gear = '') =>
     new Promise<'uploaded' | 'cancelled'>((resolve, reject) => setCloneProposal({ slot, name, source, gear, resolve, reject }));
   const unit = mb.unit;
   // The page's "Report a problem" reads the preset the unit plays now.

@@ -13,9 +13,12 @@ import { MatriboxCloneConfirm } from './MatriboxCloneConfirm';
 import { ProgressBar } from './ProgressBar';
 import { Tone3000SignIn } from './Tone3000SignIn';
 
-/** The assistant's proposal: load this source into this slot (0-based) under this name; the person confirms. */
+/**
+ * The assistant's proposal: load this source into this slot (0-based) under this name; the person confirms.
+ * No slot (every one in use, from the TONE3000 search) means the person picks which one to overwrite.
+ */
 export interface CloneProposal {
-  readonly slot: number;
+  readonly slot: number | null;
   readonly name: string;
   readonly source: CloneSource;
   /** TONE3000's gear for the capture (sets its type), when known. */
@@ -75,7 +78,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
   const busy = mb.locked || job.state === 'working' || loading;
   const ready = job.state === 'ready' ? job : null;
   const refusal = ready && !ready.check.ok ? (ready.check.problem ?? 'broken') : null;
-  const canWrite = ready?.check.ok === true && validName(name) && !busy;
+  const canWrite = ready?.check.ok === true && validName(name) && !busy && slot !== null;
 
   const load = async (source: CloneSource): Promise<Uint8Array> => {
     if ('url' in source) return fetchCloneFile(source.url);
@@ -116,7 +119,9 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
         if (active.current !== proposal) return;
         if (result === 'cancelled') return settle('cancelled');
         if ('error' in result) return settle(new Error(result.error));
-        setConfirming(true);
+        // A proposal with a slot goes straight to the confirmation (it names what is overwritten); with none (every slot in
+        // use, from the TONE3000 search) the person picks the slot first and presses Write.
+        if (proposal.slot !== null) setConfirming(true);
       } catch (e) {
         if (active.current !== proposal) return;
         setLoading(false);
@@ -146,7 +151,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
   };
 
   const write = async () => {
-    if (!ready) return;
+    if (!ready || slot === null) return;
     const ok = await mb.uploadClone(slot, ready.clo, name, setStep);
     setStep(null);
     if (!ok) return;
@@ -203,7 +208,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
         </ul>
         {proposal && (
           <p className="small" role="status">
-            {t('mbClone.proposal', { name: proposal.name, slot: proposal.slot + 1 })}{' '}
+            {proposal.slot === null ? t('mbClone.proposalPick', { name: proposal.name }) : t('mbClone.proposal', { name: proposal.name, slot: proposal.slot + 1 })}{' '}
             <button type="button" className="btn-link" onClick={dismiss}>
               {t('mbClone.dismiss')}
             </button>
@@ -232,7 +237,13 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
             </label>
             <label className="field">
               <span>{t('save.slot')}</span>
-              <select value={slot} onChange={(e) => setSlot(Number(e.target.value))} disabled={busy}>
+              {/* Choosable while the capture converts: the slot is only used when it is written. */}
+              <select value={slot ?? ''} onChange={(e) => setSlot(Number(e.target.value))} disabled={mb.locked} aria-invalid={slot === null}>
+                {slot === null && (
+                  <option value="" disabled>
+                    {t('mbClone.pickSlot')}
+                  </option>
+                )}
                 {Array.from({ length: MB_CLONE_SLOTS }, (_, i) => (
                   <option key={i} value={i}>
                     CLONE {i + 1} · {isEmptyClone(i, names[i] ?? '') ? t('mbClone.empty') : (names[i] ?? '').trim()}
@@ -282,7 +293,7 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
             </p>
             <div className="mb-head-actions">
               <button type="button" className="btn btn-danger" disabled={!canWrite} onClick={() => setConfirming(true)}>
-                {t('mbClone.write', { slot: slot + 1 })}
+                {slot === null ? t('mbClone.pickSlot') : t('mbClone.write', { slot: slot + 1 })}
               </button>
             </div>
           </>
@@ -305,10 +316,10 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd }: Props) {
         <Tone3000SignIn t3k={t3k} />
       </div>
       <MatriboxCloneConfirm
-        open={confirming}
-        slot={slot + 1}
+        open={confirming && slot !== null}
+        slot={(slot ?? 0) + 1}
         name={name}
-        current={isEmptyClone(slot, names[slot] ?? '') ? null : (names[slot] ?? '').trim()}
+        current={slot === null || isEmptyClone(slot, names[slot] ?? '') ? null : (names[slot] ?? '').trim()}
         busy={mb.busy === 'Uploading'}
         step={step}
         error={mb.error}
