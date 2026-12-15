@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MB_CLONE_SLOTS } from '@pocket-master/core';
+import { MB_CLONE_SLOTS, mbPresetLabel } from '@pocket-master/core';
 import { type CloneTone, type CloneCopy, loadCloneCopy, saveCloneCopy } from '@/lib/cloneCopies';
 import { loadCloneKind, saveCloneKind } from '@/lib/cloneKind';
+import { loadCloneUsage } from '@/lib/cloneUsage';
 import { isEmptyClone, pickToneModel } from '@/lib/cloneSource';
 import { useCloneJob } from '@/lib/useCloneJob';
 import type { MbCloneUser, Matribox } from '@/lib/useMatribox';
@@ -21,6 +22,16 @@ interface Props {
   /** The loaded preset has unsaved edits: nothing is read or written (reading every preset would discard them). */
   edited: boolean;
   onClose: () => void;
+}
+
+/** The index kept in this browser as the sheet's list: null before a first full scan. */
+function usersFromIndex(names: readonly { name: string }[]): { users: readonly MbCloneUser[]; scannedAt: string } | null {
+  const { presets, scannedAt } = loadCloneUsage();
+  if (scannedAt === null) return null;
+  const users = Object.entries(presets)
+    .map(([k, clones]) => ({ index: Number(k), label: mbPresetLabel(Number(k)), name: names[Number(k)]?.name ?? '', clones }))
+    .sort((a, b) => a.index - b.index);
+  return { users, scannedAt };
 }
 
 /** A capture in hand: its bytes and, when it came from TONE3000, where (kept with the copy). */
@@ -105,20 +116,25 @@ export function MatriboxCloneMove({ mb, t3k, slot, edited, onClose }: Props) {
   const names = mb.unit?.cloneNames ?? [];
   const nameOf = (i: number) => (names[i] ?? '').trim();
   const [target, setTarget] = useState<number | null>(() => firstEmptyOther(names, slot));
-  const [users, setUsers] = useState<readonly MbCloneUser[] | null>(null);
+  const [found, setFound] = useState(() => usersFromIndex(mb.unit?.names ?? []));
+  const users = found?.users ?? null;
+  const [skipped, setSkipped] = useState<readonly number[]>([]);
   const [supplied, setSupplied] = useState<ReadonlyMap<number, Capture>>(new Map());
   const [confirmed, setConfirmed] = useState(false);
   const [done, setDone] = useState<{ to: number; name: string; n: number } | null>(null);
   const blocked = edited || mb.readOnly;
 
-  // Which presets play which capture: read once, when the dialog opens (nothing is written).
+  // Which presets play which capture: the index kept in this browser; only the first time (or on "Scan again") every preset is read (nothing is written).
+  const scan = async () => {
+    mb.clearError();
+    if (await mb.findCloneUsers()) setFound(usersFromIndex(mb.unit?.names ?? []));
+  };
   const scanned = useRef(false); // once, also under React's strict mode (it runs effects twice in development)
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per opening
   useEffect(() => {
-    if (blocked || scanned.current) return;
+    if (blocked || scanned.current || found) return;
     scanned.current = true;
-    mb.clearError();
-    void mb.findCloneUsers().then(setUsers);
+    void scan();
   }, []);
 
   const swap = target !== null && !isEmptyClone(target, names[target] ?? '');
@@ -143,7 +159,11 @@ export function MatriboxCloneMove({ mb, t3k, slot, edited, onClose }: Props) {
     const to = swap ? { slot: target, name: nameOf(target), kind: loadCloneKind(target, nameOf(target)), capture: captureOf(target) as Capture } : null;
     const uploads = [{ slot: target, name: from.name, clo: from.capture.clo }, ...(to ? [{ slot, name: to.name, clo: to.capture.clo }] : [])];
     const map = new Map([[slot, target], ...(to ? [[target, slot] as const] : [])]);
-    if (!(await mb.moveClone({ uploads, map, presets: affected.map((u) => u.index) }))) return;
+    const left = await mb.moveClone({ uploads, map, presets: affected.map((u) => u.index) });
+    if (!left) {
+      setFound(usersFromIndex(mb.unit?.names ?? [])); // a failed move forgets the index
+      return;
+    }
     // The copies and the capture types follow their captures.
     saveCloneCopy(target, from.name, from.capture.clo, from.capture.tone);
     saveCloneKind(target, from.name, from.kind);
@@ -151,8 +171,9 @@ export function MatriboxCloneMove({ mb, t3k, slot, edited, onClose }: Props) {
       saveCloneCopy(slot, to.name, to.capture.clo, to.capture.tone);
       saveCloneKind(slot, to.name, to.kind);
     }
-    setDone({ to: target + 1, name: from.name, n: affected.length });
-    setUsers(null);
+    setDone({ to: target + 1, name: from.name, n: affected.length - left.length });
+    setSkipped(left);
+    setFound(usersFromIndex(mb.unit?.names ?? []));
     setConfirmed(false);
   };
 
@@ -166,9 +187,16 @@ export function MatriboxCloneMove({ mb, t3k, slot, edited, onClose }: Props) {
           </p>
         )}
         {done ? (
-          <p className="notice" role="status">
-            {t('mbMove.done', done)}
-          </p>
+          <>
+            <p className="notice" role="status">
+              {t('mbMove.done', done)}
+            </p>
+            {skipped.length > 0 && (
+              <p className="small" role="status">
+                {t('mbMove.skipped', { list: skipped.map(mbPresetLabel).join(', ') })}
+              </p>
+            )}
+          </>
         ) : (
           !blocked && (
             <>
@@ -213,6 +241,14 @@ export function MatriboxCloneMove({ mb, t3k, slot, edited, onClose }: Props) {
                 ),
               )}
               {busy && mb.progress && <ProgressBar progress={mb.progress} />}
+              {!blocked && (found || !busy) && (
+                <p className="muted small">
+                  {found && <span>{t('mbMove.scanned', { when: new Date(found.scannedAt).toLocaleString() })}</span>}{' '}
+                  <button type="button" className="btn btn-small" disabled={busy} onClick={() => void scan()}>
+                    {t('mbMove.rescan')}
+                  </button>
+                </p>
+              )}
               {users !== null && target !== null && (
                 <div className="changes">
                   <h3>{affected.length > 0 ? t('mbMove.presets', { n: affected.length }) : t('mbMove.presetsNone')}</h3>

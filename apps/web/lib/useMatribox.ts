@@ -18,6 +18,7 @@ import {
   mbSetComboFunction,
   mbFootswitchResetWrites,
   mbBackupAllPresets,
+  MB_PRESET_COUNT,
   mbClonesUsed,
   mbMoveClone,
   fromHex,
@@ -69,6 +70,7 @@ import { backupFromSlot, readLoaded, readUnit, saveToSlot, serialQueue, withBloc
 import { applyChain, MbApplyError } from './matriboxOps';
 import { modelOf, type MbChainBlock } from './matriboxPlan';
 import { keepMbBackup, keepMbBackups, loadMbBackups, storeMbBackups, withoutMbBackup } from './matriboxBackups';
+import { clearCloneUsage, recordCloneScan, recordCloneUsage } from './cloneUsage';
 import { importToSlot } from './matriboxPresetFile';
 import { en } from './messages';
 import { ccChannelOf, readGlobals, TEMPO_NOT_ACCEPTED, withEqFrequency, withEqGain, withEqLevel, withEqOn, withEqQ, withGlobal } from './matriboxGlobals';
@@ -127,6 +129,14 @@ async function readDrum(link: MatriboxLink): Promise<MbDrumState | null> {
     return null;
   }
 }
+
+/** Preset `index` as the unit stores it (read or written whole): the CLONE index follows (lib/cloneUsage.ts). The loaded preset's edit buffer is not a stored preset: never pass it here. */
+const noteStored = (index: number, preset: MbPreset) => recordCloneUsage(index, mbClonesUsed(preset));
+
+/** Every preset of a backup-all read from the unit: the whole CLONE index, for free. */
+const recordFileScan = (file: MbBackupAll) => {
+  if (file.presets.length === MB_PRESET_COUNT) recordCloneScan(new Map(file.presets.map((e) => [e.index, mbClonesUsed(parseMbPreset(fromHex(e.preset)))])));
+};
 
 /** A preset with a CLONE block: the CLONE slots (0-based) it plays. */
 export interface MbCloneUser {
@@ -306,7 +316,8 @@ export function useMatribox(port: MidiPort | null) {
     (index: number) =>
       run('Loading', async (unit) => {
         await unit.write(mbSelectPreset(index));
-        await reloadLoaded(unit);
+        const preset = await reloadLoaded(unit);
+        noteStored(index, preset); // just loaded from its slot: it is what the slot stores
         patch({ edited: false });
       }),
     [run, reloadLoaded, patch],
@@ -513,7 +524,9 @@ export function useMatribox(port: MidiPort | null) {
     (index: number, name: string) =>
       run('Saving', async (unit) => {
         await saveToSlot(unit, index, name, keep);
-        patch({ unit: await readUnit(unit), edited: false });
+        const read = await readUnit(unit);
+        noteStored(read.current, read.preset); // the saved slot stays loaded
+        patch({ unit: read, edited: false });
       }),
     [run, patch, keep],
   );
@@ -525,7 +538,9 @@ export function useMatribox(port: MidiPort | null) {
     async (unit: MatriboxLink) => {
       patch({ progress: null });
       try {
-        patch({ unit: await readUnit(unit), edited: false });
+        const read = await readUnit(unit);
+        noteStored(read.current, read.preset); // every caller leaves a stored slot loaded (edits are refused or lost first)
+        patch({ unit: read, edited: false });
       } catch (e) {
         console.error('Matribox: could not read the unit again', e);
       }
@@ -561,6 +576,7 @@ export function useMatribox(port: MidiPort | null) {
     await run('Backing up', async (unit) => {
       try {
         file = await mbBackupAllPresets(unit, { onProgress: track('Backing up') });
+        recordFileScan(file);
       } finally {
         await settle(unit);
       }
@@ -575,6 +591,10 @@ export function useMatribox(port: MidiPort | null) {
         try {
           if (before) before(await mbBackupAllPresets(unit, { onProgress: track('Backing up') }));
           await mbRestoreAllPresets(unit, file, { onProgress: track('Restoring') });
+          for (const e of file.presets) recordCloneUsage(e.index, mbClonesUsed(parseMbPreset(fromHex(e.preset))));
+        } catch (e) {
+          clearCloneUsage(); // some slots were written, which ones is not known here
+          throw e;
         } finally {
           await settle(unit);
         }
@@ -604,8 +624,20 @@ export function useMatribox(port: MidiPort | null) {
   const organize = useCallback(
     (writes: readonly SlotWrite[]) =>
       run('Organizing', async (unit) => {
+        let before: ReadonlyMap<number, Uint8Array> = new Map();
         try {
-          await mbReorderPresets(unit, writes, { keep: keepAll, onProgress: (p) => patch({ progress: p }) });
+          const keepHeld = (held: ReadonlyMap<number, Uint8Array>) => {
+            before = held;
+            return keepAll(held);
+          };
+          await mbReorderPresets(unit, writes, { keep: keepHeld, onProgress: (p) => patch({ progress: p }) });
+          for (const w of writes) {
+            const moved = before.get(w.from);
+            if (moved) noteStored(w.slot, parseMbPreset(moved));
+          }
+        } catch (e) {
+          clearCloneUsage();
+          throw e;
         } finally {
           await settle(unit);
         }
@@ -622,6 +654,7 @@ export function useMatribox(port: MidiPort | null) {
     await run('Reading', async (unit) => {
       try {
         const file = await mbBackupAllPresets(unit, { onProgress: track('Reading') });
+        recordFileScan(file);
         users = file.presets.flatMap((e) => {
           const clones = mbClonesUsed(parseMbPreset(fromHex(e.preset)));
           return clones.length > 0 ? [{ index: e.index, label: e.label, name: e.name, clones }] : [];
@@ -633,16 +666,28 @@ export function useMatribox(port: MidiPort | null) {
     return users;
   }, [run, track, settle]);
 
-  /** Moves or swaps captures between CLONE slots and repoints the presets (core mbMoveClone), each preset backed up first. False when it failed. */
+  /**
+   * Moves or swaps captures between CLONE slots and repoints the presets (core mbMoveClone), each
+   * preset backed up first. Resolves with the presets it left alone (they no longer played a moved
+   * capture), null when it failed.
+   */
   const moveClone = useCallback(
-    (move: MbCloneMove) =>
-      run('Moving', async (unit) => {
+    async (move: MbCloneMove): Promise<readonly number[] | null> => {
+      let skipped: readonly number[] = [];
+      const ok = await run('Moving', async (unit) => {
         try {
-          await mbMoveClone(unit, move, { keep: keepAll, onProgress: (p) => patch({ progress: p }) });
+          const result = await mbMoveClone(unit, move, { keep: keepAll, onProgress: (p) => patch({ progress: p }) });
+          skipped = result.skipped;
+          for (const [index, clones] of result.after) recordCloneUsage(index, clones);
+        } catch (e) {
+          clearCloneUsage(); // part of the move may be written
+          throw e;
         } finally {
           await settle(unit);
         }
-      }),
+      });
+      return ok ? skipped : null;
+    },
     [run, patch, settle, keepAll],
   );
 
@@ -748,6 +793,7 @@ export function useMatribox(port: MidiPort | null) {
       run('Copying', async (unit) => {
         try {
           const preset = parseMbPreset(await mbReadSlot(unit, source));
+          noteStored(source, preset);
           await importToSlot(unit, destination, preset, keep);
         } finally {
           await settle(unit);

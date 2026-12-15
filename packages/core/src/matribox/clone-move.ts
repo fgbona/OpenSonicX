@@ -55,20 +55,28 @@ export interface MbCloneMove {
   readonly presets: readonly number[];
 }
 
+export interface MbCloneMoveResult {
+  readonly written: readonly string[];
+  /** Presets (0..239) listed in `move` that no longer played a moved capture when read: left alone. */
+  readonly skipped: readonly number[];
+  /** Every listed preset (0..239) -> the CLONE slots it plays now (rewritten or left alone). */
+  readonly after: ReadonlyMap<number, readonly number[]>;
+}
+
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /**
  * Backs up every preset of `move` (loaded and read, handed to `keep` before anything is written),
  * writes the captures (each checked by the unit's answer and the names read back), then each preset
  * rewritten (mbRepointClones of what was just read; one that no longer plays a moved capture is left
- * alone), loaded, written whole and read back. Stops at the first failure, saying what was written.
+ * alone and reported in `skipped`), loaded, written whole and read back. Stops at the first failure, saying what was written.
  * Then loads the preset that was loaded. Loading slots discards unsaved edits: callers refuse then.
  */
 export async function mbMoveClone(
   link: MatriboxLink,
   move: MbCloneMove,
   options: { keep: (backups: ReadonlyMap<number, Uint8Array>) => unknown; onProgress?: (p: Progress) => void },
-): Promise<{ written: readonly string[] }> {
+): Promise<MbCloneMoveResult> {
   move.presets.forEach((i) => mbSelectPreset(i)); // every index checked before anything is sent
   move.uploads.forEach((u) => checkCloneSlot(u.slot));
   for (const [from, to] of move.map) {
@@ -80,6 +88,8 @@ export async function mbMoveClone(
   const original = await mbReadLoadedIndex(link);
   const held = new Map<number, Uint8Array>();
   const written: string[] = [];
+  const skipped: number[] = [];
+  const after = new Map<number, readonly number[]>();
   let failure: Error | null = null;
   let step = '';
   try {
@@ -109,17 +119,23 @@ export async function mbMoveClone(
     };
     for (const u of move.uploads) await write(`CLONE ${u.slot + 1}`, () => mbUploadClone(link, u.slot, u.clo, { name: u.name }));
     for (const [index, data] of held) {
-      const preset = mbRepointClones(parseMbPreset(data), move.map);
-      if (!preset) continue; // changed since it was found: it no longer plays a moved capture
+      const read = parseMbPreset(data);
+      const preset = mbRepointClones(read, move.map);
+      if (!preset) {
+        skipped.push(index); // changed since it was found: it no longer plays a moved capture
+        after.set(index, mbClonesUsed(read));
+        continue;
+      }
       await write(mbPresetLabel(index), async () => {
         await link.write(mbSelectPreset(index));
         await mbStoreSlot(link, index, preset);
       });
+      after.set(index, mbClonesUsed(preset));
     }
     onProgress?.({ step: 'Loading', done: total, total });
   } catch (error) {
     failure = error instanceof Error ? error : new Error(reason(error));
   }
   await mbBackTo(link, original, failure);
-  return { written };
+  return { written, skipped, after };
 }

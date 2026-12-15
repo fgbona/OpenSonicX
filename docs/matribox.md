@@ -742,6 +742,16 @@ again. Progress reads "Reading 12A", "Backing up 12A", "Writing CLONE 10", "Writ
 the assistant have no move tool yet (`matribox_upload_clone` and the presets' `matribox_set_model` can do it
 by hand).
 
+**Which preset plays which CLONE** (editor only). Reading all 240 presets every time the move sheet opens is
+slow, so the editor keeps an index in this browser (`localStorage` `mb.cloneUsage`, `apps/web/lib/cloneUsage.ts`):
+preset index to the CLONE slots it plays, plus the time of the last full scan. The first sheet (or a *Backup
+all*, which reads every preset anyway) fills it; afterwards the sheet lists the presets at once, says when they
+were found and offers *Scan again*. Every later whole read or write of a stored slot (save, import, copy,
+Organize, restore, the move itself) updates that preset's entry; the loaded preset's edit buffer is never
+recorded, and a write that failed part-way forgets the index (the next sheet scans again). Changes made on the
+unit or in another editor are not seen, so `mbMoveClone` still reads and backs up each listed preset before
+rewriting it: one that no longer plays a moved capture is left alone and returned in `skipped`.
+
 **User IR rename** (waveod, not captured): flag 2, cmd 0x14, `u32 slot` (0..19) + a 20-byte name,
 not answered, the clone rename's shape (`mbRenameIr`). `mbWriteIrName(link, slot, name)` posts it and
 reads the IR names back to check it. The editor's *User IRs* panel lists the 20 slots and renames
