@@ -154,7 +154,8 @@ test('the dock has real tabs: one panel at a time, arrow keys move, the open tab
   await expect(tabs.getByRole('tab', { name: 'Controls' })).toBeFocused();
   await expect(tabs.getByRole('tab', { name: 'Controls' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('region', { name: 'Clones' })).toBeHidden();
-  await expect(page.getByRole('tabpanel', { name: 'Controls' }).getByText('Footswitch A', { exact: true }).first()).toBeVisible();
+  // The per-preset footswitch, CTRL, knob and EXP panels live in Preset settings; the tab keeps the tempo.
+  await expect(page.getByRole('tabpanel', { name: 'Controls' }).getByRole('region', { name: 'Tempo' })).toBeVisible();
 
   await tabs.getByRole('tab', { name: 'Global & EQ' }).click();
   // Global options are this tab, not a dialog: the settings and the EQ graph are right there.
