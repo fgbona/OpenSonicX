@@ -12,6 +12,7 @@ import { FileButton } from './FileButton';
 import { useI18n } from './I18n';
 import { MatriboxCloneConfirm } from './MatriboxCloneConfirm';
 import { MatriboxCloneMove } from './MatriboxCloneMove';
+import { MatriboxSlotSheet } from './MatriboxSlotSheet';
 import { ProgressBar } from './ProgressBar';
 import { Tone3000SignIn } from './Tone3000SignIn';
 
@@ -70,6 +71,8 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd, edited }: Pro
   const gear = useRef<string | undefined>(undefined); // TONE3000's gear of what is loaded; none for a file the person picked
   const tone = useRef<CloneTone | undefined>(undefined); // the TONE3000 model loaded, kept with the copy to download it again
   const [moving, setMoving] = useState<number | null>(null);
+  const [slotsOpen, setSlotsOpen] = useState(false);
+  const moveOpener = useRef<HTMLElement | null>(null); // the move dialog is unmounted open, so the browser cannot hand focus back
   const [, setKindsSaved] = useState(0);
   const [renaming, setRenaming] = useState<{ slot: number; name: string } | null>(null);
   const kinds = cloneKinds(names);
@@ -201,106 +204,12 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd, edited }: Pro
       </div>
       <div className="mb-body">
         <p className="muted small">{t('mbClone.note')}</p>
-        <ul className="mb-clones" aria-label={t('mbClone.slots')}>
-          {Array.from({ length: MB_CLONE_SLOTS }, (_, i) => (
-            <li key={i} className={renaming?.slot === i ? 'mb-renaming' : undefined}>
-              {renaming?.slot === i ? (
-                <>
-                  <form
-                    className="mb-rename"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void rename();
-                    }}
-                  >
-                    <strong>CLONE {i + 1}</strong>
-                    <input
-                      value={renaming.name}
-                      maxLength={16}
-                      aria-label={t('mbClone.renameField', { slot: i + 1 })}
-                      aria-invalid={!validName(renaming.name)}
-                      aria-describedby="mb-clone-rename-error"
-                      autoComplete="off"
-                      spellCheck={false}
-                      // biome-ignore lint/a11y/noAutofocus: the field the person just asked for
-                      autoFocus
-                      onChange={(e) => setRenaming({ slot: i, name: e.target.value })}
-                      onKeyDown={(e) => e.key === 'Escape' && setRenaming(null)}
-                    />
-                    <button type="submit" className="btn btn-small btn-primary" disabled={busy || !validName(renaming.name)}>
-                      {t('mbClone.rename')}
-                    </button>
-                    <button type="button" className="btn btn-small" onClick={() => setRenaming(null)}>
-                      {t('action.cancel')}
-                    </button>
-                  </form>
-                  {renaming.name.length > 0 && !validName(renaming.name) && (
-                    <p className="field-error" id="mb-clone-rename-error">
-                      {t('mb.nameRule')}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <span className="mb-clone-head">
-                    <span className="mb-clone-name" title={(names[i] ?? '').trim() || undefined}>
-                      <strong>CLONE {i + 1}</strong> {isEmptyClone(i, names[i] ?? '') ? <span className="muted">{t('mbClone.empty')}</span> : (names[i] ?? '').trim()}
-                    </span>
-                    {!isEmptyClone(i, names[i] ?? '') && (
-                      // A small pencil beside the name: renaming is occasional, the card stays light.
-                      <button
-                        type="button"
-                        className="btn btn-icon mb-clone-rename"
-                        disabled={busy}
-                        aria-label={t('mbClone.renameAria', { slot: i + 1 })}
-                        title={t('mbClone.renameAria', { slot: i + 1 })}
-                        onClick={() => {
-                          mb.clearError();
-                          setRenaming({ slot: i, name: (names[i] ?? '').trim() });
-                        }}
-                      >
-                        <span aria-hidden="true">✎</span>
-                      </button>
-                    )}
-                  </span>
-                  {!isEmptyClone(i, names[i] ?? '') && (
-                    // The type and a small Move icon share the second row: the name keeps the first.
-                    <span className="mb-clone-row">
-                      <select
-                        className="mb-clone-kind"
-                        aria-label={t('mbClone.kindFor', { slot: i + 1 })}
-                        value={kinds[i] ?? 'unknown'}
-                        onChange={(e) => {
-                          saveCloneKind(i, names[i] ?? '', e.target.value as CloneKind);
-                          setKindsSaved((n) => n + 1);
-                        }}
-                      >
-                        {CLONE_KINDS.map((k) => (
-                          <option key={k} value={k}>
-                            {t(`mbClone.kind.${k}`)}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        className="btn btn-icon mb-clone-rename"
-                        disabled={busy}
-                        aria-label={t('mbMove.aria', { slot: i + 1 })}
-                        title={t('mbMove.aria', { slot: i + 1 })}
-                        onClick={() => {
-                          mb.clearError();
-                          setMoving(i);
-                        }}
-                      >
-                        <span aria-hidden="true">⇄</span>
-                      </button>
-                    </span>
-                  )}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="mb-slots-summary">
+          <span>{t('mbClone.summary', { used: names.filter((n, i) => !isEmptyClone(i, n ?? '')).length, total: MB_CLONE_SLOTS })}</span>
+          <button type="button" className="btn" onClick={() => setSlotsOpen(true)}>
+            {t('mbClone.open')}
+          </button>
+        </div>
         {proposal && (
           <p className="small" role="status">
             {proposal.slot === null ? t('mbClone.proposalPick', { name: proposal.name }) : t('mbClone.proposal', { name: proposal.name, slot: proposal.slot + 1 })}{' '}
@@ -410,7 +319,131 @@ export function MatriboxClones({ mb, t3k, proposal, onProposalEnd, edited }: Pro
         )}
         <Tone3000SignIn t3k={t3k} />
       </div>
-      {moving !== null && <MatriboxCloneMove mb={mb} t3k={t3k} slot={moving} edited={edited} onClose={() => setMoving(null)} />}
+      <MatriboxSlotSheet
+        open={slotsOpen}
+        title={t('mbClone.slots')}
+        onClose={() => {
+          setRenaming(null);
+          setSlotsOpen(false);
+        }}
+        count={MB_CLONE_SLOTS}
+        withKind
+        error={mb.error}
+        label={(i) => `CLONE ${i + 1}`}
+        caption={(from, to) => t('mbClone.range', { from, to })}
+        cells={(i) => {
+          const filled = !isEmptyClone(i, names[i] ?? '');
+          if (renaming?.slot === i) {
+            return {
+              name: (
+                <>
+                  <form
+                    className="mb-rename"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void rename();
+                    }}
+                  >
+                    <input
+                      value={renaming.name}
+                      maxLength={16}
+                      aria-label={t('mbClone.renameField', { slot: i + 1 })}
+                      aria-invalid={!validName(renaming.name)}
+                      aria-describedby="mb-clone-rename-error"
+                      autoComplete="off"
+                      spellCheck={false}
+                      // biome-ignore lint/a11y/noAutofocus: the field the person just asked for
+                      autoFocus
+                      onChange={(e) => setRenaming({ slot: i, name: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Escape') return;
+                        e.preventDefault(); // cancels the rename, not the sheet
+                        setRenaming(null);
+                      }}
+                    />
+                    <button type="submit" className="btn btn-small btn-primary" disabled={busy || !validName(renaming.name)}>
+                      {t('mbClone.rename')}
+                    </button>
+                    <button type="button" className="btn btn-small" onClick={() => setRenaming(null)}>
+                      {t('action.cancel')}
+                    </button>
+                  </form>
+                  {renaming.name.length > 0 && !validName(renaming.name) && (
+                    <p className="field-error" id="mb-clone-rename-error">
+                      {t('mb.nameRule')}
+                    </p>
+                  )}
+                </>
+              ),
+              kind: null,
+              actions: null,
+            };
+          }
+          return {
+            name: filled ? <span title={(names[i] ?? '').trim()}>{(names[i] ?? '').trim()}</span> : <span className="muted">{t('mbClone.empty')}</span>,
+            kind: filled ? (
+              <select
+                className="mb-clone-kind"
+                aria-label={t('mbClone.kindFor', { slot: i + 1 })}
+                value={kinds[i] ?? 'unknown'}
+                onChange={(e) => {
+                  saveCloneKind(i, names[i] ?? '', e.target.value as CloneKind);
+                  setKindsSaved((n) => n + 1);
+                }}
+              >
+                {CLONE_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`mbClone.kind.${k}`)}
+                  </option>
+                ))}
+              </select>
+            ) : null,
+            actions: filled ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-icon mb-clone-rename"
+                  disabled={busy}
+                  aria-label={t('mbClone.renameAria', { slot: i + 1 })}
+                  title={t('mbClone.renameAria', { slot: i + 1 })}
+                  onClick={() => {
+                    mb.clearError();
+                    setRenaming({ slot: i, name: (names[i] ?? '').trim() });
+                  }}
+                >
+                  <span aria-hidden="true">✎</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-icon mb-clone-rename"
+                  disabled={busy}
+                  aria-label={t('mbMove.aria', { slot: i + 1 })}
+                  title={t('mbMove.aria', { slot: i + 1 })}
+                  onClick={(e) => {
+                    mb.clearError();
+                    moveOpener.current = e.currentTarget;
+                    setMoving(i);
+                  }}
+                >
+                  <span aria-hidden="true">⇄</span>
+                </button>
+              </>
+            ) : null,
+          };
+        }}
+      />
+      {moving !== null && (
+        <MatriboxCloneMove
+          mb={mb}
+          t3k={t3k}
+          slot={moving}
+          edited={edited}
+          onClose={() => {
+            setMoving(null);
+            requestAnimationFrame(() => moveOpener.current?.focus());
+          }}
+        />
+      )}
       <MatriboxCloneConfirm
         open={confirming && slot !== null}
         slot={(slot ?? 0) + 1}

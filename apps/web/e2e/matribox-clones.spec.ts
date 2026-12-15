@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
 import { encodeClo } from '@pocket-master/core';
 import { en, pt } from '../lib/messages.ts';
-import { connectMatribox, expect, test, openDock } from './matribox-fixtures.ts';
+import { connectMatribox, expect, openCloneSlots, openDock, test } from './matribox-fixtures.ts';
 
 const NAM = new URL('../../../packages/core/test/fixtures/clo/ref_input.nam', import.meta.url);
 const PICK = 'Choose a capture file (.nam or .clo)';
@@ -20,7 +20,8 @@ test('a .clo is checked, named and written to CLONE 9 only after the confirmatio
   await openDock(page, 'Clones & IRs');
   const clones = panel(page);
   await expect(clones.getByRole('listbox')).toHaveCount(0);
-  await expect(clones.getByText('CLONE 9')).toBeVisible();
+  await expect(clones.getByText(/^CLONE slots: \d+ of 10 in use$/)).toBeVisible();
+  await expect(clones.getByRole('listitem').filter({ hasText: 'CLONE 9' })).toHaveCount(0); // the slots are in the sheet
   await clones.getByLabel(PICK).setInputFiles(file('my amp.clo', clo()));
   await expect(clones.getByRole('textbox', { name: 'Name' })).toHaveValue('my amp');
   await expect(clones.getByText(/^Ready\. Level on a guitar signal/)).toBeVisible();
@@ -39,7 +40,9 @@ test('a .clo is checked, named and written to CLONE 9 only after the confirmatio
   await dialog.getByRole('button', { name: 'Write to CLONE 9' }).click();
   await expect(clones.getByText('Written to CLONE 9 as “Test Amp”. Pick it in a CLONE block.')).toBeVisible();
   expect(unit.cloneUploads).toHaveLength(1);
-  await expect(clones.getByRole('listitem').filter({ hasText: 'CLONE 9' })).toContainText('Test Amp');
+  await expect(clones.getByText('CLONE slots: 6 of 10 in use')).toBeVisible();
+  const sheet = await openCloneSlots(page);
+  await expect(sheet.getByRole('row').filter({ hasText: 'CLONE 9' })).toContainText('Test Amp');
 });
 
 test('a .nam whose reference signal cannot be downloaded shows the error and sends nothing', async ({ page, unit }) => {

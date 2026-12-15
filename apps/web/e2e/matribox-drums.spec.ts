@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { connectMatribox, expect, openDock, settled, test } from './matribox-fixtures.ts';
+import { connectMatribox, expect, openDock, openIrSlots, settled, test } from './matribox-fixtures.ts';
 
 /** Types a value into a knob: the value button, the text field, Enter. */
 async function typeKnob(panel: Locator, label: string, value: string) {
@@ -52,16 +52,17 @@ test('the drum machine panel follows the changes made on the unit', async ({ pag
 });
 
 test('a user IR is renamed in place, checked in the names the unit reads back', async ({ page }) => {
-  const irs = await openPanel(page, 'User IRs');
+  await openPanel(page, 'User IRs');
+  const irs = await openIrSlots(page);
   await irs.getByRole('button', { name: 'Rename IR 3', exact: true }).click();
   const field = irs.getByRole('textbox', { name: 'New name for IR 3' });
-  // The field gets the row, wide enough for a 16-character name (it was squeezed inside its grid cell).
-  expect((await field.boundingBox())?.width ?? 0).toBeGreaterThan(150);
+  // The field gets the room of its name cell, wide enough to read a 16-character name.
+  expect((await field.boundingBox())?.width ?? 0).toBeGreaterThan(120);
   await field.fill('   '); // blank: not a name
   await expect(irs.getByText('1 to 16 characters')).toBeVisible();
   await expect(irs.getByRole('button', { name: 'Rename', exact: true })).toBeDisabled();
   await field.fill('Mesa 4x12');
   await irs.getByRole('button', { name: 'Rename', exact: true }).click();
-  await expect(irs.getByRole('listitem').filter({ hasText: 'IR 3 ' }).first()).toContainText('Mesa 4x12');
+  await expect(irs.getByRole('row').filter({ hasText: 'IR 3' }).first()).toContainText('Mesa 4x12');
   await expect(field).toHaveCount(0);
 });

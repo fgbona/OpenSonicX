@@ -704,7 +704,7 @@ names, takes the upload (checking the sum), acknowledges it and applies the rena
 
 **Clone rename in place** (waveod, not captured; checked on the owner's unit, 2026-12-15): `mbWriteCloneName(link, slot, name)` (core, next to
 `mbUploadClone`) posts the rename above on its own and reads the clone names back to check it (slot 0..9,
-name 1..16 printable ASCII). The editor's *Clones* panel has a small rename pencil (✎) beside each filled slot's name (an empty
+name 1..16 printable ASCII). The editor's *CLONE slots…* sheet (two tables, CLONE 1–5 and 6–10; *User IR slots…* has IR 1–10 and 11–20) has a small rename pencil (✎) beside each filled slot's name (an empty
 slot has none) and carries the slot's capture type over to the new name; the MCP server has
 `matribox_rename_clone` (slot 1..10, filled only). The simulated unit applies it.
 

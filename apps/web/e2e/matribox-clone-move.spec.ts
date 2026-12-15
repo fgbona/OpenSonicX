@@ -7,7 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { encodeClo, mbClonesUsed, parseMbPreset } from '@pocket-master/core';
 import { pt } from '../lib/messages.ts';
-import { MODELS, connectMatribox, expect, openDock, optionName, settled, test } from './matribox-fixtures.ts';
+import { MODELS, connectMatribox, expect, openCloneSlots, openDock, optionName, settled, test } from './matribox-fixtures.ts';
 
 const SHOTS = 'test-results/clone-move';
 const SCAN = { timeout: 90_000 }; // every one of the 240 presets is loaded and read
@@ -45,13 +45,13 @@ test('Move CLONE 4 to CLONE 10: the capture from this browser, only the presets 
   await write.getByRole('checkbox').check();
   await write.getByRole('button', { name: 'Write to CLONE 4' }).click();
   await expect(clones(page).getByText('Written to CLONE 4 as “JCM800”.', { exact: false })).toBeVisible();
-  await clones(page).getByRole('combobox', { name: 'What CLONE 4 holds' }).selectOption('amp');
   expect(unit.cloneUploads).toHaveLength(1);
-  await clones(page)
-    .getByRole('list', { name: 'CLONE slots' })
-    .screenshot({ path: `${SHOTS}/cards.png` });
+  const sheet = await openCloneSlots(page);
+  await sheet.getByRole('combobox', { name: 'What CLONE 4 holds' }).selectOption('amp');
+  await sheet.screenshot({ path: `${SHOTS}/slots.png` });
 
-  await clones(page).getByRole('button', { name: 'Move CLONE 4…' }).click();
+  const moveButton = sheet.getByRole('button', { name: 'Move CLONE 4…' });
+  await moveButton.click();
   const dialog = page.getByRole('dialog', { name: 'Move CLONE 4' });
   await dialog.getByRole('combobox', { name: 'To' }).selectOption('9');
   await expect(dialog.getByText('Presets to rewrite: 2', { exact: true })).toBeVisible(SCAN);
@@ -74,7 +74,9 @@ test('Move CLONE 4 to CLONE 10: the capture from this browser, only the presets 
   expect((await storedBackups(page)).map((b) => b.label).sort()).toEqual(['1A', '1B']);
   expect(unit.current).toBe(0x42);
   await dialog.getByRole('button', { name: 'Close' }).click();
-  const ten = clones(page).getByRole('listitem').filter({ hasText: 'CLONE 10' });
+  await expect(dialog).toBeHidden();
+  await expect(moveButton).toBeFocused(); // a dialog opened from a dialog hands focus back to the button that opened it
+  const ten = sheet.getByRole('row').filter({ hasText: 'CLONE 10' });
   await expect(ten).toContainText('JCM800');
   await expect(ten.getByRole('combobox', { name: 'What CLONE 10 holds' })).toHaveValue('amp');
 });
@@ -87,7 +89,8 @@ test('Swap CLONE 4 and CLONE 5 with the files given again: both written, presets
   unit.nameClone(4, 'Twin');
   await connectMatribox(page);
   await openDock(page, 'Clones & IRs');
-  await clones(page).getByRole('button', { name: 'Move CLONE 4…' }).click();
+  const sheet = await openCloneSlots(page);
+  await sheet.getByRole('button', { name: 'Move CLONE 4…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Move CLONE 4' });
   await dialog.getByRole('combobox', { name: 'To' }).selectOption('4');
   await expect(dialog.getByText('swap places', { exact: false })).toBeVisible();
@@ -103,8 +106,8 @@ test('Swap CLONE 4 and CLONE 5 with the files given again: both written, presets
   expect(Buffer.from((unit.cloneUploads[0] as Uint8Array).subarray(32)).equals(clo(1))).toBe(true);
   expect([uses(unit, 0), uses(unit, 1)]).toEqual([[4], [3]]);
   await dialog.getByRole('button', { name: 'Close' }).click();
-  await expect(clones(page).getByRole('listitem').filter({ hasText: 'CLONE 5' })).toContainText('JCM800');
-  await expect(clones(page).getByRole('listitem').filter({ hasText: 'CLONE 4' })).toContainText('Twin');
+  await expect(sheet.getByRole('row').filter({ hasText: 'CLONE 5' })).toContainText('JCM800');
+  await expect(sheet.getByRole('row').filter({ hasText: 'CLONE 4' })).toContainText('Twin');
 });
 
 test('with unsaved edits nothing is read or written', async ({ page, unit }) => {
@@ -120,7 +123,7 @@ test('with unsaved edits nothing is read or written', async ({ page, unit }) => 
   await settled(unit);
   const before = unit.received.length;
   await openDock(page, 'Clones & IRs');
-  await clones(page).getByRole('button', { name: 'Move CLONE 4…' }).click();
+  await (await openCloneSlots(page)).getByRole('button', { name: 'Move CLONE 4…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Move CLONE 4' });
   await expect(dialog.getByText('Save or revert the edits of the loaded preset first', { exact: false })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Move', exact: true })).toBeDisabled();
@@ -141,10 +144,8 @@ test.describe('in Portuguese', () => {
       await connectMatribox(page);
       if (theme === 'light') await page.getByRole('button', { name: 'Mudar para o tema claro' }).click();
       await openDock(page, pt['ws.rack.clones']);
-      await page
-        .getByRole('region', { name: pt['mbClone.title'] })
-        .getByRole('button', { name: pt['mbMove.aria'].replace('{slot}', '4') })
-        .click();
+      const sheet = await openCloneSlots(page, pt['mbClone.open'], pt['mbClone.slots'], pt['mbClone.title']);
+      await sheet.getByRole('button', { name: pt['mbMove.aria'].replace('{slot}', '4') }).click();
       const dialog = page.getByRole('dialog', { name: pt['mbMove.title'].replace('{slot}', '4') });
       await dialog.getByRole('combobox', { name: pt['mbMove.target'] }).selectOption('9');
       await expect(dialog.getByText('Presets a regravar: 1', { exact: true })).toBeVisible(SCAN);

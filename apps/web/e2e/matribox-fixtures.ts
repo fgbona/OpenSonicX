@@ -135,3 +135,22 @@ export async function openPresetSettings(page: Page, tab?: string) {
   }
   return dialog;
 }
+
+/** Opens the CLONE slots sheet (two tables: CLONE 1-5 left, 6-10 right) from the Clones panel; the Clones & IRs tab must be open. */
+export async function openCloneSlots(page: Page, button = 'CLONE slots…', title = 'CLONE slots', panel = 'Clones') {
+  await page.getByRole('region', { name: panel, exact: true }).getByRole('button', { name: button }).click();
+  const sheet = page.getByRole('dialog', { name: title });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+/** Opens the User IR slots sheet (IR 1-10 left, 11-20 right) from the User IRs panel, unfolding it first. */
+export async function openIrSlots(page: Page, button = 'User IR slots…', panel = 'User IRs') {
+  const region = page.getByRole('region', { name: panel, exact: true });
+  const open = region.getByRole('button', { name: button });
+  if (!(await open.isVisible())) await region.locator('summary').click();
+  await open.click();
+  const sheet = page.getByRole('dialog', { name: panel });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}

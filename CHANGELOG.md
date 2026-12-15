@@ -12,6 +12,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 - Matribox II Pro: move or swap a CLONE capture between slots, and the presets that play it follow. A small ⇄ (*Move CLONE n…*) on each filled card opens a sheet: the target slot (with its current name), whether this browser has a copy of each capture involved (otherwise choose the `.nam`/`.clo` again, or download it again from TONE3000), the presets that will be rewritten (all 240 are read first, refused with unsaved edits), and a checkbox before anything is written. To an empty slot the capture is written there and its presets repointed (the source keeps the capture: no clone delete is sent); to a filled one both captures swap and the presets are repointed both ways. Each preset is backed up first, written whole and read back, stopping at the first mismatch like Organize; the capture type moves too. The editor now keeps a copy of every capture it writes, in this browser, by slot and name (a rename carries it over). Core: `mbClonesUsed`, `mbRepointClones`, `mbMoveClone`. English and Portuguese. Checked on the owner's unit (2026-12-15); no MCP tool yet.
 
+### Changed
+
+- Matribox II Pro: the CLONE and User IR slots are listed in sheets with two tables instead of a wrapping grid of cards. The Clones and User IRs panels show a summary ("CLONE slots: 6 of 10 in use") and a button (*CLONE slots…*, *User IR slots…*) that opens a wide sheet: CLONE 1–5 on the left and 6–10 on the right (slot, name, capture type, ✎ rename in the row, ⇄ move or swap), IR 1–10 and 11–20 (slot, name, rename). Below 720 px the two tables stack, with no sideways scroll. Move opens over the sheet and hands focus back to its button. English and Portuguese.
+
 ### Fixed
 
 - Matribox II Pro: a capture loaded from the TONE3000 search when every CLONE slot is in use no longer goes to CLONE 1 by default. The Slot menu starts on "Choose a CLONE slot…" (it can be changed while the capture converts), the Write button waits for a choice, and the confirmation names the capture being replaced. With an empty slot, or a slot the assistant names, nothing changes.

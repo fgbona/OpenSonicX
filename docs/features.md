@@ -84,9 +84,9 @@ Saving still goes through the Save dialog you confirm.
 Turn a NAM capture (`.nam`) into a CLONE slot (10 slots) by choosing a `.nam` (or a ready `.clo`): the
 conversion runs in the browser and asks for confirmation before anything is sent. Search
 [TONE3000](https://www.tone3000.com) from the tab (sign in with a code you approve on the site),
-pick a capture and load it into a CLONE slot, or an IR into one of the 20 user IR slots. User IRs are listed and renamed in the same tab.
+pick a capture and load it into a CLONE slot, or an IR into one of the 20 user IR slots. The Clones and User IRs panels each show how many slots are in use and open a sheet (*CLONE slots…*, *User IR slots…*) with two tables, CLONE 1–5 and 6–10, IR 1–10 and 11–20, where each slot is renamed in place.
 
-To put a capture in another CLONE slot, press the small ⇄ on its card (*Move CLONE n…*). The editor finds the
+To put a capture in another CLONE slot, open *CLONE slots…* and press the small ⇄ on its row (*Move CLONE n…*). The editor finds the
 presets that play it (it reads all 240, so save or revert your edits first), writes the capture to the
 new slot and points those presets at it, each preset backed up first and read back. To a filled slot the two
 captures swap. The editor keeps a copy of every capture it writes in this browser; for one written before, or by
