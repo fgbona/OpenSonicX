@@ -51,7 +51,7 @@ interface Options {
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** Loads `original` again; after a failure, says so in the error instead of hiding the first one. */
-async function backTo(link: Pick<MatriboxLink, 'write'>, original: number, failure: Error | null): Promise<void> {
+export async function mbBackTo(link: Pick<MatriboxLink, 'write'>, original: number, failure: Error | null): Promise<void> {
   try {
     await link.write(mbSelectPreset(original));
   } catch (error) {
@@ -77,7 +77,7 @@ export async function mbBackupAllPresets(link: Pick<MatriboxLink, 'read' | 'writ
   } catch (error) {
     failure = new Error(`Backup stopped at ${mbPresetLabel(presets.length)}: ${reason(error)}. Nothing was written.`, { cause: error });
   }
-  await backTo(link, original, failure);
+  await mbBackTo(link, original, failure);
   options.onProgress?.({ done: MB_PRESET_COUNT, total: MB_PRESET_COUNT, label: mbPresetLabel(original) });
   return { format: MB_BACKUP_ALL_FORMAT, version: 1, device: MB_DEVICE, createdAt, presets };
 }
@@ -103,7 +103,7 @@ export async function mbRestoreAllPresets(link: MatriboxLink, file: MbBackupAll,
       break;
     }
   }
-  await backTo(link, original, failure);
+  await mbBackTo(link, original, failure);
   options.onProgress?.({ done: total, total, label: mbPresetLabel(original) });
   return { written };
 }
@@ -142,7 +142,7 @@ export async function mbReorderPresets(
     failure = error instanceof Error ? error : new Error(reason(error));
   }
   const loaded = failure ? original : (writes.find((w) => w.from === original)?.slot ?? original);
-  await backTo(link, loaded, failure);
+  await mbBackTo(link, loaded, failure);
   return { written, loaded };
 }
 

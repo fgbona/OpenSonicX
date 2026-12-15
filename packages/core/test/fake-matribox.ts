@@ -260,6 +260,17 @@ export class FakeMatribox {
     if (index === this.#current) this.#edit = preset;
   }
 
+  /** fillSlot, then its AMP block becomes a CLONE block (module 11) playing capture `clone` (0-based): fxid 0x0F00000n. */
+  fillCloneSlot(index: number, name: string, clone: number): void {
+    this.fillSlot(index, name);
+    const at = BODY_AT[4];
+    const preset = this.#stored.get(index) as Uint8Array;
+    const slot = preset.subarray(at + 16, at + 16 + SLOTS).indexOf(AMP);
+    const out = patched(patched(preset, at + 16 + slot, [11]), at + 28 + 4 * slot, le32(0x0f000000 | clone));
+    this.#stored = new Map([...this.#stored, [index, out]]);
+    if (index === this.#current) this.#edit = out;
+  }
+
   send(bytes: Uint8Array): void {
     if (bytes[0] !== 0xf0) {
       this.controls.push(key(bytes)); // a MIDI Control Change: the unit acts on it and answers nothing
