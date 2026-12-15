@@ -5,14 +5,28 @@
  * (github.com/zxmarcos/waveod, MIT, (c) 2026 Marcos Medeiros: fw/preset_format.h, editor/preset_msgs.c).
  *
  *   sec2: quick knob 1..3 target at 4..6 (slot 0..11, 12 BPM, 13 volume, FF none), parameter at 7..9
- *   sec3: stomp-mode function of footswitch A..D pressed at 4..7, held at 8..11 (then 3 combos)
+ *   sec3: stomp-mode function of footswitch A..D pressed at 4..7, held at 8..11, pairs A+B, B+C, C+D at 12..14
  *   sec5: u16 patch volume at 736 (0..100), u16 tempo (BPM) at 738
  *   sec7: active EXP 1 mode at 4, target slot of entries 0..8 at 5 (FF = none), parameter at 14,
  *         f32 min at 23 + entry·4, f32 max at 59 + entry·4
  *   sec8: rows of 12 slot flags from 9: row r, column s = 1 when slot s is in CTRL r + 1 (row 4: the preset CTRL)
  */
 import type { MbPreset } from './preset.ts';
-import { MB_CTRLS, MB_EXP_ENTRIES, MB_FOOTSWITCHES, MB_FS_CTRL1, MB_FS_FUNCTIONS, MB_QK_BPM, MB_QK_VOLUME, MB_QUICK_KNOBS, MB_SLOTS, mbAssignCtrl, mbSetFootswitchFunction } from './write.ts';
+import {
+  MB_CTRLS,
+  MB_EXP_ENTRIES,
+  MB_FOOTSWITCHES,
+  MB_FS_COMBOS,
+  MB_FS_CTRL1,
+  MB_FS_FUNCTIONS,
+  MB_PRESET_CTRL,
+  MB_QK_BPM,
+  MB_QK_VOLUME,
+  MB_QUICK_KNOBS,
+  MB_SLOTS,
+  mbAssignCtrl,
+  mbSetFootswitchFunction,
+} from './write.ts';
 
 const NO_SLOT = 0xff;
 const VOLUME_AT = 736;
@@ -49,8 +63,12 @@ export interface MbAssignments {
   readonly tempo: number;
   /** Footswitches A..D in stomp mode. */
   readonly footswitches: readonly MbFootswitch[];
+  /** Functions of the pairs A+B, B+C, C+D (stomp mode). */
+  readonly combos: readonly number[];
   /** Per CTRL 1..4, the storage slots in it. */
   readonly ctrl: readonly (readonly number[])[];
+  /** The preset CTRL's slots (section 8 row 4: preset mode, the active preset's switch pressed again). */
+  readonly presetCtrl: readonly number[];
   readonly quickKnobs: readonly MbQuickKnob[];
   /** Which EXP 1 mode is active (0 = A, 1 = B; medium confidence). */
   readonly expressionMode: number;
@@ -64,6 +82,7 @@ function section(preset: MbPreset, id: number): DataView {
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const ctrlRow = (s8: DataView, row: number) => range(MB_SLOTS).filter((slot) => s8.getUint8(ROWS_AT + row * MB_SLOTS + slot) === 1);
 
 /** The patch volume and tempo alone (section 5); null for a preset without that section. */
 export function mbVolumeTempo(preset: Pick<MbPreset, 'sections'>): { readonly volume: number; readonly tempo: number } | null {
@@ -79,7 +98,9 @@ export function mbAssignments(preset: MbPreset): MbAssignments {
     volume: s5.getUint16(VOLUME_AT, true),
     tempo: s5.getUint16(TEMPO_AT, true),
     footswitches: range(MB_FOOTSWITCHES).map((fs) => ({ press: s3.getUint8(4 + fs), hold: s3.getUint8(8 + fs) })),
-    ctrl: range(MB_CTRLS).map((row) => range(MB_SLOTS).filter((slot) => s8.getUint8(ROWS_AT + row * MB_SLOTS + slot) === 1)),
+    combos: range(MB_FS_COMBOS).map((c) => s3.getUint8(12 + c)),
+    ctrl: range(MB_CTRLS).map((row) => ctrlRow(s8, row)),
+    presetCtrl: ctrlRow(s8, MB_PRESET_CTRL),
     quickKnobs: range(MB_QUICK_KNOBS).map((knob) => {
       const target = s2.getUint8(4 + knob);
       return { knob, target: target === NO_SLOT ? null : target, paramId: s2.getUint8(7 + knob) };
@@ -130,6 +151,7 @@ export function mbFootswitchToggleWrites(a: MbAssignments, footswitch: number, s
 }
 
 const LETTERS = 'ABCD';
+const COMBOS = ['A+B', 'B+C', 'C+D'];
 const round = (n: number) => String(Number(n.toFixed(2)));
 
 /** Names the blocks of the loaded preset for mbAssignmentsText. */
@@ -148,7 +170,8 @@ export function mbAssignmentsText(a: MbAssignments, names: MbAssignmentNames): s
     const toggles = ctrl === null ? '' : ` (toggles ${blocks(a.ctrl[ctrl] ?? [])})`;
     return `Footswitch ${LETTERS[i]}: ${mbFsFunctionName(f.press)}${toggles}${f.hold ? `; held: ${mbFsFunctionName(f.hold)}` : ''}`;
   });
-  const ctrl = a.ctrl.map((slots, i) => `CTRL ${i + 1}: ${blocks(slots)}`);
+  const combos = a.combos.map((fn, i) => `Footswitches ${COMBOS[i]}: ${mbFsFunctionName(fn)}`);
+  const ctrl = [...a.ctrl.map((slots, i) => `CTRL ${i + 1}: ${blocks(slots)}`), `Preset CTRL (preset mode, the active preset's switch again): ${blocks(a.presetCtrl)}`];
   const knobs = a.quickKnobs.map((q) => {
     const target = q.target === null ? 'unused' : q.target === MB_QK_BPM ? 'tempo (BPM)' : q.target === MB_QK_VOLUME ? 'patch volume' : `${names.block(q.target)} ${names.param(q.target, q.paramId)}`;
     return `Quick knob ${q.knob + 1}: ${target}`;
@@ -156,7 +179,7 @@ export function mbAssignmentsText(a: MbAssignments, names: MbAssignmentNames): s
   const entries = a.expression
     .filter((e) => e.slot !== null)
     .map((e) => `Expression entry ${e.entry + 1}: ${names.block(e.slot as number)} ${names.param(e.slot as number, e.paramId)}, ${round(e.min)}..${round(e.max)} %`);
-  return [...footswitches, ...ctrl, ...knobs, ...(entries.length ? entries : ['Expression: no entry used'])];
+  return [...footswitches, ...combos, ...ctrl, ...knobs, ...(entries.length ? entries : ['Expression: no entry used'])];
 }
 
 /** The preset with another u16 in section 5 (patch volume, tempo). */

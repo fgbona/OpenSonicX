@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs';
 import { parseMbFrame, readFloat32LE } from '../src/matribox/frame.ts';
 import { unwrapMbMessage } from '../src/matribox/message.ts';
 import {
+  MB_FS_COMBO_FUNCTIONS,
+  MB_FS_FACTORY,
   MB_FS_FUNCTIONS,
+  MB_PRESET_CTRL,
   MB_QK_BPM,
   MB_QK_VOLUME,
   mbAssignCtrl,
@@ -12,6 +15,8 @@ import {
   mbAssignQuickKnob,
   mbClearExpression,
   mbExpressionWrites,
+  mbFootswitchResetWrites,
+  mbSetComboFunction,
   mbSetExpressionMax,
   mbSetExpressionMin,
   mbSetFootswitchFunction,
@@ -19,7 +24,7 @@ import {
 } from '../src/matribox/write.ts';
 import { fromHex, toHex } from '../src/hex.ts';
 import { parseMbPreset } from '../src/matribox/preset.ts';
-import { mbAssignments, mbFootswitchToggleWrites, mbFsFunctionId, mbFsFunctionName, withMbTempo, withMbVolume } from '../src/matribox/assignments.ts';
+import { mbAssignments, mbAssignmentsText, mbFootswitchToggleWrites, mbFsFunctionId, mbFsFunctionName, withMbTempo, withMbVolume } from '../src/matribox/assignments.ts';
 import { isMbControlChange, MB_CC, mbBpmControlChanges, mbControlChange, mbSwitch } from '../src/matribox/cc.ts';
 
 // Host frames the official editor sent (captures mb-01, mb-04, mb-09), by name.
@@ -55,8 +60,8 @@ test('CTRL membership rebuilds the captured "footswitch A" frames byte for byte 
   assert.equal(toHex(mbAssignCtrl(0, 1, true)), toHex(host('fs-A-slot1-assign')));
 });
 
-test('CTRL membership checks the CTRL (1..4 as 0..3) and the slot', () => {
-  assert.throws(() => mbAssignCtrl(4, 0, true), RangeError);
+test('CTRL membership checks the CTRL (1..4 as 0..3, 4 the preset CTRL) and the slot', () => {
+  assert.throws(() => mbAssignCtrl(5, 0, true), RangeError);
   assert.throws(() => mbAssignCtrl(-1, 0, true), RangeError);
   assert.throws(() => mbAssignCtrl(0, 12, true), RangeError);
   assert.doesNotThrow(() => mbAssignCtrl(3, 11, false));
@@ -247,4 +252,67 @@ test('withMbTempo changes the tempo only, leaving the preset as it was', () => {
   assert.equal(mbAssignments(faster).volume, mbAssignments(DRIVE_AD).volume);
   assert.notEqual(mbAssignments(DRIVE_AD).tempo, 142);
   assert.deepEqual(faster.chain, DRIVE_AD.chain);
+});
+
+// waveod (zxmarcos/waveod, MIT): editor/preset_msgs.c sub_ctrl reads word 3 = CTRL (< CTRL_COUNT 5),
+// word 4 = slot, byte 0x14 = member; fw/preset_format.h names CTRL 5 "the preset CTRL".
+test("preset CTRL: waveod's 01 00 08 01 + u32 4 + u32 slot + u32 1/0, the same message as CTRL 1..4", () => {
+  assert.equal(MB_PRESET_CTRL, 4);
+  assert.equal(dataHex(mbAssignCtrl(MB_PRESET_CTRL, 2, true)), '01000801' + '04000000' + '02000000' + '01000000');
+  assert.equal(dataHex(mbAssignCtrl(MB_PRESET_CTRL, 11, false)), '01000801' + '04000000' + '0b000000' + '00000000');
+});
+
+// waveod editor/preset_msgs.c sub_fs: sub-id 3 stores entry FS_COMBO + key (u32 at 0x0c) = value (u32 at 0x10).
+test("footswitch pair: waveod's 03 00 03 01 + u32 pair + u32 function", () => {
+  assert.equal(dataHex(mbSetComboFunction(0, 7)), '03000301' + '00000000' + '07000000');
+  assert.equal(dataHex(mbSetComboFunction(2, 5)), '03000301' + '02000000' + '05000000');
+  assert.equal(dataHex(mbSetComboFunction(1, 23)), '03000301' + '01000000' + '17000000');
+  for (const [c, fn] of [
+    [3, 0],
+    [-1, 0],
+    [0, 24],
+    [0, 99],
+  ] as const)
+    assert.throws(() => mbSetComboFunction(c, fn), RangeError, `${c} ${fn}`);
+  for (const fn of MB_FS_COMBO_FUNCTIONS) assert.doesNotThrow(() => mbSetComboFunction(0, fn));
+});
+
+test('footswitch reset: the factory layout as 4 presses, 4 holds and 3 pairs', () => {
+  assert.deepEqual(MB_FS_FACTORY, { press: [1, 2, 3, 4], hold: [0, 0, 0, 0], combos: [7, 0, 5] });
+  assert.deepEqual(mbFootswitchResetWrites().map(dataHex), [
+    '01000301' + '00000000' + '01000000',
+    '01000301' + '01000000' + '02000000',
+    '01000301' + '02000000' + '03000000',
+    '01000301' + '03000000' + '04000000',
+    '02000301' + '00000000' + '00000000',
+    '02000301' + '01000000' + '00000000',
+    '02000301' + '02000000' + '00000000',
+    '02000301' + '03000000' + '00000000',
+    '03000301' + '00000000' + '07000000',
+    '03000301' + '01000000' + '00000000',
+    '03000301' + '02000000' + '05000000',
+  ]);
+});
+
+test('mbAssignments reads the pairs (section 3 at 12..14) and the preset CTRL (section 8 row 4)', () => {
+  const a = mbAssignments(DRIVE_AD);
+  // "Drive AD" holds the factory section 3: `07 00 05`.
+  assert.deepEqual(a.combos, MB_FS_FACTORY.combos);
+  const s8 = DRIVE_AD.sections.find((s) => s.id === 8)?.body as Uint8Array;
+  const body = Uint8Array.from(s8);
+  body.fill(0, 9 + 4 * 12, 9 + 5 * 12);
+  body[9 + 4 * 12 + 3] = 1;
+  body[9 + 4 * 12 + 7] = 1;
+  const withRow = { ...DRIVE_AD, sections: DRIVE_AD.sections.map((s) => (s.id === 8 ? { ...s, body } : s)) };
+  assert.deepEqual(mbAssignments(withRow).presetCtrl, [3, 7]);
+  assert.deepEqual(mbAssignments(withRow).ctrl, a.ctrl);
+});
+
+test('mbAssignmentsText names the pairs and the preset CTRL', () => {
+  const a = { ...mbAssignments(DRIVE_AD), presetCtrl: [2], combos: [7, 0, 5] };
+  const lines = mbAssignmentsText(a, { block: (slot) => `block ${slot}`, param: () => 'p' });
+  assert.ok(lines.includes('Footswitches A+B: tuner'));
+  assert.ok(lines.includes('Footswitches B+C: none'));
+  assert.ok(lines.includes('Footswitches C+D: looper'));
+  assert.ok(lines.includes("Preset CTRL (preset mode, the active preset's switch again): block 2"));
 });

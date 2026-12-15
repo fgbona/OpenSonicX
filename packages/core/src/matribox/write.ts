@@ -153,8 +153,14 @@ export function mbWritePreset(index: number, preset: MbPreset): Uint8Array[] {
 
 /** Footswitches A..D (A = 0) of the stomp-mode function table (section 3). */
 export const MB_FOOTSWITCHES = 4;
-/** CTRL 1..4 (0..3): groups of slots a footswitch function switches (section 8 rows; a fifth row, the preset CTRL, is not offered). */
+/** CTRL 1..4 (0..3): groups of slots a footswitch function switches (section 8 rows 0..3). */
 export const MB_CTRLS = 4;
+/**
+ * The preset CTRL, section 8 row 4: in preset mode, pressing the active preset's footswitch again
+ * toggles its slots. waveod (fw/preset_format.h CTRL_COUNT 5, editor/preset_msgs.c sub_ctrl) takes it
+ * in the same `01 00 08 01` message as CTRL index 4; not captured from the official editor.
+ */
+export const MB_PRESET_CTRL = 4;
 /** Quick knobs 1..3 (0..2). */
 export const MB_QUICK_KNOBS = 3;
 /** Quick-knob targets after the 12 slots (waveod, fw/preset_format.h). */
@@ -212,10 +218,11 @@ export function mbSetPatchVolume(volume: number): Uint8Array {
 /**
  * Puts storage `slot` in CTRL `ctrl` (0..3 = CTRL 1..4) or takes it out: `01 00 08 01` + u32 CTRL +
  * u32 slot + u32 1/0 (capture mb-09, the official editor's "footswitch A" box: FS A runs CTRL 1 by
- * default). A footswitch whose function is that CTRL toggles every slot in it.
+ * default). A footswitch whose function is that CTRL toggles every slot in it. `ctrl` 4
+ * (MB_PRESET_CTRL) is the preset CTRL: waveod only, not checked on the unit yet.
  */
 export function mbAssignCtrl(ctrl: number, slot: number, member: boolean): Uint8Array {
-  if (!isIn(ctrl, MB_CTRLS)) fail(`CTRL must be 0..${MB_CTRLS - 1} (CTRL 1..4), got ${ctrl}`);
+  if (!isIn(ctrl, MB_PRESET_CTRL + 1)) fail(`CTRL must be 0..${MB_PRESET_CTRL} (CTRL 1..4, ${MB_PRESET_CTRL} the preset CTRL), got ${ctrl}`);
   return write(SET_CMD, [0x01, 0x00, 0x08, 0x01, ...u32(ctrl), ...u32(checkSlot(slot)), ...u32(member ? 1 : 0)]);
 }
 
@@ -228,6 +235,49 @@ export function mbSetFootswitchFunction(footswitch: number, fn: number, hold = f
   if (!isIn(footswitch, MB_FOOTSWITCHES)) fail(`footswitch must be 0..${MB_FOOTSWITCHES - 1} (A..D), got ${footswitch}`);
   if (!MB_FS_FUNCTIONS.some((f) => f.id === fn)) fail(`footswitch function ${fn} is not one the editor offers`);
   return write(SET_CMD, [hold ? 0x02 : 0x01, 0x00, 0x03, 0x01, ...u32(footswitch), ...u32(fn)]);
+}
+
+/** Footswitch pairs A+B, B+C, C+D (section 3 at 12..14). */
+export const MB_FS_COMBOS = 3;
+/**
+ * The functions offered for a pair: the official editor's Preset Settings shows TUNER, LOOPER and
+ * None, and the factory pairs include footswitch mode (waveod, fw/preset_controls.c factory_fs).
+ * The firmware stores any function there; these are the ones the UI offers.
+ */
+export const MB_FS_COMBO_FUNCTIONS: readonly number[] = [0, 7, 5, 23];
+
+/**
+ * What pair `combo` (0 = A+B, 1 = B+C, 2 = C+D) does when pressed together in stomp mode:
+ * `03 00 03 01` + u32 pair + u32 function (waveod, editor/preset_msgs.c sub_fs, sub-id 3 = entry
+ * FS_COMBO + pair; not captured from the official editor, not checked on the unit yet).
+ */
+export function mbSetComboFunction(combo: number, fn: number): Uint8Array {
+  if (!isIn(combo, MB_FS_COMBOS)) fail(`footswitch pair must be 0..${MB_FS_COMBOS - 1} (A+B, B+C, C+D), got ${combo}`);
+  if (!MB_FS_FUNCTIONS.some((f) => f.id === fn)) fail(`footswitch function ${fn} is not one the editor offers`);
+  return write(SET_CMD, [0x03, 0x00, 0x03, 0x01, ...u32(combo), ...u32(fn)]);
+}
+
+/**
+ * The factory footswitch layout (stomp mode): A..D press = CTRL 1..4, no hold, pairs tuner, none,
+ * looper. Our presets' section 3 reads `01 02 03 04 / 00 00 00 00 / 07 00 05`, the same as waveod's
+ * factory_fs (fw/preset_controls.c) and the official editor's Reset screen (A+B TUNER, B+C None,
+ * C+D LOOPER).
+ */
+export const MB_FS_FACTORY: { readonly press: readonly number[]; readonly hold: readonly number[]; readonly combos: readonly number[] } = Object.freeze({
+  press: Object.freeze([1, 2, 3, 4]),
+  hold: Object.freeze([0, 0, 0, 0]),
+  combos: Object.freeze([7, 0, 5]),
+});
+
+/**
+ * The official editor's footswitch Reset, as single writes of MB_FS_FACTORY: four presses, four
+ * holds, three pairs (11 frames). waveod also has a one-message reset (`04 00 03 01`, back to the
+ * firmware's template), which we do not send: these writes are each a known message, and the result
+ * is read back.
+ */
+export function mbFootswitchResetWrites(): Uint8Array[] {
+  const { press, hold, combos } = MB_FS_FACTORY;
+  return [...press.map((fn, fs) => mbSetFootswitchFunction(fs, fn)), ...hold.map((fn, fs) => mbSetFootswitchFunction(fs, fn, true)), ...combos.map((fn, c) => mbSetComboFunction(c, fn))];
 }
 
 /**

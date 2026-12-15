@@ -620,6 +620,8 @@ export class FakeMatribox {
     // Footswitch function (press / hold) and quick knob (target / parameter), as waveod's firmware
     // takes them (editor/preset_msgs.c): u32 index + u32 value, stored as a byte, echoed as sent.
     if (head === '01000301' || head === '02000301') return edit(3, (head === '01000301' ? 4 : 8) + u32(data, 4), [u32(data, 8) & 0xff]);
+    // A footswitch pair (waveod sub_fs, sub-id 3): u32 pair 0..2 + u32 function, section 3 at 12..14.
+    if (head === '03000301') return edit(3, 12 + u32(data, 4), [u32(data, 8) & 0xff]);
     if (head === '01000201' || head === '02000201') return edit(2, (head === '01000201' ? 4 : 7) + u32(data, 4), [u32(data, 8) & 0xff]);
     // Expression (owner's unit, 2026-11-24): u32 group + u32 position address entry group*3+position.
     // An assignment sets the target only; like the unit, the range in it is ignored (0..100) and the

@@ -1,7 +1,20 @@
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mbReadPresetNames, mbRequest, parseMbPresetNames } from '../src/matribox/message.ts';
-import { mbAddBlock, mbExpressionWrites, mbAssignCtrl, mbAssignQuickKnob, mbSetFootswitchFunction, mbSavePreset, mbSetBlockOn, mbSetExpressionMax, mbSetPatchVolume } from '../src/matribox/write.ts';
+import {
+  MB_PRESET_CTRL,
+  mbAddBlock,
+  mbExpressionWrites,
+  mbAssignCtrl,
+  mbFootswitchResetWrites,
+  mbSetComboFunction,
+  mbAssignQuickKnob,
+  mbSetFootswitchFunction,
+  mbSavePreset,
+  mbSetBlockOn,
+  mbSetExpressionMax,
+  mbSetPatchVolume,
+} from '../src/matribox/write.ts';
 import { MB_CC, mbControlChange } from '../src/matribox/cc.ts';
 import { mbAssignments } from '../src/matribox/assignments.ts';
 import { parseMbPreset } from '../src/matribox/preset.ts';
@@ -116,6 +129,26 @@ test('control sends a Control Change as is and refuses anything else; the new wr
     { knob: 1, target: 4, paramId: 3 },
   ]);
   assert.deepEqual(a.expression[3], { entry: 3, slot: 4, paramId: 2, min: 10, max: 80 });
+});
+
+test('the preset CTRL, a footswitch pair and the footswitch reset resolve on their echo and read back (simulated unit, waveod layout)', async () => {
+  const fake = new FakeMatribox();
+  const unit = link(fake);
+  await unit.write(mbAssignCtrl(MB_PRESET_CTRL, 4, true));
+  await unit.write(mbSetComboFunction(1, 23));
+  await unit.write(mbSetFootswitchFunction(1, 8, true));
+  let a = mbAssignments(parseMbPreset(fake.editBuffer));
+  assert.ok(a.presetCtrl.includes(4));
+  assert.deepEqual(a.combos, [7, 23, 5]);
+  assert.equal(a.footswitches[1]?.hold, 8);
+  for (const frame of mbFootswitchResetWrites()) await unit.write(frame);
+  a = mbAssignments(parseMbPreset(fake.editBuffer));
+  assert.deepEqual(a.combos, [7, 0, 5]);
+  assert.deepEqual(
+    a.footswitches,
+    [1, 2, 3, 4].map((press) => ({ press, hold: 0 })),
+  );
+  assert.ok(a.presetCtrl.includes(4), 'the reset leaves the CTRL groups alone');
 });
 
 test('pedalOfPort tells the supported pedals apart by their MIDI port name', () => {
