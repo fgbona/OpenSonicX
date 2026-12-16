@@ -24,6 +24,10 @@ test('the header opens the sheet; the Controls tab keeps the tempo row and a but
   await page.keyboard.press('ArrowRight');
   await expect(settings.getByRole('tab', { name: 'EXP 1 · mode A' })).toBeFocused();
   await expect(settings.getByRole('tab', { name: 'EXP 1 · mode A' })).toHaveAttribute('aria-selected', 'true');
+  // Each pedal mode says when it is active: A by just moving the pedal, B through the toe switch.
+  await expect(settings.getByText('just rock it from heel to toe')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(settings.getByText('press the toe switch')).toBeVisible();
   await page.keyboard.press('End');
   await expect(settings.getByRole('tab', { name: 'Footswitches' })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Escape');

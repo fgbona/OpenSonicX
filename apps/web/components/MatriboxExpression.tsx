@@ -9,6 +9,8 @@ import { BlockOptions, ModelName } from './MatriboxTargets';
 const round = (n: number) => Number(n.toFixed(2));
 /** Entries a pedal mode holds. */
 export const MB_EXP_GROUP_SIZE = 3;
+/** What each pedal mode is for, by group: when it is active and what it suits. */
+const MODE_HINT = ['mb.expModeA', 'mb.expModeB', 'mb.expModeExp2'] as const;
 
 interface Props {
   /** 0 = EXP 1 mode A, 1 = mode B, 2 = EXP 2 (entries group*3 .. group*3+2). */
@@ -25,6 +27,7 @@ export function MatriboxExpression({ group, expression, chain, disabled, onExpre
   const { t } = useI18n();
   return (
     <>
+      <p className="small">{t(MODE_HINT[group] ?? 'mb.expModeA')}</p>
       <p className="muted small">{t('mb.expressionHint')}</p>
       <ul className="mb-ps-targets">
         {expression.slice(group * MB_EXP_GROUP_SIZE, (group + 1) * MB_EXP_GROUP_SIZE).map((e) => (
