@@ -21,6 +21,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Matribox II Pro: a capture loaded from the TONE3000 search when every CLONE slot is in use no longer goes to CLONE 1 by default. The Slot menu starts on "Choose a CLONE slot…" (it can be changed while the capture converts), the Write button waits for a choice, and the confirmation names the capture being replaced. With an empty slot, or a slot the assistant names, nothing changes.
+- Tone assistants and the MCP/desktop AI connection: a tone built with a WAH block now gets the wah bound to the expression pedal. A client built a Matribox lead with a wah and never assigned the pedal, so the wah did nothing until it was set up by hand. The AI connection's instructions (`apps/desktop/src/ai-server.ts`) now say that a wah (a model with a `Position` parameter) needs `matribox_set_controls` with kind `expression`, entry 4 (EXP 1 mode B), the wah block, parameter `Position`, min 0, max 100, and that the Pocket Master and the Smart Box have no tool for the expression pedal. The Matribox `build_tone` description in the in-app assistant (`apps/web/lib/matriboxAgent.ts`) and the standalone MCP server's `matribox_build_tone` (`apps/mcp/src/tools.ts`, which names `matribox_assign_expression`) carry the same note. Text only; nothing is sent to the pedal.
 
 ## [2.2.0] - 2026-12-15
 

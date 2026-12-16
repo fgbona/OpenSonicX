@@ -127,7 +127,7 @@ export const MB_CHAT_TOOLS: readonly ChatTool[] = [
   },
   {
     name: 'build_tone',
-    description: `Replaces the loaded preset's chain with these blocks, in signal order (input to output, 1 to 12). module and model: names as the catalog lists them; on: default true; params: those not given take the model's default. ${VALUE_NOTE} Everything is checked before anything is sent. ${LIVE}`,
+    description: `Replaces the loaded preset's chain with these blocks, in signal order (input to output, 1 to 12). A WAH block needs an expression binding afterwards: set_controls, kind expression, entry 4, its Position parameter, min 0, max 100. module and model: names as the catalog lists them; on: default true; params: those not given take the model's default. ${VALUE_NOTE} Everything is checked before anything is sent. ${LIVE}`,
     parameters: object({ tone_plan: TONE_PLAN, blocks: { type: 'array', items: object({ module: S, model: S, on: B, params: PARAMS }, ['module', 'model']) } }, ['blocks']),
   },
   {

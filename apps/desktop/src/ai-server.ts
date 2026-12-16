@@ -75,6 +75,7 @@ export const INSTRUCTIONS = [
   "get_preset also says how the person plays (full rig, or into an amp's FX return), their instrument and what each CLONE capture holds, as they set them in the editor: build for that; the tools refuse a CAB or IR, or a full-rig capture, into an amp's FX return.",
   'For a tone, pick models by the real gear they are based on (list_models) and build it this way:',
   TONE_STYLE_GUIDE,
+  'A wah (a model with a Position parameter) does nothing until it is bound to the expression pedal: on the Matribox, after building a tone with one, call matribox_set_controls with kind "expression", entry 4 (EXP 1 mode B), the wah block, parameter "Position", min 0, max 100. The Pocket Master and the Smart Box have no tool for the expression pedal.',
 ].join(' ');
 
 const send = (res: ServerResponse, status: number, message: string, headers: Record<string, string> = {}) => {

@@ -685,7 +685,7 @@ function registerMatriboxWrites(server: McpServer, options: ServerOptions, matri
     {
       title: 'Build a whole Matribox tone',
       description: mbLive(
-        `replaces the loaded preset's chain with these blocks in signal order (input to output, at most 12), each with its model and parameters; parameters not given get the model's default. ${mbPickModels} To match a reference, work out the gear used (pedals, amp, cab, effects) and choose the models whose origin matches. The unit may drop expression-pedal and footswitch assignments that named removed blocks.`,
+        `replaces the loaded preset's chain with these blocks in signal order (input to output, at most 12), each with its model and parameters; parameters not given get the model's default. ${mbPickModels} To match a reference, work out the gear used (pedals, amp, cab, effects) and choose the models whose origin matches. A WAH block (Position parameter) does nothing until matribox_assign_expression binds it to the expression pedal (entry 4 = EXP 1 mode B, min 0, max 100). The unit may drop expression-pedal and footswitch assignments that named removed blocks.`,
       ),
       inputSchema: {
         blocks: z
