@@ -42,7 +42,8 @@ export const siteEn = {
     'Type what you want to hear (“Black Album rhythm tone”, “warmer, less gain”) and the assistant picks the models by the real gear they are based on, sets the knobs live and lists what changed. Saving still goes through the Save dialog you confirm.',
   'site.ai.b1': 'It prefers your own clones when a name matches the amp the reference calls for.',
   'site.ai.b2': 'You choose whether it builds with or without cab simulation, and without it the assistant never turns a cab or IR on.',
-  'site.ai.b3': 'It runs on your own free AI key (Groq or Google Gemini) or a paid one, with the newest model recommended, and it knows your instruments, your clones and their capture types. On the Matribox it can also list and load presets.',
+  'site.ai.b3':
+    'It runs on your own free AI key (Groq or Google Gemini) or a paid one, with the newest model recommended, and it knows your instruments, your clones and their capture types. On the Matribox it can also list and load presets.',
   'site.ai.alt': 'The AI tab: a request, the assistant’s answer and what changed in the chain above',
   'site.clones.title': 'Clones & IRs',
   'site.clones.text':
