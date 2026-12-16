@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Matribox II Pro: the EXP tabs of *Preset settings* now say when each pedal mode plays. Mode A is the pedal's normal state (just move it heel to toe; suits volume or a gain boost), mode B turns on with the toe switch and off with another press (suits wah), and EXP 2 is a second pedal on the EXP 2 jack. English and Portuguese.
+- Matribox II Pro: the EXP tabs of *Preset settings* now say when each pedal mode plays. Mode A is the pedal's normal state (just move it heel to toe; suits volume or extra gain), mode B turns on with the toe switch and off with another press (suits wah), and EXP 2 is a second pedal on the EXP 2 jack. English and Portuguese.
 
 - Matribox II Pro: the tone assistant (in the editor and on the desktop app's AI connection) lists and loads presets: `list_presets` (`matribox_list_presets`) and `select_preset` (`matribox_select_preset`, labels 1A..60D), as the stdio MCP server already did. Loading goes through the editor's own preset load with its read-back; with unsaved edits the editor asks the person first (as for the Pocket Master) and the assistant is told when they keep the current preset. The step bubble says "Loading the preset…" / "Listing presets…" (English and Portuguese).
 
