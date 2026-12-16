@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Dev dependencies (Dependabot group, #410): `@biomejs/biome` 2.6.10 to 2.6.11, `turbo` 2.11.13 to 2.11.14, `@types/node` 26.6.11 to 26.6.12, `electron` 45.6.1 to 45.7.0, `next` 16.5.0 to 16.5.1 and `@playwright/test` 1.65.2 to 1.66.0. Biome 2.6.11 now puts a union type that fits the 200-column width on one line, so three type declarations were reformatted (`convertPreset.ts`, `openai-compat.ts`, `tone/match.ts`); no code changed.
+
 ## [2.2.1] - 2026-12-15
 
 ### Added

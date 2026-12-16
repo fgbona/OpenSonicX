@@ -29,8 +29,7 @@ import {
 import { mbPrstFileName, parseMbPresetFile } from './matriboxPresetFile.ts';
 
 export type ConvertSource =
-  | { readonly kind: 'pocket-master' | 'smart-box'; readonly preset: Preset; readonly name: string }
-  | { readonly kind: 'matribox'; readonly preset: MbPreset; readonly name: string };
+  { readonly kind: 'pocket-master' | 'smart-box'; readonly preset: Preset; readonly name: string } | { readonly kind: 'matribox'; readonly preset: MbPreset; readonly name: string };
 
 export interface Conversion {
   readonly source: ConvertSource;

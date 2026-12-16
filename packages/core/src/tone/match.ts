@@ -22,8 +22,7 @@ export interface ToneCandidate<T> {
 }
 
 export type Match<T> =
-  | { readonly candidate: ToneCandidate<T>; readonly kind: 'exact' | 'generic' }
-  | { readonly candidate: ToneCandidate<T>; readonly kind: 'approximated'; readonly via: 'family' | 'closest' };
+  { readonly candidate: ToneCandidate<T>; readonly kind: 'exact' | 'generic' } | { readonly candidate: ToneCandidate<T>; readonly kind: 'approximated'; readonly via: 'family' | 'closest' };
 
 /** Words that say nothing about which gear it is. */
 const FILLER = new Set([

@@ -53,9 +53,7 @@ function retryAt(r: Response, message: string | undefined, now: Date): Date {
 }
 
 type Message =
-  | { role: 'system' | 'user'; content: string }
-  | { role: 'assistant'; content: string | null; tool_calls?: ToolCall[] }
-  | { role: 'tool'; tool_call_id: string; name: string; content: string };
+  { role: 'system' | 'user'; content: string } | { role: 'assistant'; content: string | null; tool_calls?: ToolCall[] } | { role: 'tool'; tool_call_id: string; name: string; content: string };
 type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
 
 const tools = (agent: ToneAgent) => agent.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: toToolSchema(t.parameters) } }));
