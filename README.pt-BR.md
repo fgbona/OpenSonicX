@@ -35,13 +35,24 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
 Não oficial: sem vínculo com a Sonicake nem endosso dela. Nomes de produtos são marcas dos seus
 donos, usados só para descrever o equipamento modelado.
 
-> **Status: 2.2.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
+> **Status: 2.2.1.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
 > conferidos numa pedaleira real, no computador e num tablet Android (USB e Bluetooth). Todo
 > salvamento faz backup do slot que vai sobrescrever, a menos que você dispense isso naquele
 > salvamento. O editor da Matribox II Pro também é estável: cada recurso
 > foi conferido numa unidade real, leitura, edição ao vivo, salvar, backups, IRs, clones,
 > controles e o assistente de IA. A Smart Box tem suporte oficial desde a 2.0, inclusive apagar slot
 > e restaurar a fábrica. As capturas de tela daqui foram feitas com pedaleiras simuladas.
+
+### Novidades da 2.2.1
+
+- **Matribox II Pro: as abas EXP dizem quando cada modo do pedal toca** (o modo A é o estado normal, o modo B liga com a chave da ponta, o EXP 2 é um segundo pedal).
+- **O assistente da Matribox lista e carrega presets** (`list_presets`, `select_preset`; `matribox_select_preset` na conexão de IA do app desktop).
+- **Renomeie uma captura CLONE no lugar**, no editor e com a ferramenta MCP `matribox_rename_clone`.
+- **Mova ou troque capturas CLONE entre slots**, e os presets que as tocam acompanham; o editor guarda uma cópia local de cada captura que grava.
+- **Um índice de uso dos clones**: o editor lembra qual preset toca qual CLONE, então a janela de mover abre na hora (com *Varrer de novo*).
+- **Slots de CLONE e de IR de usuário em janelas com duas tabelas**, com um resumo nos painéis.
+- **Com todos os slots CLONE ocupados, você escolhe qual sobrescrever.**
+- **O wah de um timbre montado fica ligado ao pedal de expressão**, nos assistentes e na conexão MCP.
 
 ### Novidades da 2.2
 
@@ -105,7 +116,7 @@ modelos pelo equipamento real e ajusta os knobs ao vivo, com a sua própria chav
 ### Clones e IRs
 
 Transforme uma captura NAM num slot CLONE, busque no [TONE3000](https://www.tone3000.com) e
-gerencie IRs de usuário.
+gerencie IRs de usuário. Renomeie e mova capturas CLONE pela janela *Slots de clone…*.
 
 ![A aba Clones e IRs](docs/media/matribox-clones.jpg)
 

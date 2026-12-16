@@ -90,7 +90,7 @@ To put a capture in another CLONE slot, open *CLONE slots…* and press the smal
 presets that play it (it reads all 240, so save or revert your edits first), writes the capture to the
 new slot and points those presets at it, each preset backed up first and read back. To a filled slot the two
 captures swap. The editor keeps a copy of every capture it writes in this browser; for one written before, or by
-another app, it asks for the `.nam`/`.clo` again. Not checked on the unit yet: take *Back up all presets* first.
+another app, it asks for the `.nam`/`.clo` again. Checked on the owner's unit (2026-12-15).
 
 ![The Clones & IRs tab](media/matribox-clones.jpg)
 

@@ -34,7 +34,7 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
 Unofficial: not affiliated with or endorsed by Sonicake. Product names are
 trademarks of their owners, used only to describe the modeled gear.
 
-> **Status: 2.2.** The Pocket Master editor is stable: reading, live editing and saving are
+> **Status: 2.2.1.** The Pocket Master editor is stable: reading, live editing and saving are
 > checked on a real pedal, on a computer and on an Android tablet (USB and Bluetooth). Every save
 > backs up the slot it overwrites, unless you opt out for that save. The Matribox II Pro editor is
 > stable too: every feature is checked on a real unit, reading, live editing, saving, backups,
@@ -43,6 +43,17 @@ trademarks of their owners, used only to describe the modeled gear.
 > read without a replug (2.0.3). The "without cab simulation" choice of the tone assistant is
 > enforced: it never turns a CAB or IR on (2.0.4).
 > The screenshots here are taken against simulated pedals.
+
+### New in 2.2.1
+
+- **Matribox II Pro: the EXP tabs say when each pedal mode plays** (mode A is the normal state, mode B turns on with the toe switch, EXP 2 is a second pedal).
+- **The Matribox assistant lists and loads presets** (`list_presets`, `select_preset`; `matribox_select_preset` on the desktop AI connection).
+- **Rename a CLONE capture in place**, in the editor and with the MCP tool `matribox_rename_clone`.
+- **Move or swap CLONE captures between slots**, and the presets that play them follow; the editor keeps a local copy of each capture it writes.
+- **A clone usage index**: the editor remembers which preset plays which CLONE, so the move sheet opens at once (with *Scan again*).
+- **CLONE and User IR slots in sheets with two tables**, with a summary in the panels.
+- **With every CLONE slot in use, you choose which one to overwrite.**
+- **A built tone's wah is bound to the expression pedal**, in the assistants and the MCP connection.
 
 ### New in 2.2
 
@@ -107,7 +118,7 @@ and sets the knobs live. It runs on your own free or paid AI key, straight from 
 ### Clones & IRs
 
 Turn a NAM capture into a CLONE slot, search [TONE3000](https://www.tone3000.com) and manage user
-IRs. [More](docs/features.md#clones--irs).
+IRs. Rename and move CLONE captures from the *CLONE slots…* sheet. [More](docs/features.md#clones--irs).
 
 ![The Clones & IRs tab](docs/media/matribox-clones.jpg)
 

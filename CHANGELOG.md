@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-15
+
 ### Added
 
 - Matribox II Pro: the EXP tabs of *Preset settings* now say when each pedal mode plays. Mode A is the pedal's normal state (just move it heel to toe; suits volume or extra gain), mode B turns on with the toe switch and off with another press (suits wah), and EXP 2 is a second pedal on the EXP 2 jack. English and Portuguese.
@@ -2425,7 +2427,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/fgbona/OpenSonicX/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/fgbona/OpenSonicX/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/fgbona/OpenSonicX/compare/v2.0.4...v2.1.0
 [2.0.4]: https://github.com/fgbona/OpenSonicX/compare/v2.0.3...v2.0.4
