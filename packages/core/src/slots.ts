@@ -70,6 +70,19 @@ export function tunerMessage(on: boolean): Uint8Array {
   return Uint8Array.from([0xb0, 0x3a, on ? 0x7f : 0x00]);
 }
 
+/** The Smart Box's live controls sent as Control Changes: tap tempo, and a press of FS1 or FS2. */
+export const SMART_BOX_CONTROLS = { tap: 70, fs1: 71, fs2: 72 } as const;
+export type SmartBoxControl = keyof typeof SMART_BOX_CONTROLS;
+
+/**
+ * A tap or a footswitch press on the Smart Box: CC 70, 71 or 72 at 127 on channel 1 (the manual's MIDI
+ * list; each checked on the owner's unit, 2026-12-02). The unit answers with its own notices only: the
+ * new BPM, or the blocks it switched.
+ */
+export function smartBoxControl(control: SmartBoxControl): Uint8Array {
+  return Uint8Array.of(0xb0, SMART_BOX_CONTROLS[control], 0x7f);
+}
+
 /** True only for a well-formed preset selection (0..99), a save to a user slot (0..49) or a copy into one. */
 export function isPresetOperation(sysex: Uint8Array): boolean {
   try {

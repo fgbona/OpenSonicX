@@ -228,7 +228,7 @@ export default function EditorPage() {
               label: 'ws.rack.controls',
               content: (
                 <>
-                  {pm.preset?.footswitch && <SmartBoxFootswitches preset={pm.preset} editable={pm.busy === null} onEdit={pm.edit} />}
+                  {pm.preset?.footswitch && <SmartBoxFootswitches preset={pm.preset} editable={pm.busy === null} onEdit={pm.edit} onPress={(fs) => void pm.press(fs)} />}
                   <SettingsDialog
                     inline
                     section="expfs"
@@ -405,6 +405,7 @@ export default function EditorPage() {
                 editable={pm.busy === null}
                 modified={pm.modified}
                 onEdit={pm.edit}
+                onTap={pm.tap}
                 irNames={pm.irNames}
                 profileNames={pm.profileNames}
                 device={connected ? device : undefined}

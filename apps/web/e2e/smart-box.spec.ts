@@ -416,6 +416,20 @@ test('a block is put on a footswitch and read back; a footswitch write the unit 
   expect(onUnit(pedal).footswitch).toEqual({ fs1: 1 << 2, fs2: 0 });
 });
 
+test('Tap and the footswitch presses send CC 70, 71 and 72, and the screen follows what the unit reports', async ({ page, pedal }) => {
+  await page.setViewportSize(WIDE);
+  await open(page, pedal);
+  await page.getByRole('button', { name: 'Tap', exact: true }).click();
+  await expect.poll(() => pedal.controls).toEqual(['B0 46 7F']);
+  await fromUnit(page, [0x12, 0x42, 0x02, 0x20, 0x04, 0x00, 0x8f, 0, 0, 0]);
+  await expect(page.getByRole('slider', { name: 'BPM' })).toHaveAttribute('aria-valuenow', '143');
+  await openDock(page, 'Controls');
+  await page.getByRole('button', { name: 'Press FS1' }).click();
+  await page.getByRole('button', { name: 'Press FS2' }).click();
+  await expect.poll(() => pedal.controls).toEqual(['B0 46 7F', 'B0 47 7F', 'B0 48 7F']);
+  await expect(page.locator('p.alert')).toHaveCount(0);
+});
+
 test('a footswitch holds at most three blocks: the fourth toggle is disabled and sends nothing', async ({ page, pedal }) => {
   await page.setViewportSize(WIDE);
   await open(page, pedal);

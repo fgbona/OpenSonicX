@@ -18,6 +18,8 @@ interface Props {
   editable: boolean;
   modified: boolean;
   onEdit: (edit: Edit) => void;
+  /** Smart Box: taps the tempo. */
+  onTap?: () => void;
   irNames: readonly (string | null)[] | null;
   profileNames: readonly (string | null)[] | null;
   /** The workstation's view of the pedal: the sync chip and the edited blocks. */
@@ -27,7 +29,7 @@ interface Props {
 const AMP_MODULE = 3;
 
 /** Memoised: incoming SysEx packets re-render the page, but the chain only when the preset changes. */
-export const ChainView = memo(function ChainView({ preset, presetIndex, presetName, editable, modified, onEdit, irNames, profileNames, device }: Props) {
+export const ChainView = memo(function ChainView({ preset, presetIndex, presetName, editable, modified, onEdit, onTap, irNames, profileNames, device }: Props) {
   const { t } = useI18n();
   const [selected, setSelected] = useState(AMP_MODULE);
   const block = preset.chain.find((b) => b.module === selected) ?? preset.chain[0]!;
@@ -51,7 +53,7 @@ export const ChainView = memo(function ChainView({ preset, presetIndex, presetNa
           )}
           {device && <SyncStatus device={device} />}
         </div>
-        <PresetFields preset={preset} editable={editable} onEdit={onEdit} />
+        <PresetFields preset={preset} editable={editable} onEdit={onEdit} onTap={onTap} />
       </div>
       <ChainTiles
         chain={preset.chain}

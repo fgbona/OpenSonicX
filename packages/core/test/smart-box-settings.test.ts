@@ -10,7 +10,7 @@ import { chunkFrames, irClearBlob } from '../src/ir-upload.ts';
 import { PocketMasterLink, type MidiPort } from '../src/link.ts';
 import { isSmartBoxWrite, SMART_BOX_WRITE_REFUSED } from '../src/profile.ts';
 import { profileClearBlob } from '../src/clo/codec.ts';
-import { setPresetBpm, tunerMessage } from '../src/slots.ts';
+import { setPresetBpm, smartBoxControl, tunerMessage } from '../src/slots.ts';
 import { applyGlobalWrite, SMART_BOX_GLOBALS } from './fake-globals.ts';
 import { FakePedal } from './fake-pedal.ts';
 
@@ -122,6 +122,23 @@ test('the tuner CC 58 passes as exactly 127 or 0 on channel 1; other Control Cha
   for (const [what, bytes] of Object.entries(refused)) assert.equal(isSmartBoxWrite(bytes), false, what);
 });
 
+test('tap tempo and the two footswitch presses pass as exactly CC 70, 71 and 72 = 127 on channel 1', () => {
+  assert.deepEqual([...smartBoxControl('tap')], [0xb0, 70, 127]);
+  assert.deepEqual([...smartBoxControl('fs1')], [0xb0, 71, 127]);
+  assert.deepEqual([...smartBoxControl('fs2')], [0xb0, 72, 127]);
+  for (const control of ['tap', 'fs1', 'fs2'] as const) assert.ok(isSmartBoxWrite(smartBoxControl(control)), control);
+  // Neighbours, other values, other channels and a longer message stay blocked.
+  for (const bytes of [
+    [0xb0, 69, 127],
+    [0xb0, 73, 127],
+    [0xb0, 70, 0],
+    [0xb0, 71, 64],
+    [0xb1, 72, 127],
+    [0xb0, 70, 127, 0],
+  ])
+    assert.equal(isSmartBoxWrite(Uint8Array.from(bytes)), false, bytes.join(' '));
+});
+
 test('never allowed: factory reset 11 3F, IR clear 11 23, capture clear 11 27, and their neighbours', () => {
   const never: Record<string, Uint8Array> = {
     'factory reset 11 3F': factoryReset(),
@@ -184,6 +201,24 @@ test('a Smart Box link sends the new writes and never the clears (on the upload 
   await assert.rejects(l.upload(profileClearBlob(0), 3), { message: SMART_BOX_WRITE_REFUSED });
   assert.equal(sent.length, ok.length + 1);
   l.close();
+});
+
+test('press goes out after the queued edits on a Smart Box link, and never on a Pocket Master link', async () => {
+  const { sent, link: l } = link();
+  l.edit(setPresetBpm(90));
+  await l.press('fs2');
+  assert.deepEqual(sent, [toHex(setPresetBpm(90)), toHex(smartBoxControl('fs2'))]);
+  l.close();
+  await assert.rejects(l.press('tap'));
+  const out: string[] = [];
+  const pocket = new PocketMasterLink(
+    { send: (b) => void out.push(toHex(b)), listen: () => undefined },
+    () => undefined,
+    () => undefined,
+  );
+  await assert.rejects(pocket.press('tap'), /Smart Box/);
+  assert.deepEqual(out, []);
+  pocket.close();
 });
 
 test('the Pocket Master link still refuses the footswitch 11 4D as an edit', () => {

@@ -8,6 +8,8 @@ interface Props {
   preset: Preset;
   editable: boolean;
   onEdit: (edit: Edit) => void;
+  /** Presses the footswitch on the unit, which reports the blocks it switched. */
+  onPress: (footswitch: Footswitch) => void;
 }
 
 const SWITCHES: readonly Footswitch[] = ['fs1', 'fs2'];
@@ -17,7 +19,7 @@ const SWITCHES: readonly Footswitch[] = ['fs1', 'fs2'];
  * a footswitch, a checked chip a block on it. Each press of a chip is one 11 4D write, and a footswitch
  * holds at most the unit's maximum of blocks (a full footswitch's other chips are disabled).
  */
-export function SmartBoxFootswitches({ preset, editable, onEdit }: Props) {
+export function SmartBoxFootswitches({ preset, editable, onEdit, onPress }: Props) {
   const { t } = useI18n();
   const max = POCKET_PROFILES['smart-box'].maxBlocksPerFootswitch ?? 0;
   return (
@@ -57,6 +59,9 @@ export function SmartBoxFootswitches({ preset, editable, onEdit }: Props) {
                   );
                 })}
               </div>
+              <button type="button" className="btn btn-small sb-fs-press" disabled={!editable} onClick={() => onPress(fs)}>
+                {t('sb.press', { fs: name })}
+              </button>
             </fieldset>
           );
         })}
