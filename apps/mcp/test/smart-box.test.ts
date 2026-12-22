@@ -308,3 +308,13 @@ test('the Smart Box writes that replace something are marked destructive', async
   for (const name of ['smart_box_copy_preset', 'smart_box_load_ir', 'smart_box_load_nam']) assert.equal(tools[name]?.destructiveHint, true, name);
   assert.equal(tools.smart_box_get_global_settings?.readOnlyHint, true);
 });
+
+test('a copy reply tells the loaded preset apart from the copy, and says when the loaded one still sounds as before', async () => {
+  const { call } = await connected(); // P09 is loaded
+  const other = (await call('smart_box_copy_preset', { source: 'P10', destination: 'P33', confirm: 'P33' })).text;
+  assert.match(other, /The loaded preset, which the copy did not touch:\nP09 /);
+  const loaded = (await call('smart_box_copy_preset', { source: 'P10', destination: 'P09', confirm: 'P09' })).text;
+  assert.match(loaded, /P09 is the loaded preset: it still plays what it held before the copy[\s\S]*Load P09 again to hear the copy/);
+  assert.match(loaded, /volume 8 /, 'the old sound is what it shows');
+  assert.match((await call('smart_box_select_preset', { preset: 'P09' })).text, /volume 9 /);
+});

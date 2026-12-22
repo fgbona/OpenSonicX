@@ -335,7 +335,12 @@ export class Session {
       });
       const names = await this.#presetNames(io);
       const note = paths.map((path) => `\nBackup of the old ${label}: ${path}`).join('');
-      return `Copied ${presetLabel(source)} "${names[source] ?? ''}" to ${label}.${note}\n\n${await this.#describe(io)}`;
+      // The reply ends with the edit buffer. Over the loaded slot it has the copy's name and the old sound until the slot is loaded again.
+      const shown =
+        (await io.readCurrentIndex()) === destination
+          ? `${label} is the loaded preset: it still plays what it held before the copy, shown here. Load ${label} again to hear the copy (unsaved edits are lost):`
+          : 'The loaded preset, which the copy did not touch:';
+      return `Copied ${presetLabel(source)} "${names[source] ?? ''}" to ${label}.${note}\n\n${shown}\n${await this.#describe(io)}`;
     });
   }
 

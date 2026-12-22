@@ -15,6 +15,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- MCP server, Pocket Master and Smart Box: the copy tools' reply says that the preset it shows is the loaded one, not the copy. When the copy went over the loaded slot, it says that slot still plays its old sound until it is loaded again (#436).
 - Workstation layout (1280 x 800 and up), all pedals: more room for the chain and the block panel (#434). The header is one row instead of two or three, in English and Portuguese: Copy, Export, Import, Convert, Tuner and Global options moved under the *⋯* (*More actions*) button, as on a phone, and *⋯* stays lit while the tuner is on. An open dock tab takes at most 38 % of the screen height (it was 48 %).
 - All pedals: the MIDI tab's reference table starts folded; click its heading to open it. *Read* is a plain button: only *Save…* lights up, when there are edits (#434).
 - Matribox II Pro: the dock's Controls tab is now *Practice* (*Praticar*): looper, tempo and drum machine side by side and open from the start. The footswitch, CTRL, knob and expression settings stay in *Preset settings*. The Smart Box and the Pocket Master keep their Controls tab.
