@@ -98,7 +98,7 @@ Tools: `get_preset`, `list_presets`, `list_models`, `edit_preset`, `select_prese
 
 ### Smart Box
 
-Officially supported as of 2.0.0: the write tools up to `smart_box_save_preset` are checked on the owner's unit.
+Officially supported as of 2.0.0: the write tools below are checked on the owner's unit.
 Deleting an IR or capture slot and the factory reset are done in the web editor, behind a typed
 confirmation, and are not exposed as tools.
 
@@ -106,8 +106,7 @@ Tools: `smart_box_get_preset`, `smart_box_list_presets`, `smart_box_list_models`
 `smart_box_edit_preset`, `smart_box_select_preset`, `smart_box_set_controls`,
 `smart_box_undo_edit`, `smart_box_revert_preset`, `smart_box_save_preset`,
 `smart_box_copy_preset`, `smart_box_load_ir`, `smart_box_load_nam`, `smart_box_set_tuner`,
-`smart_box_get_global_settings`, `smart_box_set_global_settings`. The last six are checked on a
-simulated pedal only so far; the web editor sends the same messages.
+`smart_box_get_global_settings`, `smart_box_set_global_settings`.
 
 - Copying backs the destination up to `~/.pocket-master-editor/backups` first; the web editor's
   Backups tab restores it. `confirm` repeats the slot (`"P31"`).
