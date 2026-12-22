@@ -200,6 +200,12 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
    │        ├ block panel (scrolls)                    │
    ├ dock: tabs + the open tab (scrolls) ──────────────┘ */
 @media (min-width: 1280px) and (min-height: 800px) {
+  /* App bar: one row. The status chip names the pedal, so the brand does not repeat it; the secondary actions fold under ⋯ (matribox.css). */
+  .toolbar { flex-wrap: nowrap; padding: 6px 20px; }
+  .toolbar :is(.actions, .mb-head-actions) { flex-wrap: nowrap; }
+  .toolbar .brand { flex: none; }
+  .toolbar .brand-pedal { display: none; }
+
   html:has(.ws-shell), html:has(.ws-shell) body { height: 100%; overflow: hidden; }
   body:has(.ws-shell) { display: flex; flex-direction: column; }
   body:has(.ws-shell) > :is(.toolbar, .alert) { flex: none; position: static; }
@@ -257,7 +263,7 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
   .ws-shell .preset > .ws-fs-strip { grid-column: 2; grid-row: 6; margin: 0 20px 6px; }
   .ws-shell .preset > .editor { grid-column: 2; grid-row: 7; margin: 6px 20px 12px; min-height: 0; overflow: auto; }
 
-  /* Dock: tabs along the bottom; the open one is a drawer over the block panel, half the screen at most. */
+  /* Dock: tabs along the bottom; the open one is a drawer over the block panel, 38 % of the screen at most. */
   .ws-shell .ws-dock { grid-column: 1 / -1; grid-row: 8; gap: 0; background: var(--surface); border-top: 1px solid var(--separator); }
   .ws-shell .ws-dock-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; }
   .ws-shell .ws-dock-tabs { display: flex; gap: 4px; overflow-x: auto; flex: 1; }
@@ -295,7 +301,7 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
   /* The open tab slides up over the block panel as a drawer: the chain stays in sight and the panel keeps its size. */
   .ws-shell .ws-dock { position: relative; z-index: 3; }
   .ws-shell .ws-dock-panel.is-active {
-    display: grid; position: absolute; left: 0; right: 0; bottom: 100%; max-height: 48vh; overflow: auto; padding: 16px 20px; gap: 16px;
+    display: grid; position: absolute; left: 0; right: 0; bottom: 100%; max-height: 38vh; overflow: auto; padding: 16px 20px; gap: 16px;
     background: var(--ws-panel); box-shadow: 0 -1px 0 var(--ws-edge-hi), 0 -24px 48px rgba(0, 0, 0, 0.55); border-top: 2px solid var(--ws-amber);
   }
 }

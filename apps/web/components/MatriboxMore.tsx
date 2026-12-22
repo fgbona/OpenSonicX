@@ -5,8 +5,8 @@ import { MoreIcon } from './icons';
 import { useI18n } from './I18n';
 
 /**
- * The header's secondary actions. Wide screens show them in the row as they are (the menu box is
- * `display: contents`); a phone folds them under a ⋯ button, a disclosure that closes on a choice,
+ * The header's secondary actions. A tablet shows them in the row as they are (the menu box is
+ * `display: contents`); a phone and the workstation shell fold them under a ⋯ button, a disclosure that closes on a choice,
  * a click outside or Escape. The actions stay mounted either way, so a dialog they own survives.
  */
 export function MatriboxMore({ children }: { children: ReactNode }) {

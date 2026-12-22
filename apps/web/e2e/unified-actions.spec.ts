@@ -6,10 +6,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { parseMbPreset, toHex } from '@pocket-master/core';
-import { connect, expect, openDock, test as pmTest } from './fixtures.ts';
+import { connect, expect, openDock, openMore, test as pmTest } from './fixtures.ts';
 import { blockPanel, connectMatribox, test as mbTest, turnKnob } from './matribox-fixtures.ts';
 
-/** The preset actions, in order; the first five stay in the row on a narrow screen, the rest fold. */
+/** The preset actions, in order; the first five stay in the row, the rest fold on a phone and on the workstation shell. */
 const ACTIONS = ['Undo', 'Redo', 'Read', 'Revert', 'Save…', 'Copy…', 'Export preset', 'Import preset…', 'Convert preset to…', 'Tuner', 'Global options'];
 const ALWAYS = ACTIONS.slice(0, 5);
 const TABS = ['Clones & IRs', 'Controls', 'MIDI', 'AI', 'Backups', 'Global & EQ'];
@@ -40,7 +40,9 @@ mbTest.use({ viewport: WIDE });
 
 pmTest('Pocket Master: the header actions and the dock tabs are in the shared order', async ({ page, pedal }) => {
   await connect(page, pedal);
-  expect(await names(page)).toEqual(ACTIONS);
+  expect(await names(page)).toEqual([...ALWAYS, 'More actions']);
+  await openMore(page);
+  expect(await names(page)).toEqual([...ALWAYS, 'More actions', ...ACTIONS.slice(5)]);
   expect(await tabs(page)).toEqual(TABS);
   // Controls has nothing here: it keeps its place, disabled, and says why.
   const controls = page.locator('.ws-dock-tabs').getByRole('tab', { name: 'Controls' });
@@ -50,7 +52,9 @@ pmTest('Pocket Master: the header actions and the dock tabs are in the shared or
 
 mbTest('Matribox: the header actions and the dock tabs are in the shared order', async ({ page }) => {
   await connectMatribox(page);
-  expect(await names(page)).toEqual(ACTIONS);
+  expect(await names(page)).toEqual([...ALWAYS, 'More actions']);
+  await openMore(page);
+  expect(await names(page)).toEqual([...ALWAYS, 'More actions', ...ACTIONS.slice(5)]);
   expect(await tabs(page)).toEqual(TABS.map((name) => (name === 'Controls' ? 'Practice' : name)));
   await expect(page.locator('.ws-dock-tabs').getByRole('tab', { name: 'Practice' })).toBeEnabled();
   // Every action is real on the Matribox: none is left disabled by the pedal.
@@ -81,6 +85,7 @@ const targets = (page: Page) => page.locator('.act-convert-list').getByRole('but
 
 pmTest('Pocket Master: Convert preset to… lists every other pedal and opens that conversion', async ({ page, pedal }) => {
   await connect(page, pedal);
+  await openMore(page);
   await group(page).getByRole('button', { name: 'Convert preset to…' }).click();
   expect(await targets(page)).toEqual(['Matribox II Pro', 'Smart Box']);
   await page.locator('.act-convert-list').getByRole('button', { name: 'Matribox II Pro' }).click();
@@ -89,6 +94,7 @@ pmTest('Pocket Master: Convert preset to… lists every other pedal and opens th
 
 mbTest('Matribox: Convert preset to… lists every other pedal and opens that conversion', async ({ page }) => {
   await connectMatribox(page);
+  await openMore(page);
   await group(page).getByRole('button', { name: 'Convert preset to…' }).click();
   expect(await targets(page)).toEqual(['Pocket Master', 'Smart Box']);
   await page.locator('.act-convert-list').getByRole('button', { name: 'Pocket Master' }).click();
@@ -114,10 +120,18 @@ mbTest('Matribox: Revert discards unsaved edits by loading the slot again', asyn
 mbTest('Matribox: Tuner in the header sends the tuner Control Change, and the button follows it', async ({ page, unit }) => {
   await connectMatribox(page);
   const tuner = group(page).getByRole('button', { name: 'Tuner', exact: true });
+  const more = group(page).getByRole('button', { name: 'More actions' });
+  await openMore(page);
   await expect(tuner).toHaveAttribute('aria-pressed', 'false');
+  const idle = await more.evaluate((el) => getComputedStyle(el).outlineStyle);
   await tuner.click();
+  // The choice closes the menu: the ⋯ button stays lit while the tuner it hides is on.
+  await expect(tuner).toBeHidden();
+  await expect.poll(() => more.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe(idle);
+  await openMore(page);
   await expect(tuner).toHaveAttribute('aria-pressed', 'true');
   await tuner.click();
+  await openMore(page);
   await expect(tuner).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => unit.controls).toEqual(['b03a7f', 'b03a00']);
 });
@@ -125,6 +139,7 @@ mbTest('Matribox: Tuner in the header sends the tuner Control Change, and the bu
 mbTest('Matribox: Copy… copies one slot over another, backing the target up first', async ({ page, unit }) => {
   unit.fillSlot(5, 'Old One');
   await connectMatribox(page);
+  await openMore(page);
   await group(page).getByRole('button', { name: 'Copy…', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Copy a preset' });
   await dialog.getByRole('combobox', { name: 'Copy' }).selectOption('66');
@@ -141,6 +156,7 @@ mbTest('Matribox: Copy… copies one slot over another, backing the target up fi
 mbTest('Matribox: the Backups tab lists the slot backups to restore or delete, beside back up all and restore all', async ({ page, unit }) => {
   unit.fillSlot(5, 'Old One');
   await connectMatribox(page);
+  await openMore(page);
   await group(page).getByRole('button', { name: 'Copy…', exact: true }).click();
   const copy = page.getByRole('dialog', { name: 'Copy a preset' });
   await copy.getByRole('combobox', { name: 'Copy' }).selectOption('66');
@@ -185,6 +201,7 @@ for (const theme of ['dark', 'light'] as const) {
     pmTest.slow();
     await connect(page, pedal);
     if (theme === 'light') await light(page);
+    await openMore(page);
     await group(page).getByRole('button', { name: 'Convert preset to…' }).click();
     await expect(page.locator('.act-convert-list')).toBeVisible();
     expect(await violations(page)).toEqual([]);
@@ -195,6 +212,7 @@ for (const theme of ['dark', 'light'] as const) {
     unit.fillSlot(5, 'Old One');
     await connectMatribox(page);
     if (theme === 'light') await light(page);
+    await openMore(page);
     await group(page).getByRole('button', { name: 'Copy…', exact: true }).click();
     const copy = page.getByRole('dialog', { name: 'Copy a preset' });
     await copy.getByRole('combobox', { name: 'Copy' }).selectOption('66');
@@ -204,6 +222,7 @@ for (const theme of ['dark', 'light'] as const) {
     await copy.getByRole('button', { name: 'Done' }).click();
     await openDock(page, 'Backups');
     await expect(page.getByRole('region', { name: 'Backups' }).getByRole('listitem')).toHaveCount(1);
+    await openMore(page);
     await group(page).getByRole('button', { name: 'Convert preset to…' }).click();
     expect(await violations(page)).toEqual([]);
   });

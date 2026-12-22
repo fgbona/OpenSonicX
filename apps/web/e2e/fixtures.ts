@@ -185,3 +185,9 @@ export async function openDock(page: Page, name: string) {
   if (!(await tab.isVisible())) return;
   if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
 }
+
+/** Opens the header's "More actions" menu where the secondary actions fold into it (a phone and the workstation shell); elsewhere they are in the row. */
+export async function openMore(page: Page) {
+  const more = page.locator('.mb-more-toggle'); // by class: the page may be in Portuguese
+  if ((await more.isVisible()) && (await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+}

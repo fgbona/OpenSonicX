@@ -45,7 +45,7 @@ export interface PresetActionsProps {
 /**
  * The preset's actions, in the same order and place on every pedal (the editors pass their own
  * handlers): Undo, Redo, Read, Revert, Save…, then the secondary ones that fold into "More actions"
- * on a narrow screen: Copy…, Export preset, Import preset…, Convert preset to…, Tuner, Global options.
+ * on a phone and on the workstation shell: Copy…, Export preset, Import preset…, Convert preset to…, Tuner, Global options.
  */
 export function PresetActions(p: PresetActionsProps) {
   const { t } = useI18n();
@@ -58,7 +58,7 @@ export function PresetActions(p: PresetActionsProps) {
       <button type="button" className="btn btn-icon" disabled={live || !p.canRedo} aria-label={t('action.redo')} title={`${t('action.redo')} (${MOD}⇧Z)`} onClick={p.onRedo}>
         <RedoIcon />
       </button>
-      <button type="button" className="btn btn-primary" disabled={p.readDisabled} onClick={p.onRead}>
+      <button type="button" className="btn" disabled={p.readDisabled} onClick={p.onRead}>
         {t('action.read')}
       </button>
       <button type="button" className="btn" disabled={live || !p.edited} title={p.edited ? undefined : t('act.revertNone')} onClick={p.onRevert}>

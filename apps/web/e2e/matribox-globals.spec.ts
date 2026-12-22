@@ -1,6 +1,6 @@
 import { MB_GLOBALS, readFloat32LE } from '@pocket-master/core';
 import type { Locator, Page } from '@playwright/test';
-import { connectMatribox, expect, test, openDock, openTempo } from './matribox-fixtures.ts';
+import { connectMatribox, expect, test, openDock, openMore, openTempo } from './matribox-fixtures.ts';
 
 /** Types a value into a knob: the value button, the text field, Enter. */
 async function typeKnob(dialog: Locator, label: RegExp | string, value: string) {
@@ -14,6 +14,7 @@ const fromUnit = (page: Page, frame: Uint8Array) => page.evaluate((bytes) => win
 
 async function openGlobals(page: Page) {
   await connectMatribox(page);
+  await openMore(page);
   await page.getByRole('button', { name: 'Global options' }).click();
   // No dialog: the button opens the dock's Global & EQ tab, where the settings live.
   return page.getByRole('region', { name: 'Global options' });
@@ -23,12 +24,15 @@ test('The gear toggles the dock: a second click folds it, another tab is switche
   // Tabs and the fold button exist only from 1280 px; below it the panels stack.
   await page.setViewportSize({ width: 1440, height: 900 });
   await connectMatribox(page);
-  const gear = page.getByRole('button', { name: 'Global options' });
+  // Folded under More actions here: its state is read while it is hidden too.
+  const gear = page.getByRole('button', { name: 'Global options', includeHidden: true });
   const fold = page.locator('.ws-dock-fold');
   await expect(gear).toHaveAttribute('aria-expanded', 'false');
+  await openMore(page);
   await gear.click();
   await expect(gear).toHaveAttribute('aria-expanded', 'true');
   await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await openMore(page);
   await gear.click();
   await expect(gear).toHaveAttribute('aria-expanded', 'false');
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
@@ -36,6 +40,7 @@ test('The gear toggles the dock: a second click folds it, another tab is switche
   await openDock(page, 'Practice');
   await expect(gear).toHaveAttribute('aria-expanded', 'false');
   await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await openMore(page);
   await gear.click();
   await expect(gear).toHaveAttribute('aria-expanded', 'true');
 });
