@@ -7,7 +7,7 @@ import { isReadOnly, isReply, MessageType, Query, queryFrame, type QueryKind } f
 import { chunkFrames, irClearBlob, isUploadBlob, UploadDomain } from './ir-upload.ts';
 import { profileClearBlob } from './clo/codec.ts';
 import { Reassembler } from './reassembler.ts';
-import { decodeAck, isPresetOperation, PresetCommand, tunerMessage } from './slots.ts';
+import { decodeAck, isPresetOperation, PresetCommand, type SmartBoxControl, smartBoxControl, tunerMessage } from './slots.ts';
 import type { PocketPedal } from './catalog.ts';
 import { POCKET_PROFILES, type PocketProfile } from './profile.ts';
 
@@ -232,12 +232,22 @@ export class PocketMasterLink {
 
   /** Turns the tuner on or off, after queued edits are written. The pedal neither answers nor reports it. */
   async setTuner(on: boolean): Promise<void> {
+    await this.#controlChange(tunerMessage(on));
+  }
+
+  /** Smart Box only: a tap of the tempo or a press of FS1 / FS2, after queued edits are written. */
+  async press(control: SmartBoxControl): Promise<void> {
+    if (this.profile.pedal !== 'smart-box') throw new Error('Tap tempo and footswitch presses are for the Smart Box only.');
+    await this.#controlChange(smartBoxControl(control));
+  }
+
+  async #controlChange(message: Uint8Array): Promise<void> {
     if (this.#closed) throw new LinkClosedError();
-    this.#writable(tunerMessage(on));
+    this.#writable(message);
     await this.drained();
     if (this.#closed) throw new LinkClosedError();
     try {
-      this.#transmit(tunerMessage(on));
+      this.#transmit(message);
     } catch (error) {
       throw sendError(error);
     }

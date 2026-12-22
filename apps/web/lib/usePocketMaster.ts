@@ -45,6 +45,7 @@ import {
   type Progress,
   type SaveResult,
   type SlotBackup,
+  type SmartBoxControl,
   type SlotWrite,
 } from '@pocket-master/core';
 import type { MidiPort, PedalKind } from '@pocket-master/core';
@@ -1249,6 +1250,21 @@ export function usePocketMaster() {
     [patch],
   );
 
+  /** Smart Box: a tap of the tempo, or a press of FS1 / FS2. What it changes comes back as the unit's own notices. */
+  const press = useCallback(
+    async (control: SmartBoxControl) => {
+      try {
+        await link.current?.press(control);
+      } catch (e) {
+        if (!(e instanceof LinkClosedError)) patch({ error: message(e) });
+      }
+    },
+    [patch],
+  );
+
+  /** Stable, so the memoised chain view does not re-render for it. */
+  const tap = useCallback(() => void press('tap'), [press]);
+
   /**
    * What slot `index` holds today, for the restore dialogs (read-only): the loaded preset comes from the edit
    * buffer (unsaved edits included, `edited` says so), any other slot from the stored-preset read (12 4F), no load.
@@ -1368,6 +1384,8 @@ export function usePocketMaster() {
     readSlot,
     organize,
     setTuner,
+    press,
+    tap,
     restore,
     loadNames,
     loadPreset: (index: number) => void loadPreset(index),

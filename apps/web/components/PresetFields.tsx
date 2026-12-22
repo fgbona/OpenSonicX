@@ -7,9 +7,9 @@ import { useI18n } from './I18n';
 /**
  * Preset volume as a knob, and on the Smart Box the preset's BPM (the dump's 0x2002 record, written
  * by `11 42 02` and read back). The Pocket Master's unit ignores every BPM write tried (core slots.ts),
- * so it shows no BPM.
+ * so it shows no BPM. `onTap` (Smart Box) taps the tempo; the unit reports the new BPM.
  */
-export function PresetFields({ preset, editable, onEdit }: { preset: Preset; editable: boolean; onEdit: (edit: Edit) => void }) {
+export function PresetFields({ preset, editable, onEdit, onTap }: { preset: Preset; editable: boolean; onEdit: (edit: Edit) => void; onTap?: () => void }) {
   const { t } = useI18n();
   return (
     <section className="fields" aria-label={t('fields.aria')}>
@@ -36,6 +36,11 @@ export function PresetFields({ preset, editable, onEdit }: { preset: Preset; edi
           disabled={!editable}
           onChange={(value) => onEdit({ kind: 'bpm', value: Math.round(value) })}
         />
+      )}
+      {preset.pedal === 'smart-box' && onTap && (
+        <button type="button" className="btn btn-small" disabled={!editable} onClick={onTap}>
+          {t('sb.tap')}
+        </button>
       )}
     </section>
   );
