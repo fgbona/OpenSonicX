@@ -131,7 +131,7 @@ pmTest('README: the Use Bluetooth button on a USB pedal', async ({ page, pedal }
   await page.setViewportSize(WIDE);
   await connect(page, pedal);
   await page.getByRole('button', { name: /Use Bluetooth/ }).waitFor();
-  await page.screenshot({ ...jpg(`${dir}/toolbar-bluetooth.jpg`), clip: { x: 0, y: 0, width: 1440, height: 160 } });
+  await page.screenshot({ ...jpg(`${dir}/toolbar-bluetooth.jpg`), clip: { x: 0, y: 0, width: 1440, height: 56 } });
 });
 
 pmTest('README: the Pocket Master on a phone', async ({ page, pedal }) => {

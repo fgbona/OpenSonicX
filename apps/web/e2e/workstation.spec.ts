@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 import { parseMbPreset } from '@pocket-master/core';
-import { blockPanel, connectMatribox, expect, test } from './matribox-fixtures.ts';
+import { blockPanel, connectMatribox, expect, openDock, openMore, test } from './matribox-fixtures.ts';
 import { connect, test as pmTest, expect as pmExpect } from './fixtures.ts';
 
 const ampGain = (page: Page) => page.getByRole('region', { name: '3. AMP block' }).getByRole('slider', { name: 'Gain' });
@@ -161,8 +161,9 @@ test('the dock has real tabs: one panel at a time, arrow keys move, the open tab
   // Global options are this tab, not a dialog: the settings and the EQ graph are right there.
   await expect(page.getByRole('region', { name: 'Global options' }).getByRole('img', { name: 'Global EQ response' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  // The preset bar's Global options button opens the same tab.
+  // The header's Global options button opens the same tab.
   await tabs.getByRole('tab', { name: 'AI' }).click();
+  await openMore(page);
   await page.getByRole('button', { name: 'Global options', exact: true }).click();
   await expect(tabs.getByRole('tab', { name: 'Global & EQ' })).toHaveAttribute('aria-selected', 'true');
 
@@ -216,4 +217,60 @@ pmTest('Pocket Master: a typed value and the edited state', async ({ page, pedal
   await pmExpect(gain).toHaveAttribute('aria-valuenow', typed);
   await pmExpect(sync(page)).toHaveText('Edited · not stored in P09');
   await pmExpect(page.getByRole('list', { name: 'Signal chain' }).getByRole('img', { name: 'Edited, not stored' })).toHaveCount(1);
+});
+
+// ── The room the shell keeps for the chain and the block panel ────────────────────────────────
+
+/** One row: 40 px controls and the bar's padding. Portuguese has the longest labels, 1280 x 800 is the smallest shell. */
+async function oneRowHeader(page: Page) {
+  for (const lang of ['EN', 'PT']) {
+    await page.getByRole('button', { name: lang, exact: true }).click();
+    for (const size of [
+      { width: 1280, height: 800 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(size);
+      const bar = page.getByRole('banner');
+      const at = `${lang} ${size.width}`;
+      await expect.poll(async () => (await bar.boundingBox())!.height, at).toBeLessThanOrEqual(60);
+      expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth), at).toBe(true);
+      // Which pedal is connected, and how, is said once.
+      await expect(bar.getByText(/Matribox II Pro|Pocket Master|Smart Box/).filter({ visible: true })).toHaveCount(1);
+    }
+  }
+}
+
+test('the header is one row on the shell: Matribox', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connectMatribox(page);
+  await oneRowHeader(page);
+});
+
+pmTest('the header is one row on the shell: Pocket Master', async ({ page, pedal }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connect(page, pedal);
+  await oneRowHeader(page);
+});
+
+pmTest.describe('Smart Box', () => {
+  pmTest.use({ plugged: ['Smart Box'] });
+  pmTest('the header is one row on the shell: Smart Box', async ({ page, pedal }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await connect(page, pedal);
+    await oneRowHeader(page);
+  });
+});
+
+test('an open dock tab takes at most 38 % of the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await connectMatribox(page);
+  for (const name of ['Clones & IRs', 'Practice', 'MIDI', 'AI', 'Backups', 'Global & EQ']) {
+    await openDock(page, name);
+    expect((await page.getByRole('tabpanel', { name }).boundingBox())!.height, name).toBeLessThanOrEqual(900 * 0.38);
+  }
+});
+
+test('Read is a plain button: only Save… lights up, when there are edits', async ({ page }) => {
+  await connectMatribox(page);
+  await expect(page.getByRole('button', { name: 'Read', exact: true })).not.toHaveClass(/btn-primary/);
 });

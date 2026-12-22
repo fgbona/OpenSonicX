@@ -189,7 +189,7 @@ function ControllerSetup({ impl }: { impl: MidiImplementation }) {
 function Reference({ impl }: { impl: MidiImplementation }) {
   const { t } = useI18n();
   return (
-    <Fold title={t('midi.reference', { pedal: PEDAL_NAMES[impl.pedal] })}>
+    <Fold title={t('midi.reference', { pedal: PEDAL_NAMES[impl.pedal] })} open={false}>
       <div className="mb-body">
         <p className="muted small">{t('midi.source', { pedal: PEDAL_NAMES[impl.pedal], firmware: impl.manual.firmware, pages: impl.manual.pages })}</p>
         <p className="small">{t(impl.pedal === 'matribox' ? 'midi.channelNote.matribox' : 'midi.channelNote.pocket')}</p>

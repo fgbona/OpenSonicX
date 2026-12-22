@@ -13,6 +13,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Workstation layout (1280 x 800 and up), all pedals: more room for the chain and the block panel (#434). The header is one row instead of two or three, in English and Portuguese: Copy, Export, Import, Convert, Tuner and Global options moved under the *⋯* (*More actions*) button, as on a phone, and *⋯* stays lit while the tuner is on. An open dock tab takes at most 38 % of the screen height (it was 48 %).
+- All pedals: the MIDI tab's reference table starts folded; click its heading to open it. *Read* is a plain button: only *Save…* lights up, when there are edits (#434).
 - Matribox II Pro: the dock's Controls tab is now *Practice* (*Praticar*): looper, tempo and drum machine side by side and open from the start. The footswitch, CTRL, knob and expression settings stay in *Preset settings*. The Smart Box and the Pocket Master keep their Controls tab.
 - Dev dependencies (Dependabot group, #410): `@biomejs/biome` 2.6.10 to 2.6.11, `turbo` 2.11.13 to 2.11.14, `@types/node` 26.6.11 to 26.6.12, `electron` 45.6.1 to 45.7.0, `next` 16.5.0 to 16.5.1 and `@playwright/test` 1.65.2 to 1.66.0. Biome 2.6.11 now puts a union type that fits the 200-column width on one line, so three type declarations were reformatted (`convertPreset.ts`, `openai-compat.ts`, `tone/match.ts`); no code changed.
 

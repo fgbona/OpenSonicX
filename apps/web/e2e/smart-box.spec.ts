@@ -29,7 +29,7 @@ import {
 } from '@pocket-master/core';
 import { FakeMatribox } from '../../../packages/core/test/fake-matribox.ts';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
-import { expect, loadedPreset, openDock, test } from './fixtures.ts';
+import { expect, loadedPreset, openDock, openMore, test } from './fixtures.ts';
 import type { SysexPedal } from './sysex-pedal.ts';
 
 /** A Smart Box plugged in (firmware V1.0.6 shape): every write on its allowlist, plus the slot delete and factory reset behind their typed confirmation. */
@@ -346,6 +346,7 @@ const payloadOf = (frame: string) => toHex(parseFrame(fromHex(frame)).payload);
 const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
 const settings = (page: Page) => page.getByRole('region', { name: 'Global options' });
 const openSettings = async (page: Page) => {
+  await openMore(page);
   await page.getByRole('button', { name: 'Global options', exact: true }).click();
   await expect(settings(page).getByRole('slider', { name: 'Master' })).toBeVisible();
 };
@@ -870,6 +871,7 @@ test.describe('settings in Portuguese', () => {
         const region = page.getByRole('region', { name: 'Opções globais' });
         // Desktop: the toolbar button opens the Global tab; phone: the stacked panel's own Show button.
         const toolbar = page.getByRole('button', { name: 'Opções globais', exact: true });
+        if (size === WIDE) await openMore(page);
         await (size === WIDE ? toolbar : region.getByRole('button', { name: 'Mostrar os ajustes globais' })).click();
         await region.getByRole('button', { name: /^restaurar fábrica$/i }).click();
         const card = region.locator('.settings-danger');

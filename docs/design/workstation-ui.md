@@ -75,10 +75,10 @@ chassis with the same layout; the OLED stays dark.
 ## Workstation shell (1280 px and up)
 
 ```
-┌ app bar: OpenSonicX · pedal ··························· ☾ · PT|EN · ● Matribox II Pro · USB ┐
+┌ app bar: OpenSonicX ··· ☾ · PT|EN · ● Matribox II Pro · USB · ↶ ↷ [Read] [Revert] [Save…] [⋯] ┐
 ├ preset bar ───────────────────────────────────────────────────────────────────────────────────┤
-│ ┌ display ─────────────────────────────────────────────┐  ↶ ↷ [Save…] [Export] [Import]       │
-│ │ EDIT BUFFER · ROCK                                    │  [Global options] [Read]   ◯ VOL 72  │
+│ ┌ display ─────────────────────────────────────────────┐                                      │
+│ │ EDIT BUFFER · ROCK                                    │  [Preset settings…]        ◯ VOL 72  │
 │ │ 17C Drive AD  [LEAD]  ● Edited · not stored in 17C    │                                      │
 │ └───────────────────────────────────────────────────────┘                                      │
 ├ banks ──────────┬─────────────────────────────────────────────────────────────────────────────┤
@@ -101,9 +101,12 @@ chassis with the same layout; the OLED stays dark.
 ```
 
 - **App bar + preset bar** are the top bar. The display carries the slot number, the name, the bank
-  role chip and the sync chip. Beside it are Undo/Redo, Save, Export, Import, Global options,
-  Read and the patch volume. The Pocket Master keeps its live-edit tools in the app bar (Undo,
-  Redo, Revert, Save, Copy, Tuner, Read, ⚙) and Volume/BPM in the preset bar.
+  role chip and the sync chip. Beside it are the patch volume and, on the Matribox, Preset settings.
+  The app bar is **one row** on every pedal, in both languages, from 1280 px: brand, theme,
+  language, connection, Undo, Redo, Read, Revert and Save…. The secondary actions (Copy, Export,
+  Import, Convert, Tuner, Global options) fold under ⋯, as on a phone; ⋯ is lit while the tuner is
+  on. The status chip names the pedal, so the brand does not repeat it. Read is a plain button:
+  only Save… lights up, when there are edits.
 - **Bank browser** (left): full height, the list scrolls inside. The search, the banks, the role
   chips, the shared prefix of a bank's names and the edited dot all stay.
 - **Chain**: big blocks with the rig-view gear drawings (from `design/rig-view`), drag or Alt+arrows
@@ -118,6 +121,7 @@ chassis with the same layout; the OLED stays dark.
 | Dock tab     | Matribox                                                     | Pocket Master                          |
 |--------------|--------------------------------------------------------------|----------------------------------------|
 | Assistant    | AI tone assistant                                            | AI tone assistant                      |
+| MIDI         | Controller setup, the pedal's MIDI table (folded at first), monitor | The same                    |
 | Clones & IRs | Clones (NAM/.clo upload, TONE3000), user IRs                 | TONE3000 sign-in and captures, pedal slots |
 | Controls (Matribox: Practice) | Looper, tempo, drums (footswitches, CTRL, knobs and expression are in Preset settings) | — (the pedal's controls are in ⚙)     |
 | Library      | — (no tab)                                                   | Preset files (export/import), preset library |

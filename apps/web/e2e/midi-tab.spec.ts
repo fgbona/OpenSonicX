@@ -9,6 +9,14 @@ import { connectMatribox, test as mbTest } from './matribox-fixtures.ts';
 
 const WIDE = { width: 1440, height: 900 };
 const panel = (page: Page) => page.getByRole('tabpanel', { name: 'MIDI' });
+/** The table is long: it starts folded, and its heading opens it. */
+const openTable = async (page: Page) => {
+  await expect(panel(page).getByRole('table')).toBeHidden();
+  await panel(page)
+    .getByRole('heading', { name: /^MIDI reference/ })
+    .click();
+  await expect(panel(page).getByRole('table')).toBeVisible();
+};
 const row = (page: Page, cc: number) =>
   panel(page)
     .getByRole('row')
@@ -22,6 +30,7 @@ pmTest('Pocket Master: its own table, and four buttons set up for preset ± and 
   const sent = { writes: pedal.writes.length, controls: pedal.controls.length };
   await openDock(page, 'MIDI');
   await expect(panel(page).getByRole('heading', { name: 'MIDI reference: Pocket Master' })).toBeVisible();
+  await openTable(page);
   await expect(row(page, 44)).toContainText('FX1 on/off');
   await expect(row(page, 49)).toContainText('FX2 on/off');
   await expect(row(page, 58)).toContainText('Tuner on/off');
@@ -60,6 +69,7 @@ pmTest.describe('Smart Box', () => {
     await connect(page, pedal);
     await openDock(page, 'MIDI');
     await expect(panel(page).getByRole('heading', { name: 'MIDI reference: Smart Box' })).toBeVisible();
+    await openTable(page);
     await expect(row(page, 70)).toContainText('Tap tempo');
     await expect(row(page, 71)).toContainText('CTRL 1: presses FS1 of the pedal');
     await expect(row(page, 71)).toContainText('Checked on a unit');
@@ -74,6 +84,7 @@ mbTest('Matribox: its table, go to a preset with bank select and Program Change,
   await connectMatribox(page);
   await openDock(page, 'MIDI');
   await expect(panel(page).getByRole('heading', { name: 'MIDI reference: Matribox II Pro' })).toBeVisible();
+  await openTable(page);
   await expect(row(page, 54)).toContainText('Block 12 on/off');
   await expect(row(page, 58)).toContainText('Checked on a unit');
   await panel(page).getByLabel('Button 1', { exact: true }).selectOption({ label: 'Go to a preset' });
