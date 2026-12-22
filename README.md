@@ -124,7 +124,8 @@ IRs. Rename and move CLONE captures from the *CLONE slots…* sheet. [More](docs
 
 ### Practice and preset settings
 
-The Practice tab has the looper, tap tempo and the drum machine side by side (the tuner is in the header). The
+The Practice tab has the looper, tap tempo and the drum machine side by side (the tuner is in the header); on the
+Pocket Master and the Smart Box, the looper and a metronome. The
 **Preset settings…** window (from the preset header) holds CTRL and Preset CTRL, expression pedal, quick knobs and
 footswitches. [More](docs/features.md#practice-and-preset-settings).
 

@@ -45,6 +45,7 @@ import {
   type Progress,
   type SaveResult,
   type SlotBackup,
+  type PracticeControl,
   type SmartBoxControl,
   type SlotWrite,
 } from '@pocket-master/core';
@@ -1262,6 +1263,18 @@ export function usePocketMaster() {
     [patch],
   );
 
+  /** The looper and the metronome: sent in order. The pedal does not answer. */
+  const practice = useCallback(
+    async (changes: readonly (readonly [PracticeControl, number])[]) => {
+      try {
+        for (const [control, value] of changes) await link.current?.practice(control, value);
+      } catch (e) {
+        if (!(e instanceof LinkClosedError)) patch({ error: message(e) });
+      }
+    },
+    [patch],
+  );
+
   /** Stable, so the memoised chain view does not re-render for it. */
   const tap = useCallback(() => void press('tap'), [press]);
 
@@ -1385,6 +1398,7 @@ export function usePocketMaster() {
     organize,
     setTuner,
     press,
+    practice,
     tap,
     restore,
     loadNames,

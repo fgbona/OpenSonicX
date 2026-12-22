@@ -83,6 +83,42 @@ export function smartBoxControl(control: SmartBoxControl): Uint8Array {
   return Uint8Array.of(0xb0, SMART_BOX_CONTROLS[control], 0x7f);
 }
 
+const SWITCH = [0, 127];
+const PRESS = [127];
+const upTo = (max: number) => Array.from({ length: max + 1 }, (_, i) => i);
+
+/**
+ * The looper and the drum machine of the Pocket Master and the Smart Box, as the manual's Control Changes
+ * on channel 1, with the values each takes. Checked on the owner's units (V1.3.3 and V1.0.6, 2026-12-22):
+ * the pedal answers none of them and reports no state. Rhythms 0..9 are metronomes, 1/4 to 9/8.
+ */
+export const POCKET_PRACTICE = {
+  looper: { cc: 59, values: SWITCH }, // closed / open
+  looperRecord: { cc: 60, values: PRESS }, // while playing: overdub
+  looperPlay: { cc: 62, values: SWITCH }, // stop / play
+  looperDelete: { cc: 64, values: PRESS },
+  looperRecordVolume: { cc: 65, values: upTo(100) },
+  looperPlaybackVolume: { cc: 66, values: upTo(100) },
+  looperPlacement: { cc: 67, values: SWITCH }, // post / pre
+  drumPlay: { cc: 93, values: SWITCH }, // stop / play
+  drumRhythm: { cc: 94, values: upTo(9) },
+  drumVolume: { cc: 95, values: upTo(100) },
+} as const satisfies Record<string, { readonly cc: number; readonly values: readonly number[] }>;
+export type PracticeControl = keyof typeof POCKET_PRACTICE;
+
+/** The metronomes rhythms 0..9 play (CC 94). */
+export const METRONOMES = ['1/4', '2/4', '3/4', '4/4', '5/4', '6/4', '7/4', '6/8', '7/8', '9/8'] as const;
+
+/** One looper or drum machine message; throws on a value the control does not take. */
+export function practiceMessage(control: PracticeControl, value: number): Uint8Array {
+  const { cc, values } = POCKET_PRACTICE[control];
+  if (!values.includes(value)) throw new RangeError(`${control} does not take ${value}`);
+  return Uint8Array.of(0xb0, cc, value);
+}
+
+/** True for exactly the messages practiceMessage builds. */
+export const isPracticeMessage = (b: Uint8Array): boolean => b.length === 3 && b[0] === 0xb0 && Object.values(POCKET_PRACTICE).some((p) => p.cc === b[1] && p.values.includes(b[2] as number));
+
 /** True only for a well-formed preset selection (0..99), a save to a user slot (0..49) or a copy into one. */
 export function isPresetOperation(sysex: Uint8Array): boolean {
   try {

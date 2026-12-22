@@ -10,7 +10,7 @@ import { chunkFrames, irClearBlob } from '../src/ir-upload.ts';
 import { PocketMasterLink, type MidiPort } from '../src/link.ts';
 import { isSmartBoxWrite, SMART_BOX_WRITE_REFUSED } from '../src/profile.ts';
 import { profileClearBlob } from '../src/clo/codec.ts';
-import { setPresetBpm, smartBoxControl, tunerMessage } from '../src/slots.ts';
+import { POCKET_PRACTICE, practiceMessage, setPresetBpm, smartBoxControl, tunerMessage } from '../src/slots.ts';
 import { applyGlobalWrite, SMART_BOX_GLOBALS } from './fake-globals.ts';
 import { FakePedal } from './fake-pedal.ts';
 
@@ -112,7 +112,7 @@ test('the tuner CC 58 passes as exactly 127 or 0 on channel 1; other Control Cha
   assert.ok(isSmartBoxWrite(tunerMessage(true)));
   assert.ok(isSmartBoxWrite(tunerMessage(false)));
   const refused: Record<string, Uint8Array> = {
-    'other controller': Uint8Array.of(0xb0, 0x3b, 0x7f),
+    'other controller': Uint8Array.of(0xb0, 0x3d, 0x7f), // 61, the Matribox's auto record
     'other channel': Uint8Array.of(0xb1, 0x3a, 0x7f),
     'other value': Uint8Array.of(0xb0, 0x3a, 0x40),
     'program change': Uint8Array.of(0xc0, 0x03),
@@ -389,4 +389,56 @@ test('a footswitch target written with a setting is not reported as 08 04 changi
   const after = applyGlobalWrite(applyGlobalWrite(SMART_BOX_GLOBALS, type), target);
   assert.deepEqual(globalsNotTaken(SMART_BOX_GLOBALS, after, [type, target]), { notTaken: [], changedElsewhere: [] });
   assert.deepEqual(globalsNotTaken(SMART_BOX_GLOBALS, after, [type]).changedElsewhere, ['08 04']);
+});
+
+test('the looper and metronome messages: exact Control Changes, each in its range', () => {
+  assert.equal(toHex(practiceMessage('looper', 127)), 'B0 3B 7F');
+  assert.equal(toHex(practiceMessage('looperPlay', 0)), 'B0 3E 00');
+  assert.equal(toHex(practiceMessage('looperPlaybackVolume', 100)), 'B0 42 64');
+  assert.equal(toHex(practiceMessage('drumRhythm', 9)), 'B0 5E 09');
+  for (const [control, value] of [
+    ['looper', 64],
+    ['looperRecord', 0],
+    ['looperDelete', 0],
+    ['looperRecordVolume', 101],
+    ['drumRhythm', 10],
+    ['drumVolume', 1.5],
+  ] as const)
+    assert.throws(() => practiceMessage(control, value), RangeError, `${control} ${value}`);
+});
+
+test('the Smart Box allowlist takes the practice messages and nothing near them', () => {
+  for (const [control, { cc, values }] of Object.entries(POCKET_PRACTICE)) {
+    for (const v of values) assert.ok(isSmartBoxWrite(Uint8Array.of(0xb0, cc, v)), `${control} ${v}`);
+    assert.ok(!isSmartBoxWrite(Uint8Array.of(0xb1, cc, values[0]!)), `${control}: another channel`);
+  }
+  // Auto record, undo and the drum menu are not sent; delete goes out only as 127; no rhythm past 9.
+  for (const b of [
+    [61, 127],
+    [63, 127],
+    [92, 127],
+    [64, 0],
+    [60, 1],
+    [65, 101],
+    [94, 10],
+  ])
+    assert.ok(!isSmartBoxWrite(Uint8Array.of(0xb0, b[0]!, b[1]!)), b.join());
+});
+
+test('practice goes out after the queued edits, on both pedals', async () => {
+  const { sent, link: l } = link();
+  l.edit(setPresetBpm(90));
+  await l.practice('looperRecord', 127);
+  assert.deepEqual(sent, [toHex(setPresetBpm(90)), 'B0 3C 7F']);
+  l.close();
+  const out: string[] = [];
+  const pocket = new PocketMasterLink(
+    { send: (b) => void out.push(toHex(b)), listen: () => undefined },
+    () => undefined,
+    () => undefined,
+  );
+  await pocket.practice('drumPlay', 127);
+  await assert.rejects(pocket.practice('drumRhythm', 10), RangeError);
+  assert.deepEqual(out, ['B0 5D 7F']);
+  pocket.close();
 });

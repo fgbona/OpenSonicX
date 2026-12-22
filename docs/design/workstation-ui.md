@@ -123,7 +123,7 @@ chassis with the same layout; the OLED stays dark.
 | Assistant    | AI tone assistant                                            | AI tone assistant                      |
 | MIDI         | Controller setup, the pedal's MIDI table (folded at first), monitor | The same                    |
 | Clones & IRs | Clones (NAM/.clo upload, TONE3000), user IRs                 | TONE3000 sign-in and captures, pedal slots |
-| Controls (Matribox: Practice) | Looper, tempo, drums (footswitches, CTRL, knobs and expression are in Preset settings) | — (the pedal's controls are in ⚙)     |
+| Practice     | Looper, tempo, drums (footswitches, CTRL, knobs and expression are in Preset settings) | Looper, metronome (the Smart Box also has a Controls tab: FS1 / FS2 blocks, EXP / FS jack) |
 | Library      | — (no tab)                                                   | Preset files (export/import), preset library |
 | Backups      | Back up / restore all, backups, desktop AI connection        | Backups, desktop AI connection, SysEx log |
 | Global & EQ  | The global options and the EQ graph, inline (no dialog)      | The global options, inline (incl. factory reset); read when the tab first opens |
