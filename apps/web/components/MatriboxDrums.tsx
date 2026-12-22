@@ -16,7 +16,7 @@ export function MatriboxDrums({ mb }: { mb: Matribox }) {
   const off = mb.locked;
   const set = (change: Parameters<Matribox['setDrum']>[0]) => void mb.setDrum(change);
   return (
-    <Fold title={t('mbDrum.title')} note={d ? t(d.playing ? 'mbDrum.playing' : 'mbDrum.stopped') : undefined} open={false}>
+    <Fold title={t('mbDrum.title')} note={d ? t(d.playing ? 'mbDrum.playing' : 'mbDrum.stopped') : undefined}>
       <div className="mb-body settings">
         {!d ? (
           <p className="muted small">{t('mbDrum.unreadable')}</p>

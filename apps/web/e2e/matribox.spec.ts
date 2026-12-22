@@ -218,9 +218,7 @@ test('patch volume, footswitch, CTRL, quick knob and expression assignments reac
   await settings.getByRole('button', { name: 'Done' }).click();
   await expect(settings).toBeHidden();
 
-  await openDock(page, 'Controls');
-  // The tempo panel starts folded.
-  await expect(page.getByRole('region', { name: 'Tempo' }).locator('details')).not.toHaveAttribute('open', '');
+  await openDock(page, 'Practice');
   await openTempo(page);
   await page.getByRole('button', { name: 'Tuner', exact: true }).click();
   await page.getByRole('button', { name: 'Tap tempo' }).click();
@@ -340,7 +338,7 @@ for (const theme of ['dark', 'light'] as const) {
     await settled(unit); // the buttons fade back in (opacity) once the connect reads are done
     if (theme === 'light') await page.getByRole('button', { name: 'Switch to light theme' }).click();
     expect(await violations()).toEqual([]);
-    await openDock(page, 'Controls');
+    await openDock(page, 'Practice');
     expect(await violations()).toEqual([]);
     // An off block (the DRV): its dimmed knob labels still read at AA.
     const drive = await blockPanel(page, 2, 'DRV');

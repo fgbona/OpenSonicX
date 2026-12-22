@@ -122,11 +122,11 @@ IRs. Rename and move CLONE captures from the *CLONE slots…* sheet. [More](docs
 
 ![The Clones & IRs tab](docs/media/matribox-clones.jpg)
 
-### Controls
+### Practice and preset settings
 
-Tuner, tap tempo, looper and drums, and the **Preset settings…** window (from the preset header): CTRL and
-Preset CTRL, expression pedal, quick knobs and footswitches.
-[More](docs/features.md#controls).
+The Practice tab has the looper, tap tempo and the drum machine side by side (the tuner is in the header). The
+**Preset settings…** window (from the preset header) holds CTRL and Preset CTRL, expression pedal, quick knobs and
+footswitches. [More](docs/features.md#practice-and-preset-settings).
 
 ![The Matribox Preset settings window, Footswitches tab](docs/media/matribox-controls.jpg)
 

@@ -31,8 +31,8 @@ for (const t of ['dark', 'light'] as const) {
     await page.screenshot({ path: `${dir}/mb-1440-${t}-dock-global.png` });
     await page.getByRole('tab', { name: 'Clones & IRs' }).click();
     await page.screenshot({ path: `${dir}/mb-1440-${t}-dock-clones.png` });
-    await page.getByRole('tab', { name: 'Controls' }).click();
-    await page.screenshot({ path: `${dir}/mb-1440-${t}-dock-controls.png` });
+    await page.getByRole('tab', { name: 'Practice' }).click();
+    await page.screenshot({ path: `${dir}/mb-1440-${t}-dock-practice.png` });
   });
 }
 

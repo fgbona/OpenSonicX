@@ -120,10 +120,11 @@ gerencie IRs de usuário. Renomeie e mova capturas CLONE pela janela *Slots de c
 
 ![A aba Clones e IRs](docs/media/matribox-clones.jpg)
 
-### Controles
+### Praticar e configurações do preset
 
-Afinador, tap tempo, looper e bateria, e a janela **Configurações do preset…** (pelo cabeçalho do preset): chaves CTRL
-e CTRL do preset, pedal de expressão, knobs rápidos e footswitches.
+A aba Praticar tem o looper, o tap tempo e a bateria lado a lado (o afinador fica no cabeçalho). A janela
+**Configurações do preset…** (pelo cabeçalho do preset) tem as chaves CTRL e CTRL do preset, pedal de expressão,
+knobs rápidos e footswitches.
 
 ![A janela Configurações do preset da Matribox, aba Footswitches](docs/media/matribox-controls.jpg)
 
