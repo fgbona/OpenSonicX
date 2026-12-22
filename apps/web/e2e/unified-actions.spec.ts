@@ -12,7 +12,7 @@ import { blockPanel, connectMatribox, test as mbTest, turnKnob } from './matribo
 /** The preset actions, in order; the first five stay in the row, the rest fold on a phone and on the workstation shell. */
 const ACTIONS = ['Undo', 'Redo', 'Read', 'Revert', 'Save…', 'Copy…', 'Export preset', 'Import preset…', 'Convert preset to…', 'Tuner', 'Global options'];
 const ALWAYS = ACTIONS.slice(0, 5);
-const TABS = ['Clones & IRs', 'Controls', 'MIDI', 'AI', 'Backups', 'Global & EQ'];
+const TABS = ['Clones & IRs', 'Practice', 'MIDI', 'AI', 'Backups', 'Global & EQ'];
 const KEPT = [2, 3, 4, 5, 7, 9];
 const kept = (data: Uint8Array) =>
   parseMbPreset(data)
@@ -44,10 +44,6 @@ pmTest('Pocket Master: the header actions and the dock tabs are in the shared or
   await openMore(page);
   expect(await names(page)).toEqual([...ALWAYS, 'More actions', ...ACTIONS.slice(5)]);
   expect(await tabs(page)).toEqual(TABS);
-  // Controls has nothing here: it keeps its place, disabled, and says why.
-  const controls = page.locator('.ws-dock-tabs').getByRole('tab', { name: 'Controls' });
-  await expect(controls).toBeDisabled();
-  await expect(controls).toHaveAttribute('title', /Pocket Master has nothing to set here.*Smart Box/);
 });
 
 mbTest('Matribox: the header actions and the dock tabs are in the shared order', async ({ page }) => {
@@ -55,7 +51,7 @@ mbTest('Matribox: the header actions and the dock tabs are in the shared order',
   expect(await names(page)).toEqual([...ALWAYS, 'More actions']);
   await openMore(page);
   expect(await names(page)).toEqual([...ALWAYS, 'More actions', ...ACTIONS.slice(5)]);
-  expect(await tabs(page)).toEqual(TABS.map((name) => (name === 'Controls' ? 'Practice' : name)));
+  expect(await tabs(page)).toEqual(TABS);
   await expect(page.locator('.ws-dock-tabs').getByRole('tab', { name: 'Practice' })).toBeEnabled();
   // Every action is real on the Matribox: none is left disabled by the pedal.
   for (const name of ['Revert', 'Copy…', 'Tuner']) await expect(group(page).getByRole('button', { name, exact: true })).toBeEnabled({ enabled: name !== 'Revert' });

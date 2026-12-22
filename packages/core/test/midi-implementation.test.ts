@@ -23,8 +23,8 @@ test('every table: one entry per CC, valid numbers and ranges, a manual page, no
   }
   // Verified: the Matribox entries checked from the app (2026-11-24) and what the owner's M-Vave Chocolate sent (2026-12-02).
   const verifiedCcs = (impl: typeof pm) => impl.ccs.filter((e) => e.verified).map((e) => e.cc);
-  assert.deepEqual(verifiedCcs(pm), [24, 25, 44, 49]);
-  assert.deepEqual(verifiedCcs(sb), [24, 25, 44, 49, 58, 70, 71, 72]);
+  assert.deepEqual(verifiedCcs(pm), [24, 25, 44, 49, 59, 60, 62, 64, 65, 66, 67, 92, 93, 94, 95]);
+  assert.deepEqual(verifiedCcs(sb), [7, 24, 25, 29, 44, 49, 58, 59, 60, 62, 64, 65, 66, 67, 68, 69, 70, 71, 72, 92, 93, 94, 95]);
   assert.ok(![...pm.ccs, ...sb.ccs].some((e) => e.doubt === 'order'), 'CC 22-25 order is confirmed there');
   assert.ok(mb.ccs.filter((e) => e.cc >= 22 && e.cc <= 25).every((e) => e.doubt === 'order' && !e.verified));
   assert.ok(mb.ccs.find((e) => e.cc === 58)?.verified);

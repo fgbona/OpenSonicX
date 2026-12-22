@@ -100,7 +100,7 @@ release image).
 
 ### Practice and preset settings
 
-The **Practice** tab has three panels side by side; the tuner is in the header, as on every pedal.
+The **Practice** tab is on every pedal; the tuner is in the header. On the Matribox it has three panels side by side:
 
 - **Looper:** open and close it, record and auto record (starts when you play), which
   open the looper first so that the unit shows it, play, stop, remove or restore the last
@@ -109,6 +109,10 @@ The **Practice** tab has three panels side by side; the tuner is in the header, 
   start empty: follow it on the unit's screen.
 - **Tempo:** BPM and tap tempo.
 - **Drum machine:** play and stop, style, rhythm, tempo and volume, read back from the unit.
+
+On the Pocket Master and the Smart Box it has the looper (without auto record and overdub undo, which are not in
+their MIDI list) and a **metronome**: play, stop, ten time signatures from 1/4 to 9/8, and the volume. Neither pedal
+reports any of it back, so no state is shown.
 
 **Preset settings…** (in the preset header) opens the loaded preset's assignments as tabs,
 like the official editor's window: CTRL 1–4 and the preset CTRL (preset mode: pressing the active

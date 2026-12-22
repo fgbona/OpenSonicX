@@ -10,7 +10,7 @@ import { isSmartBoxGlobalWrite } from './globals.ts';
 import { IR_SLOTS, IR_TAPS, UploadDomain } from './ir-upload.ts';
 import { PRESET_COUNT, USER_PRESETS } from './presets.ts';
 import { MessageType } from './queries.ts';
-import { BPM_RANGE, encodeName, NAME_LENGTH, PresetCommand, SMART_BOX_CONTROLS } from './slots.ts';
+import { BPM_RANGE, encodeName, isPracticeMessage, NAME_LENGTH, PresetCommand, SMART_BOX_CONTROLS } from './slots.ts';
 
 /** Why the link refuses a write to a Smart Box that is not on its allowlist (SMART_BOX_WRITES). */
 export const SMART_BOX_WRITE_REFUSED = 'Smart Box: the editor never sends this write to this pedal. Nothing was sent to the pedal.';
@@ -58,7 +58,7 @@ const SAVE_PAYLOAD = 2 + 4 + NAME_LENGTH + 3;
 /**
  * The Smart Box's allowlist (2.0.0, final): the only set commands the generic write paths (edit,
  * presetOperation) may send it, each exactly as the Pocket Master editor builds it, plus the tuner's
- * Control Change and the three of tap tempo, FS1 and FS2 (CC 70 to 72). Payload lengths are exact and every value is range-checked, so a malformed frame of
+ * Control Change, the three of tap tempo, FS1 and FS2 (CC 70 to 72) and the looper's and the drum machine's (POCKET_PRACTICE). Payload lengths are exact and every value is range-checked, so a malformed frame of
  * an allowed type is refused too; factory slots F01..F50 are never a save or copy destination.
  *
  * Deliberately absent:
@@ -100,7 +100,7 @@ const SMART_BOX_WRITES: Readonly<Record<number, (payload: Uint8Array, view: Data
 
 /** True only for a frame on the Smart Box's allowlist (see SMART_BOX_WRITES). */
 export function isSmartBoxWrite(bytes: Uint8Array): boolean {
-  if (isTunerMessage(bytes) || isControlPress(bytes)) return true;
+  if (isTunerMessage(bytes) || isControlPress(bytes) || isPracticeMessage(bytes)) return true;
   try {
     const f = parseFrame(bytes);
     if (!f.crcOk || f.total !== 1 || f.payload[0] !== MessageType.SET) return false;

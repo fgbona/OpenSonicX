@@ -34,6 +34,7 @@ import { useAiAgent } from '@/lib/aiBridge';
 import { SITE_TITLE } from '@/lib/seo';
 import { usePocketDevice } from '@/lib/workstation/useDevice';
 import { MidiPanel } from '@/components/MidiPanel';
+import { PocketPractice } from '@/components/PocketPractice';
 import { Dock, type DockTab } from '@/components/workstation/Dock';
 
 const STEPS = ['empty.step1', 'empty.step2'] as const;
@@ -200,7 +201,7 @@ export default function EditorPage() {
       />
     </>
   );
-  // The same tabs in the same order on every pedal; the Pocket Master has no Controls to show (disabled, with the reason); the Smart Box's hold its footswitch blocks and EXP/FS jack.
+  // The same tabs in the same order on every pedal; the Smart Box adds Controls, with its footswitch blocks and EXP/FS jack.
   // Without a connected pedal only the backups show.
   const dockTabs: DockTab[] = connected
     ? [
@@ -222,33 +223,36 @@ export default function EditorPage() {
             </>
           ),
         },
-        pocketPedal === 'smart-box'
-          ? {
-              id: 'ws-controls',
-              label: 'ws.rack.controls',
-              content: (
-                <>
-                  {pm.preset?.footswitch && <SmartBoxFootswitches preset={pm.preset} editable={pm.busy === null} onEdit={pm.edit} onPress={(fs) => void pm.press(fs)} />}
-                  <SettingsDialog
-                    inline
-                    section="expfs"
-                    open={controlsOpen}
-                    onOpen={() => setControlsOpen(true)}
-                    firmware={pm.firmware}
-                    onClose={() => setControlsOpen(false)}
-                    exclusive={pm.exclusive}
-                    writeGlobal={pm.writeGlobal}
-                    busy={pm.busy !== null}
-                    error={pm.error}
-                    factoryReset={pm.factoryReset}
-                    onReset={pm.reconnect}
-                    pedal={pocketPedal}
-                    readback={pm.globalsReadback}
-                  />
-                </>
-              ),
-            }
-          : { id: 'ws-controls', label: 'ws.rack.controls', content: null, unavailable: 'ws.controlsNone' as const },
+        { id: 'ws-practice', label: 'ws.rack.practice', content: <PocketPractice disabled={pm.busy !== null} onSend={(changes) => void pm.practice(changes)} /> },
+        ...(pocketPedal === 'smart-box'
+          ? [
+              {
+                id: 'ws-controls',
+                label: 'ws.rack.controls',
+                content: (
+                  <>
+                    {pm.preset?.footswitch && <SmartBoxFootswitches preset={pm.preset} editable={pm.busy === null} onEdit={pm.edit} onPress={(fs) => void pm.press(fs)} />}
+                    <SettingsDialog
+                      inline
+                      section="expfs"
+                      open={controlsOpen}
+                      onOpen={() => setControlsOpen(true)}
+                      firmware={pm.firmware}
+                      onClose={() => setControlsOpen(false)}
+                      exclusive={pm.exclusive}
+                      writeGlobal={pm.writeGlobal}
+                      busy={pm.busy !== null}
+                      error={pm.error}
+                      factoryReset={pm.factoryReset}
+                      onReset={pm.reconnect}
+                      pedal={pocketPedal}
+                      readback={pm.globalsReadback}
+                    />
+                  </>
+                ),
+              } as const,
+            ]
+          : []),
         { id: 'ws-midi', label: 'ws.rack.midi', content: <MidiPanel pedal={pocketPedal} /> },
         ...(pm.preset
           ? [

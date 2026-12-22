@@ -8,6 +8,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Pocket Master and Smart Box: a *Practice* tab (*Praticar*) with the looper (open, close, record, play, stop, delete after a confirmation, Post or Pre, both levels) and a metronome (ten time signatures, 1/4 to 9/8, and its volume), sent as the manual's Control Changes, each checked on the owner's units. The pedals report nothing back, so no state is shown. On the Pocket Master the tab replaces the disabled Controls one. The Smart Box's write allowlist takes exactly these messages, and the MIDI tab marks them as checked (#439).
+
 - MCP server, Smart Box: `smart_box_set_tuner`, `smart_box_get_global_settings`, `smart_box_set_global_settings` (levels, backlight, boot protection, USB recording, re-amp, ECO, the EXP / FS jack and its targets; read back, and a setting the unit did not take is named), `smart_box_load_ir`, `smart_box_load_nam` and `smart_box_copy_preset`. The web editor already did all of this; an assistant had to send the player there. Copies back the slot up first and honour `OPENSONICX_PROTECTED_SLOTS`; uploads ask for `replace: true` on an occupied slot. Deleting a slot and the factory reset stay in the web editor (#436).
 
 - Smart Box: a *Tap* button beside the preset's BPM, and *Press FS1* / *Press FS2* buttons (*Pisar FS1* / *Pisar FS2*) in the Controls tab, which do what the unit's own footswitches do. They are the manual's Control Changes 70, 71 and 72, each checked on the owner's unit; the screen follows the BPM and the blocks the unit reports. The Smart Box's write allowlist takes exactly these three messages more, and the Pocket Master never gets them.

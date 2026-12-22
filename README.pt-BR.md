@@ -122,7 +122,8 @@ gerencie IRs de usuário. Renomeie e mova capturas CLONE pela janela *Slots de c
 
 ### Praticar e configurações do preset
 
-A aba Praticar tem o looper, o tap tempo e a bateria lado a lado (o afinador fica no cabeçalho). A janela
+A aba Praticar tem o looper, o tap tempo e a bateria lado a lado (o afinador fica no cabeçalho); na Pocket Master e
+na Smart Box, o looper e um metrônomo. A janela
 **Configurações do preset…** (pelo cabeçalho do preset) tem as chaves CTRL e CTRL do preset, pedal de expressão,
 knobs rápidos e footswitches.
 

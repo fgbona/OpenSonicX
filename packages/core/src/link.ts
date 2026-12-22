@@ -7,7 +7,7 @@ import { isReadOnly, isReply, MessageType, Query, queryFrame, type QueryKind } f
 import { chunkFrames, irClearBlob, isUploadBlob, UploadDomain } from './ir-upload.ts';
 import { profileClearBlob } from './clo/codec.ts';
 import { Reassembler } from './reassembler.ts';
-import { decodeAck, isPresetOperation, PresetCommand, type SmartBoxControl, smartBoxControl, tunerMessage } from './slots.ts';
+import { decodeAck, isPresetOperation, PresetCommand, type SmartBoxControl, practiceMessage, type PracticeControl, smartBoxControl, tunerMessage } from './slots.ts';
 import type { PocketPedal } from './catalog.ts';
 import { POCKET_PROFILES, type PocketProfile } from './profile.ts';
 
@@ -239,6 +239,11 @@ export class PocketMasterLink {
   async press(control: SmartBoxControl): Promise<void> {
     if (this.profile.pedal !== 'smart-box') throw new Error('Tap tempo and footswitch presses are for the Smart Box only.');
     await this.#controlChange(smartBoxControl(control));
+  }
+
+  /** The looper and the drum machine (POCKET_PRACTICE), after queued edits are written. The pedal neither answers nor reports it. */
+  async practice(control: PracticeControl, value: number): Promise<void> {
+    await this.#controlChange(practiceMessage(control, value));
   }
 
   async #controlChange(message: Uint8Array): Promise<void> {

@@ -68,7 +68,8 @@ export interface MidiImplementation {
 type Entry = Omit<MidiCcEntry, 'verified' | 'min' | 'max'> & { verified?: boolean; min?: number; max?: number };
 const cc = (e: Entry): MidiCcEntry => Object.freeze({ min: 0, max: 127, verified: false, ...e });
 
-/** Verified: owner, M-Vave Chocolate (Bluetooth), 2026-12-02. The CC the controller sent did what the table says. */
+/** Verified: owner, M-Vave Chocolate (Bluetooth), 2026-12-02. The CC the controller sent did what the table says.
+ * Looper, drums, and the Smart Box's CC 7, 29, 68 and 69: sent from a browser over USB, 2026-12-22 (#421, #423). */
 const OWNER_CHECKED = true;
 
 const POCKET_BLOCKS = ['NR', 'FX1', 'DRV', 'AMP', 'IR', 'EQ', 'FX2', 'DLY', 'RVB'] as const;
@@ -88,17 +89,17 @@ const POCKET_MASTER: readonly MidiCcEntry[] = [
   cc({ cc: 25, kind: 'trigger', group: 'presets', fn: 'presetUp', page: 20, verified: OWNER_CHECKED }),
   ...POCKET_BLOCKS.map((b, i) => cc({ cc: 43 + i, kind: 'switch', group: 'blocks', fn: 'block', arg: b, page: i < 8 ? 20 : 21, verified: OWNER_CHECKED && [1, 6].includes(i) })),
   cc({ cc: 58, kind: 'switch', group: 'tuner', fn: 'tuner', page: 21 }),
-  cc({ cc: 59, kind: 'switch', group: 'looper', fn: 'looper', page: 21 }),
-  cc({ cc: 60, kind: 'trigger', group: 'looper', fn: 'looperRecord', page: 21 }),
-  cc({ cc: 62, kind: 'switch', group: 'looper', fn: 'looperPlay', states: ['stop', 'play'], page: 21 }),
-  cc({ cc: 64, kind: 'trigger', group: 'looper', fn: 'looperDelete', page: 21 }),
-  cc({ cc: 65, kind: 'range', group: 'looper', fn: 'looperRecordVolume', max: 100, page: 21 }),
-  cc({ cc: 66, kind: 'range', group: 'looper', fn: 'looperPlaybackVolume', max: 100, page: 21 }),
-  cc({ cc: 67, kind: 'switch', group: 'looper', fn: 'looperPlacement', states: ['post', 'pre'], page: 21 }),
-  cc({ cc: 92, kind: 'switch', group: 'drums', fn: 'drumMenu', page: 21 }),
-  cc({ cc: 93, kind: 'switch', group: 'drums', fn: 'drumPlay', states: ['stop', 'play'], page: 21 }),
-  cc({ cc: 94, kind: 'select', group: 'drums', fn: 'drumRhythm', max: 9, page: 21 }),
-  cc({ cc: 95, kind: 'range', group: 'drums', fn: 'drumVolume', max: 100, page: 21 }),
+  cc({ cc: 59, kind: 'switch', group: 'looper', fn: 'looper', page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 60, kind: 'trigger', group: 'looper', fn: 'looperRecord', page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 62, kind: 'switch', group: 'looper', fn: 'looperPlay', states: ['stop', 'play'], page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 64, kind: 'trigger', group: 'looper', fn: 'looperDelete', page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 65, kind: 'range', group: 'looper', fn: 'looperRecordVolume', max: 100, page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 66, kind: 'range', group: 'looper', fn: 'looperPlaybackVolume', max: 100, page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 67, kind: 'switch', group: 'looper', fn: 'looperPlacement', states: ['post', 'pre'], page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 92, kind: 'switch', group: 'drums', fn: 'drumMenu', page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 93, kind: 'switch', group: 'drums', fn: 'drumPlay', states: ['stop', 'play'], page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 94, kind: 'select', group: 'drums', fn: 'drumRhythm', max: 9, page: 21, verified: OWNER_CHECKED }),
+  cc({ cc: 95, kind: 'range', group: 'drums', fn: 'drumVolume', max: 100, page: 21, verified: OWNER_CHECKED }),
 ];
 
 /**
@@ -110,30 +111,30 @@ const POCKET_MASTER: readonly MidiCcEntry[] = [
 const SMART_BOX: readonly MidiCcEntry[] = [
   cc({ cc: 1, kind: 'select', group: 'presets', fn: 'presetSelect', min: 1, max: 100, page: 30 }),
   cc({ cc: 6, kind: 'range', group: 'volume', fn: 'masterVolume', max: 100, page: 30 }),
-  cc({ cc: 7, kind: 'range', group: 'volume', fn: 'presetVolume', max: 100, page: 30, doubt: 'cc7' }),
+  cc({ cc: 7, kind: 'range', group: 'volume', fn: 'presetVolume', max: 100, page: 30, verified: OWNER_CHECKED, doubt: 'cc7' }),
   cc({ cc: 22, kind: 'trigger', group: 'presets', fn: 'bankDown', page: 30 }),
   cc({ cc: 23, kind: 'trigger', group: 'presets', fn: 'bankUp', page: 30 }),
   cc({ cc: 24, kind: 'trigger', group: 'presets', fn: 'presetDown', page: 30, verified: OWNER_CHECKED }),
   cc({ cc: 25, kind: 'trigger', group: 'presets', fn: 'presetUp', page: 30, verified: OWNER_CHECKED }),
-  cc({ cc: 29, kind: 'switch', group: 'controls', fn: 'footswitchMode', states: ['presetMode', 'stompMode'], page: 30 }),
+  cc({ cc: 29, kind: 'switch', group: 'controls', fn: 'footswitchMode', states: ['presetMode', 'stompMode'], page: 30, verified: OWNER_CHECKED }),
   ...POCKET_BLOCKS.map((b, i) => cc({ cc: 43 + i, kind: 'switch', group: 'blocks', fn: 'block', arg: b, page: i < 8 ? 30 : 31, verified: OWNER_CHECKED && [1, 6].includes(i) })),
   cc({ cc: 58, kind: 'switch', group: 'tuner', fn: 'tuner', page: 31, verified: OWNER_CHECKED }),
-  cc({ cc: 59, kind: 'switch', group: 'looper', fn: 'looper', page: 31 }),
-  cc({ cc: 60, kind: 'trigger', group: 'looper', fn: 'looperRecord', page: 31 }),
-  cc({ cc: 62, kind: 'switch', group: 'looper', fn: 'looperPlay', states: ['stop', 'play'], page: 31 }),
-  cc({ cc: 64, kind: 'trigger', group: 'looper', fn: 'looperDelete', page: 31 }),
-  cc({ cc: 65, kind: 'range', group: 'looper', fn: 'looperRecordVolume', max: 100, page: 31 }),
-  cc({ cc: 66, kind: 'range', group: 'looper', fn: 'looperPlaybackVolume', max: 100, page: 31 }),
-  cc({ cc: 67, kind: 'switch', group: 'looper', fn: 'looperPlacement', states: ['post', 'pre'], page: 31 }),
-  cc({ cc: 68, kind: 'select', group: 'tempo', fn: 'bpmMsb', max: 2, page: 31 }), // BPM = 128 × CC68 + CC69, 40..260
-  cc({ cc: 69, kind: 'select', group: 'tempo', fn: 'bpmLsb', page: 31 }),
+  cc({ cc: 59, kind: 'switch', group: 'looper', fn: 'looper', page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 60, kind: 'trigger', group: 'looper', fn: 'looperRecord', page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 62, kind: 'switch', group: 'looper', fn: 'looperPlay', states: ['stop', 'play'], page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 64, kind: 'trigger', group: 'looper', fn: 'looperDelete', page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 65, kind: 'range', group: 'looper', fn: 'looperRecordVolume', max: 100, page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 66, kind: 'range', group: 'looper', fn: 'looperPlaybackVolume', max: 100, page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 67, kind: 'switch', group: 'looper', fn: 'looperPlacement', states: ['post', 'pre'], page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 68, kind: 'select', group: 'tempo', fn: 'bpmMsb', max: 2, page: 31, verified: OWNER_CHECKED }), // BPM = 128 × CC68 + CC69, 40..260
+  cc({ cc: 69, kind: 'select', group: 'tempo', fn: 'bpmLsb', page: 31, verified: OWNER_CHECKED }),
   cc({ cc: 70, kind: 'trigger', group: 'tempo', fn: 'tapTempo', page: 31, verified: OWNER_CHECKED }),
   cc({ cc: 71, kind: 'trigger', group: 'controls', fn: 'fsPress', arg: '1', page: 31, verified: OWNER_CHECKED }),
   cc({ cc: 72, kind: 'trigger', group: 'controls', fn: 'fsPress', arg: '2', page: 31, verified: OWNER_CHECKED }),
-  cc({ cc: 92, kind: 'switch', group: 'drums', fn: 'drumMenu', page: 31 }),
-  cc({ cc: 93, kind: 'switch', group: 'drums', fn: 'drumPlay', states: ['stop', 'play'], page: 31 }),
-  cc({ cc: 94, kind: 'select', group: 'drums', fn: 'drumRhythm', max: 9, page: 31 }),
-  cc({ cc: 95, kind: 'range', group: 'drums', fn: 'drumVolume', max: 100, page: 31 }),
+  cc({ cc: 92, kind: 'switch', group: 'drums', fn: 'drumMenu', page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 93, kind: 'switch', group: 'drums', fn: 'drumPlay', states: ['stop', 'play'], page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 94, kind: 'select', group: 'drums', fn: 'drumRhythm', max: 9, page: 31, verified: OWNER_CHECKED }),
+  cc({ cc: 95, kind: 'range', group: 'drums', fn: 'drumVolume', max: 100, page: 31, verified: OWNER_CHECKED }),
 ];
 
 /** Checked from the app over USB on the owner's unit, 2026-11-24 (#205): tuner, tempo, looper, drums. */
