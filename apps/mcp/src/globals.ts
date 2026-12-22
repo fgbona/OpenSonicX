@@ -1,4 +1,4 @@
-import { setGlobal, TESTED_FIRMWARE, type GlobalSettings } from '@pocket-master/core';
+import { EXP_TARGETS, FS_TARGETS, GLOBAL_SETTINGS, setExpFsTarget, setGlobal, SMART_BOX_GLOBAL_LIMITS, TESTED_FIRMWARE, type GlobalSetting, type GlobalSettings } from '@pocket-master/core';
 
 /**
  * The device-wide settings a Pocket Master (firmware V1.3.3) has. The core also knows Smart Box
@@ -44,4 +44,98 @@ export function globalWrites(changes: GlobalChanges): { bytes: Uint8Array[]; sum
   const bytes = keys.map((k) => setGlobal(k, changes[k] as number));
   const summary = keys.map((k) => `${LABEL[k]} ${k.endsWith('Level') ? db(changes[k] as number) : k === 'bootProtection' ? onOff(changes[k] as number) : changes[k]}`);
   return { bytes, summary };
+}
+
+// ── Smart Box ────────────────────────────────────────────────────────────────────────────────
+
+/** The firmware the Smart Box was tested with (docs/smart-box.md). */
+const SMART_BOX_FIRMWARE = 'V1.0.6';
+export const JACK_TYPES = ['exp', 'single-fs', 'dual-fs'] as const;
+export const USB_RECORDING = ['dry', 'wet'] as const;
+const JACK_TEXT = ['expression pedal', 'single footswitch', 'dual footswitch'] as const;
+
+type FsTarget = (typeof FS_TARGETS)[number];
+/** What smart_box_set_global_settings takes: the settings the web editor has for this pedal, by name. */
+export interface SmartBoxGlobalChanges {
+  readonly masterVolume?: number;
+  readonly inputLevel?: number;
+  readonly fxRecLevel?: number;
+  readonly monitorLevel?: number;
+  readonly btRecLevel?: number;
+  readonly backlight?: number;
+  readonly bootProtection?: boolean;
+  readonly usbRecording?: (typeof USB_RECORDING)[number];
+  readonly reamp?: boolean;
+  readonly eco?: boolean;
+  readonly jack?: (typeof JACK_TYPES)[number];
+  readonly expTarget?: (typeof EXP_TARGETS)[number];
+  readonly fsTarget?: FsTarget;
+  readonly fs1Target?: FsTarget;
+  readonly fs2Target?: FsTarget;
+}
+
+export function describeSmartBoxGlobals(g: GlobalSettings): string {
+  const shown = (label: string, value: number | null, text: (v: number) => string) => (value === null ? null : `${label} ${text(value)}`);
+  const levels = [shown('Input', g.inputLevel, db), shown('FX rec', g.fxRecLevel, db), shown('Monitor', g.monitorLevel, db), shown('BT rec', g.btRecLevel, db)].filter((l) => l !== null);
+  const fs = g.fsTargets;
+  return [
+    g.firmware ? `Firmware ${g.firmware}${g.firmware === SMART_BOX_FIRMWARE ? '' : ` (this server was tested on ${SMART_BOX_FIRMWARE}; other versions may behave differently)`}` : null,
+    `Master volume ${g.masterVolume}`,
+    levels.length > 0 ? `Levels: ${levels.join(', ')}` : null,
+    shown('Backlight', g.backlight, String),
+    shown('Boot anti-touch protection', g.bootProtection, onOff),
+    shown('USB recording', g.mode, (v) => USB_RECORDING[v] ?? String(v)),
+    shown('Re-amp', g.reamp, onOff),
+    shown('ECO', g.eco, onOff),
+    shown('EXP / FS jack:', g.expFsType, (v) => JACK_TEXT[v] ?? String(v)),
+    fs ? `Footswitch targets: single FS ${FS_TARGETS[fs.fs]}; dual FS1 ${FS_TARGETS[fs.fs1]}, FS2 ${FS_TARGETS[fs.fs2]}` : null,
+    'The unit does not report the EXP target.',
+  ]
+    .filter((l) => l !== null)
+    .join('\n');
+}
+
+interface SmartBoxWrite {
+  readonly label: string;
+  readonly text: string;
+  readonly bytes: Uint8Array;
+  /** The value the unit reports for it; null where it reports none (the EXP target). */
+  readonly held: ((g: GlobalSettings) => number | null | undefined) | null;
+  readonly value: number;
+}
+
+/** Validates every change against the Smart Box's own limits, then returns the writes; throws before building any on a bad value. */
+export function smartBoxGlobalWrites(c: SmartBoxGlobalChanges): readonly SmartBoxWrite[] {
+  const setting = (key: Exclude<GlobalSetting, 'battOnly'>, label: string, value: number | undefined, text: (v: number) => string): SmartBoxWrite[] => {
+    if (value === undefined) return [];
+    const { min, max } = SMART_BOX_GLOBAL_LIMITS[key] ?? GLOBAL_SETTINGS[key];
+    if (!Number.isInteger(value) || value < min || value > max) throw new Error(`${label} must be a whole number ${min}..${max} on the Smart Box`);
+    return [{ label, text: text(value), bytes: setGlobal(key, value), held: (g) => g[key], value }];
+  };
+  const target = (slot: 'exp' | 'fs' | 'fs1' | 'fs2', label: string, name: string | undefined): SmartBoxWrite[] => {
+    if (name === undefined) return [];
+    const value = (slot === 'exp' ? EXP_TARGETS : FS_TARGETS).indexOf(name as never);
+    return [{ label, text: name, bytes: setExpFsTarget(slot, value), held: slot === 'exp' ? null : (g) => g.fsTargets?.[slot], value }];
+  };
+  const flag = (v: boolean | undefined) => (v === undefined ? undefined : Number(v));
+  const index = (list: readonly string[], v: string | undefined) => (v === undefined ? undefined : list.indexOf(v));
+  const writes = [
+    ...setting('masterVolume', 'Master volume', c.masterVolume, String),
+    ...setting('inputLevel', 'Input level', c.inputLevel, db),
+    ...setting('fxRecLevel', 'FX rec level', c.fxRecLevel, db),
+    ...setting('monitorLevel', 'Monitor level', c.monitorLevel, db),
+    ...setting('btRecLevel', 'BT rec level', c.btRecLevel, db),
+    ...setting('backlight', 'Backlight', c.backlight, String),
+    ...setting('bootProtection', 'Boot anti-touch protection', flag(c.bootProtection), onOff),
+    ...setting('mode', 'USB recording', index(USB_RECORDING, c.usbRecording), (v) => USB_RECORDING[v]!),
+    ...setting('reamp', 'Re-amp', flag(c.reamp), onOff),
+    ...setting('eco', 'ECO', flag(c.eco), onOff),
+    ...setting('expFsType', 'EXP / FS jack', index(JACK_TYPES, c.jack), (v) => JACK_TEXT[v]!),
+    ...target('exp', 'EXP target', c.expTarget),
+    ...target('fs', 'Single FS target', c.fsTarget),
+    ...target('fs1', 'FS1 target', c.fs1Target),
+    ...target('fs2', 'FS2 target', c.fs2Target),
+  ];
+  if (writes.length === 0) throw new Error('Nothing to change: give at least one setting.');
+  return writes;
 }

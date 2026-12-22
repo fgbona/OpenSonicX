@@ -40,7 +40,7 @@ const onTiming = ({ tool, ms, ok }: { tool: string; ms: number; ok: boolean }) =
 const smartBox = new Session(
   () => connectPocketMaster(undefined, 'smart-box'),
   { backups: join(home, 'backups'), presets: join(home, 'presets'), irs: join(home, 'irs'), nams: join(home, 'nams') },
-  { protectedSlots, player },
+  { convert: nodeConverter(join(home, 'cache')), protectedSlots, player },
 );
 const matribox = new MatriboxSession(
   () => connectMatribox(),

@@ -1,56 +1,104 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { decodePreset } from '@pocket-master/core';
+import { decodeGlobals, decodePreset, isSmartBoxWrite, type GlobalSettings } from '@pocket-master/core';
+import { applyGlobalWrite, SMART_BOX_GLOBALS } from '../../../packages/core/test/fake-globals.ts';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { parseProtectedSlots } from '../src/protected-slots.ts';
 import { Session, type PedalIO } from '../src/session.ts';
 import { createServer } from '../src/tools.ts';
 
-const GLOBALS = { masterVolume: 80, inputLevel: -3, fxRecLevel: 2, monitorLevel: 0, btRecLevel: 0, backlight: 6, mode: 1, bootProtection: 1, reamp: 0, eco: 0, expFsType: 1 } as const;
 const text = (r: unknown) => (r as { content: { text: string }[] }).content.map((c) => c.text).join('\n');
 
+/** One 16-bit mono sample at 44.1 kHz: the smallest WAV an IR can come from. */
+function wav(): Uint8Array {
+  const b = Buffer.alloc(46);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(38, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(44100, 24);
+  b.writeUInt32LE(88200, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(2, 40);
+  b.writeInt16LE(20000, 44);
+  return b;
+}
+
 /** The server over a simulated Smart Box (and no Pocket Master: its tools are never called here). */
-async function connected(options: ConstructorParameters<typeof FakePedal>[0] = {}, protectedSlots: readonly number[] = []) {
+async function connected(options: ConstructorParameters<typeof FakePedal>[0] & { ignoresGlobals?: boolean } = {}, protectedSlots: readonly number[] = []) {
   const fake = new FakePedal({ smartBox: true, ...options }, 8);
+  let globals = SMART_BOX_GLOBALS;
+  const irNames: (string | null)[] = ['Mesa 4x12', null, null, null, null];
+  const profileNames: (string | null)[] = [null, 'Old Amp', null, null, null];
   const io: PedalIO = Object.assign(fake, {
-    readSlotNames: async () => ({ irNames: null, profileNames: null }),
+    readSlotNames: async () => ({ irNames: [...irNames], profileNames: [...profileNames] }),
     readModified: async () => null,
-    uploadIr: async () => undefined,
-    uploadProfile: async () => undefined,
+    uploadIr: async (slot: number, name: string) => {
+      irNames[slot] = name;
+      fake.received.push(`ir ${slot} ${name}`);
+    },
+    uploadProfile: async (slot: number, name: string) => {
+      profileNames[slot] = name;
+      fake.received.push(`profile ${slot} ${name}`);
+    },
     renameSlot: async () => undefined,
-    readGlobals: async () => GLOBALS,
-    writeGlobals: async () => undefined,
-    copyPreset: async () => undefined,
-    setTuner: async () => undefined,
+    readGlobals: async () => decodeGlobals(globals) as GlobalSettings,
+    writeGlobals: async (bytes: Uint8Array[]) => {
+      for (const b of bytes) assert.ok(isSmartBoxWrite(b), 'on the core link allowlist');
+      fake.received.push(`globals ${bytes.length}`);
+      if (!options.ignoresGlobals) for (const b of bytes) globals = applyGlobalWrite(globals, b);
+    },
+    copyPreset: async (destination: number, source: number) => {
+      fake.received.push(`copy ${source} ${destination}`);
+      fake.slots[destination] = fake.slots[source]!.slice();
+      fake.names[destination] = fake.names[source]!;
+    },
+    setTuner: async (on: boolean) => void fake.received.push(`tuner ${on ? 'on' : 'off'}`),
     clearSlot: async () => undefined,
   });
   const dir = mkdtempSync(join(tmpdir(), 'sb-tools-'));
   const folders = { backups: join(dir, 'b'), presets: join(dir, 'p'), irs: join(dir, 'i'), nams: join(dir, 'n') };
-  const smartBox = new Session(() => ({ io, close: () => undefined }), folders, { protectedSlots });
+  for (const folder of [folders.irs, folders.nams]) mkdirSync(folder);
+  const convert = async () => ({ arrayA: new Float32Array(128), arrayB: new Float32Array(2048), gains: [1, 1, 1, 1] as const });
+  const smartBox = new Session(() => ({ io, close: () => undefined }), folders, { protectedSlots, convert });
   const pocket = new Session(() => Promise.reject(new Error('no Pocket Master here')), folders);
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test', version: '0' });
   await Promise.all([createServer(pocket, { smartBox }).connect(a), client.connect(b)]);
-  return { client, fake };
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
+    const r = await client.callTool({ name, arguments: args });
+    return { text: text(r), isError: Boolean(r.isError) };
+  };
+  return { client, fake, folders, call };
 }
 
 test('the Smart Box tools are offered next to the others', async () => {
   const { client } = await connected();
   const names = (await client.listTools()).tools.map((t) => t.name).filter((n) => n.startsWith('smart_box_'));
   assert.deepEqual(names.sort(), [
+    'smart_box_copy_preset',
     'smart_box_edit_preset',
+    'smart_box_get_global_settings',
     'smart_box_get_preset',
     'smart_box_list_models',
     'smart_box_list_presets',
+    'smart_box_load_ir',
+    'smart_box_load_nam',
     'smart_box_revert_preset',
     'smart_box_save_preset',
     'smart_box_select_preset',
     'smart_box_set_controls',
+    'smart_box_set_global_settings',
+    'smart_box_set_tuner',
     'smart_box_undo_edit',
   ]);
   // 2.0.0: the factory reset and the slot delete stay web-editor only (typed confirmation); no tool resets any pedal.
@@ -173,4 +221,100 @@ test('parseProtectedSlots reads ranges and lists, and rejects bad values', () =>
   assert.deepEqual(parseProtectedSlots('P01-P04'), [0, 1, 2, 3]);
   assert.deepEqual(parseProtectedSlots('p05, P01,P02'), [0, 1, 4]);
   for (const bad of ['P00', 'P51', 'F01', 'P04-P01', 'abc', 'P01-P02-P03', 'P01,,P02']) assert.throws(() => parseProtectedSlots(bad), /OPENSONICX_PROTECTED_SLOTS/, bad);
+});
+
+test('smart_box_set_tuner sends the tuner on and off and says the pedal does not report it', async () => {
+  const { call, fake } = await connected();
+  assert.match((await call('smart_box_set_tuner', { on: true })).text, /Tuner on\. The pedal does not report/);
+  await call('smart_box_set_tuner', { on: false });
+  assert.deepEqual(fake.received, ['tuner on', 'tuner off']);
+});
+
+test('smart_box_get_global_settings shows the settings only the Smart Box has, and what its jack does', async () => {
+  const { call } = await connected();
+  const r = await call('smart_box_get_global_settings');
+  assert.ok(!r.isError, r.text);
+  assert.match(r.text, /Firmware V1\.0\.6\n/);
+  for (const line of [/Master volume \d+/, /Input -?\d+ dB/, /Backlight \d+/, /USB recording (dry|wet)/, /Re-amp (on|off)/, /ECO (on|off)/, /EXP \/ FS jack: /, /FS1 /]) assert.match(r.text, line);
+});
+
+test('smart_box_set_global_settings writes what was asked, reads it back and shows the result', async () => {
+  const { call, fake } = await connected();
+  const r = await call('smart_box_set_global_settings', { inputLevel: -5, backlight: 10, usbRecording: 'dry', eco: true, jack: 'dual-fs', fs1Target: 'Tuner', fs2Target: 'Tap Tempo' });
+  assert.ok(!r.isError, r.text);
+  assert.deepEqual(fake.received, ['globals 7']);
+  const now = (await call('smart_box_get_global_settings')).text;
+  for (const line of [/Input -5 dB/, /Backlight 10/, /USB recording dry/, /ECO on/, /EXP \/ FS jack: dual footswitch/, /FS1 Tuner, FS2 Tap Tempo/]) assert.match(now, line);
+});
+
+test('smart_box_set_global_settings refuses a value the Smart Box does not take, and an empty change, with nothing sent', async () => {
+  const { call, fake } = await connected();
+  for (const args of [{ backlight: 11 }, { inputLevel: 21 }, { fsTarget: 'Nope' }, {}]) assert.equal((await call('smart_box_set_global_settings', args)).isError, true, JSON.stringify(args));
+  assert.deepEqual(fake.received, []);
+});
+
+test('a setting the unit did not take is named; the EXP target, which it never reports, is said to be unchecked', async () => {
+  const deaf = await connected({ ignoresGlobals: true });
+  const r = await deaf.call('smart_box_set_global_settings', { inputLevel: 7, fs1Target: 'Drum' });
+  assert.equal(r.isError, true);
+  assert.match(r.text, /Smart Box: the unit did not take Input level, FS1 target/);
+  const { call } = await connected();
+  const exp = await call('smart_box_set_global_settings', { expTarget: 'RVB' });
+  assert.ok(!exp.isError, exp.text);
+  assert.match(exp.text, /EXP target RVB[\s\S]*does not report the EXP target/);
+});
+
+test('smart_box_copy_preset needs its confirmation, backs the slot up and refuses a protected one', async () => {
+  const { call, fake, folders } = await connected({}, parseProtectedSlots('P01-P04'));
+  assert.equal((await call('smart_box_copy_preset', { source: 'P10', destination: 'P33', confirm: 'P32' })).isError, true);
+  assert.match((await call('smart_box_copy_preset', { source: 'P10', destination: 'P02', confirm: 'P02' })).text, /protected/);
+  assert.equal((await call('smart_box_copy_preset', { source: 'P10', destination: 'F02', confirm: 'F02' })).isError, true);
+  assert.deepEqual(fake.received, []);
+  const r = await call('smart_box_copy_preset', { source: 'P10', destination: 'P33', confirm: 'P33' });
+  assert.ok(!r.isError, r.text);
+  assert.deepEqual(fake.received, ['stored 32', 'copy 9 32'], 'the backup is read before the copy');
+  const backup = /Backup of the old P33: (\S+)/.exec(r.text)?.[1] ?? '';
+  assert.ok(backup.startsWith(folders.backups));
+  assert.equal(JSON.parse(readFileSync(backup, 'utf8')).slots[0].pedal, 'smart-box');
+});
+
+test('smart_box_load_ir writes an empty slot; an occupied one needs replace', async () => {
+  const { call, fake, folders } = await connected();
+  writeFileSync(join(folders.irs, 'Cab.wav'), wav());
+  assert.equal((await call('smart_box_load_ir', { file: 'Cab.wav', slot: 2, confirm: 'IR1' })).isError, true);
+  assert.match((await call('smart_box_load_ir', { file: 'Cab.wav', slot: 1, confirm: 'IR1' })).text, /holds "Mesa 4x12"/);
+  assert.deepEqual(fake.received, []);
+  const r = await call('smart_box_load_ir', { file: 'Cab.wav', slot: 2, confirm: 'IR2' });
+  assert.ok(!r.isError, r.text);
+  assert.match(r.text, /smart_box_edit_preset/);
+  assert.ok(!(await call('smart_box_load_ir', { file: 'Cab.wav', slot: 1, confirm: 'IR1', replace: true })).isError);
+  assert.deepEqual(fake.received, ['ir 1 Cab', 'ir 0 Cab']);
+});
+
+test('smart_box_load_nam converts a capture into a slot; an occupied one needs replace', async () => {
+  const { call, fake, folders } = await connected();
+  writeFileSync(join(folders.nams, 'Plexi.nam'), readFileSync(new URL('../../../packages/core/test/fixtures/clo/ref_input.nam', import.meta.url)));
+  assert.match((await call('smart_box_load_nam', { file: 'Plexi.nam', slot: 2, confirm: 'PROFILE2' })).text, /holds "Old Amp"/);
+  assert.deepEqual(fake.received, []);
+  const r = await call('smart_box_load_nam', { file: 'Plexi.nam', slot: 3, confirm: 'PROFILE3' });
+  assert.ok(!r.isError, r.text);
+  assert.match(r.text, /smart_box_edit_preset/);
+  assert.deepEqual(fake.received, ['profile 2 Plexi']);
+});
+
+test('the Smart Box writes that replace something are marked destructive', async () => {
+  const { client } = await connected();
+  const tools = Object.fromEntries((await client.listTools()).tools.map((t) => [t.name, t.annotations]));
+  for (const name of ['smart_box_copy_preset', 'smart_box_load_ir', 'smart_box_load_nam']) assert.equal(tools[name]?.destructiveHint, true, name);
+  assert.equal(tools.smart_box_get_global_settings?.readOnlyHint, true);
+});
+
+test('a copy reply tells the loaded preset apart from the copy, and says when the loaded one still sounds as before', async () => {
+  const { call } = await connected(); // P09 is loaded
+  const other = (await call('smart_box_copy_preset', { source: 'P10', destination: 'P33', confirm: 'P33' })).text;
+  assert.match(other, /The loaded preset, which the copy did not touch:\nP09 /);
+  const loaded = (await call('smart_box_copy_preset', { source: 'P10', destination: 'P09', confirm: 'P09' })).text;
+  assert.match(loaded, /P09 is the loaded preset: it still plays what it held before the copy[\s\S]*Load P09 again to hear the copy/);
+  assert.match(loaded, /volume 8 /, 'the old sound is what it shows');
+  assert.match((await call('smart_box_select_preset', { preset: 'P09' })).text, /volume 9 /);
 });

@@ -2,20 +2,25 @@
  * MCP tone tools for the Sonicake Smart Box (smart_box_ prefix: the Pocket Master's names are frozen).
  * They run the Pocket Master's Session over the Smart Box's ports: its model catalog, and every write goes
  * through the core link's Smart Box allowlist; edits are read back and an edit the unit did not take is named.
- * Footswitch, global settings, IR / capture slots and file import stay in the web editor.
+ * Deleting an IR or capture slot, the factory reset and file import stay in the web editor.
  */
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import { EXP_TARGETS, FS_TARGETS } from '@pocket-master/core';
+import { JACK_TYPES, USB_RECORDING } from './globals.ts';
 import type { Session } from './session.ts';
 
 type Run = (tool: string, run: () => Promise<string>) => Promise<{ content: { type: 'text'; text: string }[]; isError?: boolean }>;
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const LIVE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+const SETTING = { ...LIVE, idempotentHint: true } as const;
 const WRITE_SLOT = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 
 const block = z.string().describe('Block label: NR, FX1, DRV, AMP, IR, EQ, FX2, DLY or RVB');
 const slot = z.string().describe('Preset label, e.g. "P31" (user presets are P01..P50, factory presets F01..F50)');
+const level = z.number().int().min(-20).max(20).describe('dB, -20..20');
+const fsTarget = z.enum(FS_TARGETS);
 const change = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('parameter'), block, parameter: z.string(), value: z.union([z.number(), z.boolean(), z.string()]) }),
   z.object({ kind: z.literal('block'), block, on: z.boolean() }),
@@ -25,8 +30,13 @@ const change = z.discriminatedUnion('kind', [
 ]);
 
 export function registerSmartBoxTools(server: McpServer, run: Run, session: Session): void {
-  const tool = (name: string, description: string, annotations: typeof READ | typeof LIVE | typeof WRITE_SLOT, inputSchema: Record<string, z.ZodType>, call: (args: never) => Promise<string>) =>
-    server.registerTool(name, { title: name, description: `Sonicake Smart Box: ${description}`, inputSchema, annotations }, ((args: never) => run(name, () => call(args))) as never);
+  const tool = (
+    name: string,
+    description: string,
+    annotations: typeof READ | typeof LIVE | typeof SETTING | typeof WRITE_SLOT,
+    inputSchema: Record<string, z.ZodType>,
+    call: (args: never) => Promise<string>,
+  ) => server.registerTool(name, { title: name, description: `Sonicake Smart Box: ${description}`, inputSchema, annotations }, ((args: never) => run(name, () => call(args))) as never);
 
   tool(
     'smart_box_get_preset',
@@ -52,7 +62,7 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
   );
   tool(
     'smart_box_set_controls',
-    "assigns blocks to the unit's footswitches FS1 / FS2 (what a footswitch press toggles), in the edit buffer only (nothing is saved). At most 3 blocks per footswitch; checked before anything is sent, read back, and one the unit did not take is reported. EXP / FS jack and global settings stay in the web editor.",
+    "assigns blocks to the unit's footswitches FS1 / FS2 (what a footswitch press toggles), in the edit buffer only (nothing is saved). At most 3 blocks per footswitch; checked before anything is sent, read back, and one the unit did not take is reported. The external EXP / FS jack is in smart_box_set_global_settings.",
     LIVE,
     {
       assignments: z
@@ -71,5 +81,71 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
     WRITE_SLOT,
     { slot, name: z.string().min(1).max(10), confirm: z.string().describe('Must repeat the slot label (e.g. "P31")') },
     (args: { slot: string; name: string; confirm: string }) => session.save({ ...args, backup: true }),
+  );
+  tool(
+    'smart_box_copy_preset',
+    'copies a stored preset (P01..P50 or F01..F50) over a user slot (P01..P50, never one listed in OPENSONICX_PROTECTED_SLOTS), backing that slot up to a file first (the web editor restores it) and reading the copy back. The loaded preset and its unsaved edits are untouched. Only when the user asked for that slot.',
+    WRITE_SLOT,
+    { source: slot, destination: z.string().describe('User slot to overwrite, P01..P50'), confirm: z.string().describe('Must repeat the destination label (e.g. "P31")') },
+    (args: Parameters<Session['copy']>[0]) => session.copy(args),
+  );
+  tool(
+    'smart_box_load_ir',
+    'writes a cabinet impulse response (WAV) from ~/.pocket-master-editor/irs into user IR slot 1..5. The unit cannot send an IR back, so an occupied slot is only overwritten with replace: true. Only when the user asked for that slot. Afterwards choose it in the IR block with smart_box_edit_preset.',
+    WRITE_SLOT,
+    {
+      file: z.string().describe('WAV file name inside ~/.pocket-master-editor/irs'),
+      slot: z.number().int().min(1).max(5).describe('User IR slot 1..5'),
+      confirm: z.string().describe('Must be "IR<slot>", e.g. "IR3"'),
+      name: z.string().max(10).optional().describe('Name shown on the unit, 1..10 ASCII characters; default: the file name'),
+      replace: z.boolean().default(false).describe('Overwrite a slot that already holds an IR (it cannot be backed up)'),
+    },
+    (args: Parameters<Session['loadIr']>[0]) => session.loadIr(args),
+  );
+  tool(
+    'smart_box_load_nam',
+    "converts a NAM capture (.nam, WaveNet) from ~/.pocket-master-editor/nams into the unit's capture format and writes it to capture slot 1..5; takes about one to a few minutes. The unit cannot send a capture back, so an occupied slot is only overwritten with replace: true. Only when the user asked for that slot. Afterwards pick it on AMP with smart_box_edit_preset.",
+    WRITE_SLOT,
+    {
+      file: z.string().describe('.nam file name inside ~/.pocket-master-editor/nams'),
+      slot: z.number().int().min(1).max(5).describe('Capture slot 1..5'),
+      confirm: z.string().describe('Must be "PROFILE<slot>", e.g. "PROFILE2"'),
+      name: z.string().max(15).optional().describe('Name shown on the unit, 1..15 ASCII characters; default: the file name'),
+      replace: z.boolean().default(false).describe('Overwrite a slot that already holds a capture (it cannot be backed up)'),
+    },
+    (args: Parameters<Session['loadNam']>[0]) => session.loadNam(args),
+  );
+  tool('smart_box_set_tuner', 'turns the tuner on or off. The unit does not report the tuner state, so the reply only says what was sent.', SETTING, { on: z.boolean() }, (args: { on: boolean }) =>
+    session.tuner(args),
+  );
+  tool(
+    'smart_box_get_global_settings',
+    'device-wide settings that are not part of any preset: master volume, levels, backlight, boot anti-touch protection, USB recording, re-amp, ECO, and the external EXP / FS jack with its footswitch targets.',
+    READ,
+    {},
+    () => session.getGlobals(),
+  );
+  tool(
+    'smart_box_set_global_settings',
+    'changes device-wide settings: they affect every preset and the unit keeps them at once. Ask the user before changing these. Read back, and one the unit did not take is reported, except the EXP target, which it does not report. The factory reset is not available here.',
+    SETTING,
+    {
+      masterVolume: z.number().int().min(0).max(100).optional(),
+      inputLevel: level.optional(),
+      fxRecLevel: level.optional(),
+      monitorLevel: level.optional(),
+      btRecLevel: level.optional(),
+      backlight: z.number().int().min(0).max(10).optional(),
+      bootProtection: z.boolean().optional(),
+      usbRecording: z.enum(USB_RECORDING).optional().describe('What USB records: the dry guitar or the processed (wet) sound'),
+      reamp: z.boolean().optional(),
+      eco: z.boolean().optional(),
+      jack: z.enum(JACK_TYPES).optional().describe('What is plugged into the EXP / FS jack'),
+      expTarget: z.enum(EXP_TARGETS).optional().describe('What the expression pedal moves (jack exp)'),
+      fsTarget: fsTarget.optional().describe('What the footswitch does (jack single-fs)'),
+      fs1Target: fsTarget.optional().describe('What the first footswitch does (jack dual-fs)'),
+      fs2Target: fsTarget.optional().describe('What the second footswitch does (jack dual-fs)'),
+    },
+    (args: Parameters<Session['setSmartBoxGlobals']>[0]) => session.setSmartBoxGlobals(args),
   );
 }

@@ -20,6 +20,9 @@ import {
 import { openPedalPorts, POCKET_MASTER, SMART_BOX } from './devices.ts';
 import type { Connection, PedalIO } from './session.ts';
 
+/** The Smart Box's settings are read back after a write: the same pause the web editor gives the unit first. */
+const SETTINGS_READBACK_MS = 400;
+
 const loadedNames = (slots: SlotName[]) => slots.map((s) => (s.empty || !s.name ? null : s.name));
 
 /**
@@ -52,6 +55,7 @@ export async function connectPocketMaster(onLog: (entry: LogEntry) => void = () 
     async writeGlobals(bytes) {
       bytes.forEach((b) => link.edit(b));
       await link.drained();
+      if (pedal === 'smart-box') await new Promise((done) => setTimeout(done, SETTINGS_READBACK_MS));
     },
     async readModified() {
       const { payload } = await link.request(Query.MODIFIED);

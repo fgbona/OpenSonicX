@@ -19,11 +19,11 @@ export const MATRIBOX: PedalDevice = {
   port: new RegExp(MATRIBOX_PORT_NAME.replace(/\s+/g, '\\s*'), 'i'),
   tools: 'the matribox_ tools',
 };
-/** Recognised by which_pedal; the smart_box_ tools drive its tone (live edits, load, save), the web editor the rest. */
+/** Recognised by which_pedal; the smart_box_ tools drive it, except deleting a slot, renaming one, file import and the factory reset (web editor). */
 export const SMART_BOX: PedalDevice = {
   name: 'Sonicake Smart Box',
   port: /smart\s*box/i,
-  tools: 'the smart_box_ tools (get_preset, list_models, edit_preset, save_preset, …; the rest of the Smart Box is in the web editor)',
+  tools: 'the smart_box_ tools (get_preset, list_models, edit_preset, save_preset, …; deleting or renaming an IR or capture slot and the factory reset are in the web editor)',
 };
 export const PEDALS: readonly PedalDevice[] = [POCKET_MASTER, MATRIBOX, SMART_BOX];
 
