@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Matribox II Pro: a looper panel in the editor. Until now only the MCP server could drive the looper, although the README said the editor had it. It opens and closes the looper, records, auto records, plays, stops, removes or restores the last overdub, deletes the loop (after a confirmation), picks recording with effects (Post) or without (Pre) and sets the recording and playback levels, as the manual's Control Changes 59 to 67 on the unit's MIDI channel. The unit answers none of them, so the panel shows no looper state and the levels start empty. English and Portuguese.
+- Matribox II Pro: a looper panel in the editor. Until now only the MCP server could drive the looper, although the README said the editor had it. It opens and closes the looper, records, auto records, plays, stops, removes or restores the last overdub, deletes the loop (after a confirmation), picks recording with effects (Post) or without (Pre) and sets the recording and playback levels, as the manual's Control Changes 59 to 67 on the unit's MIDI channel (checked on the owner's unit). Record and Auto record open the looper first: the unit also records with it closed, and then shows nothing. The unit answers none of them, so the panel shows no looper state and the levels start empty. English and Portuguese.
 
 ### Changed
 

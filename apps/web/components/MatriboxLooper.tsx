@@ -7,6 +7,9 @@ import type { Matribox } from '@/lib/useMatribox';
 import { Fold } from './Fold';
 import { useI18n } from './I18n';
 
+/** One Control Change: controller, value. */
+type Change = readonly [cc: number, value: number];
+
 /** One looper level, 0..100. It starts empty: the unit does not report it, so no value is made up. */
 function Level({ id, label, setLabel, disabled, onSet }: { id: string; label: string; setLabel: string; disabled: boolean; onSet: (value: number) => void }) {
   const { t } = useI18n();
@@ -33,13 +36,15 @@ export function MatriboxLooper({ mb }: { mb: Matribox }) {
   const [confirming, setConfirming] = useState(false);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const off = mb.locked;
-  const send = (cc: number, value: number) => void mb.control(() => [mbControlChange(ccChannelOf(mb.globals) ?? 1, cc, value)]);
+  const send = (...changes: readonly Change[]) => void mb.control(() => changes.map(([cc, value]) => mbControlChange(ccChannelOf(mb.globals) ?? 1, cc, value)));
+  // The unit records with its looper closed too, and then shows nothing: what records opens it first.
+  const OPEN: Change = [MB_CC.looper, mbSwitch(true)];
   const closeConfirm = () => {
     setConfirming(false);
     requestAnimationFrame(() => deleteButton.current?.focus()); // back where the question came from
   };
-  const action = (label: string, cc: number, value: number, primary = false) => (
-    <button type="button" className={`btn btn-small${primary ? ' btn-primary' : ''}`} disabled={off} onClick={() => send(cc, value)}>
+  const action = (label: string, changes: readonly Change[], primary = false) => (
+    <button type="button" className={`btn btn-small${primary ? ' btn-primary' : ''}`} disabled={off} onClick={() => send(...changes)}>
       {label}
     </button>
   );
@@ -47,15 +52,15 @@ export function MatriboxLooper({ mb }: { mb: Matribox }) {
     <Fold title={t('mbLooper.title')}>
       <div className="mb-body">
         <div className="practice-actions">
-          {action(t('mbLooper.open'), MB_CC.looper, mbSwitch(true))}
-          {action(t('mbLooper.close'), MB_CC.looper, mbSwitch(false))}
+          {action(t('mbLooper.open'), [OPEN])}
+          {action(t('mbLooper.close'), [[MB_CC.looper, mbSwitch(false)]])}
         </div>
         <div className="practice-actions">
-          {action(t('mbLooper.record'), MB_CC.looperRecord, 127, true)}
-          {action(t('mbLooper.play'), MB_CC.looperPlay, mbSwitch(true))}
-          {action(t('mbLooper.stop'), MB_CC.looperPlay, mbSwitch(false))}
-          {action(t('mbLooper.autoRecord'), MB_CC.looperAutoRecord, 127)}
-          {action(t('mbLooper.undo'), MB_CC.looperUndo, 127)}
+          {action(t('mbLooper.record'), [OPEN, [MB_CC.looperRecord, 127]], true)}
+          {action(t('mbLooper.play'), [[MB_CC.looperPlay, mbSwitch(true)]])}
+          {action(t('mbLooper.stop'), [[MB_CC.looperPlay, mbSwitch(false)]])}
+          {action(t('mbLooper.autoRecord'), [OPEN, [MB_CC.looperAutoRecord, 127]])}
+          {action(t('mbLooper.undo'), [[MB_CC.looperUndo, 127]])}
           {confirming ? (
             <>
               <button
@@ -63,7 +68,7 @@ export function MatriboxLooper({ mb }: { mb: Matribox }) {
                 className="btn btn-small btn-danger"
                 disabled={off}
                 onClick={() => {
-                  send(MB_CC.looperDelete, 127);
+                  send([MB_CC.looperDelete, 127]);
                   closeConfirm();
                 }}
               >
@@ -82,12 +87,12 @@ export function MatriboxLooper({ mb }: { mb: Matribox }) {
         </div>
         <div className="practice-actions" role="group" aria-label={t('mbLooper.placement')}>
           <span className="small">{t('mbLooper.placement')}</span>
-          {action(t('mbLooper.post'), MB_CC.looperPlacement, mbSwitch(false))}
-          {action(t('mbLooper.pre'), MB_CC.looperPlacement, mbSwitch(true))}
+          {action(t('mbLooper.post'), [[MB_CC.looperPlacement, mbSwitch(false)]])}
+          {action(t('mbLooper.pre'), [[MB_CC.looperPlacement, mbSwitch(true)]])}
         </div>
         <div className="mb-row">
-          <Level id="mb-loop-rec" label={t('mbLooper.recLevel')} setLabel={t('mbLooper.setRecLevel')} disabled={off} onSet={(v) => send(MB_CC.looperRecordVolume, v)} />
-          <Level id="mb-loop-play" label={t('mbLooper.playLevel')} setLabel={t('mbLooper.setPlayLevel')} disabled={off} onSet={(v) => send(MB_CC.looperPlaybackVolume, v)} />
+          <Level id="mb-loop-rec" label={t('mbLooper.recLevel')} setLabel={t('mbLooper.setRecLevel')} disabled={off} onSet={(v) => send([MB_CC.looperRecordVolume, v])} />
+          <Level id="mb-loop-play" label={t('mbLooper.playLevel')} setLabel={t('mbLooper.setPlayLevel')} disabled={off} onSet={(v) => send([MB_CC.looperPlaybackVolume, v])} />
         </div>
         <p className="muted small">{t('mbLooper.note')}</p>
       </div>

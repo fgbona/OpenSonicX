@@ -102,7 +102,8 @@ release image).
 
 The **Practice** tab has three panels side by side; the tuner is in the header, as on every pedal.
 
-- **Looper:** open and close it, record, auto record (starts when you play), play, stop, remove or restore the last
+- **Looper:** open and close it, record and auto record (starts when you play), which
+  open the looper first so that the unit shows it, play, stop, remove or restore the last
   overdub, delete the loop (asks first), record the guitar with effects (Post) or without (Pre), and the recording
   and playback levels. The unit does not report what the looper is doing, so the panel shows no state and the levels
   start empty: follow it on the unit's screen.

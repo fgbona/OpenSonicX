@@ -16,22 +16,23 @@ test('the Practice tab shows the looper, the tempo and the drum machine, all ope
   for (const name of ['Looper', 'Tempo', 'Drum machine']) await expect(tab.getByRole('region', { name }).locator('details')).toHaveAttribute('open', '');
 });
 
-test('each looper button sends its Control Change', async ({ page, unit }) => {
+test('each looper button sends its Control Change; the two that record open the looper first', async ({ page, unit }) => {
   const looper = await openLooper(page);
   const sent: string[] = [];
-  for (const [name, frame] of [
-    ['Open looper', 'b03b7f'],
-    ['Record', 'b03c7f'],
-    ['Auto record', 'b03d7f'],
-    ['Play', 'b03e7f'],
-    ['Stop', 'b03e00'],
-    ['Remove/restore overdub', 'b03f7f'],
-    ['With effects (Post)', 'b04300'],
-    ['Without effects (Pre)', 'b0437f'],
-    ['Close looper', 'b03b00'],
+  for (const [name, frames] of [
+    ['Open looper', ['b03b7f']],
+    // The unit records with its looper closed too, and then shows nothing (owner's unit, 2026-12-22).
+    ['Record', ['b03b7f', 'b03c7f']],
+    ['Auto record', ['b03b7f', 'b03d7f']],
+    ['Play', ['b03e7f']],
+    ['Stop', ['b03e00']],
+    ['Remove/restore overdub', ['b03f7f']],
+    ['With effects (Post)', ['b04300']],
+    ['Without effects (Pre)', ['b0437f']],
+    ['Close looper', ['b03b00']],
   ] as const) {
     await looper.getByRole('button', { name, exact: true }).click();
-    sent.push(frame);
+    sent.push(...frames);
     await expect.poll(() => unit.controls).toEqual(sent);
   }
 });

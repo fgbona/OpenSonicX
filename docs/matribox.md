@@ -994,7 +994,8 @@ acts on. They go over the same USB MIDI port as the SysEx, as plain 3-byte messa
 64..127 as on (play, pre); we send 0 and 127. `MB_CC`, `mbControlChange` and `mbBpmControlChanges`
 (core, `cc.ts`) build them; the links send one with `control()`. The tuner, BPM, tap tempo, looper and drum
 CCs were tried on the owner's unit (2026-11-24); the others are not checked yet. The editor's Practice tab sends the
-looper's (59..67).
+looper's (59..67), each checked on the owner's unit (2026-12-22): the unit records on CC 60 with its looper closed
+too, without showing it, so the editor sends CC 59 on before CC 60 or 61.
 
 | CC | Values | Function |
 |----|--------|----------|
