@@ -22,7 +22,7 @@ claude mcp add opensonicx -- npx -y sonicake-opensonicx-mcp
 ```
 
 Optional: protect slots from the write tools (`save_preset`, `restore_backup`,
-`copy_preset` and the Smart Box save) with `OPENSONICX_PROTECTED_SLOTS`, a range or
+`copy_preset` and the Smart Box save and copy) with `OPENSONICX_PROTECTED_SLOTS`, a range or
 a list of user slots (`P01-P04`, `P01,P02,P05`). Unset, nothing is protected. A
 protected slot is refused with nothing sent, and an invalid value stops the server
 at startup.
@@ -98,13 +98,27 @@ Tools: `get_preset`, `list_presets`, `list_models`, `edit_preset`, `select_prese
 
 ### Smart Box
 
-Officially supported as of 2.0.0: the write tools below are checked on the owner's unit.
+Officially supported as of 2.0.0: the write tools up to `smart_box_save_preset` are checked on the owner's unit.
 Deleting an IR or capture slot and the factory reset are done in the web editor, behind a typed
 confirmation, and are not exposed as tools.
 
 Tools: `smart_box_get_preset`, `smart_box_list_presets`, `smart_box_list_models`,
 `smart_box_edit_preset`, `smart_box_select_preset`, `smart_box_set_controls`,
-`smart_box_undo_edit`, `smart_box_revert_preset`, `smart_box_save_preset`. See
+`smart_box_undo_edit`, `smart_box_revert_preset`, `smart_box_save_preset`,
+`smart_box_copy_preset`, `smart_box_load_ir`, `smart_box_load_nam`, `smart_box_set_tuner`,
+`smart_box_get_global_settings`, `smart_box_set_global_settings`. The last six are checked on a
+simulated pedal only so far; the web editor sends the same messages.
+
+- Copying backs the destination up to `~/.pocket-master-editor/backups` first; the web editor's
+  Backups tab restores it. `confirm` repeats the slot (`"P31"`).
+- `smart_box_load_ir` and `smart_box_load_nam` read the same `irs` and `nams` folders as the Pocket
+  Master's tools; `confirm` is `IR<slot>` or `PROFILE<slot>`, and an occupied slot needs
+  `replace: true`, since the unit cannot send its content back.
+- The global settings include USB recording, re-amp, ECO and the EXP / FS jack with its targets.
+  They are read back and one the unit did not take is named; the unit does not report the EXP
+  target, so that one is only sent.
+
+See
 [docs/smart-box.md](https://github.com/fgbona/OpenSonicX/blob/main/docs/smart-box.md).
 
 ### Matribox II Pro

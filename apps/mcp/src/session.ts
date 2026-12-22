@@ -1,7 +1,7 @@
 import { constants } from 'node:fs';
 import type { Converter } from './convert.ts';
 import type { Tone3000Store } from './tone3000-store.ts';
-import { describeGlobals, globalWrites, type GlobalChanges } from './globals.ts';
+import { describeGlobals, describeSmartBoxGlobals, globalWrites, smartBoxGlobalWrites, type GlobalChanges, type SmartBoxGlobalChanges } from './globals.ts';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { MCP_RIG_SOURCE, type PlayerSettings } from './player-settings.ts';
@@ -456,7 +456,7 @@ export class Session {
       await io.uploadIr(slot - 1, name, wav);
       const names = (await this.#slots(io)).irNames ?? [];
       const list = names.map((n, i) => `User IR ${i + 1}: ${n ?? '(empty)'}`).join('\n');
-      return `Loaded "${name}" into User IR ${slot}${current ? ` (replacing "${current}")` : ''}. Pick it in the IR block with edit_preset.\n\n${list}`;
+      return `Loaded "${name}" into User IR ${slot}${current ? ` (replacing "${current}")` : ''}. Pick it in the IR block with ${editTool(io)}.\n\n${list}`;
     });
   }
 
@@ -553,7 +553,7 @@ export class Session {
     const seconds = Math.round((Date.now() - started) / 1000);
     return this.#use(async (io) => {
       await io.uploadProfile(slot - 1, name, arrays);
-      return `Converted in ${seconds} s and loaded "${name}" into profile slot ${slot}${current ? ` (replacing "${current}")` : ''}. Use it with edit_preset: AMP model "${name}" (clone mode).\n\n${await this.#describe(io)}`;
+      return `Converted in ${seconds} s and loaded "${name}" into profile slot ${slot}${current ? ` (replacing "${current}")` : ''}. Use it with ${editTool(io)}: AMP model "${name}" (clone mode).\n\n${await this.#describe(io)}`;
     });
   }
 
@@ -586,7 +586,7 @@ export class Session {
   }
 
   getGlobals(): Promise<string> {
-    return this.#use(async (io) => describeGlobals(await io.readGlobals()));
+    return this.#use(async (io) => (io.pedal === 'smart-box' ? describeSmartBoxGlobals : describeGlobals)(await io.readGlobals()));
   }
 
   /** Changes device-wide settings; every value is checked before anything is sent. Never a factory reset. */
@@ -595,6 +595,19 @@ export class Session {
     return this.#use(async (io) => {
       await io.writeGlobals(bytes);
       return `Set ${summary.join(', ')}. These are device-wide settings, stored by the pedal at once (no preset save needed).`;
+    });
+  }
+
+  /** The Smart Box's device-wide settings, read back like its edits: what the unit did not take is named, and nothing is sent again. */
+  async setSmartBoxGlobals(changes: SmartBoxGlobalChanges): Promise<string> {
+    const writes = smartBoxGlobalWrites(changes);
+    return this.#use(async (io) => {
+      if (io.pedal !== 'smart-box') throw new Error('these settings are for the Smart Box');
+      await io.writeGlobals(writes.map((w) => w.bytes));
+      const now = await io.readGlobals();
+      const left = writes.filter((w) => w.held && w.held(now) !== w.value).map((w) => w.label);
+      if (left.length > 0) throw new Error(`Smart Box: the unit did not take ${left.join(', ')}. Nothing was sent again. It holds:\n${describeSmartBoxGlobals(now)}`);
+      return `Set ${writes.map((w) => `${w.label} ${w.text}`).join(', ')}. These are device-wide settings, stored by the pedal at once (no preset save needed).\n\n${describeSmartBoxGlobals(now)}`;
     });
   }
 
@@ -607,6 +620,9 @@ export class Session {
     });
   }
 }
+
+/** The edit tool of the pedal at hand, for the next step a reply suggests. */
+const editTool = (io: PedalIO) => (io.pedal === 'smart-box' ? 'smart_box_edit_preset' : 'edit_preset');
 
 function requireConfirm(confirm: string, label: string): void {
   if (confirm.trim().toUpperCase() !== label) throw new Error(`confirm must be "${label}" to write that slot`);
