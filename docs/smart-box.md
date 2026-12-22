@@ -31,7 +31,7 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Footswitch per block: `11 4D switch module on`, switch 0/1, module 0..8, on 0/1; read back from the edit buffer's group `0x0003` | Footswitch for module 9 (amp mode) |
 | Tuner: the Control Change `B0 3A 7F` / `B0 3A 00`; not read back (the unit does not report it) | Any other Control Change |
 | Tap tempo and the footswitch presses: `B0 46 7F`, `B0 47 7F` (FS1), `B0 48 7F` (FS2), checked on the owner's unit (2026-12-02); the unit reports the new BPM (`12 42`) or the blocks it switched (`12 49`) | The same controllers with another value or channel |
-| Looper and metronome (`POCKET_PRACTICE`, the Practice tab): CC 59, 62, 67, 93 at 0 or 127; 60 and 64 at 127; 65, 66 and 95 at 0..100; 94 at 0..9, all on channel 1, checked on the owner's unit (2026-12-22); the unit reports nothing back | Any other value; CC 61, 63 and 92; rhythms from 10 up, not tried |
+| Looper and metronome (`POCKET_PRACTICE`, the Practice tab): CC 59, 62, 67, 93 at 0 or 127; 60 and 64 at 127; 65, 66 and 95 at 0..100; 94 at 0..9, all on channel 1, checked on the owner's unit (2026-12-22); the unit reports nothing back | Any other value; CC 61, 63 and 92; rhythms from 10 up (the unit ignores 10, 11 and 20, tried 2026-12-22) |
 
 No test-phase notice is shown any more (2.0.0). A write refused by the allowlist reads "Smart Box: the
 editor never sends this write to this pedal. Nothing was sent to the pedal."

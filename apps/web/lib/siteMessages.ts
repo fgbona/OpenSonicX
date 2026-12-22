@@ -51,7 +51,7 @@ export const siteEn = {
   'site.clones.alt': 'The Clones & IRs tab',
   'site.controls.title': 'Practice and preset settings',
   'site.controls.text':
-    'The Preset settings window, like the official editor’s: what each footswitch does (tap, hold, the A+B, B+C and C+D pairs, Reset) and which blocks each CTRL and the Preset CTRL switch, the three quick knobs and the expression pedal entries (block, parameter, min and max). The Practice tab has the looper, tap tempo and BPM, and the drum machine; the tuner is in the header.',
+    'The Preset settings window, like the official editor’s: what each footswitch does (tap, hold, the A+B, B+C and C+D pairs, Reset) and which blocks each CTRL and the Preset CTRL switch, the three quick knobs and the expression pedal entries (block, parameter, min and max). The Practice tab has the looper, tap tempo and BPM, and the drum machine; on the Pocket Master and the Smart Box, the looper and a metronome. The tuner is in the header.',
   'site.controls.alt': 'The Preset settings window, Footswitches tab',
   'site.backups.title': 'Backups, Global & EQ',
   'site.backups.text':
@@ -72,7 +72,7 @@ export const siteEn = {
   'site.pedals.sb.name': 'Sonicake Smart Box',
   'site.pedals.sb.status': 'Supported',
   'site.pedals.sb.text':
-    'The same editor as the Pocket Master, with the Smart Box’s own models: live edits, presets (the official .prst and .json), a Controls tab with footswitch and EXP / FS jack settings, IR and captures, TONE3000 and the tone assistant, each write read back from the unit. Deleting a slot and the factory reset ask you to type the slot’s label or RESET first. Tested with firmware V1.0.6.',
+    'The same editor as the Pocket Master, with the Smart Box’s own models: live edits, presets (the official .prst and .json), tap tempo, a Practice tab with the looper and a metronome, a Controls tab with footswitch and EXP / FS jack settings, IR and captures, TONE3000 and the tone assistant, each write read back from the unit. Deleting a slot and the factory reset ask you to type the slot’s label or RESET first. Tested with firmware V1.0.6.',
   'site.pedals.soon.status': 'Coming soon',
   'site.pedals.soon.name': 'Sonicake Matribox and Matribox II',
   'site.pedals.soon.text':
@@ -159,7 +159,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.clones.alt': 'A aba Clones e IRs',
   'site.controls.title': 'Praticar e configurações do preset',
   'site.controls.text':
-    'A janela Configurações do preset, como a do editor oficial: o que cada footswitch faz (toque, segurar, os pares A+B, B+C e C+D, Reset) e quais blocos cada CTRL e o CTRL do preset ligam e desligam, os três knobs rápidos e as entradas do pedal de expressão (bloco, parâmetro, mínimo e máximo). A aba Praticar tem o looper, tap tempo e BPM, e a bateria; o afinador fica no cabeçalho.',
+    'A janela Configurações do preset, como a do editor oficial: o que cada footswitch faz (toque, segurar, os pares A+B, B+C e C+D, Reset) e quais blocos cada CTRL e o CTRL do preset ligam e desligam, os três knobs rápidos e as entradas do pedal de expressão (bloco, parâmetro, mínimo e máximo). A aba Praticar tem o looper, tap tempo e BPM, e a bateria; na Pocket Master e na Smart Box, o looper e um metrônomo. O afinador fica no cabeçalho.',
   'site.controls.alt': 'A janela Configurações do preset, aba Footswitches',
   'site.backups.title': 'Backups, Global e EQ',
   'site.backups.text':
@@ -181,7 +181,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.pedals.sb.name': 'Sonicake Smart Box',
   'site.pedals.sb.status': 'Suportada',
   'site.pedals.sb.text':
-    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (o .prst oficial e .json), uma aba Controles com footswitches e a entrada EXP / FS, IR e capturas, TONE3000 e o assistente de timbre, cada gravação conferida por leitura na unidade. Apagar um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET. Testado com o firmware V1.0.6.',
+    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (o .prst oficial e .json), tap tempo, uma aba Praticar com o looper e um metrônomo, uma aba Controles com footswitches e a entrada EXP / FS, IR e capturas, TONE3000 e o assistente de timbre, cada gravação conferida por leitura na unidade. Apagar um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET. Testado com o firmware V1.0.6.',
   'site.pedals.soon.status': 'Em breve',
   'site.pedals.soon.name': 'Sonicake Matribox e Matribox II',
   'site.pedals.soon.text':
