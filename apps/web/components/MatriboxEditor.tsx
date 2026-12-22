@@ -33,6 +33,7 @@ import { MatriboxFormatNotice } from './MatriboxFormatNotice';
 import { MatriboxGlobals } from './MatriboxGlobals';
 import { MatriboxHeader } from './MatriboxHeader';
 import { MatriboxIrs } from './MatriboxIrs';
+import { MatriboxLooper } from './MatriboxLooper';
 import { useMatriboxPresetFile } from './MatriboxPresetFile';
 import { MatriboxPresets } from './MatriboxPresets';
 import { MatriboxPresetSettings } from './MatriboxPresetSettings';
@@ -324,13 +325,14 @@ export function MatriboxEditor({ port, footer }: { port: MidiPort; footer?: Reac
                   ),
                 },
                 {
-                  id: 'ws-controls',
-                  label: 'ws.rack.controls',
+                  id: 'ws-practice',
+                  label: 'ws.rack.practice',
                   content: (
-                    <>
+                    <div className="practice">
+                      <MatriboxLooper mb={mb} />
                       <MatriboxControls tempo={assignments.tempo} unitChannel={ccChannelOf(mb.globals)} onControl={(m) => void mb.control(m)} />
                       <MatriboxDrums mb={mb} />
-                    </>
+                    </div>
                   ),
                 },
                 {

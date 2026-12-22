@@ -117,7 +117,7 @@ export async function turnKnob(knob: Locator, value: number) {
   for (let i = 0; i < Math.round((value - min) % tenth); i++) await press('ArrowUp', 1);
 }
 
-/** Opens the Controls tab's "Tempo" panel, which starts folded. */
+/** Makes sure the Practice tab's "Tempo" panel is open. */
 export async function openTempo(page: Page) {
   const fold = page.getByRole('region', { name: 'Tempo' }).locator('details');
   if ((await fold.getAttribute('open')) === null) await fold.locator('summary').click();

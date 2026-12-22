@@ -120,7 +120,7 @@ test('the expression pedal moves: a burst of its notices makes the editor read t
 
 test('the tempo tapped on the unit shows in the editor (mb-47: 04 00 05 01 + u32 BPM, 50 → 63 → 142)', async ({ page, unit }) => {
   await connectMatribox(page);
-  await openDock(page, 'Controls');
+  await openDock(page, 'Practice');
   await settled(unit); // reads from connecting are answered, so none lands after a tap with the old tempo
   await openTempo(page);
   const bpm = page.getByRole('spinbutton', { name: 'BPM' });

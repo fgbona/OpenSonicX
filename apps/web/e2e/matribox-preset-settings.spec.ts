@@ -32,8 +32,8 @@ test('the header opens the sheet; the Controls tab keeps the tempo row and a but
   await expect(settings.getByRole('tab', { name: 'Footswitches' })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Escape');
   await expect(settings).toBeHidden();
-  // The Controls tab keeps only what is not per preset: the dialog opens from the preset header alone.
-  await openDock(page, 'Controls');
+  // The Practice tab keeps only what is not per preset: the dialog opens from the preset header alone.
+  await openDock(page, 'Practice');
   await expect(page.getByRole('region', { name: 'Tempo' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Preset settings…' })).toHaveCount(1);
 });
