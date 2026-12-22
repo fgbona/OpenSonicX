@@ -13,9 +13,9 @@ const fromUnit = (page: Page, frame: Uint8Array) => page.evaluate((bytes) => win
 
 async function openPanel(page: Page, title: string) {
   await connectMatribox(page);
-  await openDock(page, title === 'User IRs' ? 'Clones & IRs' : 'Controls');
+  await openDock(page, title === 'User IRs' ? 'Clones & IRs' : 'Practice');
   const panel = page.getByRole('region', { name: title });
-  await panel.locator('summary').click();
+  if ((await panel.locator('details').getAttribute('open')) === null) await panel.locator('summary').click();
   return panel;
 }
 

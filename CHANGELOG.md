@@ -6,8 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Matribox II Pro: a looper panel in the editor. Until now only the MCP server could drive the looper, although the README said the editor had it. It opens and closes the looper, records, auto records, plays, stops, removes or restores the last overdub, deletes the loop (after a confirmation), picks recording with effects (Post) or without (Pre) and sets the recording and playback levels, as the manual's Control Changes 59 to 67 on the unit's MIDI channel (checked on the owner's unit). Record and Auto record open the looper first: the unit also records with it closed, and then shows nothing. The unit answers none of them, so the panel shows no looper state and the levels start empty. English and Portuguese.
+
 ### Changed
 
+- Matribox II Pro: the dock's Controls tab is now *Practice* (*Praticar*): looper, tempo and drum machine side by side and open from the start. The footswitch, CTRL, knob and expression settings stay in *Preset settings*. The Smart Box and the Pocket Master keep their Controls tab.
 - Dev dependencies (Dependabot group, #410): `@biomejs/biome` 2.6.10 to 2.6.11, `turbo` 2.11.13 to 2.11.14, `@types/node` 26.6.11 to 26.6.12, `electron` 45.6.1 to 45.7.0, `next` 16.5.0 to 16.5.1 and `@playwright/test` 1.65.2 to 1.66.0. Biome 2.6.11 now puts a union type that fits the 200-column width on one line, so three type declarations were reformatted (`convertPreset.ts`, `openai-compat.ts`, `tone/match.ts`); no code changed.
 
 ## [2.2.1] - 2026-12-15

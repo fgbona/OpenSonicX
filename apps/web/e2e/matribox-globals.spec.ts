@@ -33,7 +33,7 @@ test('The gear toggles the dock: a second click folds it, another tab is switche
   await expect(gear).toHaveAttribute('aria-expanded', 'false');
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
   // Open on another tab: the gear opens the settings instead of folding.
-  await openDock(page, 'Controls');
+  await openDock(page, 'Practice');
   await expect(gear).toHaveAttribute('aria-expanded', 'false');
   await expect(fold).toHaveAttribute('aria-expanded', 'true');
   await gear.click();
@@ -163,7 +163,7 @@ test('Global options shows what the unit holds and writes each change to it', as
   await expect.poll(() => eqWord(8)).toBeGreaterThan(250);
 
   // The tuner and tempo controls now go on the unit's channel.
-  await openDock(page, 'Controls');
+  await openDock(page, 'Practice');
   await openTempo(page);
   await expect(page.getByRole('combobox', { name: 'MIDI channel' })).toHaveValue('5');
 });

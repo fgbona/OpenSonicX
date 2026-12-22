@@ -141,7 +141,7 @@ test('the dock has real tabs: one panel at a time, arrow keys move, the open tab
   await page.setViewportSize({ width: 1440, height: 900 });
   await connectMatribox(page);
   const tabs = page.getByRole('tablist', { name: 'Workstation dock' });
-  await expect(tabs.getByRole('tab')).toHaveText(['Clones & IRs', 'Controls', 'MIDI', 'AI', 'Backups', 'Global & EQ']);
+  await expect(tabs.getByRole('tab')).toHaveText(['Clones & IRs', 'Practice', 'MIDI', 'AI', 'Backups', 'Global & EQ']);
   // Folded at first: the chain and the block get the room.
   await expect(page.getByRole('tabpanel')).toHaveCount(0);
   await tabs.getByRole('tab', { name: 'Clones & IRs' }).click();
@@ -151,11 +151,11 @@ test('the dock has real tabs: one panel at a time, arrow keys move, the open tab
   await expect(page.getByRole('region', { name: 'Tone assistant' })).toBeHidden();
 
   await tabs.getByRole('tab', { name: 'Clones & IRs' }).press('ArrowRight');
-  await expect(tabs.getByRole('tab', { name: 'Controls' })).toBeFocused();
-  await expect(tabs.getByRole('tab', { name: 'Controls' })).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('tab', { name: 'Practice' })).toBeFocused();
+  await expect(tabs.getByRole('tab', { name: 'Practice' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('region', { name: 'Clones' })).toBeHidden();
   // The per-preset footswitch, CTRL, knob and EXP panels live in Preset settings; the tab keeps the tempo.
-  await expect(page.getByRole('tabpanel', { name: 'Controls' }).getByRole('region', { name: 'Tempo' })).toBeVisible();
+  await expect(page.getByRole('tabpanel', { name: 'Practice' }).getByRole('region', { name: 'Tempo' })).toBeVisible();
 
   await tabs.getByRole('tab', { name: 'Global & EQ' }).click();
   // Global options are this tab, not a dialog: the settings and the EQ graph are right there.

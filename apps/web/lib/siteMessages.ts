@@ -49,9 +49,9 @@ export const siteEn = {
   'site.clones.text':
     'Turn a NAM capture (.nam) into a CLONE slot: the conversion runs in the browser and asks for confirmation before anything is sent. Search TONE3000 from the tab and load a capture. CLONE captures can be renamed and moved between slots, and the presets that play them follow. User IRs are listed and renamed in the same tab.',
   'site.clones.alt': 'The Clones & IRs tab',
-  'site.controls.title': 'Controls',
+  'site.controls.title': 'Practice and preset settings',
   'site.controls.text':
-    'The Preset settings window, like the official editor’s: what each footswitch does (tap, hold, the A+B, B+C and C+D pairs, Reset) and which blocks each CTRL and the Preset CTRL switch, the three quick knobs and the expression pedal entries (block, parameter, min and max). The Controls tab keeps the tuner, tap tempo and BPM, looper and the drum machine.',
+    'The Preset settings window, like the official editor’s: what each footswitch does (tap, hold, the A+B, B+C and C+D pairs, Reset) and which blocks each CTRL and the Preset CTRL switch, the three quick knobs and the expression pedal entries (block, parameter, min and max). The Practice tab has the looper, tap tempo and BPM, and the drum machine; the tuner is in the header.',
   'site.controls.alt': 'The Preset settings window, Footswitches tab',
   'site.backups.title': 'Backups, Global & EQ',
   'site.backups.text':
@@ -157,9 +157,9 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.clones.text':
     'Transforme uma captura NAM (.nam) num slot CLONE: a conversão roda no navegador e pede confirmação antes de enviar qualquer coisa. Busque no TONE3000 pela aba e carregue uma captura. As capturas CLONE podem ser renomeadas e movidas entre slots, e os presets que as tocam acompanham. As IRs de usuário são listadas e renomeadas na mesma aba.',
   'site.clones.alt': 'A aba Clones e IRs',
-  'site.controls.title': 'Controles',
+  'site.controls.title': 'Praticar e configurações do preset',
   'site.controls.text':
-    'A janela Configurações do preset, como a do editor oficial: o que cada footswitch faz (toque, segurar, os pares A+B, B+C e C+D, Reset) e quais blocos cada CTRL e o CTRL do preset ligam e desligam, os três knobs rápidos e as entradas do pedal de expressão (bloco, parâmetro, mínimo e máximo). A aba Controles guarda o afinador, tap tempo e BPM, o looper e a bateria.',
+    'A janela Configurações do preset, como a do editor oficial: o que cada footswitch faz (toque, segurar, os pares A+B, B+C e C+D, Reset) e quais blocos cada CTRL e o CTRL do preset ligam e desligam, os três knobs rápidos e as entradas do pedal de expressão (bloco, parâmetro, mínimo e máximo). A aba Praticar tem o looper, tap tempo e BPM, e a bateria; o afinador fica no cabeçalho.',
   'site.controls.alt': 'A janela Configurações do preset, aba Footswitches',
   'site.backups.title': 'Backups, Global e EQ',
   'site.backups.text':

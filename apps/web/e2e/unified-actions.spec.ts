@@ -51,8 +51,8 @@ pmTest('Pocket Master: the header actions and the dock tabs are in the shared or
 mbTest('Matribox: the header actions and the dock tabs are in the shared order', async ({ page }) => {
   await connectMatribox(page);
   expect(await names(page)).toEqual(ACTIONS);
-  expect(await tabs(page)).toEqual(TABS);
-  await expect(page.locator('.ws-dock-tabs').getByRole('tab', { name: 'Controls' })).toBeEnabled();
+  expect(await tabs(page)).toEqual(TABS.map((name) => (name === 'Controls' ? 'Practice' : name)));
+  await expect(page.locator('.ws-dock-tabs').getByRole('tab', { name: 'Practice' })).toBeEnabled();
   // Every action is real on the Matribox: none is left disabled by the pedal.
   for (const name of ['Revert', 'Copy…', 'Tuner']) await expect(group(page).getByRole('button', { name, exact: true })).toBeEnabled({ enabled: name !== 'Revert' });
 });
