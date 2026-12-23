@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- `hono` 4.13.19 to 4.13.28 in the lockfile (GHSA-fchq-xxfc-3c5m, low). It comes with the MCP SDK in the desktop app; the flaw is in Hono's AWS Lambda adapters, which this project does not use (#446).
+
 ## [2.3.0] - 2026-12-22
 
 ### Added
