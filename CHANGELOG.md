@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- MCP server: `looper` and `metronome` for the Pocket Master, `smart_box_looper` and `smart_box_metronome` for the Smart Box, with what the editor's Practice tab does: open, close, record (opens the looper first), play, stop, delete (asks for `confirm: "DELETE"`), Post or Pre and both levels; and the metronome's start and stop, ten time signatures and volume. The pedals report nothing back, so a reply says only what was sent (#454).
 - Smart Box: *Preset mode* and *Stomp mode* buttons (*Modo Preset* / *Modo Stomp*) in the Controls tab, which set what the unit's footswitches do: change presets, or switch the blocks assigned to them. They are the manual's Control Change 29, checked on the owner's unit. The unit's current mode is not known to the editor, so neither button shows as on (#448).
 
 ### Fixed

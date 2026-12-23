@@ -33,12 +33,14 @@ import {
   type Edit,
   fromHex,
   loadIntoEditBuffer,
+  METRONOMES,
   parseBackupFile,
   parsePresetFile,
   parsePresetLabel,
   parsePrstFile,
   presetFile,
   presetLabel,
+  type PracticeControl,
   backupAllSlots,
   backupStoredSlot,
   resolveBlock,
@@ -73,6 +75,8 @@ export interface PedalIO extends Pedal {
   copyPreset(destination: number, source: number): Promise<void>;
   /** Turns the tuner on or off; the pedal neither answers nor reports it. */
   setTuner(on: boolean): Promise<void>;
+  /** One looper or drum machine message (POCKET_PRACTICE); the pedal neither answers nor reports it. */
+  practice(control: PracticeControl, value: number): Promise<void>;
   /** Empties a user IR or profile slot (0..4); resolves once the pedal reports it empty. */
   clearSlot(kind: 'ir' | 'profile', slot: number): Promise<void>;
   /** Device-wide settings (12 10). */
@@ -114,6 +118,26 @@ export interface Folders {
   /** .nam captures that load_nam reads. */
   readonly nams: string;
 }
+
+type PracticeChange = readonly [control: PracticeControl, value: number];
+
+/** What each looper action sends. Recording opens the looper first: these pedals also record with it closed, and then show nothing. */
+const LOOPER = {
+  open: [['looper', 127]],
+  close: [['looper', 0]],
+  record: [
+    ['looper', 127],
+    ['looperRecord', 127],
+  ],
+  play: [['looperPlay', 127]],
+  stop: [['looperPlay', 0]],
+  delete: [['looperDelete', 127]],
+  placement_post: [['looperPlacement', 0]],
+  placement_pre: [['looperPlacement', 127]],
+} as const satisfies Record<string, readonly PracticeChange[]>;
+const LOOPER_LEVELS = { record_volume: 'looperRecordVolume', playback_volume: 'looperPlaybackVolume' } as const;
+export type LooperAction = keyof typeof LOOPER | keyof typeof LOOPER_LEVELS;
+export const LOOPER_ACTIONS = [...Object.keys(LOOPER), ...Object.keys(LOOPER_LEVELS)] as [LooperAction, ...LooperAction[]];
 
 /**
  * The pedal as the MCP tools see it. Every call opens its own connection and closes it, so an
@@ -348,6 +372,37 @@ export class Session {
     return this.#use(async (io) => {
       await io.setTuner(options.on);
       return `Tuner ${options.on ? 'on' : 'off'}. The pedal does not report the tuner state, so this is only what was sent.`;
+    });
+  }
+
+  async looper(options: { action: LooperAction; value?: number; confirm?: string }): Promise<string> {
+    const { action, value } = options;
+    const what = `Looper ${action.replace('_', ' ')}`;
+    if (action === 'record_volume' || action === 'playback_volume') {
+      if (value === undefined || !Number.isInteger(value) || value < 0 || value > 100) throw new Error(`${action} needs value, an integer 0..100`);
+      return this.#practice([[LOOPER_LEVELS[action], value]], `${what} ${value}`);
+    }
+    if (value !== undefined) throw new Error(`${action} takes no value`);
+    if (action === 'delete' && options.confirm?.trim().toUpperCase() !== 'DELETE') throw new Error('confirm must be "DELETE" to delete the loop; it cannot be undone');
+    return this.#practice(LOOPER[action], what);
+  }
+
+  /** The signature and the volume go first, so the metronome starts with them. */
+  async metronome(options: { play?: boolean; signature?: (typeof METRONOMES)[number]; volume?: number }): Promise<string> {
+    const { play, signature, volume } = options;
+    const changes: PracticeChange[] = [];
+    if (signature !== undefined) changes.push(['drumRhythm', METRONOMES.indexOf(signature)]);
+    if (volume !== undefined) changes.push(['drumVolume', volume]);
+    if (play !== undefined) changes.push(['drumPlay', play ? 127 : 0]);
+    if (changes.length === 0) throw new Error('give play, signature or volume');
+    const said = [signature, volume === undefined ? undefined : `volume ${volume}`, play === undefined ? undefined : play ? 'play' : 'stop'].filter((s) => s !== undefined);
+    return this.#practice(changes, `Metronome ${said.join(', ')}`);
+  }
+
+  #practice(changes: readonly PracticeChange[], what: string): Promise<string> {
+    return this.#use(async (io) => {
+      for (const [control, value] of changes) await io.practice(control, value);
+      return `${what}. The pedal does not report the looper or the metronome, so this is only what was sent.`;
     });
   }
 

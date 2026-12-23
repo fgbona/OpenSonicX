@@ -52,7 +52,7 @@ both would talk to the pedal at the same time. From a clone of the repository, u
 Tools: `get_preset`, `list_presets`, `list_models`, `edit_preset`, `select_preset`,
 `revert_preset`, `undo_edit`, `save_preset`, `restore_backup`, `export_preset`,
 `list_preset_files`, `import_preset`, `load_ir`, `load_nam`, `tone3000_login`,
-`search_tone3000`, `install_tone`, `rename_slot`, `delete_slot`, `copy_preset`, `set_tuner`,
+`search_tone3000`, `install_tone`, `rename_slot`, `delete_slot`, `copy_preset`, `set_tuner`, `looper`, `metronome`,
 `backup_all_presets`, `get_global_settings`, `set_global_settings`, `convert_preset`.
 
 - Reads the loaded preset, the 100 preset names and every model of the pedal, with the real
@@ -106,8 +106,12 @@ Tools: `smart_box_get_preset`, `smart_box_list_presets`, `smart_box_list_models`
 `smart_box_edit_preset`, `smart_box_select_preset`, `smart_box_set_controls`,
 `smart_box_undo_edit`, `smart_box_revert_preset`, `smart_box_save_preset`,
 `smart_box_copy_preset`, `smart_box_load_ir`, `smart_box_load_nam`, `smart_box_set_tuner`,
-`smart_box_get_global_settings`, `smart_box_set_global_settings`.
+`smart_box_get_global_settings`, `smart_box_set_global_settings`, `smart_box_looper`,
+`smart_box_metronome`.
 
+- `smart_box_looper` and `smart_box_metronome` (`looper` and `metronome` on the Pocket Master) do what
+  the editor's Practice tab does. The pedals report nothing back, so a reply says only what was sent;
+  deleting the loop needs `confirm: "DELETE"`.
 - Copying backs the destination up to `~/.pocket-master-editor/backups` first; the web editor's
   Backups tab restores it. `confirm` repeats the slot (`"P31"`).
 - `smart_box_load_ir` and `smart_box_load_nam` read the same `irs` and `nams` folders as the Pocket

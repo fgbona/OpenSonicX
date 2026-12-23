@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { crc8, decodePreset, modelsFor, parseBackupFile } from '@pocket-master/core';
+import { crc8, decodePreset, modelsFor, parseBackupFile, practiceMessage, toHex, type PracticeControl } from '@pocket-master/core';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { Session, type PedalIO } from '../src/session.ts';
 
@@ -41,6 +41,7 @@ function setup(start = 8, options: ConstructorParameters<typeof FakePedal>[0] = 
       fake.received.push(`copy ${source} ${destination}`);
     },
     setTuner: async (on: boolean) => void fake.received.push(`tuner ${on ? 'on' : 'off'}`),
+    practice: async (control: PracticeControl, value: number) => void fake.received.push(toHex(practiceMessage(control, value))),
     clearSlot: async (kind: 'ir' | 'profile', slot: number) => {
       (kind === 'ir' ? irNames : profileNames)[slot] = null;
       fake.received.push(`clear ${kind} ${slot}`);
@@ -615,4 +616,41 @@ test('undo refuses when the preset changed on the pedal since the edit', async (
   await session.edit([{ kind: 'parameter', block: 'amp', parameter: 'gain', value: 70 }]);
   await fake.selectPreset(9); // the preset knob on the unit
   await assert.rejects(session.undo(), /P10 is loaded now/);
+});
+
+test('the looper sends what the editor sends; record opens it first, and the reply only claims what was sent', async () => {
+  const { session, fake } = setup();
+  const sent = async (options: Parameters<Session['looper']>[0]) => {
+    fake.received.length = 0;
+    assert.match(await session.looper(options), /The pedal does not report .*only what was sent/);
+    return [...fake.received];
+  };
+  assert.deepEqual(await sent({ action: 'open' }), ['B0 3B 7F']);
+  assert.deepEqual(await sent({ action: 'close' }), ['B0 3B 00']);
+  assert.deepEqual(await sent({ action: 'record' }), ['B0 3B 7F', 'B0 3C 7F']);
+  assert.deepEqual(await sent({ action: 'play' }), ['B0 3E 7F']);
+  assert.deepEqual(await sent({ action: 'stop' }), ['B0 3E 00']);
+  assert.deepEqual(await sent({ action: 'placement_post' }), ['B0 43 00']);
+  assert.deepEqual(await sent({ action: 'placement_pre' }), ['B0 43 7F']);
+  assert.deepEqual(await sent({ action: 'record_volume', value: 80 }), ['B0 41 50']);
+  assert.deepEqual(await sent({ action: 'playback_volume', value: 0 }), ['B0 42 00']);
+  assert.deepEqual(await sent({ action: 'delete', confirm: 'delete' }), ['B0 40 7F']);
+});
+
+test('the looper refuses a delete without its confirmation and a level without a value, with nothing sent', async () => {
+  const { session, fake } = setup();
+  await assert.rejects(session.looper({ action: 'delete' }), /confirm must be "DELETE"/);
+  await assert.rejects(session.looper({ action: 'record_volume' }), /value/);
+  await assert.rejects(session.looper({ action: 'playback_volume', value: 101 }), /value/);
+  await assert.rejects(session.looper({ action: 'play', value: 50 }), /value/);
+  assert.deepEqual(fake.received, []);
+});
+
+test('the metronome sets the signature and the volume before it plays, and refuses an empty change', async () => {
+  const { session, fake } = setup();
+  assert.match(await session.metronome({ play: true, signature: '9/8', volume: 100 }), /9\/8.*volume 100.*play.*only what was sent/s);
+  await session.metronome({ play: false });
+  assert.deepEqual(fake.received, ['B0 5E 09', 'B0 5F 64', 'B0 5D 7F', 'B0 5D 00']);
+  await assert.rejects(session.metronome({}), /play, signature or volume/);
+  assert.equal(fake.received.length, 4);
 });

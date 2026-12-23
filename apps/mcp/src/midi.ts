@@ -48,6 +48,7 @@ export async function connectPocketMaster(onLog: (entry: LogEntry) => void = () 
     },
     copyPreset: (destination, source) => copyStoredPreset(link, destination, source),
     setTuner: (on) => link.setTuner(on),
+    practice: (control, value) => link.practice(control, value),
     async clearSlot(kind, slot) {
       await (kind === 'ir' ? clearUserIr : clearUserProfile)(link, slot);
     },

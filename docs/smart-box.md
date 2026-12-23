@@ -209,7 +209,7 @@ three-blocks-per-footswitch rule (`SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH`) applies
 The tests use scripted fakes: no key, no provider call.
 
 The MCP server drives the Smart Box with the `smart_box_` tools (`get_preset`, `list_presets`,
-`list_models` (grouped by sound type), `edit_preset`, `set_controls` (FS1/FS2 block assignment), `undo_edit`, `select_preset`, `revert_preset`, `save_preset`, `copy_preset`, `load_ir`, `load_nam`, `set_tuner`, `get_global_settings`, `set_global_settings`): the
+`list_models` (grouped by sound type), `edit_preset`, `set_controls` (FS1/FS2 block assignment), `undo_edit`, `select_preset`, `revert_preset`, `save_preset`, `copy_preset`, `load_ir`, `load_nam`, `set_tuner`, `looper`, `metronome`, `get_global_settings`, `set_global_settings`): the
 Pocket Master's session over the Smart Box's ports and profile, so the same catalog and the same link
 allowlist apply; `smart_box_edit_preset` reads the edit buffer back and names an edit the unit did not
 take, and `smart_box_save_preset` needs the slot label as `confirm` and backs the slot up first and refuses the slots listed in `OPENSONICX_PROTECTED_SLOTS` (none by default; the Pocket Master tools honour the same list). To keep your own tones safe, set it when adding the server, for example `claude mcp add opensonicx -e OPENSONICX_PROTECTED_SLOTS=P01-P04 -- npx -y sonicake-opensonicx-mcp`; the value is a range (`P01-P04`) or a list (`P01,P02,P05`), and an invalid value stops the server at startup. `smart_box_copy_preset`
