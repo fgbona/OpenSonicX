@@ -34,7 +34,7 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
 Unofficial: not affiliated with or endorsed by Sonicake. Product names are
 trademarks of their owners, used only to describe the modeled gear.
 
-> **Status: 2.3.** The Pocket Master editor is stable: reading, live editing and saving are
+> **Status: 2.4.** The Pocket Master editor is stable: reading, live editing and saving are
 > checked on a real pedal, on a computer and on an Android tablet (USB and Bluetooth). Every save
 > backs up the slot it overwrites, unless you opt out for that save. The Matribox II Pro editor is
 > stable too: every feature is checked on a real unit, reading, live editing, saving, backups,
@@ -44,11 +44,19 @@ trademarks of their owners, used only to describe the modeled gear.
 > enforced: it never turns a CAB or IR on (2.0.4).
 > The screenshots here are taken against simulated pedals.
 
+### New in 2.4
+
+- **Looper and metronome over MCP** on the Pocket Master and the Smart Box: an assistant can record, overdub, play and
+  delete a loop, and start a metronome in ten time signatures. Deleting a loop asks for a confirmation.
+- **Smart Box: Preset and Stomp mode** for the footswitches, from the Controls tab.
+- **Smart Box: FS1 and FS2 show on screen at once**: a block switched on the unit in Stomp mode no longer waits for a
+  re-read.
+
 ### New in 2.3
 
 - **A Practice tab on every pedal**: the looper on all three, a metronome with ten time signatures on the Pocket Master
   and the Smart Box, and the tempo and the drum machine on the Matribox II Pro.
-- **Smart Box: tap tempo, the FS1 / FS2 presses and their Preset / Stomp mode**, from the editor.
+- **Smart Box: tap tempo and the FS1 / FS2 presses**, from the editor.
 - **Smart Box over MCP**: an assistant can also turn the tuner on, read and change the global settings, load an IR or a
   NAM capture and copy a preset.
 - **More room for the chain and the block panel**: a one-row header (Copy, Export, Import, Convert, Tuner and Global options
