@@ -48,7 +48,7 @@ trademarks of their owners, used only to describe the modeled gear.
 
 - **A Practice tab on every pedal**: the looper on all three, a metronome with ten time signatures on the Pocket Master
   and the Smart Box, and the tempo and the drum machine on the Matribox II Pro.
-- **Smart Box: tap tempo and the FS1 / FS2 presses**, from the editor.
+- **Smart Box: tap tempo, the FS1 / FS2 presses and their Preset / Stomp mode**, from the editor.
 - **Smart Box over MCP**: an assistant can also turn the tuner on, read and change the global settings, load an IR or a
   NAM capture and copy a preset.
 - **More room for the chain and the block panel**: a one-row header (Copy, Export, Import, Convert, Tuner and Global options

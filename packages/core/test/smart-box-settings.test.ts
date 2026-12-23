@@ -139,6 +139,21 @@ test('tap tempo and the two footswitch presses pass as exactly CC 70, 71 and 72 
     assert.equal(isSmartBoxWrite(Uint8Array.from(bytes)), false, bytes.join(' '));
 });
 
+test('the footswitch mode passes as exactly CC 29 = 0 (Preset) and 127 (Stomp) on channel 1', () => {
+  assert.deepEqual([...smartBoxControl('presetMode')], [0xb0, 29, 0]);
+  assert.deepEqual([...smartBoxControl('stompMode')], [0xb0, 29, 127]);
+  for (const control of ['presetMode', 'stompMode'] as const) assert.ok(isSmartBoxWrite(smartBoxControl(control)), control);
+  for (const bytes of [
+    [0xb0, 29, 1],
+    [0xb0, 29, 64],
+    [0xb0, 28, 127],
+    [0xb0, 30, 0],
+    [0xb1, 29, 127],
+    [0xb0, 29, 0, 0],
+  ])
+    assert.equal(isSmartBoxWrite(Uint8Array.from(bytes)), false, bytes.join(' '));
+});
+
 test('never allowed: factory reset 11 3F, IR clear 11 23, capture clear 11 27, and their neighbours', () => {
   const never: Record<string, Uint8Array> = {
     'factory reset 11 3F': factoryReset(),

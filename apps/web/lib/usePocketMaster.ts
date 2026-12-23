@@ -1251,7 +1251,7 @@ export function usePocketMaster() {
     [patch],
   );
 
-  /** Smart Box: a tap of the tempo, or a press of FS1 / FS2. What it changes comes back as the unit's own notices. */
+  /** Smart Box: a tap of the tempo, a press of FS1 / FS2 (what it changes comes back as the unit's own notices) or the footswitch mode. */
   const press = useCallback(
     async (control: SmartBoxControl) => {
       try {

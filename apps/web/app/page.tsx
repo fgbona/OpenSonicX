@@ -231,7 +231,7 @@ export default function EditorPage() {
                 label: 'ws.rack.controls',
                 content: (
                   <>
-                    {pm.preset?.footswitch && <SmartBoxFootswitches preset={pm.preset} editable={pm.busy === null} onEdit={pm.edit} onPress={(fs) => void pm.press(fs)} />}
+                    {pm.preset?.footswitch && <SmartBoxFootswitches preset={pm.preset} editable={pm.busy === null} onEdit={pm.edit} onPress={(control) => void pm.press(control)} />}
                     <SettingsDialog
                       inline
                       section="expfs"

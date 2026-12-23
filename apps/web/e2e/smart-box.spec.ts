@@ -431,6 +431,18 @@ test('Tap and the footswitch presses send CC 70, 71 and 72, and the screen follo
   await expect(page.locator('p.alert')).toHaveCount(0);
 });
 
+test('Preset mode and Stomp mode send CC 29 = 0 and 127, and neither shows as the current mode', async ({ page, pedal }) => {
+  await page.setViewportSize(WIDE);
+  await open(page, pedal);
+  await openDock(page, 'Controls');
+  const mode = page.getByRole('group', { name: 'Footswitch mode' });
+  await mode.getByRole('button', { name: 'Stomp mode' }).click();
+  await mode.getByRole('button', { name: 'Preset mode' }).click();
+  await expect.poll(() => pedal.controls).toEqual(['B0 1D 7F', 'B0 1D 00']);
+  await expect(mode.locator('[aria-pressed]')).toHaveCount(0);
+  await expect(page.locator('p.alert')).toHaveCount(0);
+});
+
 test('a footswitch holds at most three blocks: the fourth toggle is disabled and sends nothing', async ({ page, pedal }) => {
   await page.setViewportSize(WIDE);
   await open(page, pedal);

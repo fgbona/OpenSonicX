@@ -51,8 +51,8 @@ const TUNER_CC = [0xb0, 0x3a] as const;
 /** The record tag of a preset field write: `11 42 <field> 20 01 00 …`. */
 const isPresetField = (p: Uint8Array) => p[3] === 0x20 && p[4] === 0x01 && p[5] === 0x00;
 const isTunerMessage = (b: Uint8Array) => b.length === 3 && b[0] === TUNER_CC[0] && b[1] === TUNER_CC[1] && (b[2] === 0x00 || b[2] === 0x7f);
-/** Tap tempo and the FS1 / FS2 presses (smartBoxControl): these three messages exactly. */
-const isControlPress = (b: Uint8Array) => b.length === 3 && b[0] === 0xb0 && b[2] === 0x7f && (Object.values(SMART_BOX_CONTROLS) as number[]).includes(b[1] ?? -1);
+/** Tap tempo, the FS1 / FS2 presses and the footswitch mode (smartBoxControl): these five messages exactly. */
+const isControlPress = (b: Uint8Array) => b.length === 3 && b[0] === 0xb0 && Object.values(SMART_BOX_CONTROLS).some(([cc, value]) => cc === b[1] && value === b[2]);
 const SAVE_PAYLOAD = 2 + 4 + NAME_LENGTH + 3;
 
 /**

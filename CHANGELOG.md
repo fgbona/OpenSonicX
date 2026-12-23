@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Smart Box: *Preset mode* and *Stomp mode* buttons (*Modo Preset* / *Modo Stomp*) in the Controls tab, which set what the unit's footswitches do: change presets, or switch the blocks assigned to them. They are the manual's Control Change 29, checked on the owner's unit. The unit's current mode is not known to the editor, so neither button shows as on (#448).
+
 ### Security
 
 - `hono` 4.13.19 to 4.13.28 in the lockfile (GHSA-fchq-xxfc-3c5m, low). It comes with the MCP SDK in the desktop app; the flaw is in Hono's AWS Lambda adapters, which this project does not use (#446).

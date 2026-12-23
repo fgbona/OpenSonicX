@@ -70,17 +70,18 @@ export function tunerMessage(on: boolean): Uint8Array {
   return Uint8Array.from([0xb0, 0x3a, on ? 0x7f : 0x00]);
 }
 
-/** The Smart Box's live controls sent as Control Changes: tap tempo, and a press of FS1 or FS2. */
-export const SMART_BOX_CONTROLS = { tap: 70, fs1: 71, fs2: 72 } as const;
+/** The Smart Box's live controls sent as Control Changes [cc, value]: tap tempo, a press of FS1 or FS2, and what the footswitches do. */
+export const SMART_BOX_CONTROLS = { tap: [70, 127], fs1: [71, 127], fs2: [72, 127], presetMode: [29, 0], stompMode: [29, 127] } as const;
 export type SmartBoxControl = keyof typeof SMART_BOX_CONTROLS;
 
 /**
  * A tap or a footswitch press on the Smart Box: CC 70, 71 or 72 at 127 on channel 1 (the manual's MIDI
  * list; each checked on the owner's unit, 2026-12-02). The unit answers with its own notices only: the
- * new BPM, or the blocks it switched.
+ * new BPM, or the blocks it switched. CC 29 sets the footswitch mode (checked 2026-12-22): 0 Preset (they
+ * change presets), 127 Stomp (they toggle their blocks); no message with the current mode is known.
  */
 export function smartBoxControl(control: SmartBoxControl): Uint8Array {
-  return Uint8Array.of(0xb0, SMART_BOX_CONTROLS[control], 0x7f);
+  return Uint8Array.of(0xb0, ...SMART_BOX_CONTROLS[control]);
 }
 
 const SWITCH = [0, 127];
