@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyEdit,
+  applyStates,
   decodeCurrentPreset,
   decodeFirmware,
   fromHex,
@@ -1003,10 +1004,11 @@ export function usePocketMaster() {
       return;
     }
     try {
-      const next = applyEdit(preset, change);
+      const next = change.kind === 'states' ? applyStates(preset, change.mask) : applyEdit(preset, change);
       editGeneration.current += 1; // a dump already in flight is older than this change
       presetRef.current = next;
       patch({ preset: next });
+      if (change.kind === 'states') scheduleReread(); // shown at once, then checked against the unit
     } catch (e) {
       console.error('could not apply a change reported by the pedal; re-reading', e);
       scheduleReread();

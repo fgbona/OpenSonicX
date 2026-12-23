@@ -1,7 +1,7 @@
 import { CLONE_MODULE } from './catalog.ts';
 import { BPM_RANGE } from './slots.ts';
 import { modelOf, type Preset } from './dump.ts';
-import type { Edit } from './edit.ts';
+import { applyEdit, type Edit } from './edit.ts';
 import { MessageType } from './queries.ts';
 import { EditCommand } from './commands.ts';
 
@@ -13,7 +13,10 @@ const FLASH_NOTICES = [0x02, 0x03, 0x04]; // 12 1B kinds the IR and capture flow
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join(' ');
 
 /** What the screen should do about a frame the pedal sent on its own. */
-export type Notification = Edit | { readonly kind: 'reread' };
+export type Notification = Edit | { readonly kind: 'reread' } | { readonly kind: 'states'; readonly mask: number };
+
+/** The preset with every block on or off as a `states` mask says (bit n = module n). */
+export const applyStates = (preset: Preset, mask: number): Preset => preset.chain.reduce((p, b) => applyEdit(p, { kind: 'on', module: b.module, on: ((mask >>> b.module) & 1) === 1 }), preset);
 
 /**
  * Turns an unsolicited frame from the pedal into what changed on it (seen on V1.3.3):
@@ -32,8 +35,8 @@ export function decodeNotification(payload: Uint8Array, preset: Preset): Notific
   if (command === 0x1b && !FLASH_NOTICES.includes(payload[2] ?? -1)) return { kind: 'reread' };
   if (command === EditCommand.MODEL) return { kind: 'reread' }; // the pedal applies model defaults; read them
   // 12 4E mask: a footswitch toggled blocks in stomp mode (Smart Box). The u32 is the whole on/off mask, laid out
-  // like the dump's 0x3001 record (bit n = module n); re-read so the screen follows the unit with nothing assumed.
-  if (command === FOOTSWITCH_STATES) return { kind: 'reread' };
+  // like the dump's 0x3001 record (bit n = module n), checked on the owner's unit (2026-12-23, #450).
+  if (command === FOOTSWITCH_STATES) return payload.length >= 6 ? { kind: 'states', mask: view.getUint32(2, true) } : { kind: 'reread' };
 
   // 12 42 02 20 04 00 <u32 LE>: the preset BPM changed on the unit (tap tempo, seen on the Smart Box). The
   // write is 11 42 02 20 01 00 <u16 LE>; the notice carries a u32. Field 1 (volume) is not decoded.
