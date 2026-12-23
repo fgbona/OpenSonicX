@@ -69,7 +69,8 @@ test('exporting a slot that is not loaded loads it to read it, then loads the or
   assert.equal(fake.current, 0x42);
 });
 
-test('matribox_backup_all_presets writes all 240 slots, each read once loaded, to one file in the backups folder', async () => {
+// 240 simulated slots: 0.6 to 5 s depending on the CI runner, so not the package's 5 s limit.
+test('matribox_backup_all_presets writes all 240 slots, each read once loaded, to one file in the backups folder', { timeout: 30_000 }, async () => {
   const { client, fake, backups } = await connected();
   await call(client, 'matribox_save_preset', { preset: '1A', name: 'First', confirm: '1A' });
   await call(client, 'matribox_select_preset', { preset: '17C' });
