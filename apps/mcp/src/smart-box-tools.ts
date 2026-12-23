@@ -8,6 +8,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { EXP_TARGETS, FS_TARGETS } from '@pocket-master/core';
 import { JACK_TYPES, USB_RECORDING } from './globals.ts';
+import { registerPracticeTools } from './practice-tools.ts';
 import type { Session } from './session.ts';
 
 type Run = (tool: string, run: () => Promise<string>) => Promise<{ content: { type: 'text'; text: string }[]; isError?: boolean }>;
@@ -148,4 +149,5 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
     },
     (args: Parameters<Session['setSmartBoxGlobals']>[0]) => session.setSmartBoxGlobals(args),
   );
+  registerPracticeTools(server, run, session, 'smart_box_', 'Sonicake Smart Box');
 }

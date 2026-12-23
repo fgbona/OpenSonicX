@@ -8,6 +8,7 @@ import { fetchCapture } from './matribox-clone.ts';
 import { convertPresetFile } from './preset-convert.ts';
 import { PEDAL_NAMES, PLAYER_GEAR_MAX, rigReport, TONE_STYLE_GUIDE } from '@pocket-master/core';
 import { MCP_RIG_SOURCE, PlayerSettings } from './player-settings.ts';
+import { registerPracticeTools } from './practice-tools.ts';
 import type { Session } from './session.ts';
 import { registerSmartBoxTools } from './smart-box-tools.ts';
 
@@ -435,6 +436,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
     ({ file }) => reply('import_preset', options, () => session.importPreset(file)),
   );
 
+  registerPracticeTools(server, (tool, run) => reply(tool, options, run), session, '', 'Pocket Master');
   registerMatriboxTools(server, options, session);
   if (options.smartBox) registerSmartBoxTools(server, (tool, run) => reply(tool, options, run), options.smartBox);
   return server;

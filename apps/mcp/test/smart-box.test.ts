@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { decodeGlobals, decodePreset, isSmartBoxWrite, type GlobalSettings } from '@pocket-master/core';
+import { decodeGlobals, decodePreset, isSmartBoxWrite, practiceMessage, toHex, type GlobalSettings, type PracticeControl } from '@pocket-master/core';
 import { applyGlobalWrite, SMART_BOX_GLOBALS } from '../../../packages/core/test/fake-globals.ts';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { parseProtectedSlots } from '../src/protected-slots.ts';
@@ -63,6 +63,7 @@ async function connected(options: ConstructorParameters<typeof FakePedal>[0] & {
       fake.names[destination] = fake.names[source]!;
     },
     setTuner: async (on: boolean) => void fake.received.push(`tuner ${on ? 'on' : 'off'}`),
+    practice: async (control: PracticeControl, value: number) => void fake.received.push(toHex(practiceMessage(control, value))),
     clearSlot: async () => undefined,
   });
   const dir = mkdtempSync(join(tmpdir(), 'sb-tools-'));
@@ -93,6 +94,8 @@ test('the Smart Box tools are offered next to the others', async () => {
     'smart_box_list_presets',
     'smart_box_load_ir',
     'smart_box_load_nam',
+    'smart_box_looper',
+    'smart_box_metronome',
     'smart_box_revert_preset',
     'smart_box_save_preset',
     'smart_box_select_preset',
@@ -228,6 +231,13 @@ test('smart_box_set_tuner sends the tuner on and off and says the pedal does not
   assert.match((await call('smart_box_set_tuner', { on: true })).text, /Tuner on\. The pedal does not report/);
   await call('smart_box_set_tuner', { on: false });
   assert.deepEqual(fake.received, ['tuner on', 'tuner off']);
+});
+
+test("smart_box_looper and smart_box_metronome send the editor's messages and say the pedal reports nothing", async () => {
+  const { call, fake } = await connected();
+  assert.match((await call('smart_box_looper', { action: 'record' })).text, /only what was sent/);
+  await call('smart_box_metronome', { play: true, signature: '6/8', volume: 40 });
+  assert.deepEqual(fake.received, ['B0 3B 7F', 'B0 3C 7F', 'B0 5E 07', 'B0 5F 28', 'B0 5D 7F']);
 });
 
 test('smart_box_get_global_settings shows the settings only the Smart Box has, and what its jack does', async () => {

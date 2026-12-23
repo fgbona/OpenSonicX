@@ -23,6 +23,7 @@ async function connected() {
     writeGlobals: async () => undefined,
     copyPreset: async () => undefined,
     setTuner: async () => undefined,
+    practice: async () => undefined,
     clearSlot: async () => undefined,
   });
   const dir = mkdtempSync(join(tmpdir(), 'pm-tools-'));
@@ -62,6 +63,7 @@ test('the server lists every tool, marking reads read-only and slot writes destr
     'list_presets',
     'load_ir',
     'load_nam',
+    'looper',
     'matribox_add_block',
     'matribox_assign_ctrl',
     'matribox_assign_expression',
@@ -102,6 +104,7 @@ test('the server lists every tool, marking reads read-only and slot writes destr
     'matribox_tap_tempo',
     'matribox_tuner',
     'matribox_upload_clone',
+    'metronome',
     'rename_slot',
     'restore_backup',
     'revert_preset',
@@ -166,6 +169,7 @@ test('every tool call reports how long it took on the pedal', async () => {
     writeGlobals: async () => undefined,
     copyPreset: async () => undefined,
     setTuner: async () => undefined,
+    practice: async () => undefined,
     clearSlot: async () => undefined,
   });
   const dir = mkdtempSync(join(tmpdir(), 'pm-timing-'));
