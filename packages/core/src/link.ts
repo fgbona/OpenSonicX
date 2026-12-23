@@ -235,9 +235,9 @@ export class PocketMasterLink {
     await this.#controlChange(tunerMessage(on));
   }
 
-  /** Smart Box only: a tap of the tempo or a press of FS1 / FS2, after queued edits are written. */
+  /** Smart Box only: a tap of the tempo, a press of FS1 / FS2 or the footswitch mode, after queued edits are written. */
   async press(control: SmartBoxControl): Promise<void> {
-    if (this.profile.pedal !== 'smart-box') throw new Error('Tap tempo and footswitch presses are for the Smart Box only.');
+    if (this.profile.pedal !== 'smart-box') throw new Error('Tap tempo, footswitch presses and the footswitch mode are for the Smart Box only.');
     await this.#controlChange(smartBoxControl(control));
   }
 

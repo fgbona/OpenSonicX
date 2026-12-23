@@ -30,7 +30,7 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | EXP/FS targets: `11 17 01 v` (0..7), `11 16 00|02|04 v` (0..17); sent, **not** read back (not in `12 10`) | |
 | Footswitch per block: `11 4D switch module on`, switch 0/1, module 0..8, on 0/1; read back from the edit buffer's group `0x0003` | Footswitch for module 9 (amp mode) |
 | Tuner: the Control Change `B0 3A 7F` / `B0 3A 00`; not read back (the unit does not report it) | Any other Control Change |
-| Tap tempo and the footswitch presses: `B0 46 7F`, `B0 47 7F` (FS1), `B0 48 7F` (FS2), checked on the owner's unit (2026-12-02); the unit reports the new BPM (`12 42`) or the blocks it switched (`12 49`) | The same controllers with another value or channel |
+| Tap tempo and the footswitch presses: `B0 46 7F`, `B0 47 7F` (FS1), `B0 48 7F` (FS2), checked on the owner's unit (2026-12-02); the unit reports the new BPM (`12 42`) or the blocks it switched (`12 49`). The footswitch mode: `B0 1D 00` (Preset), `B0 1D 7F` (Stomp), checked 2026-12-22; no message with the current mode is known | The same controllers with another value or channel |
 | Looper and metronome (`POCKET_PRACTICE`, the Practice tab): CC 59, 62, 67, 93 at 0 or 127; 60 and 64 at 127; 65, 66 and 95 at 0..100; 94 at 0..9, all on channel 1, checked on the owner's unit (2026-12-22); the unit reports nothing back | Any other value; CC 61, 63 and 92; rhythms from 10 up (the unit ignores 10, 11 and 20, tried 2026-12-22) |
 
 No test-phase notice is shown any more (2.0.0). A write refused by the allowlist reads "Smart Box: the
@@ -65,7 +65,7 @@ payload length and in-range values: module, alg, on/off, a model code the Smart 
 that block (so TWD-P 1x10 or any unknown code is refused), a valid chain, volume 0..100, preset
 index, a user-slot destination (P01..P50) for a save or copy, and a name exactly as `encodeName`
 writes it. Anything not listed is refused, so a new builder elsewhere in the code can
-never reach the unit by accident. The Control Changes are matched byte for byte: the tuner (`B0 3A 7F` / `B0 3A 00`), tap tempo and FS1 / FS2 (`B0 46 7F`, `B0 47 7F`, `B0 48 7F`), and the looper and metronome (`isPracticeMessage`). `PocketMasterLink` checks it at every write path (`edit`,
+never reach the unit by accident. The Control Changes are matched byte for byte: the tuner (`B0 3A 7F` / `B0 3A 00`), tap tempo and FS1 / FS2 (`B0 46 7F`, `B0 47 7F`, `B0 48 7F`), the footswitch mode (`B0 1D 00`, `B0 1D 7F`), and the looper and metronome (`isPracticeMessage`). `PocketMasterLink` checks it at every write path (`edit`,
 `presetOperation`, `upload`, `setTuner`, `press`, `practice`, `factoryReset`) before anything is queued, and again in the
 transmit path as the last line of defence. The refusal is `Smart Box: this write is still blocked in
 this test version. Nothing was sent to the pedal.` The Pocket Master's profile has no allowlist (`writes: null`) and behaves as before.

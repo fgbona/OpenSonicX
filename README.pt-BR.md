@@ -47,7 +47,7 @@ donos, usados só para descrever o equipamento modelado.
 
 - **Uma aba Praticar em todas as pedaleiras**: o looper nas três, um metrônomo com dez compassos na Pocket Master e na
   Smart Box, e o andamento e a bateria na Matribox II Pro.
-- **Smart Box: tap tempo e o acionamento de FS1 / FS2**, pelo editor.
+- **Smart Box: tap tempo, o acionamento de FS1 / FS2 e o modo Preset / Stomp deles**, pelo editor.
 - **Smart Box pelo MCP**: um assistente também liga o afinador, lê e muda os ajustes globais, carrega um IR ou uma
   captura NAM e copia um preset.
 - **Mais espaço para a cadeia e o painel do bloco**: cabeçalho em uma linha (Copiar, Exportar, Importar, Converter,
