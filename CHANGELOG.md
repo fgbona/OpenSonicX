@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-23
+
 ### Added
 
 - MCP server: `looper` and `metronome` for the Pocket Master, `smart_box_looper` and `smart_box_metronome` for the Smart Box, with what the editor's Practice tab does: open, close, record (opens the looper first), play, stop, delete (asks for `confirm: "DELETE"`), Post or Pre and both levels; and the metronome's start and stop, ten time signatures and volume. The pedals report nothing back, so a reply says only what was sent (#454).

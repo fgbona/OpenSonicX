@@ -72,7 +72,7 @@ export const siteEn = {
   'site.pedals.sb.name': 'Sonicake Smart Box',
   'site.pedals.sb.status': 'Supported',
   'site.pedals.sb.text':
-    'The same editor as the Pocket Master, with the Smart Box’s own models: live edits, presets (the official .prst and .json), tap tempo, a Practice tab with the looper and a metronome, a Controls tab with footswitch and EXP / FS jack settings, IR and captures, TONE3000 and the tone assistant, each write read back from the unit. Deleting a slot and the factory reset ask you to type the slot’s label or RESET first. Tested with firmware V1.0.6.',
+    'The same editor as the Pocket Master, with the Smart Box’s own models: live edits, presets (the official .prst and .json), tap tempo, a Practice tab with the looper and a metronome, a Controls tab with the footswitches (their blocks and the Preset or Stomp mode) and the EXP / FS jack, IR and captures, TONE3000 and the tone assistant, each write read back from the unit. Deleting a slot and the factory reset ask you to type the slot’s label or RESET first. Tested with firmware V1.0.6.',
   'site.pedals.soon.status': 'Coming soon',
   'site.pedals.soon.name': 'Sonicake Matribox and Matribox II',
   'site.pedals.soon.text':
@@ -181,7 +181,7 @@ export const sitePt: Record<keyof typeof siteEn, string> = {
   'site.pedals.sb.name': 'Sonicake Smart Box',
   'site.pedals.sb.status': 'Suportada',
   'site.pedals.sb.text':
-    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (o .prst oficial e .json), tap tempo, uma aba Praticar com o looper e um metrônomo, uma aba Controles com footswitches e a entrada EXP / FS, IR e capturas, TONE3000 e o assistente de timbre, cada gravação conferida por leitura na unidade. Apagar um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET. Testado com o firmware V1.0.6.',
+    'O mesmo editor da Pocket Master, com os modelos próprios da Smart Box: edições ao vivo, presets (o .prst oficial e .json), tap tempo, uma aba Praticar com o looper e um metrônomo, uma aba Controles com os footswitches (os blocos e o modo Preset ou Stomp) e a entrada EXP / FS, IR e capturas, TONE3000 e o assistente de timbre, cada gravação conferida por leitura na unidade. Apagar um slot e restaurar a fábrica pedem que se digite antes o rótulo do slot ou RESET. Testado com o firmware V1.0.6.',
   'site.pedals.soon.status': 'Em breve',
   'site.pedals.soon.name': 'Sonicake Matribox e Matribox II',
   'site.pedals.soon.text':

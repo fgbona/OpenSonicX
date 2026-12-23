@@ -35,7 +35,7 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
 Não oficial: sem vínculo com a Sonicake nem endosso dela. Nomes de produtos são marcas dos seus
 donos, usados só para descrever o equipamento modelado.
 
-> **Status: 2.3.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
+> **Status: 2.4.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
 > conferidos numa pedaleira real, no computador e num tablet Android (USB e Bluetooth). Todo
 > salvamento faz backup do slot que vai sobrescrever, a menos que você dispense isso naquele
 > salvamento. O editor da Matribox II Pro também é estável: cada recurso
@@ -43,11 +43,19 @@ donos, usados só para descrever o equipamento modelado.
 > controles e o assistente de IA. A Smart Box tem suporte oficial desde a 2.0, inclusive apagar slot
 > e restaurar a fábrica. As capturas de tela daqui foram feitas com pedaleiras simuladas.
 
+### Novidades da 2.4
+
+- **Looper e metrônomo pelo MCP** na Pocket Master e na Smart Box: um assistente grava, soma camadas, toca e apaga um
+  loop, e liga um metrônomo com dez compassos. Apagar um loop pede confirmação.
+- **Smart Box: modo Preset e modo Stomp** dos footswitches, pela aba Controles.
+- **Smart Box: FS1 e FS2 aparecem na tela na hora**: um bloco ligado ou desligado na unidade, no modo Stomp, não espera
+  mais uma releitura.
+
 ### Novidades da 2.3
 
 - **Uma aba Praticar em todas as pedaleiras**: o looper nas três, um metrônomo com dez compassos na Pocket Master e na
   Smart Box, e o andamento e a bateria na Matribox II Pro.
-- **Smart Box: tap tempo, o acionamento de FS1 / FS2 e o modo Preset / Stomp deles**, pelo editor.
+- **Smart Box: tap tempo e o acionamento de FS1 / FS2**, pelo editor.
 - **Smart Box pelo MCP**: um assistente também liga o afinador, lê e muda os ajustes globais, carrega um IR ou uma
   captura NAM e copia um preset.
 - **Mais espaço para a cadeia e o painel do bloco**: cabeçalho em uma linha (Copiar, Exportar, Importar, Converter,
