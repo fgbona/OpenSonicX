@@ -194,6 +194,32 @@ test('a footswitch toggle in stomp mode (12 4E, on/off mask) is re-read once, an
   expect(pedal.reads.slice(reads).includes(STORED)).toBe(false);
 });
 
+test('a footswitch toggle shows at once, before the re-read, which then settles the screen', async ({ page, pedal }) => {
+  await open(page, pedal);
+  await settle(page);
+  const ampSwitch = amp(page).getByRole('switch', { name: /^AMP (on|off)$/ });
+  await expect(ampSwitch).toHaveAttribute('aria-checked', 'true');
+  const reads = pedal.reads.length;
+  // Off (bit 3 clear) and on again within the 250 ms the re-read waits: both must reach the screen.
+  const seen = await page.evaluate(
+    async (frames) => {
+      const shown: (string | null)[] = [];
+      for (const frame of frames) {
+        window.__midi.receive('Smart Box', frame);
+        await new Promise((done) => setTimeout(done, 60));
+        shown.push(document.querySelector('section.block-amp [role="switch"]')?.getAttribute('aria-checked') ?? null);
+      }
+      return shown;
+    },
+    [0xb7, 0xbf, 0xb7].map((low) => Array.from(buildFrame([0x12, 0x4e, low, 0x01, 0, 0]))),
+  );
+  expect(seen).toEqual(['false', 'true', 'false']);
+  // The simulated unit never switched it, so the re-read brings it back on.
+  await settle(page);
+  await expect(ampSwitch).toHaveAttribute('aria-checked', 'true');
+  expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
+});
+
 test('a knob turn is sent and read back', async ({ page, pedal }) => {
   await open(page, pedal);
   const gain = amp(page).getByRole('slider', { name: /gain1/i });

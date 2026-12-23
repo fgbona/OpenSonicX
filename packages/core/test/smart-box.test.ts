@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { catalog, findModel, modelsFor, smartBoxCatalog } from '../src/catalog.ts';
 import { decodePreset, encodePreset } from '../src/dump.ts';
 import { applyEdit } from '../src/edit.ts';
-import { decodeNotification } from '../src/notify.ts';
+import { applyStates, decodeNotification } from '../src/notify.ts';
 import { parseFrame } from '../src/frame.ts';
 import { PEDAL_NAMES, pedalOfPort } from '../src/pedals.ts';
 import { forPedal, parsePresetFile, presetFile } from '../src/preset-file.ts';
@@ -105,7 +105,7 @@ test("a Smart Box preset file says so, and each pedal refuses the other one's fi
   assert.throws(() => parsePresetFile(pmText, 'smart-box'), { message: 'not a Smart Box preset file' });
 });
 
-test('a footswitch toggle on the Smart Box (12 4E, block on/off mask) re-reads the edit buffer', () => {
+test('a footswitch toggle on the Smart Box (12 4E) carries the on/off state of every block', () => {
   const preset = decodePreset(sbDump(), 'smart-box');
   // Frames the unit sent when FS1 (FX1) and FS2 were pressed in stomp mode, captured 2026-12-02.
   const frames = [
@@ -113,8 +113,22 @@ test('a footswitch toggle on the Smart Box (12 4E, block on/off mask) re-reads t
     'F0 0E 0E 00 01 00 00 00 06 01 02 04 0E 0B 0D 00 01 00 00 00 00 F7',
     'F0 02 0F 00 01 00 00 00 06 01 02 04 0E 07 0D 00 00 00 00 00 00 F7',
   ].map((h) => parseFrame(Uint8Array.from(h.split(' ').map((b) => Number.parseInt(b, 16)))));
-  for (const f of frames) {
+  const masks = [0x1bf, 0x1bd, 0x07d];
+  frames.forEach((f, i) => {
     assert.ok(f.crcOk);
-    assert.deepEqual(decodeNotification(f.payload, preset), { kind: 'reread' });
-  }
+    assert.deepEqual(decodeNotification(f.payload, preset), { kind: 'states', mask: masks[i] });
+  });
+  // FS1 on DRV (module 2), from the owner's log of 2026-12-23: B9 01 is off, BD 01 on; nothing else moves.
+  const states = (mask: number) => applyStates(preset, mask).chain.map((b) => [b.module, b.on]);
+  for (const [module, on] of states(0x1b9)) assert.equal(on, ((0x1b9 >>> Number(module)) & 1) === 1, `module ${module}`);
+  assert.deepEqual(
+    states(0x1bd).filter(([m]) => m !== 2),
+    states(0x1b9).filter(([m]) => m !== 2),
+  );
+  assert.deepEqual(
+    states(0x1bd).find(([m]) => m === 2),
+    [2, true],
+  );
+  // A notice cut short holds no mask: read instead.
+  assert.deepEqual(decodeNotification(Uint8Array.of(0x12, 0x4e, 0xbd), preset), { kind: 'reread' });
 });
