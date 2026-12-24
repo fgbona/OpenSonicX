@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Tablets and other touch screens wider than a phone: buttons, fields and the small chain controls get the 44 px tap area that phones already had. It was limited to screens up to 720 px wide. Mouse layouts do not change (#461).
+
 ### Fixed
 
 - Pocket Master and Smart Box: the last dock tab is called *Global*. It was *Global & EQ* (*Global e EQ*), but only the Matribox II Pro has a global EQ, and its tab keeps that name (#460).

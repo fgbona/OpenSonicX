@@ -172,3 +172,49 @@ for (const size of SIZES) {
     });
   });
 }
+
+/**
+ * Tablets: touch screens wider than a phone. The stacked page (768 and 1024 wide) and the workstation
+ * shell (1366 x 1024) keep the 44px tap targets and fit the screen.
+ */
+/** Below the workstation shell every preset action is on the page, so there is no More actions menu. */
+const expectNoMoreMenu = async (page: Page, width: number) => {
+  if (width < 1280) await expect(page.getByRole('button', { name: 'More actions' })).toBeHidden();
+};
+
+const TABLETS = [
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1366, height: 1024 },
+];
+
+for (const size of TABLETS) {
+  const label = `${size.width}x${size.height}`;
+
+  pmTest.describe(`Pocket Master on a tablet ${label}`, () => {
+    pmTest.use({ ...pixel, viewport: size });
+    pmTest('every panel fits, with tap targets of 44px', async ({ page, pedal }) => {
+      await connect(page, pedal);
+      await expectNoMoreMenu(page, size.width);
+      await expectFits(page);
+    });
+  });
+
+  pmTest.describe(`Smart Box on a tablet ${label}`, () => {
+    pmTest.use({ ...pixel, viewport: size, plugged: ['Smart Box'] });
+    pmTest('every panel fits, with tap targets of 44px', async ({ page, pedal }) => {
+      await connect(page, pedal);
+      await expectNoMoreMenu(page, size.width);
+      await expectFits(page);
+    });
+  });
+
+  mbTest.describe(`Matribox on a tablet ${label}`, () => {
+    mbTest.use({ ...pixel, viewport: size });
+    mbTest('every panel fits, with tap targets of 44px', async ({ page }) => {
+      await connectMatribox(page);
+      await expectNoMoreMenu(page, size.width);
+      await expectFits(page);
+    });
+  });
+}

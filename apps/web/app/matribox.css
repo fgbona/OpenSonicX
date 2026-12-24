@@ -296,8 +296,8 @@
 .mb-clone-form { display: flex; flex-wrap: wrap; gap: 8px 12px; }
 /* A clone card: name and a small rename pencil on one line; renaming fills the card (field, then its two buttons). */
 .mb-clone-rename { flex: none; padding: 2px 6px; min-height: 0; font-size: 0.875rem; line-height: 1; }
-/* The card's ✎ and ⇄ stay small so the name keeps its room (the workstation's 40 px icon minimum is for toolbars; a phone keeps its 44 px). */
-@media not ((pointer: coarse) and (max-width: 720px)) {
+/* The card's ✎ and ⇄ stay small so the name keeps its room (the workstation's 40 px icon minimum is for toolbars; a touch screen keeps its 44 px). */
+@media not (pointer: coarse) {
   :root:root .mb-slots-actions .btn-icon.mb-clone-rename { min-width: 28px; min-height: 26px; padding: 2px 6px; justify-content: center; letter-spacing: 0; }
 }
 
