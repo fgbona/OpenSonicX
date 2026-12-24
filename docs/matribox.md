@@ -508,6 +508,8 @@ rows A–D and assignment, expression assignment and range, tuner, BPM, tap temp
 CCs; CTRL 1–4 and the quick-knob CCs were not tried; see "Live controls" and
 "MIDI Control Change"):
 
+- `matribox_get_global_settings`: the general table and the global EQ in words (`mbReadGlobalState`: the
+  three reads the editor does on connect; reads only, no global write is offered over MCP).
 - `matribox_get_assignments`: the loaded preset's patch volume, tempo, footswitch A–D functions
   (and the blocks they toggle), CTRL 1–4, quick knobs and expression entries (reads only).
 - `matribox_set_volume` (0..100), `matribox_assign_footswitch` (A..D, a block, assign or not:

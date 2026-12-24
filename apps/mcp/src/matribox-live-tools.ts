@@ -74,6 +74,17 @@ export function registerMatriboxLive(server: McpServer, run: Run, matribox: () =
   );
 
   server.registerTool(
+    'matribox_get_global_settings',
+    {
+      title: 'Get the Matribox global settings',
+      description:
+        'Matribox II Pro: the device-wide settings that are not part of any preset: input mode and level, footswitch mode (Stomp or Preset), Global Tempo, MIDI channels, source and clock, USB audio levels and routing, what the EXP 2 jack takes, and the global EQ (switch, level, cuts, shelves, bands 1-4). Reads only: they are changed in the editor or on the unit.',
+      annotations: READ,
+    },
+    () => run('matribox_get_global_settings', () => matribox().getGlobals()),
+  );
+
+  server.registerTool(
     'matribox_set_volume',
     {
       title: 'Set the Matribox patch volume',

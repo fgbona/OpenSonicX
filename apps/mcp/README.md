@@ -158,6 +158,9 @@ The same server reads and edits a Matribox II Pro. `which_pedal` says which peda
   Control Changes `matribox_tuner`, `matribox_tap_tempo`, `matribox_set_bpm`,
   `matribox_looper`, `matribox_drum`, `matribox_ctrl`, `matribox_quick_knob` (on the unit's MIDI
   channel, default 1; its MIDI In Source must include USB). The model list is built in.
+- `matribox_get_global_settings` reads the device-wide settings (input, footswitch mode, Global Tempo,
+  MIDI, USB audio, the EXP 2 jack) and the global EQ. It only reads: they are changed in the editor or on
+  the unit.
 - `matribox_load_ir` loads a WAV from `~/.pocket-master-editor/irs` into user IR slot 1..20,
   converted the way the official editor does it and rebuilt byte for byte from its uploads;
   `confirm` repeats `IR<slot>` and an occupied slot is only overwritten with `replace: true`.
