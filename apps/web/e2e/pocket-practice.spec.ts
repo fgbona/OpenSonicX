@@ -68,6 +68,6 @@ test.describe('Smart Box', () => {
   test.use({ plugged: ['Smart Box'] });
   test('keeps its Controls tab, after Practice', async ({ page, pedal }) => {
     await connect(page, pedal);
-    await expect(page.locator('.ws-dock-tabs').getByRole('tab')).toHaveText(['Clones & IRs', 'Practice', 'Controls', 'MIDI', 'AI', 'Backups', 'Global & EQ']);
+    await expect(page.locator('.ws-dock-tabs').getByRole('tab')).toHaveText(['Clones & IRs', 'Practice', 'Controls', 'MIDI', 'AI', 'Backups', 'Global']);
   });
 });

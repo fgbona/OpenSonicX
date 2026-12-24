@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Pocket Master and Smart Box: the last dock tab is called *Global*. It was *Global & EQ* (*Global e EQ*), but only the Matribox II Pro has a global EQ, and its tab keeps that name (#460).
+
 ## [2.4.0] - 2026-12-23
 
 ### Added
