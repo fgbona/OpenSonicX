@@ -167,7 +167,7 @@ monitor shows, read only, what a connected controller sends and what it does on 
 
 The Pocket Master gets the same workstation look: the preset list (Factory and User), the chain,
 the selected block's knobs and the same dock as the Matribox II Pro (Clones & IRs, Controls, AI,
-Backups, Global & EQ; Controls stays disabled here) under the same header actions.
+Backups, Global; Controls stays disabled here) under the same header actions.
 
 ![The Pocket Master in the workstation editor](media/pocket-master.jpg)
 

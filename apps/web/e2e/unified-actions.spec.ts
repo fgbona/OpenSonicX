@@ -13,6 +13,8 @@ import { blockPanel, connectMatribox, test as mbTest, turnKnob } from './matribo
 const ACTIONS = ['Undo', 'Redo', 'Read', 'Revert', 'Save…', 'Copy…', 'Export preset', 'Import preset…', 'Convert preset to…', 'Tuner', 'Global options'];
 const ALWAYS = ACTIONS.slice(0, 5);
 const TABS = ['Clones & IRs', 'Practice', 'MIDI', 'AI', 'Backups', 'Global & EQ'];
+/** Only the Matribox has a global EQ: on the other pedals the last tab is plain Global. */
+const POCKET_TABS = [...TABS.slice(0, -1), 'Global'];
 const KEPT = [2, 3, 4, 5, 7, 9];
 const kept = (data: Uint8Array) =>
   parseMbPreset(data)
@@ -43,7 +45,7 @@ pmTest('Pocket Master: the header actions and the dock tabs are in the shared or
   expect(await names(page)).toEqual([...ALWAYS, 'More actions']);
   await openMore(page);
   expect(await names(page)).toEqual([...ALWAYS, 'More actions', ...ACTIONS.slice(5)]);
-  expect(await tabs(page)).toEqual(TABS);
+  expect(await tabs(page)).toEqual(POCKET_TABS);
 });
 
 mbTest('Matribox: the header actions and the dock tabs are in the shared order', async ({ page }) => {

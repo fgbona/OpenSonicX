@@ -271,7 +271,8 @@ export default function EditorPage() {
         { id: 'ws-backups', label: 'ws.rack.backups', content: backups },
         {
           id: 'ws-global',
-          label: 'ws.rack.global',
+          // Only the Matribox has a global EQ, so its tab alone is called Global & EQ.
+          label: 'ws.rack.globalOnly',
           content: (
             <SettingsDialog
               inline
