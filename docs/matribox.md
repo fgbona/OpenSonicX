@@ -108,12 +108,14 @@ After the `~GP-2` probe, in this order (`arg` = the decompressed request data):
 | 0 | 10 | `42 00 00 00` | A preset again, 1211 bytes, "Drive AD". `mbReadPreset(0x42)` |
 
 The preset read's argument is a u32 that the reply's first 4 bytes repeat. `42` (66) is the current
-preset; the first read asks for `43` and also gets "Drive AD" (preset 67 is "Cry&Cry"), and the two
-replies differ in one byte (offset 37: `00` / `80`), so `43` may mean the edit buffer. Not confirmed:
-open question. The MCP server reads the current preset number first and then `mbReadPreset(number)`,
-the editor's last read; after a preset select the official editor also re-reads that way. Whether this
-returns the stored slot or the edit buffer with unsaved changes is to be checked on the unit (change a
-knob, then read).
+preset; the first read asks for `43` (67) and also gets "Drive AD" (preset 67 is "Cry&Cry"): the unit
+answers a read of a slot that is not loaded with the loaded preset's edit buffer, tagged with the
+index asked for (owner's unit, 2026-11-24; see
+[Reading a slot](#reading-a-slot-the-unit-reads-only-the-loaded-one)). The two replies differ in one
+byte (offset 37: `00` / `80`), not explained. The MCP server reads the current preset number first
+and then `mbReadPreset(number)`, the editor's last read; after a preset select the official editor
+also re-reads that way. `node apps/mcp/scripts/try-fs-slots.ts buffer` shows both reads after a knob
+change on the unit, byte for byte against the read before it (#420).
 
 ### Name tables
 
@@ -207,7 +209,8 @@ Functions (waveod `enum fs_function`, listed in the official editor's order by `
 0 none, 1..4 CTRL 1..4, 8 tap tempo, 5 looper, 6 drum machine, 19 / 18 previous / next rhythm,
 7 tuner, 20 EXP A/B, 12 / 11 preset down / up, 10 / 9 bank down / up, 13..16 preset A..D, 23
 footswitch mode. 24..35 toggle slot 1..12 directly: the firmware knows them, the editor does not
-offer them, so we only read them. Factory layout (waveod `fw/preset_controls.c` `factory_fs`, our
+offer them, so we only read them (`node apps/mcp/scripts/try-fs-slots.ts fs B 26` tries one on the
+unit without saving, #420). Factory layout (waveod `fw/preset_controls.c` `factory_fs`, our
 27 presets and the official editor's Reset screen agree): A..D press = CTRL 1..4, no hold, pairs
 A+B tuner, B+C none, C+D looper (`07 00 05`); a fourth pair, BANK- + BANK+ = footswitch mode, is
 in the stored record only.
