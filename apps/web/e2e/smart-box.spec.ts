@@ -38,6 +38,7 @@ test.use({ plugged: ['Smart Box'] });
 const EDIT_BUFFER = 0x41;
 const NAMES = 0x40;
 const STORED = 0x4f;
+const CURRENT_PRESET = 0x43;
 const PICK = 'Choose a Pocket Master preset file (.json or .prst)';
 const TWD_P_1X10 = 0x0a000002;
 /** The IRON-LEAD fixture (a Pocket Master preset) with its IR set to TWD-P 1x10, which the Smart Box lacks. */
@@ -60,6 +61,13 @@ const onUnit = (pedal: SysexPedal) => decodePreset(pedal.pedal.editBuffer, 'smar
 const ampOnUnit = (pedal: SysexPedal) => onUnit(pedal).chain.find((b) => b.key === 'amp')!;
 /** Edit-buffer reads after the first `since`: the read-back of an edit. */
 const readBacks = (pedal: SysexPedal, since: number) => pedal.reads.slice(since).filter((k) => k === EDIT_BUFFER).length;
+
+/**
+ * The reads after the first `since`, without the link's idle probe: a lone current-preset read
+ * (12 43) every 5 s (core link.ts, startHeartbeat), which on a slow machine falls inside the window a
+ * test measures. A re-read caused by a notice also reads the edit buffer (0x41), so this hides none.
+ */
+const readsSince = (pedal: SysexPedal, since: number) => pedal.reads.slice(since).filter((k) => k !== CURRENT_PRESET);
 
 async function open(page: Page, pedal: SysexPedal) {
   await page.goto('/');
@@ -105,7 +113,7 @@ test('a knob notice from the unit is followed with no read at all', async ({ pag
   await fromUnit(page, knob(77));
   await expect(amp(page).getByRole('slider', { name: /gain1/i })).toHaveAttribute('aria-valuenow', '77');
   await settle(page);
-  expect(pedal.reads.slice(reads)).toEqual([]);
+  expect(readsSince(pedal, reads)).toEqual([]);
 });
 
 test('a block switch notice from the unit is followed with no read at all', async ({ page, pedal }) => {
@@ -116,7 +124,7 @@ test('a block switch notice from the unit is followed with no read at all', asyn
   await expect(amp(page).getByRole('switch', { name: 'AMP off' })).toHaveAttribute('aria-checked', 'false');
   await fromUnit(page, [0x12, 0x45, 1]);
   await settle(page);
-  expect(pedal.reads.slice(reads)).toEqual([]);
+  expect(readsSince(pedal, reads)).toEqual([]);
 });
 
 test('ten knob notices in a burst cause no read', async ({ page, pedal }) => {
@@ -126,7 +134,7 @@ test('ten knob notices in a burst cause no read', async ({ page, pedal }) => {
   for (let i = 1; i <= 10; i += 1) await fromUnit(page, knob(40 + i));
   await expect(amp(page).getByRole('slider', { name: /gain1/i })).toHaveAttribute('aria-valuenow', '50');
   await settle(page);
-  expect(pedal.reads.slice(reads)).toEqual([]);
+  expect(readsSince(pedal, reads)).toEqual([]);
 });
 
 test('a preset switch on the unit is re-read once, and a burst of them once', async ({ page, pedal }) => {
@@ -174,7 +182,7 @@ test('12 1B 01 is re-read once; the flash-write notices 12 1B 03 and 04 cause no
   await fromUnit(page, [0x12, 0x1b, 3, 0, 0, 0]);
   await fromUnit(page, [0x12, 0x1b, 4, 0, 0, 0]);
   await settle(page);
-  expect(pedal.reads.slice(reads)).toEqual([]);
+  expect(readsSince(pedal, reads)).toEqual([]);
   await fromUnit(page, [0x12, 0x1b, 1, 0, 0, 0]);
   await settle(page);
   expect(pedal.reads.slice(reads).filter((k) => k === EDIT_BUFFER)).toHaveLength(1);
@@ -418,7 +426,7 @@ test('a tempo notice from the unit (tap tempo) moves the BPM knob with no read a
   await fromUnit(page, [0x12, 0x42, 0x02, 0x20, 0x04, 0x00, 0x04, 0x01, 0, 0]);
   await expect(bpm).toHaveAttribute('aria-valuenow', '260');
   await settle(page);
-  expect(pedal.reads.slice(reads)).toEqual([]);
+  expect(readsSince(pedal, reads)).toEqual([]);
   expect(pedal.writes.slice(writes)).toEqual([]);
 });
 
