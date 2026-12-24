@@ -16,6 +16,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- End-to-end tests of the Smart Box: five tests that expect no read after a notice from the unit failed now and then on a slow machine. The extra read was the link's own check that the pedal still answers, sent every 5 s while idle, and not a read caused by the notice. The tests now leave that check out; the editor did not change (#459).
 - Pocket Master and Smart Box: the last dock tab is called *Global*. It was *Global & EQ* (*Global e EQ*), but only the Matribox II Pro has a global EQ, and its tab keeps that name (#460).
 
 ## [2.4.0] - 2026-12-23
