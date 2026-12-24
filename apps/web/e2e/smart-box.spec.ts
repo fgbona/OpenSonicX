@@ -530,6 +530,9 @@ test('Global options: the factory reset needs RESET typed, then sends exactly th
   await open(page, pedal);
   await openSettings(page);
   const region = settings(page);
+  // Folded under Advanced: the red button shows only once that group is opened.
+  await expect(region.getByRole('button', { name: 'Factory reset' })).toBeHidden();
+  await region.locator('summary', { hasText: 'Advanced' }).click();
   await region.getByRole('button', { name: 'Factory reset' }).click();
   await expect(region.getByText('Smart Box: do this over USB, not Bluetooth.', { exact: false })).toBeVisible();
   const confirm = region.getByRole('button', { name: 'Reset the pedal' });
@@ -919,6 +922,7 @@ test.describe('settings in Portuguese', () => {
         const toolbar = page.getByRole('button', { name: 'Opções globais', exact: true });
         if (size === WIDE) await openMore(page);
         await (size === WIDE ? toolbar : region.getByRole('button', { name: 'Mostrar os ajustes globais' })).click();
+        await region.locator('summary', { hasText: 'Avançado' }).click();
         await region.getByRole('button', { name: /^restaurar fábrica$/i }).click();
         const card = region.locator('.settings-danger');
         const controls = [region.getByRole('textbox', { name: /RESET/ }), region.getByRole('button', { name: /^cancelar$/i }), region.getByRole('button', { name: /^restaurar o pedal$/i })];
