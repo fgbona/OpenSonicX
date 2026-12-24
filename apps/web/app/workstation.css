@@ -187,10 +187,64 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
 .ws-global { display: grid; gap: 12px; justify-items: start; padding: 16px; }
 .ws-global p { margin: 0; }
 
-/* Dock: real tabs on the workstation shell only. Stacked (below 1280 px) every panel shows. */
+/* Dock: real tabs on the workstation shell and on screens up to 1279 px. A wide but short window (1280 x 720) shows every panel, stacked. */
 .ws-dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .ws-dock-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .ws-dock-bar { display: none; }
+
+/* The tabs' look, and one panel at a time: the workstation shell and every narrower screen. */
+@media (min-width: 1280px) and (min-height: 800px), (max-width: 1279px) {
+  .ws-shell .ws-dock-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; }
+  .ws-shell .ws-dock-tabs { display: flex; gap: 4px; overflow-x: auto; flex: 1; }
+  .ws-shell .ws-dock-tabs [role='tab'], .ws-dock-fold {
+    flex: none; min-height: var(--ws-target); padding: 0 16px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--label); font: inherit; font-weight: 700; cursor: pointer;
+  }
+  .ws-shell .ws-dock-tabs [role='tab']:hover, .ws-dock-fold:hover { background: var(--fill); }
+  .ws-shell .ws-dock-tabs [role='tab'][aria-selected='true'] { background: var(--fill-strong); box-shadow: inset 0 -3px 0 var(--ws-amber); }
+  /* The AI tab stands out in the amber accent (the red failed AA contrast), like a lit standby LED. */
+  .ws-shell .ws-dock-tabs #ws-assistant-tab {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--ws-amber); letter-spacing: 0.08em; text-shadow: 0 0 8px color-mix(in srgb, var(--ws-amber) 45%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--ws-amber) 70%, transparent);
+    background: color-mix(in srgb, var(--ws-amber) 10%, transparent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ws-amber) 35%, transparent), inset 0 0 8px color-mix(in srgb, var(--ws-amber) 15%, transparent);
+  }
+  .ws-shell .ws-dock-tabs #ws-assistant-tab[aria-selected='true'] {
+    background: color-mix(in srgb, var(--ws-amber) 18%, var(--fill-strong));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--ws-amber) 45%, transparent), inset 0 -3px 0 var(--ws-amber);
+  }
+  /* A lit LED before the letters, breathing slowly like a standby light. */
+  .ws-shell .ws-dock-tabs #ws-assistant-tab::before {
+    content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ws-amber);
+    box-shadow: 0 0 6px var(--ws-amber), 0 0 12px color-mix(in srgb, var(--ws-amber) 60%, transparent);
+    animation: ws-ai-led 2.4s ease-in-out infinite;
+  }
+  @keyframes ws-ai-led { 50% { opacity: 0.45; box-shadow: 0 0 3px var(--ws-amber); } }
+  @media (prefers-reduced-motion: reduce) { .ws-shell .ws-dock-tabs #ws-assistant-tab::before { animation: none; } }
+  .ws-shell .ws-dock-tabs [role='tab']:focus-visible, .ws-dock-fold:focus-visible { outline: 3px solid color-mix(in srgb, var(--blue) 60%, transparent); }
+  .ws-dock-fold { color: var(--label-2); font-weight: 600; }
+  .ws-shell .ws-dock-panel { display: none; }
+}
+
+/* Phone and tablet: the tabs stay on a bar at the bottom of the screen and the open panel follows the block panel
+   (Dock.tsx scrolls to it). Pressing the open tab folds it, so there is no fold button. */
+@media (max-width: 1279px) {
+  body:has(.ws-dock-bar) { --ws-tabbar: calc(57px + env(safe-area-inset-bottom)); padding-bottom: var(--ws-tabbar); }
+  .ws-shell .ws-dock-bar {
+    position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--separator); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.3);
+  }
+  .ws-shell .ws-dock-tabs { scrollbar-width: none; }
+  .ws-shell .ws-dock-tabs [role='tab'] { min-height: 44px; padding: 0 12px; }
+  .ws-shell .ws-dock-fold { display: none; }
+  .ws-shell .ws-dock-panel.is-active { display: grid; }
+  .update-prompt { bottom: calc(16px + var(--ws-tabbar, 0px)); }
+}
+/* A phone on its side: the header scrolls away, or it and the tab bar would leave a third of the screen. */
+@media (max-width: 1279px) and (max-height: 500px) {
+  body:has(.ws-dock-bar) > .toolbar { position: static; }
+}
 
 /* ── Workstation shell, 1280 x 800 and up: one fixed screen, only the panes scroll. A shorter screen
    (a 1280 x 720 laptop) gets the stacked layout: the chain and a usable block panel need the height. ──
@@ -265,37 +319,6 @@ button.knob-value:focus-visible, .knob-input:focus-visible { outline: 3px solid 
 
   /* Dock: tabs along the bottom; the open one is a drawer over the block panel, 38 % of the screen at most. */
   .ws-shell .ws-dock { grid-column: 1 / -1; grid-row: 8; gap: 0; background: var(--surface); border-top: 1px solid var(--separator); }
-  .ws-shell .ws-dock-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; }
-  .ws-shell .ws-dock-tabs { display: flex; gap: 4px; overflow-x: auto; flex: 1; }
-  .ws-shell .ws-dock-tabs [role='tab'], .ws-dock-fold {
-    flex: none; min-height: var(--ws-target); padding: 0 16px; border: 0; border-radius: 9px;
-    background: transparent; color: var(--label); font: inherit; font-weight: 700; cursor: pointer;
-  }
-  .ws-shell .ws-dock-tabs [role='tab']:hover, .ws-dock-fold:hover { background: var(--fill); }
-  .ws-shell .ws-dock-tabs [role='tab'][aria-selected='true'] { background: var(--fill-strong); box-shadow: inset 0 -3px 0 var(--ws-amber); }
-  /* The AI tab stands out in the amber accent (the red failed AA contrast), like a lit standby LED. */
-  .ws-shell .ws-dock-tabs #ws-assistant-tab {
-    display: inline-flex; align-items: center; gap: 8px;
-    color: var(--ws-amber); letter-spacing: 0.08em; text-shadow: 0 0 8px color-mix(in srgb, var(--ws-amber) 45%, transparent);
-    border: 1.5px solid color-mix(in srgb, var(--ws-amber) 70%, transparent);
-    background: color-mix(in srgb, var(--ws-amber) 10%, transparent);
-    box-shadow: 0 0 12px color-mix(in srgb, var(--ws-amber) 35%, transparent), inset 0 0 8px color-mix(in srgb, var(--ws-amber) 15%, transparent);
-  }
-  .ws-shell .ws-dock-tabs #ws-assistant-tab[aria-selected='true'] {
-    background: color-mix(in srgb, var(--ws-amber) 18%, var(--fill-strong));
-    box-shadow: 0 0 14px color-mix(in srgb, var(--ws-amber) 45%, transparent), inset 0 -3px 0 var(--ws-amber);
-  }
-  /* A lit LED before the letters, breathing slowly like a standby light. */
-  .ws-shell .ws-dock-tabs #ws-assistant-tab::before {
-    content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ws-amber);
-    box-shadow: 0 0 6px var(--ws-amber), 0 0 12px color-mix(in srgb, var(--ws-amber) 60%, transparent);
-    animation: ws-ai-led 2.4s ease-in-out infinite;
-  }
-  @keyframes ws-ai-led { 50% { opacity: 0.45; box-shadow: 0 0 3px var(--ws-amber); } }
-  @media (prefers-reduced-motion: reduce) { .ws-shell .ws-dock-tabs #ws-assistant-tab::before { animation: none; } }
-  .ws-shell .ws-dock-tabs [role='tab']:focus-visible, .ws-dock-fold:focus-visible { outline: 3px solid color-mix(in srgb, var(--blue) 60%, transparent); }
-  .ws-dock-fold { color: var(--label-2); font-weight: 600; }
-  .ws-shell .ws-dock-panel { display: none; }
   /* The open tab slides up over the block panel as a drawer: the chain stays in sight and the panel keeps its size. */
   .ws-shell .ws-dock { position: relative; z-index: 3; }
   .ws-shell .ws-dock-panel.is-active {

@@ -176,9 +176,9 @@ export async function connect(page: Page, pedal: SysexPedal) {
 }
 
 /**
- * Opens a tab of the workstation dock (Assistant, Clones & IRs, Controls…) when the shell shows the
- * dock's tabs (1280 px and up); below that every panel is on the page already. Call it once the
- * pedal's preset shows.
+ * Opens a tab of the dock (Assistant, Clones & IRs, Controls…) where its tabs show: the workstation
+ * shell and screens up to 1279 px wide. In a wide but short window (1280 x 720, the default here)
+ * every panel is on the page already. Call it once the pedal's preset shows.
  */
 export async function openDock(page: Page, name: string) {
   const tab = page.getByRole('tab', { name, exact: true });
