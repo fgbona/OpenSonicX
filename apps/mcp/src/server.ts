@@ -26,10 +26,12 @@ try {
 }
 // How the person plays, their guitar and what each capture holds (set_rig): one for every pedal's tools.
 const player = new PlayerSettings(join(home, 'player.json'));
+// One TONE3000 sign-in for every pedal's install tool.
+const tone3000 = { store: fileTone3000Store(home) };
 const session = new Session(
   () => connectPocketMaster(),
   { backups: join(home, 'backups'), presets: join(home, 'presets'), irs: join(home, 'irs'), nams: join(home, 'nams') },
-  { tone3000: { store: fileTone3000Store(home) }, convert: nodeConverter(join(home, 'cache')), protectedSlots, player },
+  { tone3000, convert: nodeConverter(join(home, 'cache')), protectedSlots, player },
 );
 // One line per tool call: how long it spent on the pedal, to tell pedal time from the assistant's thinking.
 const timings = join(home, 'timings.log');
@@ -40,7 +42,7 @@ const onTiming = ({ tool, ms, ok }: { tool: string; ms: number; ok: boolean }) =
 const smartBox = new Session(
   () => connectPocketMaster(undefined, 'smart-box'),
   { backups: join(home, 'backups'), presets: join(home, 'presets'), irs: join(home, 'irs'), nams: join(home, 'nams') },
-  { convert: nodeConverter(join(home, 'cache')), protectedSlots, player },
+  { tone3000, convert: nodeConverter(join(home, 'cache')), protectedSlots, player },
 );
 const matribox = new MatriboxSession(
   () => connectMatribox(),

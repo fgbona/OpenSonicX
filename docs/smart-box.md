@@ -209,13 +209,12 @@ three-blocks-per-footswitch rule (`SMART_BOX_MAX_BLOCKS_PER_FOOTSWITCH`) applies
 The tests use scripted fakes: no key, no provider call.
 
 The MCP server drives the Smart Box with the `smart_box_` tools (`get_preset`, `list_presets`,
-`list_models` (grouped by sound type), `edit_preset`, `set_controls` (FS1/FS2 block assignment), `undo_edit`, `select_preset`, `revert_preset`, `save_preset`, `copy_preset`, `load_ir`, `load_nam`, `set_tuner`, `looper`, `metronome`, `get_global_settings`, `set_global_settings`): the
+`list_models` (grouped by sound type), `edit_preset`, `set_controls` (FS1/FS2 block assignment), `undo_edit`, `select_preset`, `revert_preset`, `save_preset`, `copy_preset`, `load_ir`, `load_nam`, `install_tone`, `rename_slot`, `set_tuner`, `looper`, `metronome`, `get_global_settings`, `set_global_settings`): the
 Pocket Master's session over the Smart Box's ports and profile, so the same catalog and the same link
 allowlist apply; `smart_box_edit_preset` reads the edit buffer back and names an edit the unit did not
 take, and `smart_box_save_preset` needs the slot label as `confirm` and backs the slot up first and refuses the slots listed in `OPENSONICX_PROTECTED_SLOTS` (none by default; the Pocket Master tools honour the same list). To keep your own tones safe, set it when adding the server, for example `claude mcp add opensonicx -e OPENSONICX_PROTECTED_SLOTS=P01-P04 -- npx -y sonicake-opensonicx-mcp`; the value is a range (`P01-P04`) or a list (`P01,P02,P05`), and an invalid value stops the server at startup. `smart_box_copy_preset`
-asks for the same confirmation and backup and honours the same list; `smart_box_load_ir` and `smart_box_load_nam` ask for `IR<slot>` / `PROFILE<slot>`, and for `replace` on an occupied slot. `smart_box_set_global_settings`
-writes only the records in `SMART_BOX_GLOBAL_LIMITS` and the EXP/FS targets, then reads them back (the unit does not report the EXP target). Slot
-renames, slot deletes, the factory reset and file import are web-editor only (the
+asks for the same confirmation and backup and honours the same list; `smart_box_load_ir` and `smart_box_load_nam` ask for `IR<slot>` / `PROFILE<slot>`, and for `replace` on an occupied slot; `smart_box_install_tone` does the same with a TONE3000 model, under the sign-in shared with the Pocket Master's tools, and `smart_box_rename_slot` renames a loaded IR or capture slot (`11 22` / `11 26`). `smart_box_set_global_settings`
+writes only the records in `SMART_BOX_GLOBAL_LIMITS` and the EXP/FS targets, then reads them back (the unit does not report the EXP target). Slot deletes, the factory reset and file import are web-editor only (the
 MCP has no factory reset for either pedal). The Pocket Master tools match
 only "Pocket Master" ports and never open the Smart Box.
 

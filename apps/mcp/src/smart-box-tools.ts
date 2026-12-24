@@ -3,6 +3,7 @@
  * They run the Pocket Master's Session over the Smart Box's ports: its model catalog, and every write goes
  * through the core link's Smart Box allowlist; edits are read back and an edit the unit did not take is named.
  * Deleting an IR or capture slot, the factory reset and file import stay in the web editor.
+ * TONE3000: the sign-in and the search are the shared tone3000_login and search_tone3000.
  */
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -34,7 +35,7 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
   const tool = (
     name: string,
     description: string,
-    annotations: typeof READ | typeof LIVE | typeof SETTING | typeof WRITE_SLOT,
+    annotations: typeof READ | typeof LIVE | typeof SETTING | typeof WRITE_SLOT | (Omit<typeof WRITE_SLOT, 'openWorldHint'> & { openWorldHint: true }),
     inputSchema: Record<string, z.ZodType>,
     call: (args: never) => Promise<string>,
   ) => server.registerTool(name, { title: name, description: `Sonicake Smart Box: ${description}`, inputSchema, annotations }, ((args: never) => run(name, () => call(args))) as never);
@@ -115,6 +116,31 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
       replace: z.boolean().default(false).describe('Overwrite a slot that already holds a capture (it cannot be backed up)'),
     },
     (args: Parameters<Session['loadNam']>[0]) => session.loadNam(args),
+  );
+  tool(
+    'smart_box_rename_slot',
+    'renames a loaded user IR (name 1..10 characters) or capture (1..15) on the unit; the IR or capture itself is not changed.',
+    LIVE,
+    {
+      kind: z.enum(['ir', 'profile']).describe('"ir" for a user IR slot, "profile" for a capture slot'),
+      slot: z.number().int().min(1).max(5),
+      name: z.string().min(1).max(15),
+    },
+    (args: Parameters<Session['renameSlot']>[0]) => session.renameSlot(args),
+  );
+  tool(
+    'smart_box_install_tone',
+    'downloads a model of a TONE3000 tone (find it with search_tone3000, after tone3000_login) and puts it on the unit: a NAM capture is converted (about one to a few minutes) and written to capture slot 1..5 (confirm "PROFILE<n>"); a cabinet IR is written to user IR slot 1..5 (confirm "IR<n>"). An occupied slot is only overwritten with replace: true, as it cannot be backed up. Only when the user asked for that slot.',
+    { ...WRITE_SLOT, openWorldHint: true },
+    {
+      toneId: z.number().int().describe('Tone id from search_tone3000'),
+      modelId: z.number().int().optional().describe('Model id when the tone has several (the error lists them)'),
+      slot: z.number().int().min(1).max(5).describe('Capture slot (NAM) or user IR slot (IR), 1..5'),
+      confirm: z.string().describe('"PROFILE<slot>" for a capture, "IR<slot>" for an IR'),
+      name: z.string().max(15).optional().describe('Name on the unit; defaults to the model name'),
+      replace: z.boolean().default(false).describe('Overwrite a slot that is not empty'),
+    },
+    (args: Parameters<Session['installTone']>[0]) => session.installTone(args),
   );
   tool('smart_box_set_tuner', 'turns the tuner on or off. The unit does not report the tuner state, so the reply only says what was sent.', SETTING, { on: z.boolean() }, (args: { on: boolean }) =>
     session.tuner(args),
