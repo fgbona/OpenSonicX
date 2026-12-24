@@ -9,7 +9,7 @@ import { decodeGlobals, decodePreset, isSmartBoxWrite, practiceMessage, toHex, t
 import { applyGlobalWrite, SMART_BOX_GLOBALS } from '../../../packages/core/test/fake-globals.ts';
 import { FakePedal } from '../../../packages/core/test/fake-pedal.ts';
 import { parseProtectedSlots } from '../src/protected-slots.ts';
-import { Session, type PedalIO } from '../src/session.ts';
+import { Session, type Extras, type PedalIO } from '../src/session.ts';
 import { createServer } from '../src/tools.ts';
 
 const text = (r: unknown) => (r as { content: { text: string }[] }).content.map((c) => c.text).join('\n');
@@ -34,7 +34,7 @@ function wav(): Uint8Array {
 }
 
 /** The server over a simulated Smart Box (and no Pocket Master: its tools are never called here). */
-async function connected(options: ConstructorParameters<typeof FakePedal>[0] & { ignoresGlobals?: boolean } = {}, protectedSlots: readonly number[] = []) {
+async function connected(options: ConstructorParameters<typeof FakePedal>[0] & { ignoresGlobals?: boolean } = {}, protectedSlots: readonly number[] = [], tone3000?: Extras['tone3000']) {
   const fake = new FakePedal({ smartBox: true, ...options }, 8);
   let globals = SMART_BOX_GLOBALS;
   const irNames: (string | null)[] = ['Mesa 4x12', null, null, null, null];
@@ -50,7 +50,10 @@ async function connected(options: ConstructorParameters<typeof FakePedal>[0] & {
       profileNames[slot] = name;
       fake.received.push(`profile ${slot} ${name}`);
     },
-    renameSlot: async () => undefined,
+    renameSlot: async (kind: 'ir' | 'profile', slot: number, name: string) => {
+      (kind === 'ir' ? irNames : profileNames)[slot] = name;
+      fake.received.push(`rename ${kind} ${slot} ${name}`);
+    },
     readGlobals: async () => decodeGlobals(globals) as GlobalSettings,
     writeGlobals: async (bytes: Uint8Array[]) => {
       for (const b of bytes) assert.ok(isSmartBoxWrite(b), 'on the core link allowlist');
@@ -70,7 +73,7 @@ async function connected(options: ConstructorParameters<typeof FakePedal>[0] & {
   const folders = { backups: join(dir, 'b'), presets: join(dir, 'p'), irs: join(dir, 'i'), nams: join(dir, 'n') };
   for (const folder of [folders.irs, folders.nams]) mkdirSync(folder);
   const convert = async () => ({ arrayA: new Float32Array(128), arrayB: new Float32Array(2048), gains: [1, 1, 1, 1] as const });
-  const smartBox = new Session(() => ({ io, close: () => undefined }), folders, { protectedSlots, convert });
+  const smartBox = new Session(() => ({ io, close: () => undefined }), folders, { protectedSlots, convert, tone3000 });
   const pocket = new Session(() => Promise.reject(new Error('no Pocket Master here')), folders);
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test', version: '0' });
@@ -90,12 +93,14 @@ test('the Smart Box tools are offered next to the others', async () => {
     'smart_box_edit_preset',
     'smart_box_get_global_settings',
     'smart_box_get_preset',
+    'smart_box_install_tone',
     'smart_box_list_models',
     'smart_box_list_presets',
     'smart_box_load_ir',
     'smart_box_load_nam',
     'smart_box_looper',
     'smart_box_metronome',
+    'smart_box_rename_slot',
     'smart_box_revert_preset',
     'smart_box_save_preset',
     'smart_box_select_preset',
@@ -312,10 +317,58 @@ test('smart_box_load_nam converts a capture into a slot; an occupied one needs r
   assert.deepEqual(fake.received, ['profile 2 Plexi']);
 });
 
+test('smart_box_rename_slot renames a loaded IR or capture slot and refuses an empty one', async () => {
+  const { call, fake } = await connected();
+  assert.match((await call('smart_box_rename_slot', { kind: 'ir', slot: 1, name: 'Mesa OS' })).text, /from "Mesa 4x12" to "Mesa OS"/);
+  assert.match((await call('smart_box_rename_slot', { kind: 'profile', slot: 2, name: 'New Amp' })).text, /from "Old Amp" to "New Amp"/);
+  const empty = await call('smart_box_rename_slot', { kind: 'profile', slot: 3, name: 'X' });
+  assert.equal(empty.isError, true);
+  assert.match(empty.text, /slot 3 is empty/);
+  assert.equal((await call('smart_box_rename_slot', { kind: 'ir', slot: 1, name: 'eleven chars' })).isError, true);
+  assert.deepEqual(fake.received, ['rename ir 0 Mesa OS', 'rename profile 1 New Amp']);
+});
+
+/** A signed-in TONE3000 with one tone (42) that has a single model: the given bytes. */
+const tone3000 = (bytes: Uint8Array): Extras['tone3000'] => ({
+  store: { clientId: async () => 'pk', accessToken: async () => 'AT', save: async () => undefined },
+  api: {
+    startDeviceLogin: async () => Promise.reject(new Error('not used')),
+    pollDeviceToken: async () => Promise.reject(new Error('not used')),
+    searchTones: async () => Promise.reject(new Error('not used')),
+    listModels: async () => [{ id: 7, name: 'V30 4x12 Fredman', size: 'standard', url: 'https://cdn.example/7', architecture: '1' }],
+    downloadModel: async () => bytes,
+  },
+});
+
+test('smart_box_install_tone puts a TONE3000 IR and a capture in a slot; an occupied one needs replace', async () => {
+  const ir = await connected({}, [], tone3000(wav()));
+  assert.equal((await ir.call('smart_box_install_tone', { toneId: 42, slot: 2, confirm: 'PROFILE2' })).isError, true, 'an IR is confirmed with IR<n>');
+  assert.match((await ir.call('smart_box_install_tone', { toneId: 42, slot: 1, confirm: 'IR1' })).text, /holds "Mesa 4x12"/);
+  assert.deepEqual(ir.fake.received, []);
+  const r = await ir.call('smart_box_install_tone', { toneId: 42, slot: 2, confirm: 'IR2' });
+  assert.ok(!r.isError, r.text);
+  assert.match(r.text, /smart_box_edit_preset/);
+  assert.deepEqual(ir.fake.received, ['ir 1 V30 4x12 F']);
+
+  const nam = await connected({}, [], tone3000(readFileSync(new URL('../../../packages/core/test/fixtures/clo/ref_input.nam', import.meta.url))));
+  const c = await nam.call('smart_box_install_tone', { toneId: 42, slot: 3, confirm: 'PROFILE3', name: 'Plexi' });
+  assert.ok(!c.isError, c.text);
+  assert.deepEqual(nam.fake.received, ['profile 2 Plexi']);
+});
+
+test('smart_box_install_tone asks for the TONE3000 sign-in when there is none', async () => {
+  const signedOut = { store: { clientId: async () => 'pk', accessToken: async () => null, save: async () => undefined }, api: tone3000(wav())!.api };
+  const { call, fake } = await connected({}, [], signedOut);
+  const r = await call('smart_box_install_tone', { toneId: 42, slot: 2, confirm: 'IR2' });
+  assert.equal(r.isError, true);
+  assert.match(r.text, /tone3000_login/);
+  assert.deepEqual(fake.received, []);
+});
+
 test('the Smart Box writes that replace something are marked destructive', async () => {
   const { client } = await connected();
   const tools = Object.fromEntries((await client.listTools()).tools.map((t) => [t.name, t.annotations]));
-  for (const name of ['smart_box_copy_preset', 'smart_box_load_ir', 'smart_box_load_nam']) assert.equal(tools[name]?.destructiveHint, true, name);
+  for (const name of ['smart_box_copy_preset', 'smart_box_load_ir', 'smart_box_load_nam', 'smart_box_install_tone']) assert.equal(tools[name]?.destructiveHint, true, name);
   assert.equal(tools.smart_box_get_global_settings?.readOnlyHint, true);
 });
 

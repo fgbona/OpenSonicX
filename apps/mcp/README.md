@@ -105,7 +105,8 @@ confirmation, and are not exposed as tools.
 Tools: `smart_box_get_preset`, `smart_box_list_presets`, `smart_box_list_models`,
 `smart_box_edit_preset`, `smart_box_select_preset`, `smart_box_set_controls`,
 `smart_box_undo_edit`, `smart_box_revert_preset`, `smart_box_save_preset`,
-`smart_box_copy_preset`, `smart_box_load_ir`, `smart_box_load_nam`, `smart_box_set_tuner`,
+`smart_box_copy_preset`, `smart_box_load_ir`, `smart_box_load_nam`, `smart_box_install_tone`,
+`smart_box_rename_slot`, `smart_box_set_tuner`,
 `smart_box_get_global_settings`, `smart_box_set_global_settings`, `smart_box_looper`,
 `smart_box_metronome`.
 
@@ -117,6 +118,9 @@ Tools: `smart_box_get_preset`, `smart_box_list_presets`, `smart_box_list_models`
 - `smart_box_load_ir` and `smart_box_load_nam` read the same `irs` and `nams` folders as the Pocket
   Master's tools; `confirm` is `IR<slot>` or `PROFILE<slot>`, and an occupied slot needs
   `replace: true`, since the unit cannot send its content back.
+- `smart_box_install_tone` does the same with a TONE3000 tone (a NAM capture or a cabinet IR), found
+  with `search_tone3000` after `tone3000_login`: one sign-in serves every pedal.
+  `smart_box_rename_slot` renames a loaded IR or capture slot.
 - The global settings include USB recording, re-amp, ECO and the EXP / FS jack with its targets.
   They are read back and one the unit did not take is named; the unit does not report the EXP
   target, so that one is only sent.
