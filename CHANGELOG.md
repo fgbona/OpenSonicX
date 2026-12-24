@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `apps/mcp/scripts/try-fs-slots.ts`, a supervised script for two open questions about the Matribox II Pro (#420): whether the unit keeps a footswitch function from 24 to 35 ("toggle slot 1 to 12 directly"), and what a preset read returns after a knob change that was not saved. It asks before its only write, never saves, and puts the footswitch back at the end, also when interrupted. The editor and the MCP server still refuse 24 to 35 (#458).
+
 ### Changed
 
 - Tablets and other touch screens wider than a phone: buttons, fields and the small chain controls get the 44 px tap area that phones already had. It was limited to screens up to 720 px wide. Mouse layouts do not change (#461).
