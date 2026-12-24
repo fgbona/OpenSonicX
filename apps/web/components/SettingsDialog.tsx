@@ -255,9 +255,11 @@ export function SettingsDialog({
                 <Segmented label={t('settings.bootProtection')} value={values.bootProtection} options={flag} disabled={off} onChange={(v) => set('bootProtection', v)} />
                 {smart && <Segmented label={t('settings.eco')} value={values.eco} options={flag} disabled={off} onChange={(v) => set('eco', v)} />}
               </section>
-              {/* Both pedals: the factory reset goes out only after RESET is typed (link.factoryReset). */}
-              <section className="settings-group settings-danger">
-                <h3>{t('settings.reset')}</h3>
+              {/* Both pedals: the factory reset goes out only after RESET is typed (link.factoryReset). Folded, so the red button stays out of the everyday settings. */}
+              <details className="settings-group settings-danger">
+                <summary>
+                  <h3>{t('settings.advanced')}</h3>
+                </summary>
                 {!confirming ? (
                   <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setConfirming(true)}>
                     {t('settings.reset')}
@@ -284,7 +286,7 @@ export function SettingsDialog({
                     </div>
                   </>
                 )}
-              </section>
+              </details>
             </>
           )}
         </div>

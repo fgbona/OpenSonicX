@@ -187,7 +187,7 @@ Backups, Global; Controls stays disabled here) under the same header actions.
 - The same tone assistant, a tuner switch, 100 presets with a filter.
 - Loads a NAM capture (`.nam`) into a captured-profile slot, a WAV into a user IR slot, and
   searches and installs from TONE3000 in one go; comments on those slots stay in the browser.
-- Global options (gear button, which also folds the dock when it is open on Global & EQ): input and USB/Bluetooth levels, boot protection, backlight.
+- Global options (gear button, which also folds the dock when it is open on Global & EQ): input and USB/Bluetooth levels, boot protection, backlight. The factory reset is in the folded *Advanced* group at the end, behind the typed `RESET`.
 - A SysEx log (hidden by default) with every message sent and received.
 
 ## What works where
