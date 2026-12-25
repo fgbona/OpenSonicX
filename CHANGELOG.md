@@ -20,6 +20,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- On a phone, the global EQ of the Matribox II Pro was cut off on the right (the graph from about 2 kHz up, its help text and the last bands). It fits the screen now, and its strip of knobs scrolls sideways. On a tablet, the MIDI tab's *Set up my controller* on the Smart Box was cut off the same way (#473).
 - End-to-end tests of the Smart Box: five tests that expect no read after a notice from the unit failed now and then on a slow machine. The extra read was the link's own check that the pedal still answers, sent every 5 s while idle, and not a read caused by the notice. The tests now leave that check out; the editor did not change (#459).
 - Pocket Master and Smart Box: the last dock tab is called *Global*. It was *Global & EQ* (*Global e EQ*), but only the Matribox II Pro has a global EQ, and its tab keeps that name (#460).
 
