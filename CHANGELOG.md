@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- MCP server, Matribox II Pro: `matribox_get_global_settings` reads the device-wide settings (input, footswitch mode, Global Tempo, MIDI, USB audio, the EXP 2 jack) and the global EQ, in words. It only reads; no global write is offered over MCP (#470).
 - MCP server, Smart Box: `smart_box_rename_slot` renames a loaded user IR or capture slot, and `smart_box_install_tone` puts a TONE3000 tone (a NAM capture or a cabinet IR) in a slot, with the same confirmation as the Pocket Master's tools. One TONE3000 sign-in (`tone3000_login`) now serves every pedal (#468).
 - `apps/mcp/scripts/try-fs-slots.ts`, a supervised script for two open questions about the Matribox II Pro (#420): whether the unit keeps a footswitch function from 24 to 35 ("toggle slot 1 to 12 directly"), and what a preset read returns after a knob change that was not saved. It asks before its only write, never saves, and puts the footswitch back at the end, also when interrupted. The editor and the MCP server still refuse 24 to 35 (#458).
 

@@ -5,11 +5,13 @@
  * backup of the slot it overwrites.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
+import { describeMatriboxGlobals } from './matribox-globals.ts';
 import { join } from 'node:path';
 import {
   mbDrumChangeOf,
   mbDrumText,
   mbReadDrumState,
+  mbReadGlobalState,
   mbWriteDrum,
   mbWriteCloneName,
   mbWriteIrName,
@@ -498,6 +500,11 @@ export class MatriboxSession {
       if (slot === undefined) throw new Error(`Matribox II PRO did not add block ${i + 1}: its chain now has ${added.length} blocks`);
       await MatriboxSession.#writeAll(unit, [...MatriboxSession.#paramFrames(b.writes(slot)), mbSetBlockOn(slot, b.on)]);
     }
+  }
+
+  /** The device-wide settings and the global EQ, in words (matribox-globals.ts); reads only. */
+  getGlobals(): Promise<string> {
+    return this.#use(async (unit) => describeMatriboxGlobals(await mbReadGlobalState(unit)));
   }
 
   /** Patch volume, footswitch and expression assignments, and assignments read (matribox-live.ts). */

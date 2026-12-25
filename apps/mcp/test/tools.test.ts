@@ -75,6 +75,7 @@ test('the server lists every tool, marking reads read-only and slot writes destr
     'matribox_drum',
     'matribox_export_preset',
     'matribox_get_assignments',
+    'matribox_get_global_settings',
     'matribox_get_preset',
     'matribox_import_preset',
     'matribox_list_captures',
