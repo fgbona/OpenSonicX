@@ -1,5 +1,5 @@
 /* The global EQ graph and its controls (components/workstation/EqGraph.tsx). */
-.eq-panel { display: flex; flex-direction: column; gap: 10px; }
+.eq-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; /* narrower than its strip of knobs, which scrolls sideways */ }
 .eq-plot {
   position: relative; aspect-ratio: 600 / 260; width: min(100%, 640px); margin-inline: auto;
   background: var(--ws-display); border-radius: 10px;

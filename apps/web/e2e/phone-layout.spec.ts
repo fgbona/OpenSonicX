@@ -91,6 +91,7 @@ async function expectEveryTabFits(page: Page, names: readonly string[]) {
       }, `${name} starts between the header and the tab bar`)
       .toBe(true);
     await expectFits(page);
+    await expectNothingClipped(panel);
   }
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const end = await page.evaluate(() => Math.max(...Array.from(document.querySelectorAll('main, footer, .main > *'), (el) => el.getBoundingClientRect().bottom)));
@@ -99,14 +100,19 @@ async function expectEveryTabFits(page: Page, names: readonly string[]) {
   await expect(page.getByRole('tabpanel')).toHaveCount(0);
 }
 
-/** Nothing inside a panel runs past its right edge: catches clipping that an overflow:hidden ancestor hides from scrollWidth. */
+/**
+ * Nothing inside a panel runs past its right edge: catches clipping that an overflow:hidden ancestor hides from
+ * scrollWidth. What a box of its own scrolls sideways (the EQ's strip of knobs) is reachable; the box itself must fit.
+ */
 async function expectNothingClipped(panel: Locator) {
   const clipped = await panel.evaluate((root) => {
     const edge = root.getBoundingClientRect().right + 1;
     return Array.from(root.querySelectorAll('*'))
       .filter((el) => {
         const r = el.getBoundingClientRect();
-        return r.width && r.height && r.right > edge;
+        if (!r.width || !r.height || r.right <= edge) return false;
+        for (let p = el.parentElement; p && p !== root; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX)) return false;
+        return true;
       })
       .map((el) => `${el.tagName}.${String((el as HTMLElement).className).slice(0, 30)} ${(el.textContent ?? '').trim().slice(0, 30)}`);
   });
