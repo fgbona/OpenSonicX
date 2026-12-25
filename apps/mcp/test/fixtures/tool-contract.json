@@ -26,6 +26,7 @@
   "matribox_drum": "{ action: \"on\" | \"off\" | \"play\" | \"stop\" | \"rhythm\" | \"volume\", value?: integer, channel?: integer }",
   "matribox_export_preset": "{ preset?: string, file?: string }",
   "matribox_get_assignments": "{  }",
+  "matribox_get_global_settings": "{  }",
   "matribox_get_preset": "{  }",
   "matribox_import_preset": "{ file: string, preset: string, name?: string, confirm: string }",
   "matribox_list_captures": "{  }",
