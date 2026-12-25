@@ -34,7 +34,7 @@ MCP server so an AI assistant can build the tone you describe on the pedal.
 Unofficial: not affiliated with or endorsed by Sonicake. Product names are
 trademarks of their owners, used only to describe the modeled gear.
 
-> **Status: 2.4.** The Pocket Master editor is stable: reading, live editing and saving are
+> **Status: 2.5.** The Pocket Master editor is stable: reading, live editing and saving are
 > checked on a real pedal, on a computer and on an Android tablet (USB and Bluetooth). Every save
 > backs up the slot it overwrites, unless you opt out for that save. The Matribox II Pro editor is
 > stable too: every feature is checked on a real unit, reading, live editing, saving, backups,
@@ -43,6 +43,19 @@ trademarks of their owners, used only to describe the modeled gear.
 > read without a replug (2.0.3). The "without cab simulation" choice of the tone assistant is
 > enforced: it never turns a CAB or IR on (2.0.4).
 > The screenshots here are taken against simulated pedals.
+
+### New in 2.5
+
+- **Phones and tablets: every panel one tap away.** Clones & IRs, Practice, MIDI, AI, Backups and Global are tabs on a bar
+  at the bottom of the screen, instead of one long page.
+- **Nothing cut off on a small screen**: the global EQ of the Matribox II Pro fits a phone, and the MIDI controller setup
+  fits a tablet. Buttons on tablets have the same large tap area as on phones.
+- **Factory reset folded away** under *Advanced* in Global options (Pocket Master and Smart Box).
+- **Smart Box over MCP**: an assistant can rename an IR or capture slot and install a tone from TONE3000.
+- **Matribox II Pro over MCP**: an assistant can read the global settings and the global EQ (it does not change them).
+
+The new MCP tools and the phone layout were tested with simulated pedals; the checks on real units and a real phone are
+still open.
 
 ### New in 2.4
 

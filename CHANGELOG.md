@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-24
+
 ### Added
 
 - MCP server, Matribox II Pro: `matribox_get_global_settings` reads the device-wide settings (input, footswitch mode, Global Tempo, MIDI, USB audio, the EXP 2 jack) and the global EQ, in words. It only reads; no global write is offered over MCP (#470).
@@ -2479,7 +2481,9 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/fgbona/OpenSonicX/compare/v2.4.0...v2.5.0
+[2.4.0]: https://github.com/fgbona/OpenSonicX/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/fgbona/OpenSonicX/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/fgbona/OpenSonicX/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/fgbona/OpenSonicX/compare/v2.1.0...v2.2.0
