@@ -35,13 +35,26 @@ servidor MCP, para um assistente de IA montar na pedaleira o timbre que você de
 Não oficial: sem vínculo com a Sonicake nem endosso dela. Nomes de produtos são marcas dos seus
 donos, usados só para descrever o equipamento modelado.
 
-> **Status: 2.4.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
+> **Status: 2.5.** O editor da Pocket Master é estável: leitura, edição ao vivo e salvar foram
 > conferidos numa pedaleira real, no computador e num tablet Android (USB e Bluetooth). Todo
 > salvamento faz backup do slot que vai sobrescrever, a menos que você dispense isso naquele
 > salvamento. O editor da Matribox II Pro também é estável: cada recurso
 > foi conferido numa unidade real, leitura, edição ao vivo, salvar, backups, IRs, clones,
 > controles e o assistente de IA. A Smart Box tem suporte oficial desde a 2.0, inclusive apagar slot
 > e restaurar a fábrica. As capturas de tela daqui foram feitas com pedaleiras simuladas.
+
+### Novidades da 2.5
+
+- **Celular e tablet: todo painel a um toque.** Clones e IRs, Praticar, MIDI, IA, Backups e Global são abas numa barra no
+  rodapé da tela, em vez de uma página comprida.
+- **Nada cortado em tela pequena**: o EQ global da Matribox II Pro cabe no celular, e a configuração do controlador MIDI
+  cabe no tablet. No tablet, os botões têm a mesma área de toque grande do celular.
+- **Restaurar fábrica recolhido** em *Avançado*, nas Opções globais (Pocket Master e Smart Box).
+- **Smart Box pelo MCP**: um assistente renomeia um slot de IR ou de captura e instala um timbre do TONE3000.
+- **Matribox II Pro pelo MCP**: um assistente lê os ajustes globais e o EQ global (não os altera).
+
+As ferramentas novas do MCP e o layout de celular foram testados com pedaleiras simuladas; a conferência nas unidades reais
+e num celular real ainda está em aberto.
 
 ### Novidades da 2.4
 
