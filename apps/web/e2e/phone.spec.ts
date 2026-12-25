@@ -1,5 +1,5 @@
 import { devices } from '@playwright/test';
-import { test, expect, connect } from './fixtures.ts';
+import { test, expect, connect, openDock } from './fixtures.ts';
 import type { Page } from '@playwright/test';
 import { openAssistantChat } from './assistant-chat.ts';
 
@@ -84,6 +84,7 @@ for (const theme of ['dark', 'light'] as const) {
 
 test('the tone assistant fits a phone: key setup, chat, what changed, and the input', async ({ page, pedal }) => {
   await connect(page, pedal);
+  await openDock(page, 'AI');
   const panel = page.getByRole('region', { name: 'Tone assistant' });
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await openAssistantChat(

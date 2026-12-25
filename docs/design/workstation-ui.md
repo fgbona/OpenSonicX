@@ -69,8 +69,8 @@ chassis with the same layout; the OLED stays dark.
 | Width          | Layout                                                                                  |
 |----------------|-----------------------------------------------------------------------------------------|
 | ≥ 1280 px      | **Workstation shell**: 100vh, no page scroll; only the bank list, the block panel and the open dock tab scroll inside |
-| 721 – 1279 px  | Stacked: the same blocks one after the other, big targets, every dock panel shown       |
-| ≤ 720 px       | Phone: the existing phone layout (folded preset list, wrapped chain, bottom-sheet menus) |
+| 721 – 1279 px  | One column: the same blocks one after the other, big targets, the dock's tabs on a bar at the bottom of the screen |
+| ≤ 720 px       | Phone: the existing phone layout (folded preset list, wrapped chain, bottom-sheet menus), with the same tab bar |
 
 ## Workstation shell (1280 px and up)
 
@@ -128,15 +128,25 @@ chassis with the same layout; the OLED stays dark.
 | Backups      | Back up / restore all, backups, desktop AI connection        | Backups, desktop AI connection, SysEx log |
 | Global & EQ  | The global options and the EQ graph, inline (no dialog)      | Called Global here (no global EQ): the global options, inline (incl. factory reset); read when the tab first opens |
 
-## Stacked (721–1279 px) and phone
+## One column (721–1279 px) and phone
 
 ```
 app bar
 preset display (full row) · actions · volume
 bank list (left column; folds behind a button on a phone)
 chain → block panel (88 px knobs; 72 px on a phone)
-Assistant → Clones & IRs → Controls → Library → Backups → Global & EQ   (all shown, no tabs)
+the open tab's panel (one at a time; none at start)
+─────────────────────────────────────────────────────────────
+[Clones & IRs] [Practice] [MIDI] [AI] [Backups] [Global]   fixed to the bottom of the screen, scrolls sideways
 ```
+
+Opening a tab scrolls its panel to just under the header; pressing the open tab folds it. Panels stay
+mounted while hidden, as in the shell. On a phone held sideways (up to 500 px tall) the header scrolls
+away instead of sticking. Until issue #472 every panel was stacked here, about 7,000 px of page on a
+phone for the Pocket Master and 10,800 px for the Matribox.
+
+A window at least 1280 px wide but under 800 px tall (a 1280 × 720 laptop) is too short for the shell
+and keeps every panel stacked, without tabs.
 
 ## Block panel
 
@@ -196,8 +206,8 @@ off), EQ block gains (−50..50, not dB), and the 0..100 levels. The global EQ s
 ## Trade-offs
 
 - **T1. The shell moves panels behind tabs.** At 1280 px and up, the assistant, clones, controls,
-  library, backups and global settings are one click away instead of a scroll away. Below 1280 px
-  everything stays stacked. Tests open the tab they need (`openDock` in `e2e/fixtures.ts`).
+  library, backups and global settings are one click away instead of a scroll away. Narrower
+  screens have the same tabs since issue #472. Tests open the tab they need (`openDock` in `e2e/fixtures.ts`).
 - **T2. Restyle and reorganise, not rewrite.** The chain tiles, block panels, dialogs and
   assistant keep their logic and accessible names. The shell is CSS grid
   (`app/workstation.css`) over the existing elements, plus the Dock, SyncStatus, RoleButtons and

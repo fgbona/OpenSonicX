@@ -14,6 +14,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Phones, tablets and any window up to 1279 px wide: the panels under the block (Clones & IRs, Practice, MIDI, AI, Backups, Global…) are tabs on a bar at the bottom of the screen, one at a time, as on a desktop. They were all open one after the other, about 7,000 px of page on a phone for the Pocket Master and 10,800 px for the Matribox II Pro. On a phone held sideways the header now scrolls away. A wide but short window (1280 x 720) does not change (#472).
 - Pocket Master and Smart Box, Global options: the red *Factory reset* button is inside a folded group, *Advanced* (*Avançado*), and no longer sits next to the everyday settings. The typed RESET confirmation and what is sent do not change (#466).
 - Tablets and other touch screens wider than a phone: buttons, fields and the small chain controls get the 44 px tap area that phones already had. It was limited to screens up to 720 px wide. Mouse layouts do not change (#461).
 

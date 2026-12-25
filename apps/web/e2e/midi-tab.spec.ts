@@ -126,6 +126,7 @@ pmTest.describe('phone', () => {
   pmTest.use({ viewport: { width: 390, height: 844 } });
   pmTest('at phone width the MIDI panel fits without sideways scroll and has no WCAG A/AA violations', async ({ page, pedal }) => {
     await connect(page, pedal);
+    await openDock(page, 'MIDI');
     const setup = page.getByRole('region', { name: 'Set up my controller' });
     await setup.getByLabel('Button 1', { exact: true }).selectOption({ label: 'FX1 on/off' });
     await setup.getByLabel('Button 1', { exact: true }).scrollIntoViewIfNeeded();

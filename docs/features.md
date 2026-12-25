@@ -45,7 +45,8 @@ real-gear reference in their "Based on" column.
   no logos).
 - **Footswitches A-D** sit under the chain and can be clicked like a press.
 - **Layout.** From 1280 px up the page does not scroll: only the bank list, the block panel and the
-  open dock tab do. Below that, and on a phone, the same parts stack.
+  open dock tab do. On narrower screens and phones the same parts stack in one column, and the dock's
+  tabs stay on a bar at the bottom of the screen: one panel at a time, one tap away.
 
 ## The dock (Matribox II Pro)
 
@@ -149,7 +150,7 @@ in a slot you choose, after a confirmation and a backup of that slot. The model 
 Portuguese, and the real gear each is based on). The editor also follows what you do on the unit
 itself (preset change, block on/off, knobs 1-3) without a read.
 
-On a phone the same editor stacks into one column:
+On a phone the same editor stacks into one column, with the tabs at the bottom of the screen:
 
 ![The Matribox editor on a phone](media/matribox-phone.jpg)
 

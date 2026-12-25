@@ -918,10 +918,8 @@ test.describe('settings in Portuguese', () => {
         await page.addInitScript((t) => localStorage.setItem('pocket-master-editor.theme', t), theme);
         await open(page, pedal);
         const region = page.getByRole('region', { name: 'Opções globais' });
-        // Desktop: the toolbar button opens the Global tab; phone: the stacked panel's own Show button.
-        const toolbar = page.getByRole('button', { name: 'Opções globais', exact: true });
-        if (size === WIDE) await openMore(page);
-        await (size === WIDE ? toolbar : region.getByRole('button', { name: 'Mostrar os ajustes globais' })).click();
+        await openMore(page); // the toolbar button opens the Global tab, at both widths
+        await page.getByRole('button', { name: 'Opções globais', exact: true }).click();
         await region.locator('summary', { hasText: 'Avançado' }).click();
         await region.getByRole('button', { name: /^restaurar fábrica$/i }).click();
         const card = region.locator('.settings-danger');

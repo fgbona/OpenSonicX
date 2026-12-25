@@ -63,6 +63,42 @@ async function expectFits(page: Page) {
   expect(a.small, 'tap targets under 44px').toEqual([]);
 }
 
+const TABS = {
+  pocket: ['Clones & IRs', 'Practice', 'MIDI', 'AI', 'Backups', 'Global'],
+  smart: ['Clones & IRs', 'Practice', 'Controls', 'MIDI', 'AI', 'Backups', 'Global'],
+  matribox: ['Clones & IRs', 'Practice', 'MIDI', 'AI', 'Backups', 'Global & EQ'],
+};
+
+/**
+ * The page with every tab folded, then with each one open: one panel at a time, brought into view
+ * between the header and the tab bar, and nothing at the page's end left behind the bar.
+ */
+async function expectEveryTabFits(page: Page, names: readonly string[]) {
+  const bar = page.locator('.ws-dock-bar');
+  await expect(bar.getByRole('tab')).toHaveText([...names]);
+  await expect(page.getByRole('tabpanel')).toHaveCount(0);
+  await expectFits(page);
+  for (const name of names) {
+    await bar.getByRole('tab', { name, exact: true }).tap();
+    const panel = page.getByRole('tabpanel');
+    await expect(panel).toHaveCount(1);
+    await expect(panel).toHaveAccessibleName(name);
+    await expect
+      .poll(async () => {
+        const header = (await page.locator('.toolbar').boundingBox())!;
+        const top = (await panel.boundingBox())!.y;
+        return top >= header.y + header.height - 1 && top < (await bar.boundingBox())!.y - 44;
+      }, `${name} starts between the header and the tab bar`)
+      .toBe(true);
+    await expectFits(page);
+  }
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const end = await page.evaluate(() => Math.max(...Array.from(document.querySelectorAll('main, footer, .main > *'), (el) => el.getBoundingClientRect().bottom)));
+  expect(end, 'the end of the page is above the tab bar').toBeLessThanOrEqual((await bar.boundingBox())!.y + 1);
+  await bar.getByRole('tab', { name: names.at(-1), exact: true }).tap(); // the open tab folds
+  await expect(page.getByRole('tabpanel')).toHaveCount(0);
+}
+
 /** Nothing inside a panel runs past its right edge: catches clipping that an overflow:hidden ancestor hides from scrollWidth. */
 async function expectNothingClipped(panel: Locator) {
   const clipped = await panel.evaluate((root) => {
@@ -79,7 +115,7 @@ async function expectNothingClipped(panel: Locator) {
 
 /** The MIDI tab's "Set up my controller" panel (open by default). */
 async function openControllerSetup(page: Page) {
-  await openDock(page, 'MIDI'); // on a phone the dock is stacked, with no tab to press
+  await openDock(page, 'MIDI');
   const setup = page.getByRole('region', { name: 'Set up my controller' });
   await expect(setup).toBeVisible();
   return setup;
@@ -114,7 +150,7 @@ for (const size of SIZES) {
     pmTest.use({ ...pixel, viewport: size });
     pmTest('every panel fits, with tap targets of 44px', async ({ page, pedal }) => {
       await connect(page, pedal);
-      await expectFits(page);
+      await expectEveryTabFits(page, TABS.pocket);
       await page.locator('.sidebar-toggle').tap();
       await expectFits(page);
     });
@@ -134,7 +170,8 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: 'Organize…' }).tap();
       await expectSheetFits(page, 'Organize presets');
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Show the global settings' }).tap();
+      await openDock(page, 'Global'); // reads the settings, like the workstation's tab
+      await expect(page.getByRole('region', { name: 'Global options' }).getByText('Backlight')).toBeVisible();
       await expectFits(page);
     });
   });
@@ -143,7 +180,7 @@ for (const size of SIZES) {
     pmTest.use({ ...pixel, viewport: size, plugged: ['Smart Box'] });
     pmTest('every panel fits, with tap targets of 44px', async ({ page, pedal }) => {
       await connect(page, pedal);
-      await expectFits(page);
+      await expectEveryTabFits(page, TABS.smart);
       await page.locator('.sidebar-toggle').tap();
       await expectFits(page);
     });
@@ -157,7 +194,7 @@ for (const size of SIZES) {
     mbTest.use({ ...pixel, viewport: size });
     mbTest('every panel fits, with tap targets of 44px', async ({ page }) => {
       await connectMatribox(page);
-      await expectFits(page);
+      await expectEveryTabFits(page, TABS.matribox);
       await page.locator('.sidebar-toggle').tap();
       await expectFits(page);
     });
@@ -174,7 +211,7 @@ for (const size of SIZES) {
 }
 
 /**
- * Tablets: touch screens wider than a phone. The stacked page (768 and 1024 wide) and the workstation
+ * Tablets: touch screens wider than a phone. The one-column page (768 and 1024 wide) and the workstation
  * shell (1366 x 1024) keep the 44px tap targets and fit the screen.
  */
 /** Below the workstation shell every preset action is on the page, so there is no More actions menu. */
@@ -196,7 +233,8 @@ for (const size of TABLETS) {
     pmTest('every panel fits, with tap targets of 44px', async ({ page, pedal }) => {
       await connect(page, pedal);
       await expectNoMoreMenu(page, size.width);
-      await expectFits(page);
+      if (size.width < 1280) await expectEveryTabFits(page, TABS.pocket);
+      else await expectFits(page);
     });
   });
 
@@ -205,7 +243,8 @@ for (const size of TABLETS) {
     pmTest('every panel fits, with tap targets of 44px', async ({ page, pedal }) => {
       await connect(page, pedal);
       await expectNoMoreMenu(page, size.width);
-      await expectFits(page);
+      if (size.width < 1280) await expectEveryTabFits(page, TABS.smart);
+      else await expectFits(page);
     });
   });
 
@@ -214,7 +253,20 @@ for (const size of TABLETS) {
     mbTest('every panel fits, with tap targets of 44px', async ({ page }) => {
       await connectMatribox(page);
       await expectNoMoreMenu(page, size.width);
-      await expectFits(page);
+      if (size.width < 1280) await expectEveryTabFits(page, TABS.matribox);
+      else await expectFits(page);
     });
   });
 }
+
+mbTest.describe('Matribox on a phone on its side 844x390', () => {
+  mbTest.use({ ...pixel, viewport: { width: 844, height: 390 } });
+  mbTest('an open tab gets the screen: the header scrolls away and only the tab bar stays', async ({ page }) => {
+    await connectMatribox(page);
+    await openDock(page, 'Practice');
+    await expect(page.locator('.toolbar')).not.toBeInViewport();
+    await expect(page.getByRole('tablist', { name: 'Workstation dock' })).toBeInViewport({ ratio: 1 });
+    await expect.poll(async () => (await page.getByRole('tabpanel', { name: 'Practice' }).boundingBox())!.y).toBeLessThan(60);
+    await expectFits(page);
+  });
+});

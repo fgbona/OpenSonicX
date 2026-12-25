@@ -173,13 +173,29 @@ test('the dock has real tabs: one panel at a time, arrow keys move, the open tab
   await expect(page.getByRole('tabpanel', { name: 'Clones & IRs' })).toBeVisible();
 });
 
-test('below 1280 px the dock stacks: no tabs, every panel on the page', async ({ page }) => {
+test('below 1280 px the tabs are a bar at the bottom of the screen, one panel at a time', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await connectMatribox(page);
+  const tabs = page.getByRole('tablist', { name: 'Workstation dock' });
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('tabpanel')).toHaveCount(0);
+  await tabs.getByRole('tab', { name: 'Clones & IRs' }).click();
+  await expect(page.getByRole('region', { name: 'Clones', exact: true })).toBeInViewport();
+  await tabs.getByRole('tab', { name: 'Backups' }).click();
+  await expect(page.getByRole('region', { name: 'All presets' })).toBeInViewport();
+  await expect(page.getByRole('region', { name: 'Clones', exact: true })).toBeHidden();
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  // The header's Global options opens its tab too.
+  await page.getByRole('button', { name: 'Global options', exact: true }).click();
+  await expect(tabs.getByRole('tab', { name: 'Global & EQ' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'Global & EQ' })).toBeInViewport();
+});
+
+test('a wide but short window (a 1280 x 720 laptop) keeps every panel on the page, with no tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await connectMatribox(page);
   await expect(page.getByRole('tablist', { name: 'Workstation dock' })).toBeHidden();
-  for (const region of ['Tone assistant', 'Clones', 'User IRs', 'All presets']) await expect(page.getByRole('region', { name: region })).toBeAttached();
-  await page.getByRole('region', { name: 'Clones' }).scrollIntoViewIfNeeded();
-  await expect(page.getByRole('region', { name: 'Clones' })).toBeInViewport();
+  for (const region of ['Tone assistant', 'Clones', 'User IRs', 'All presets']) await expect(page.getByRole('region', { name: region, exact: true })).toBeVisible();
 });
 
 test('a knob whose value differs from the unit gets its own edited dot, gone once it is back', async ({ page }) => {

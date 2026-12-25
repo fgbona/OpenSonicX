@@ -1,5 +1,6 @@
 import { devices, type Page } from '@playwright/test';
 import { parseMbPreset, writeMatriboxPrst } from '@pocket-master/core';
+import { openDock } from './fixtures.ts';
 import { blockPanel, connectMatribox, expect, expectChain, MODELS, optionName, test, openPresetSettings, openTempo } from './matribox-fixtures.ts';
 
 // A phone: narrow, touch, no hover (the chain's move arrows stay visible).
@@ -70,6 +71,7 @@ test('the model menu opens as a sheet inside the screen and the panels fit', asy
   expect(ctrl4Box.x + ctrl4Box.width).toBeLessThanOrEqual(screen.width);
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   await settings.getByRole('button', { name: 'Done' }).tap();
+  await openDock(page, 'Practice');
   await openTempo(page);
   const setBpm = page.getByRole('button', { name: 'Set BPM' });
   await setBpm.scrollIntoViewIfNeeded();
