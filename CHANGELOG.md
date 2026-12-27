@@ -14,7 +14,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Security
 
-- MCP server: tools that replace a stored value or drop the loaded preset's unsaved edits now say `destructiveHint: true`, so a client that decides by it (Codex CLI, for one) asks before running them. They said `false` (low severity; thanks to the security researcher who reported it privately). They are `set_global_settings`, `rename_slot`, `set_rig`, `select_preset`, `revert_preset`, `import_preset`, `smart_box_set_global_settings`, `smart_box_rename_slot`, `smart_box_select_preset`, `smart_box_revert_preset`, `matribox_rename_ir`, `matribox_rename_clone`, `matribox_set_capture_kind`, `matribox_select_preset`, `matribox_export_preset` and `matribox_backup_all_presets`. `backup_all_presets` no longer says it is read-only: it writes a backup file.
+- MCP server: tools that replace a stored value or drop the loaded preset's unsaved edits now say `destructiveHint: true`, so a client that decides by it (Codex CLI, for one) asks before running them. They said `false` (low severity; reported privately by Nadav Alkaslassy). They are `set_global_settings`, `rename_slot`, `set_rig`, `select_preset`, `revert_preset`, `import_preset`, `smart_box_set_global_settings`, `smart_box_rename_slot`, `smart_box_select_preset`, `smart_box_revert_preset`, `matribox_rename_ir`, `matribox_rename_clone`, `matribox_set_capture_kind`, `matribox_select_preset`, `matribox_export_preset` and `matribox_backup_all_presets`. `backup_all_presets` no longer says it is read-only: it writes a backup file.
 
 ## [2.5.0] - 2026-12-24
 
