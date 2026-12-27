@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-27
+
 ### Changed
 
 - MCP server: `set_global_settings` reads the settings first and its reply gives the values they had before, so a change can be put back. When they cannot be read, nothing is written.
@@ -2489,7 +2491,8 @@ Container image: `ghcr.io/fgbona/sonicake-pocket-master-editor:v0.1.0`.
 - An out-of-range preset index from the pedal shows an error instead of
   crashing the page.
 
-[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/fgbona/OpenSonicX/compare/v2.5.1...HEAD
+[2.5.1]: https://github.com/fgbona/OpenSonicX/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/fgbona/OpenSonicX/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/fgbona/OpenSonicX/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/fgbona/OpenSonicX/compare/v2.2.1...v2.3.0
