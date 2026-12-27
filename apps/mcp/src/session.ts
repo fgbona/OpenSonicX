@@ -651,10 +651,11 @@ export class Session {
 
   /** Changes device-wide settings; every value is checked before anything is sent. Never a factory reset. */
   async setGlobals(changes: GlobalChanges): Promise<string> {
-    const { bytes, summary } = globalWrites(changes);
+    const { bytes, summary, before } = globalWrites(changes);
     return this.#use(async (io) => {
+      const old = before(await io.readGlobals()); // read first: without the old values, nothing is written
       await io.writeGlobals(bytes);
-      return `Set ${summary.join(', ')}. These are device-wide settings, stored by the pedal at once (no preset save needed).`;
+      return `Set ${summary.join(', ')}. Before: ${old.join(', ')}. These are device-wide settings, stored by the pedal at once (no preset save needed).`;
     });
   }
 

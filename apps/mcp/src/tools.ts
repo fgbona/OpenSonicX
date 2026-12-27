@@ -69,6 +69,11 @@ async function reply(tool: string, options: ServerOptions, run: () => Promise<st
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const LIVE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+/**
+ * Replaces a value the pedal or this server keeps, or drops the loaded preset's unsaved edits. Clients such as
+ * Codex CLI run a tool without asking when destructiveHint and openWorldHint are both false, so these say true.
+ */
+const REPLACES = { readOnlyHint: false, destructiveHint: true, openWorldHint: false } as const;
 const WRITE_SLOT = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 const WRITE_SLOT_OPEN = { ...WRITE_SLOT, openWorldHint: true } as const;
 
@@ -113,7 +118,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
         rig: z.enum(['full', 'amp-return']).optional(),
         gear: z.string().max(PLAYER_GEAR_MAX).optional(),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { ...REPLACES, idempotentHint: true },
     },
     ({ rig, gear }) =>
       reply('set_rig', options, async () => {
@@ -162,7 +167,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
       title: 'Load a preset',
       description: 'Loads a preset, like turning the preset knob. Unsaved edits of the current preset are lost.',
       inputSchema: { preset: slot },
-      annotations: LIVE,
+      annotations: REPLACES,
     },
     ({ preset }) => reply('select_preset', options, () => session.select(preset)),
   );
@@ -172,7 +177,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
     {
       title: 'Revert unsaved edits',
       description: 'Reloads the loaded preset from its slot, discarding every unsaved edit.',
-      annotations: LIVE,
+      annotations: REPLACES,
     },
     () => reply('revert_preset', options, () => session.revert()),
   );
@@ -273,7 +278,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
         slot: z.number().int().min(1).max(5),
         name: z.string().min(1).max(15),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: REPLACES,
     },
     (args) => reply('rename_slot', options, () => session.renameSlot(args)),
   );
@@ -325,7 +330,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
     {
       title: 'Back up all user presets',
       description: 'Reads P01..P50 without loading them and writes them to one backup file (restore_backup restores a slot from it). Nothing on the pedal changes.',
-      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+      annotations: LIVE,
     },
     () => reply('backup_all_presets', options, () => session.backupAll()),
   );
@@ -347,7 +352,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
     {
       title: 'Change global settings',
       description:
-        'Changes device-wide settings (they affect every preset and are kept by the pedal at once). Levels are dB -20..20; backlight 0..100; bootProtection 0 off / 1 on. Ask the user before changing these. Factory reset is not available here.',
+        'Changes device-wide settings (they affect every preset and are kept by the pedal at once). Levels are dB -20..20; backlight 0..100; bootProtection 0 off / 1 on. Ask the user before changing these; the reply gives the values they had before. Factory reset is not available here.',
       inputSchema: {
         masterVolume: z.number().int().min(0).max(100).optional(),
         inputLevel: level.optional(),
@@ -357,7 +362,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
         bootProtection: flag.optional(),
         backlight: z.number().int().min(0).max(100).optional(),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: REPLACES,
     },
     (args) => reply('set_global_settings', options, () => session.setGlobals(args)),
   );
@@ -431,7 +436,7 @@ export function createServer(session: Session, options: ServerOptions = {}): Mcp
       title: 'Load a preset file',
       description: "Loads a preset file (.json, or a .prst exported by Sonicake's own app) from ~/.pocket-master-editor/presets into the edit buffer with live edits (nothing is saved).",
       inputSchema: { file: z.string().describe('Preset file path') },
-      annotations: LIVE,
+      annotations: REPLACES,
     },
     ({ file }) => reply('import_preset', options, () => session.importPreset(file)),
   );
@@ -539,7 +544,7 @@ function registerMatriboxTools(server: McpServer, options: ServerOptions, sessio
       description:
         "Matribox II Pro: what CLONE slot 1..10 holds, which the unit cannot say: amp (the amp alone), full-rig (amp and cab together: refused into an amp's FX return), pedal, or unknown. Kept by this server by the slot's current name: a renamed or replaced capture is unknown again. Returns the captures with their kinds.",
       inputSchema: { slot: z.number().int().min(1).max(10), kind: z.enum(['amp', 'full-rig', 'pedal', 'unknown']) },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { ...REPLACES, idempotentHint: true },
     },
     ({ slot, kind }) => reply('matribox_set_capture_kind', options, () => matribox().setCaptureKind({ slot, kind })),
   );
@@ -624,7 +629,7 @@ function registerMatriboxWrites(server: McpServer, options: ServerOptions, matri
       title: 'Load a Matribox preset',
       description: `Matribox II Pro: loads a preset by label. Unsaved changes to the loaded preset are lost: ask the user first. ${MB_EXPERIMENTAL}`,
       inputSchema: { preset: mbPreset },
-      annotations: LIVE,
+      annotations: REPLACES,
     },
     (args) => reply('matribox_select_preset', options, () => matribox().selectPreset(args)),
   );
@@ -739,7 +744,7 @@ function registerMatriboxFiles(server: McpServer, options: ServerOptions, matrib
         preset: mbPreset.optional().describe('Preset label 1A..60D to export; default: the loaded preset with its unsaved edits'),
         file: z.string().optional().describe('File name ending in .prst inside ~/.pocket-master-editor/presets/matribox; default: label, name and time'),
       },
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      annotations: REPLACES,
     },
     (args) => reply('matribox_export_preset', options, () => matribox().exportPreset(args)),
   );
@@ -799,7 +804,7 @@ function registerMatriboxFiles(server: McpServer, options: ServerOptions, matrib
       title: 'Back up all 240 Matribox presets',
       description: `Matribox II Pro: reads all 240 presets (1A..60D) into one JSON file in ~/.pocket-master-editor/backups, for matribox_restore_all_presets. The unit only shows what a slot stores once it is loaded, so each slot is loaded in turn and the preset that was loaded is loaded again at the end: its unsaved edits are lost (save them first). Writes nothing to the presets. Never overwrites a file.`,
       inputSchema: { file: z.string().optional().describe('File name ending in .json inside ~/.pocket-master-editor/backups; default: time + "matribox-all"') },
-      annotations: LIVE,
+      annotations: REPLACES,
     },
     (args) => reply('matribox_backup_all_presets', options, () => matribox().backupAllPresets(args)),
   );

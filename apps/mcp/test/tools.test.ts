@@ -119,10 +119,25 @@ test('the server lists every tool, marking reads read-only and slot writes destr
     'undo_edit',
     'which_pedal',
   ]);
-  for (const name of ['get_preset', 'list_presets', 'list_models', 'backup_all_presets']) assert.equal(byName[name]!.annotations?.readOnlyHint, true, name);
+  for (const name of ['get_preset', 'list_presets', 'list_models']) assert.equal(byName[name]!.annotations?.readOnlyHint, true, name);
   for (const name of ['save_preset', 'restore_backup', 'load_ir', 'matribox_load_ir', 'matribox_upload_clone', 'load_nam', 'install_tone', 'copy_preset', 'delete_slot'])
     assert.equal(byName[name]!.annotations?.destructiveHint, true, name);
   assert.equal(byName.edit_preset!.annotations?.destructiveHint, false);
+});
+
+test('tools that replace a stored value or drop unsaved edits are marked destructive', async () => {
+  const { client } = await connected();
+  const { tools } = await client.listTools();
+  const annotations = Object.fromEntries(tools.map((t) => [t.name, t.annotations]));
+  const replacesStored = ['set_global_settings', 'rename_slot', 'set_rig', 'matribox_rename_ir', 'matribox_rename_clone', 'matribox_set_capture_kind'];
+  const dropsUnsavedEdits = ['select_preset', 'revert_preset', 'import_preset', 'matribox_select_preset', 'matribox_export_preset', 'matribox_backup_all_presets'];
+  for (const name of [...replacesStored, ...dropsUnsavedEdits]) {
+    assert.equal(annotations[name]?.readOnlyHint, false, name);
+    assert.equal(annotations[name]?.destructiveHint, true, name);
+  }
+  // It writes a new file on the computer, so it is not read-only, but replaces nothing.
+  assert.equal(annotations.backup_all_presets?.readOnlyHint, false);
+  assert.equal(annotations.backup_all_presets?.destructiveHint, false);
 });
 
 test('get_preset returns the preset as text', async () => {

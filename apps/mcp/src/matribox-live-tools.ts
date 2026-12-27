@@ -25,6 +25,8 @@ type Run = (tool: string, run: () => Promise<string>) => Promise<{ content: { ty
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const LIVE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+/** Replaces a value the unit keeps, or drops unsaved edits (see tools.ts). */
+const REPLACES = { readOnlyHint: false, destructiveHint: true, openWorldHint: false } as const;
 const EXPERIMENTAL = "Decoded from the official editor's traffic and the manual. Check the result on the unit.";
 const live = (what: string) => `Matribox II Pro: ${what} The change is live in the loaded preset; nothing is stored until matribox_save_preset (loading another preset discards it). ${EXPERIMENTAL}`;
 const cc = (what: string) =>
@@ -208,7 +210,7 @@ export function registerMatriboxLive(server: McpServer, run: Run, matribox: () =
       title: 'Rename a Matribox user IR',
       description: `Matribox II Pro: renames user IR slot 1..20 (1..16 printable ASCII characters); the IR in it stays. Checked by reading the names back.`,
       inputSchema: { slot: z.number().int().min(1).max(MB_IR_SLOTS), name: z.string().min(1).max(16) },
-      annotations: LIVE,
+      annotations: REPLACES,
     },
     (args) => run('matribox_rename_ir', () => matribox().renameIr(args)),
   );
@@ -219,7 +221,7 @@ export function registerMatriboxLive(server: McpServer, run: Run, matribox: () =
       title: 'Rename a Matribox CLONE capture',
       description: `Matribox II Pro: renames the capture in CLONE slot 1..10 (1..16 printable ASCII characters); the capture and its type stay. An empty slot is refused. Checked by reading the names back.`,
       inputSchema: { slot: z.number().int().min(1).max(MB_CLONE_SLOTS), name: z.string().min(1).max(16) },
-      annotations: LIVE,
+      annotations: REPLACES,
     },
     (args) => run('matribox_rename_clone', () => matribox().renameClone(args)),
   );

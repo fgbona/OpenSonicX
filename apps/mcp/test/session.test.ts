@@ -579,10 +579,18 @@ test('set_global_settings writes each change once and validates first', async ()
   const { session, globalWrites } = setup();
   const text = await session.setGlobals({ inputLevel: 4, backlight: 8, bootProtection: 0 });
   assert.match(text, /Input level 4 dB, Backlight 8, Boot anti-touch protection off/);
+  assert.match(text, /Before: Input level -3 dB, Backlight 6, Boot anti-touch protection on\./);
   assert.deepEqual(globalWrites, [setGlobal('inputLevel', 4), setGlobal('backlight', 8), setGlobal('bootProtection', 0)]);
   await assert.rejects(session.setGlobals({ inputLevel: 30 }), /-20\.\.20/);
   await assert.rejects(session.setGlobals({}), /Nothing to change/);
   assert.equal(globalWrites.length, 3); // the refused calls sent nothing
+});
+
+test('set_global_settings writes nothing when the old values cannot be read', async () => {
+  const { session, fake, globalWrites } = setup();
+  Object.assign(fake, { readGlobals: () => Promise.reject(new Error('no answer')) });
+  await assert.rejects(session.setGlobals({ masterVolume: 100 }), /no answer/);
+  assert.equal(globalWrites.length, 0);
 });
 
 test('undo puts the edit buffer back as it was before each edit, last first', async () => {

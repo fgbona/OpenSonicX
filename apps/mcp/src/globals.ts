@@ -37,13 +37,19 @@ export function describeGlobals(g: GlobalSettings): string {
     .join('\n');
 }
 
-/** Validates every change, then returns the write commands and a summary; throws before building any on a bad value. */
-export function globalWrites(changes: GlobalChanges): { bytes: Uint8Array[]; summary: string[] } {
+function settingText(key: Editable, value: number | null): string {
+  if (value === null) return `${LABEL[key]} not reported`;
+  return `${LABEL[key]} ${key.endsWith('Level') ? db(value) : key === 'bootProtection' ? onOff(value) : value}`;
+}
+
+/** Validates every change, then returns the write commands, a summary and what the same settings hold in a read (`before`); throws before building any on a bad value. */
+export function globalWrites(changes: GlobalChanges): { bytes: Uint8Array[]; summary: string[]; before: (now: GlobalSettings) => string[] } {
   const keys = EDITABLE.filter((k) => changes[k] !== undefined);
   if (keys.length === 0) throw new Error('Nothing to change: give at least one setting.');
   const bytes = keys.map((k) => setGlobal(k, changes[k] as number));
-  const summary = keys.map((k) => `${LABEL[k]} ${k.endsWith('Level') ? db(changes[k] as number) : k === 'bootProtection' ? onOff(changes[k] as number) : changes[k]}`);
-  return { bytes, summary };
+  const summary = keys.map((k) => settingText(k, changes[k] as number));
+  const before = (now: GlobalSettings) => keys.map((k) => settingText(k, now[k]));
+  return { bytes, summary, before };
 }
 
 // ── Smart Box ────────────────────────────────────────────────────────────────────────────────

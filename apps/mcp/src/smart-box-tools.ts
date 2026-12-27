@@ -6,6 +6,7 @@
  * TONE3000: the sign-in and the search are the shared tone3000_login and search_tone3000.
  */
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { EXP_TARGETS, FS_TARGETS } from '@pocket-master/core';
 import { JACK_TYPES, USB_RECORDING } from './globals.ts';
@@ -16,6 +17,8 @@ type Run = (tool: string, run: () => Promise<string>) => Promise<{ content: { ty
 
 const READ = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const LIVE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+/** Replaces a value the unit keeps, or drops unsaved edits (see tools.ts). */
+const REPLACES = { readOnlyHint: false, destructiveHint: true, openWorldHint: false } as const;
 const SETTING = { ...LIVE, idempotentHint: true } as const;
 const WRITE_SLOT = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } as const;
 
@@ -32,13 +35,8 @@ const change = z.discriminatedUnion('kind', [
 ]);
 
 export function registerSmartBoxTools(server: McpServer, run: Run, session: Session): void {
-  const tool = (
-    name: string,
-    description: string,
-    annotations: typeof READ | typeof LIVE | typeof SETTING | typeof WRITE_SLOT | (Omit<typeof WRITE_SLOT, 'openWorldHint'> & { openWorldHint: true }),
-    inputSchema: Record<string, z.ZodType>,
-    call: (args: never) => Promise<string>,
-  ) => server.registerTool(name, { title: name, description: `Sonicake Smart Box: ${description}`, inputSchema, annotations }, ((args: never) => run(name, () => call(args))) as never);
+  const tool = (name: string, description: string, annotations: ToolAnnotations, inputSchema: Record<string, z.ZodType>, call: (args: never) => Promise<string>) =>
+    server.registerTool(name, { title: name, description: `Sonicake Smart Box: ${description}`, inputSchema, annotations }, ((args: never) => run(name, () => call(args))) as never);
 
   tool(
     'smart_box_get_preset',
@@ -75,8 +73,8 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
     ({ assignments }: { assignments: Parameters<Session['setControls']>[0] }) => session.setControls(assignments),
   );
   tool('smart_box_undo_edit', 'puts the edit buffer back as it was before the last smart_box_edit_preset.', LIVE, {}, () => session.undo());
-  tool('smart_box_select_preset', 'loads a preset, like turning the preset knob. Unsaved edits are lost.', LIVE, { preset: slot }, ({ preset }: { preset: string }) => session.select(preset));
-  tool('smart_box_revert_preset', 'reloads the loaded preset from its slot, discarding every unsaved edit.', LIVE, {}, () => session.revert());
+  tool('smart_box_select_preset', 'loads a preset, like turning the preset knob. Unsaved edits are lost.', REPLACES, { preset: slot }, ({ preset }: { preset: string }) => session.select(preset));
+  tool('smart_box_revert_preset', 'reloads the loaded preset from its slot, discarding every unsaved edit.', REPLACES, {}, () => session.revert());
   tool(
     'smart_box_save_preset',
     'saves the edit buffer to a user slot (P01..P50, never a factory slot; slots listed in the OPENSONICX_PROTECTED_SLOTS environment variable are refused) under a name, backing the slot up first (the path is returned) and reading it back. Only when the user asked for that slot.',
@@ -120,7 +118,7 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
   tool(
     'smart_box_rename_slot',
     'renames a loaded user IR (name 1..10 characters) or capture (1..15) on the unit; the IR or capture itself is not changed.',
-    LIVE,
+    REPLACES,
     {
       kind: z.enum(['ir', 'profile']).describe('"ir" for a user IR slot, "profile" for a capture slot'),
       slot: z.number().int().min(1).max(5),
@@ -155,7 +153,7 @@ export function registerSmartBoxTools(server: McpServer, run: Run, session: Sess
   tool(
     'smart_box_set_global_settings',
     'changes device-wide settings: they affect every preset and the unit keeps them at once. Ask the user before changing these. Read back, and one the unit did not take is reported, except the EXP target, which it does not report. The factory reset is not available here.',
-    SETTING,
+    { ...REPLACES, idempotentHint: true },
     {
       masterVolume: z.number().int().min(0).max(100).optional(),
       inputLevel: level.optional(),
