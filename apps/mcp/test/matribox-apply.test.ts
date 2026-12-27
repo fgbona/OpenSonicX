@@ -21,13 +21,13 @@ function sound(preset: MbPreset) {
   });
 }
 
-test('the preset file tools are listed; import and restore are destructive, and all are described', async () => {
+test('the preset file tools are listed; each may drop unsaved edits or overwrite a slot, so all are destructive, and all are described', async () => {
   const { client } = await connected();
   const { tools } = await client.listTools();
   for (const name of ['matribox_export_preset', 'matribox_import_preset', 'matribox_restore_backup']) {
     const tool = tools.find((t) => t.name === name);
     assert.equal(tool?.annotations?.readOnlyHint, false, name);
-    assert.equal(tool?.annotations?.destructiveHint, name !== 'matribox_export_preset', name);
+    assert.equal(tool?.annotations?.destructiveHint, true, name);
     assert.match(tool?.description ?? '', /Matribox II Pro/, name);
   }
   for (const name of ['matribox_import_preset', 'matribox_restore_backup']) {

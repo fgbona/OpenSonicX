@@ -365,10 +365,11 @@ test('smart_box_install_tone asks for the TONE3000 sign-in when there is none', 
   assert.deepEqual(fake.received, []);
 });
 
-test('the Smart Box writes that replace something are marked destructive', async () => {
+test('the Smart Box tools that replace something or drop unsaved edits are marked destructive', async () => {
   const { client } = await connected();
   const tools = Object.fromEntries((await client.listTools()).tools.map((t) => [t.name, t.annotations]));
-  for (const name of ['smart_box_copy_preset', 'smart_box_load_ir', 'smart_box_load_nam', 'smart_box_install_tone']) assert.equal(tools[name]?.destructiveHint, true, name);
+  const replaces = ['smart_box_set_global_settings', 'smart_box_rename_slot', 'smart_box_select_preset', 'smart_box_revert_preset'];
+  for (const name of [...replaces, 'smart_box_copy_preset', 'smart_box_load_ir', 'smart_box_load_nam', 'smart_box_install_tone']) assert.equal(tools[name]?.destructiveHint, true, name);
   assert.equal(tools.smart_box_get_global_settings?.readOnlyHint, true);
 });
 

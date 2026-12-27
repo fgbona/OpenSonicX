@@ -20,13 +20,13 @@ const EXPERIMENTAL = /Check the result with matribox_get_preset and by ear/;
 /** How many write frames the simulated unit received. */
 const writes = (fake: { received: string[] }) => fake.received.filter((hex) => parseMbFrame(fromHex(hex)).type === MB_WRITE).length;
 
-test('the Matribox write tools are listed as writes; only save_preset is destructive', async () => {
+test('the Matribox write tools are listed as writes; only save_preset and select_preset (unsaved edits) are destructive', async () => {
   const { client } = await connected();
   const { tools } = await client.listTools();
   for (const name of WRITE_TOOLS) {
     const tool = tools.find((t) => t.name === name);
     assert.equal(tool?.annotations?.readOnlyHint, false, name);
-    assert.equal(tool?.annotations?.destructiveHint, name === 'matribox_save_preset', name);
+    assert.equal(tool?.annotations?.destructiveHint, ['matribox_save_preset', 'matribox_select_preset'].includes(name), name);
     assert.match(tool?.description ?? '', /Matribox II Pro/, name);
   }
   assert.match(tools.find((t) => t.name === 'matribox_build_tone')?.description ?? '', /origin/);
