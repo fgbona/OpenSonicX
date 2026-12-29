@@ -225,13 +225,11 @@ export function SettingsDialog({
                 </div>
               </section>
               {smart && (
-                <>
-                  <section className="settings-group">
-                    <h3>{t('settings.usb')}</h3>
-                    <Segmented label={t('settings.mode')} value={values.mode} options={[t('settings.dry'), t('settings.wet')]} disabled={off} onChange={(v) => set('mode', v)} />
-                    <Segmented label={t('settings.reamp')} value={values.reamp} options={flag} disabled={off} onChange={(v) => set('reamp', v)} />
-                  </section>
-                </>
+                <section className="settings-group">
+                  <h3>{t('settings.usb')}</h3>
+                  <Segmented label={t('settings.mode')} value={values.mode} options={[t('settings.dry'), t('settings.wet')]} disabled={off} onChange={(v) => set('mode', v)} />
+                  <Segmented label={t('settings.reamp')} value={values.reamp} options={flag} disabled={off} onChange={(v) => set('reamp', v)} />
+                </section>
               )}
               <section className="settings-group">
                 <h3>{t('settings.device')}</h3>

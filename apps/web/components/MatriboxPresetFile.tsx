@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MB_CATALOG, MB_PRESET_COUNT, mbAssignments, mbPresetLabel, resolveMbPreset, writeMatriboxPrst, type MbPreset, type PedalKind } from '@pocket-master/core';
+import { MB_CATALOG, MB_PRESET_COUNT, mbPresetLabel, resolveMbPreset, writeMatriboxPrst, type MbPreset, type PedalKind } from '@pocket-master/core';
 import { downloadJson, downloadText } from '@/lib/backupStore';
 import { mbBackupFileName } from '@/lib/matriboxBackups';
 import { mbPrstFileName, parseMbPresetFile } from '@/lib/matriboxPresetFile';
