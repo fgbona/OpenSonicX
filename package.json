@@ -25,6 +25,7 @@
     "@electron/asar": "4.3.4",
     "glob@<14": "14.0.6",
     "minimatch@>=7.0.0 <11.0.1": "11.0.10",
+    "semver@>=7.0.0 <7.8.6": "7.8.6",
     "tar": "8.0.5"
   },
   "devDependencies": {
