@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- `semver` 7.7.4 to 7.8.6 in the desktop app (GHSA-rfgr-cjwv-66j6, moderate: a crafted version range can hang its parser). It comes with `electron-updater`, which asks for `~7.7.3`, so an override sets it (#484).
+
 ## [2.5.1] - 2026-12-27
 
 ### Changed
