@@ -10,6 +10,7 @@ import {
   setParam,
   setAmpMode,
   decodeGlobals,
+  smartBoxExpKnob,
   decodePreset,
   encodePreset,
   factoryReset,
@@ -571,6 +572,13 @@ test('EXP/FS: the type and the footswitch targets are read back and survive a re
   const region = page.getByRole('region', { name: 'EXP / FS jack' });
   await expect(region.getByRole('radio', { name: 'EXP', exact: true })).toBeVisible();
   await expect(region.getByText(/does not report the expression pedal target/)).toBeVisible();
+  // Each block target names the knob the pedal moves in the loaded preset; VOL has none.
+  const targets = region.getByLabel('Target').locator('option');
+  await expect(targets.filter({ hasText: /^VOL$/ })).toHaveCount(1);
+  for (const target of ['DRV', 'RVB'] as const) {
+    const { knob, model } = smartBoxExpKnob(onUnit(pedal), target)!;
+    await expect(targets.filter({ hasText: `${target}: ${knob} (${model})` })).toHaveCount(1);
+  }
   await region.getByRole('radio', { name: 'Dual FS' }).click();
   await expect.poll(() => decodeGlobals(pedal.globals)!.expFsType).toBe(2);
   // What the unit holds (08 04 of its reply), not "Not set".
