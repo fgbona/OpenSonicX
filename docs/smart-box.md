@@ -27,7 +27,7 @@ unit are in [smart-box-2.0.md](smart-box-2.0.md).
 | Undo / Redo / Revert (live edits and a `11 43`) | |
 | Preset BPM: `11 42 02 20 01 00 lo hi`, 40..260; read back from the edit buffer's record `0x2002` | |
 | Global settings: `11 11 a0 a1 00 00 int32` for master 0..100, input / FX rec / monitor / BT rec -20..20, USB recording 0/1, re-amp 0/1, ECO 0/1, boot protection 0/1, EXP/FS type 0..2, backlight 0..10; read back from `12 10` | Battery-only (`06 02`) and every unidentified globals record (`02 01`, `01 02`, `03 04`, `08 04`, `09 04`, the firmware record) |
-| EXP/FS targets: `11 17 01 v` (0..7), `11 16 00|02|04 v` (0..17); sent, **not** read back (not in `12 10`) | |
+| EXP/FS targets: `11 17 01 v` (0..7), `11 16 00|02|04 v` (0..17); the footswitch ones are read back from the `12 10` record `08 04` | The EXP target is sent but **not** read back: where the unit keeps it is unknown |
 | Footswitch per block: `11 4D switch module on`, switch 0/1, module 0..8, on 0/1; read back from the edit buffer's group `0x0003` | Footswitch for module 9 (amp mode) |
 | Tuner: the Control Change `B0 3A 7F` / `B0 3A 00`; not read back (the unit does not report it) | Any other Control Change |
 | Tap tempo and the footswitch presses: `B0 46 7F`, `B0 47 7F` (FS1), `B0 48 7F` (FS2), checked on the owner's unit (2026-12-02); the unit reports the new BPM (`12 42`) or the blocks it switched (`12 49`). The footswitch mode: `B0 1D 00` (Preset), `B0 1D 7F` (Stomp), checked 2026-12-22; no message with the current mode is known | The same controllers with another value or channel |
@@ -145,8 +145,9 @@ editor says it was not saved; the owner's hardware check (I0-I9, in the PR) sett
   carries one record), so the 107-byte reply round-trips unchanged except the edited fields by
   construction, and the check proves it on the unit. A setting that did not take is named ("Smart Box:
   não aplicado: Master."), a record that moved on its own is named by address ("08 04"), the open dialog
-  shows what the unit holds, nothing is sent again. The EXP/FS targets are not in the reply and the
-  tuner is not reported, so those two are sent and cannot be read back.
+  shows what the unit holds, nothing is sent again. The footswitch targets are in the
+  reply (record `08 04`). The EXP target and the tuner are not reported, so those two are sent and
+  cannot be read back.
 - **Save and rename** (`saveToSlot`, the Pocket Master's flow): the target slot is read without
   loading it (`12 4F`) and kept in Backups first (a backup the browser will not keep stops the save),
   then `11 4A`, then the names are read until the slot has the new one, the slot is loaded and its
@@ -230,7 +231,7 @@ to the unit but the read queries below.
 | Unsolicited traffic on a quiet port (3 s) | none | none |
 | Framing, CRC, multi-packet replies | identical | — |
 | Globals `12 10` | **107 bytes**, firmware record `01 01` = V1.0.6 | 71 bytes |
-| Extra globals records | `06 04` (re-amp), `04 02` (ECO), `01 05` (EXP/FS type), `08 04` (6 bytes), `09 04` (2 bytes), `06 02` (battery-only, per SonicMaster) | absent |
+| Extra globals records | `06 04` (re-amp), `04 02` (ECO), `01 05` (EXP/FS type), `08 04` (6 bytes, the footswitch targets), `09 04` (2 bytes), `06 02` (battery-only, per SonicMaster) | absent |
 | Backlight `03 02` | 5 | 100 (scale may differ: to confirm) |
 | User IR names `12 20` / capture names `12 24` | 87 bytes each, 5 slots | same |
 | Preset names `12 40` | 2002 bytes, 100 names | same |
@@ -326,7 +327,8 @@ live edits of known models are sent.
    Still open: are all 36 SonicMaster models on the unit (P02's Supero 2 OD is)?
 3. ~~`0x0003` record~~ Confirmed: P02's record `0x0003` = FS1 DRV, FS2 DLY+RVB, so the masks decode as suspected. Still open: the stored preset's extra `0x0004` record.
    The owner's S1-S10 checklist passed and the SysEx log showed only `12 xx` reads.
-4. What do globals `08 04` and `09 04` hold (they stay read-only; they could be the EXP/FS targets)?
+4. ~~What does the global `08 04` hold?~~ The footswitch targets: single FS, dual FS 1 and dual FS 2, u16 each (#340).
+   Still open: what `09 04` holds (it stays read-only) and where the unit keeps the EXP target (#425).
    The allowlist takes backlight 0..10 because the unit reports 5, a guess to confirm (H3).
 5. The tuner Control Change (CC 58) works on the Smart Box (owner's check, 2026-12-02) and the unit sends
    nothing back. No notice came for the looper or the drum machine either when they were driven by Control Changes (2026-12-22).
