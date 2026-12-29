@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Smart Box, *Controls* tab: with an expression pedal on the EXP / FS jack, each target shows the knob it moves in the loaded preset (for example *DRV: Gain (Scream)*), from the manual's effect list. Nothing new is sent to the pedal (#487).
+
 ### Security
 
 - `semver` 7.7.4 to 7.8.6 in the desktop app (GHSA-rfgr-cjwv-66j6, moderate: a crafted version range can hang its parser). It comes with `electron-updater`, which asks for `~7.7.3`, so an override sets it (#484).

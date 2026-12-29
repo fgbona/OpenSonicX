@@ -235,6 +235,7 @@ export default function EditorPage() {
                     <SettingsDialog
                       inline
                       section="expfs"
+                      preset={pm.preset}
                       open={controlsOpen}
                       onOpen={() => setControlsOpen(true)}
                       firmware={pm.firmware}

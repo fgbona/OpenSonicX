@@ -1,7 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { decodeGlobals, EXP_TARGETS, FS_TARGETS, type GlobalSetting, type GlobalSettings, readGlobals, setExpFsTarget, setGlobal, type PocketMasterLink } from '@pocket-master/core';
+import {
+  decodeGlobals,
+  EXP_TARGETS,
+  FS_TARGETS,
+  type GlobalSetting,
+  type GlobalSettings,
+  readGlobals,
+  setExpFsTarget,
+  setGlobal,
+  smartBoxExpKnob,
+  type PocketMasterLink,
+  type Preset,
+} from '@pocket-master/core';
 import { Dialog } from './Dialog';
 import { Knob } from './Knob';
 import { useI18n } from './I18n';
@@ -38,6 +50,8 @@ interface Props {
    * (the default) everything else (the Global tab). The jack lives in one place only.
    */
   section?: 'global' | 'expfs';
+  /** Smart Box: the loaded preset, to name the knob each expression pedal target moves. */
+  preset?: Preset | null;
 }
 
 /**
@@ -97,6 +111,7 @@ export function SettingsDialog({
   pedal = 'pocket-master',
   readback = null,
   section = 'global',
+  preset = null,
 }: Props) {
   const smart = pedal === 'smart-box';
   const expOnly = smart && section === 'expfs';
@@ -147,6 +162,11 @@ export function SettingsDialog({
   };
   const off = busy || values === null;
   const targets = (values?.expFsType ?? 0) === 0 ? EXP_TARGETS : FS_TARGETS;
+  const targetName = (name: (typeof targets)[number]) => {
+    const exp = preset && targets === EXP_TARGETS ? smartBoxExpKnob(preset, name as (typeof EXP_TARGETS)[number]) : undefined;
+    if (!exp) return name;
+    return exp.knob === null ? t('settings.expNoKnob', { target: name, model: exp.model }) : t('settings.expKnob', { target: name, knob: exp.knob, model: exp.model });
+  };
   const targetSelect = (which: 'target1' | 'target2', label: string) => (
     <label className="settings-row">
       <span className="settings-label">{label}</span>
@@ -156,7 +176,7 @@ export function SettingsDialog({
         </option>
         {targets.map((name, i) => (
           <option key={name} value={i}>
-            {name}
+            {targetName(name)}
           </option>
         ))}
       </select>
@@ -184,6 +204,7 @@ export function SettingsDialog({
       ) : (
         targetSelect('target1', t('settings.target'))
       )}
+      {values.expFsType === 0 && preset && <p className="muted small">{t('settings.expKnobs')}</p>}
       {(values.expFsType === 0 || !values.fsTargets) && <p className="muted small">{t('settings.noReadback')}</p>}
     </section>
   );
