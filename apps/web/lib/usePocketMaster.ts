@@ -28,8 +28,6 @@ import {
   backupAllSlots,
   backupStoredSlot,
   loadIntoEditBuffer,
-  presetFile,
-  forPedal,
   pedalOfPort,
   presetLabel,
   readStoredPreset,

@@ -147,8 +147,8 @@ test('a Pocket Master .prst is told from a Smart Box one by its magic, and each 
 });
 
 // The owner's official export (P02 METALMANIA) is never committed: set PRST_SAMPLE to run this locally.
-test('an official Pocket Master export round-trips byte for byte', { skip: !process.env['PRST_SAMPLE'] }, () => {
-  const sample = new Uint8Array(readFileSync(process.env['PRST_SAMPLE']!));
+test('an official Pocket Master export round-trips byte for byte', { skip: !process.env.PRST_SAMPLE }, () => {
+  const sample = new Uint8Array(readFileSync(process.env.PRST_SAMPLE!));
   const read = parsePrstFile(sample, NOW);
   assert.deepEqual(writePocketMasterPrst(fromHex(read.payload), read.name), sample);
 });
